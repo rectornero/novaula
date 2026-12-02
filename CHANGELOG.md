@@ -5,6 +5,25 @@ Every change to the app gets a new version here, newest first, and the same numb
 Versions follow MAJOR.MINOR.PATCH: MAJOR when the way students or the teacher use the app changes,
 MINOR for new features, PATCH for fixes. Each entry names any SQL in `aggiornamenti/` it needs.
 
+## 3.3.0 (2 Dec 2026): Nuovo percorso, a second lesson track with new decks
+Needs `aggiornamenti/2026-12-02-nuovo-percorso.sql` (adds the `topics.percorso` column and the new-track topics;
+additive, idempotent, checks itself and stops if a classic topic is missing or used twice; deletes nothing). Run the
+database backup first. Release the site before the SQL, so the new topics never link to files that are not online.
+- Nero asked for cleaner, deeper lesson decks with fewer entries. Every class now has a **Nuovo percorso** next to the
+  **Programma classico**: 185 lessons (1D and 1E 35 each, 3E 36, 5F 42, 5G 37) that merge the old topics into fewer,
+  larger lessons. No old topic or material is removed: each new lesson links the old materials until its new deck
+  exists, and the "done" ticks carry over.
+- The Programma tab shows a Nuovo percorso / Programma classico switch when a class has both (the phone remembers the
+  choice per class). The agenda follows the chosen track too. New topics added by the teacher go to the track on
+  screen, and the material form labels topics by track.
+- New deck format in `sito/contenuti/percorso/`: concept-first slides with definitions, worked examples, common
+  mistakes and a summary; exercises live in a separate set per lesson (levels base, intermedio, avanzato; quizzes,
+  puzzles, exam-style questions with solutions, labs and a compito di realtà), linked from a small corner chip on each
+  slide. AI notes and quotes sit inside the slides, never on slides of their own. Lesson and exercise PDFs included.
+- First decks: 5F La WBS and L'impresa; 3E Il World Wide Web; 1D/1E Il computer and L'intelligenza artificiale e i
+  chatbot; 5G Dalla falla al CVE. The other lessons get their decks in the next waves.
+- The SQL is generated from `strumenti/percorso/programma.json` by `strumenti/percorso/genera.py`.
+
 ## 3.2.0 (11 Nov 2026): Teoria and Officina as two tracks in the Programma
 No SQL needed. Ships with 3.1.1 (its SQL first).
 - When a class has topics titled "Officina …" (today only 5F), the Programma tab splits them into two separate
