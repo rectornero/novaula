@@ -20,6 +20,7 @@ const RULES = [
   { id: "qrcode", re: /^vendor\/qrcode\.js$/, what: "qrcode-generator, MIT (notice in file header)", header: /Licensed under the MIT license/ },
   { id: "icons", re: /^icons\/.+\.(png|svg)$/, what: "app icons made by Claude", c2pa: true },
   { id: "decks", re: /^contenuti\/(lezioni|percorso)\/[\w-]+\.(html|pdf|xlsx|css|js)$/, what: "lesson decks (classic and Nuovo percorso) and starter files written by Claude" },
+  { id: "commons", re: /^contenuti\/percorso\/img\/([\w-]+\.(jpe?g|png)|CREDITI\.md)$/, what: "small reference images from Wikimedia Commons (free licenses, credited)", needs: ["contenuti/percorso/img/CREDITI.md"], credited: "contenuti/percorso/img/CREDITI.md" },
   { id: "sheets", re: /^contenuti\/(compiti|verifiche)\/[\w-]+\.pdf$/, what: "homework and tests written by Claude" },
   { id: "materials", re: /^contenuti\/[\w-]+\.(pdf|html)$/, what: "class materials (see register)" },
 ];
@@ -52,7 +53,11 @@ for (const abs of walk(SITO)) {
   for (const need of rule.needs || []) if (!existsSync(join(SITO, need))) problems.push(`${rel}: ${rule.what} without ${need}`);
   if (rule.header && !rule.header.test(readFileSync(abs, "utf8").slice(0, 2000))) problems.push(`${rel}: license header missing`);
   // Images must carry Claude's content credentials (C2PA); anything else is third-party and needs a register row.
-  if (IMAGE.test(rel) && !readFileSync(abs).includes("c2pa")) problems.push(`${rel}: image without provenance (no C2PA credentials)`);
+  // Free-licensed third-party images instead need their own row (file name, author, license, source) in the credits file.
+  if (IMAGE.test(rel) && rule.credited) {
+    const name = rel.split("/").pop();
+    if (!existsSync(join(SITO, rule.credited)) || !readFileSync(join(SITO, rule.credited), "utf8").includes("`" + name + "`")) problems.push(`${rel}: third-party image without a row in ${rule.credited}`);
+  } else if (IMAGE.test(rel) && !readFileSync(abs).includes("c2pa")) problems.push(`${rel}: image without provenance (no C2PA credentials)`);
   if (/\.(html|css)$/.test(rel) || (rel.endsWith(".js") && !rel.startsWith("vendor/"))) {
     const text = readFileSync(abs, "utf8");
     const css = rel.endsWith(".css") ? text : [...text.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/gi)].map((m) => m[1]).join("\n");
