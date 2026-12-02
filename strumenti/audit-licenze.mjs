@@ -19,7 +19,7 @@ const RULES = [
   { id: "supabase-js", re: /^vendor\/supabase\.js$/, what: "supabase-js, MIT", needs: ["vendor/supabase.LICENSE.md"] },
   { id: "qrcode", re: /^vendor\/qrcode\.js$/, what: "qrcode-generator, MIT (notice in file header)", header: /Licensed under the MIT license/ },
   { id: "icons", re: /^icons\/.+\.(png|svg)$/, what: "app icons made by Claude", c2pa: true },
-  { id: "decks", re: /^contenuti\/lezioni\/[\w-]+\.(html|pdf|xlsx|css|js)$/, what: "lesson decks and starter files written by Claude" },
+  { id: "decks", re: /^contenuti\/(lezioni|percorso)\/[\w-]+\.(html|pdf|xlsx|css|js)$/, what: "lesson decks (classic and Nuovo percorso) and starter files written by Claude" },
   { id: "sheets", re: /^contenuti\/(compiti|verifiche)\/[\w-]+\.pdf$/, what: "homework and tests written by Claude" },
   { id: "materials", re: /^contenuti\/[\w-]+\.(pdf|html)$/, what: "class materials (see register)" },
 ];
