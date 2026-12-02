@@ -212,9 +212,10 @@
       if (!det.open || built) return;
       built = true;
       put(body, h("p", { class: "small muted", text: "Caricamento…" }));
-      var q = await x.sb.from("topics").select("id, title, done, position").eq("class_id", cid).order("position");
+      var q = await x.sb.from("topics").select("*").eq("class_id", cid).order("position");
       if (q.error) { put(body, x.notice("err", x.errText(q.error))); built = false; return; }
       var topics = q.data || [], chosen = null;
+      if (window.NovaulaPista) topics = window.NovaulaPista(cid, topics);
       var line = h("p", { class: "ag-line" });
       var text = h("input", { type: "text", maxlength: 300, value: log ? log.text : "", placeholder: "Che cosa avete fatto in quest'ora", "aria-label": "Argomento svolto" });
       var markDone = h("input", { type: "checkbox", checked: true });
@@ -499,7 +500,7 @@
       x.materials ? x.materials(c.id).catch(function () { return []; }) : [],
       x.sb ? x.sb.from("calendar_events").select("day, until, title, kind, class_id, public").eq("public", true).gte("day", y + "-09-01").then(function (r) { return r.error ? [] : r.data || []; }, function () { return []; }) : []
     ]).then(function (r) {
-      var topics = r[3], mats = {}; r[4].forEach(function (m) { mats[m.id] = m; });
+      var topics = window.NovaulaPista ? window.NovaulaPista(c.id, r[3]) : r[3], mats = {}; r[4].forEach(function (m) { mats[m.id] = m; });
       r = [r[0], r[1], r[2], r[5]];
       var events = allEvents(r[3].filter(function (e) { return !e.class_id || e.class_id === c.id; }));
       var lines = [];
