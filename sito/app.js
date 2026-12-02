@@ -4,7 +4,7 @@
   "use strict";
 
   // Versione dell'app: ogni modifica la aumenta e la descrive in CHANGELOG.md
-  var VERSION = "3.2.0";
+  var VERSION = "3.3.0";
   var CFG = window.PIATTAFORMA_CONFIG || {};
   var DEMO = !CFG.SUPABASE_URL || !CFG.SUPABASE_ANON_KEY;
   var app = document.getElementById("app");
@@ -456,7 +456,9 @@
     var msg = h("div");
     var topicSel = h("select", { name: "topic" }, h("option", { value: "", text: "Nessuno" }));
     api.topics(c.id).then(function (ts) {
-      ts.forEach(function (t, i) { topicSel.appendChild(h("option", { value: t.id, text: (i + 1) + ". " + t.title })); });
+      var n = { nuovo: 0, classico: 0 }, both = ts.some(isNuovo) && ts.some(function (t) { return !isNuovo(t); });
+      ts.forEach(function (t) { var k = isNuovo(t) ? "nuovo" : "classico"; n[k]++;
+        topicSel.appendChild(h("option", { value: t.id, text: (both ? (k === "nuovo" ? "Nuovo percorso · " : "Classico · ") : "") + n[k] + ". " + t.title })); });
       topicSel._topics = ts;
     }).catch(function () {});
     var form = h("form", { class: "stack" },
@@ -493,7 +495,18 @@
     box.textContent = "";
     var byId = {}; mats.forEach(function (m) { byId[m.id] = m; });
     var teacher = api.isTeacher();
-    if (teacher) box.appendChild(topicForm(c, mats, null, topics));
+    // Nuovo percorso e programma classico: se la classe ha argomenti del nuovo percorso, si sceglie quale vedere
+    var pista = pistaOf(c.id, topics);
+    if (pista) {
+      topics = topics.filter(function (t) { return (pista === "nuovo") === isNuovo(t); });
+      var pbtns = [["nuovo", "Nuovo percorso", "le lezioni nuove"], ["classico", "Programma classico", "le lezioni di prima"]].map(function (k) {
+        return h("button", { class: "track-btn" + (k[0] === pista ? " on" : ""), type: "button", role: "tab", "aria-selected": k[0] === pista ? "true" : "false",
+          onclick: function () { store("programma-pista-" + c.id, k[0]); route(); } },
+          h("b", { text: k[1] }), h("span", { class: "track-count", text: k[2] }));
+      });
+      box.appendChild(h("div", { class: "track-switch pista-switch", role: "tablist", "aria-label": "Nuovo percorso o programma classico", style: "--cc:" + classColor(c) }, pbtns));
+    }
+    if (teacher) box.appendChild(topicForm(c, mats, null, topics, pista));
     if (!topics.length) { box.appendChild(h("p", { class: "empty", text: "Il programma di questa classe non è ancora stato pubblicato." })); return; }
     var done = topics.filter(function (t) { return t.done !== false; }).length;
     box.appendChild(h("p", { class: "program-intro" },
@@ -574,9 +587,20 @@
     }
   }
   function isOfficina(t) { return /^Officina\s/.test(t.title || ""); }
+  function isNuovo(t) { return t.percorso === "nuovo"; }
+  // Quale percorso mostrare per la classe: null se ha solo il programma classico; altrimenti l'ultimo scelto (di base il nuovo)
+  function pistaOf(cid, topics) {
+    if (!topics.some(isNuovo)) return null;
+    return store("programma-pista-" + cid) === "classico" ? "classico" : "nuovo";
+  }
+  // Per l'agenda e il ripasso: solo gli argomenti del percorso scelto
+  window.NovaulaPista = function (cid, topics) {
+    var p = pistaOf(cid, topics || []);
+    return p ? topics.filter(function (t) { return (p === "nuovo") === isNuovo(t); }) : topics;
+  };
   var TRACK_HOURS = { "5f": { teoria: "1 ora a settimana", officina: "2 ore a settimana, consegne di gruppo" } };
 
-  function topicForm(c, mats, t, topics) {
+  function topicForm(c, mats, t, topics, pista) {
     var msg = h("div");
     var chosen = (t && t.material_ids) || [];
     var checks = mats.length ? h("fieldset", { class: "pick" }, h("legend", { text: "Materiali collegati" }), mats.map(function (m) {
@@ -603,7 +627,7 @@
         if (t) await api.updateTopic(t.id, row);
         else {
           var max = topics.reduce(function (a, x) { return Math.max(a, x.position || 0); }, 0);
-          await api.addTopic(Object.assign({ class_id: c.id, position: max + 10 }, row));
+          await api.addTopic(Object.assign({ class_id: c.id, position: max + 10 }, pista === "nuovo" ? { percorso: "nuovo" } : {}, row));
         }
         route();
       } catch (err) { msg.replaceChildren(notice("err", errText(err))); form.querySelector("button").disabled = false; }
