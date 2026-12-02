@@ -5,6 +5,17 @@ Every change to the app gets a new version here, newest first, and the same numb
 Versions follow MAJOR.MINOR.PATCH: MAJOR when the way students or the teacher use the app changes,
 MINOR for new features, PATCH for fixes. Each entry names any SQL in `aggiornamenti/` it needs.
 
+## 3.3.1 (2 Dec 2026): small reference images in the Nuovo percorso decks
+No SQL.
+- Nero asked for images from the web, small enough not to clutter the slides. Eight free-licensed images from
+  Wikimedia Commons now sit as small captioned thumbnails inside existing slides, never on a slide of their own:
+  ENIAC, an open hard disk (Il computer); the Mark I Perceptron, Deep Blue, ELIZA (L'intelligenza artificiale);
+  the first web server at CERN (Il web); the Heartbleed logo (Dalla falla al CVE); the Olivetti Lettera 22
+  (L'impresa). Each caption names the author and license.
+- The images are self-hosted in `sito/contenuti/percorso/img/`, resized only, and listed with author, license and
+  source in `img/CREDITI.md`. The licensing audit now checks that every image there has a row in that file.
+- The five lesson PDFs are regenerated with the images.
+
 ## 3.3.0 (2 Dec 2026): Nuovo percorso, a second lesson track with new decks
 Needs `aggiornamenti/2026-12-02-nuovo-percorso.sql` (adds the `topics.percorso` column and the new-track topics;
 additive, idempotent, checks itself and stops if a classic topic is missing or used twice; deletes nothing). Run the

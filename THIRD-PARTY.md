@@ -2,7 +2,7 @@
 
 Everything else in `sito/` was written for Novaula: the app by Claude for Nero, the lesson decks, homework, tests
 and class materials by Claude on Nero's course plans, and the app icons by Claude (they carry Anthropic C2PA
-content credentials). The site loads nothing from other hosts except the school's Supabase project.
+content credentials). The only third-party images are the credited Commons photos listed below. The site loads nothing from other hosts except the school's Supabase project.
 
 | File | What | License | Notice |
 |---|---|---|---|
@@ -14,6 +14,8 @@ content credentials). The site loads nothing from other hosts except the school'
 | `sito/fonts/bricolage-grotesque-*.woff2` | Bricolage Grotesque | OFL 1.1 | `sito/fonts/OFL.txt` |
 | `sito/fonts/dm-sans-*.woff2` | DM Sans | OFL 1.1 | `sito/fonts/OFL.txt` |
 | `sito/fonts/jetbrains-mono-*.woff2` | JetBrains Mono | OFL 1.1 | `sito/fonts/OFL.txt` |
+
+| `sito/contenuti/percorso/img/*.jpg`, `*.png` | 7 small reference photos and a logo from Wikimedia Commons, used in the Nuovo percorso decks | public domain, CC0, CC BY 2.0, CC BY-SA 3.0 (per file) | `sito/contenuti/percorso/img/CREDITI.md` + caption on the slide |
 
 "QR Code" is a registered trademark of DENSO WAVE INCORPORATED.
 
