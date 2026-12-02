@@ -11,7 +11,8 @@ No SQL.
   Wikimedia Commons now sit as small captioned thumbnails inside existing slides, never on a slide of their own:
   ENIAC, an open hard disk (Il computer); the Mark I Perceptron, Deep Blue, ELIZA (L'intelligenza artificiale);
   the first web server at CERN (Il web); the Heartbleed logo (Dalla falla al CVE); the Olivetti Lettera 22
-  (L'impresa). Each caption names the author and license.
+  (L'impresa). Each caption names the author, links the license and the Commons file page, and says when an
+  attribution-licensed image was resized.
 - The images are self-hosted in `sito/contenuti/percorso/img/`, resized only, and listed with author, license and
   source in `img/CREDITI.md`. The licensing audit now checks that every image there has a row in that file.
 - The five lesson PDFs are regenerated with the images.
