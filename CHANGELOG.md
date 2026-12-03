@@ -5,6 +5,14 @@ Every change to the app gets a new version here, newest first, and the same numb
 Versions follow MAJOR.MINOR.PATCH: MAJOR when the way students or the teacher use the app changes,
 MINOR for new features, PATCH for fixes. Each entry names any SQL in `aggiornamenti/` it needs.
 
+## 3.3.2 (3 Dec 2026): 5G advanced cyber lessons become extras
+Needs `aggiornamenti/2026-12-03-5g-cyber-extra.sql` (moves and renames rows, deletes nothing).
+- Nero's desk answer (3 Dec): "The advanced lessons aren't needed. Make them extras." The 8 «Cybersecurity avanzata»
+  topics leave the sequence between the CTF and Unit 2 and go to the end of the 5G Programma (positions
+  1010-1080, in both the classic programme and the Nuovo percorso), with «Extra facoltativo» at the start of their
+  description. Titles stay the same, because the Nuovo percorso SQL matches topics by title. Their test becomes «Verifica extra (facoltativa)», after Unit 6, with no date. The Unit 2-6
+  test dates stay as they are. Decks, homework and test files are unchanged.
+
 ## 3.3.1 (2 Dec 2026): small reference images in the Nuovo percorso decks
 No SQL.
 - Nero asked for images from the web, small enough not to clutter the slides. Eight free-licensed images from
