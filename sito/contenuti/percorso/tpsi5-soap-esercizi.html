@@ -1,0 +1,334 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Esercizi · Web service SOAP e WSDL in Java · Novaula</title>
+<link rel="stylesheet" href="percorso.css">
+</head>
+<body data-accent="rosa" data-lezione="tpsi5-soap.html">
+
+<section class="slide dark">
+  <div class="head"><p class="kicker">Esercizi · Web service SOAP e WSDL in Java</p><h2>Prima ripassa, poi allenati, poi mettiti alla prova</h2></div>
+  <p class="small" style="color:var(--night-muted)">Livelli: <b style="color:#7fe0b0">Base</b> ricordare e riconoscere · <b style="color:#9cbcff">Intermedio</b> applicare a un caso · <b style="color:#ffb98a">Avanzato</b> costruire da soli. Laboratori e compito di realtà si consegnano su Google Classroom.</p>
+  <ol class="indice-es" data-auto></ol>
+  <aside class="notes">Ordine consigliato: 1 a inizio lezione; 2-6 nella prima ora, con il laboratorio 13; 7-11 tra la seconda e la quarta ora; 12 come prova scritta breve; 14 e 15 in laboratorio, uno per ora; 16 come compito di realtà; 17 a fine lezione. Gli esercizi 1-11 e 17 si correggono da soli.</aside>
+</section>
+
+<section class="slide" data-rif="2">
+  <p class="liv" data-l="1">Base · Ripasso della lezione precedente</p>
+  <h2>Ripasso: web service, XML e HTTP</h2>
+  <div class="g" style="--c:3">
+    <div class="poll" data-id="tpsi5-soap-rip1" data-tipo="quiz" data-risposta="C">
+      <p class="q" style="font-size:26px">Un XML ben formato che rispetta il suo schema XSD si dice…</p>
+      <ol><li>corretto</li><li>leggibile</li><li>valido</li><li>tipizzato</li></ol>
+      <p class="why">Ben formato riguarda la sintassi; valido vuol dire che rispetta anche lo schema.</p>
+    </div>
+    <div class="poll" data-id="tpsi5-soap-rip2" data-tipo="quiz" data-risposta="B">
+      <p class="q" style="font-size:26px">Mandi un corpo in un formato che il server non sa leggere. Che codice ricevi?</p>
+      <ol><li>404</li><li>415</li><li>429</li><li>201</li></ol>
+      <p class="why">415 Unsupported Media Type: il Content-Type della richiesta non è accettato.</p>
+    </div>
+    <div class="poll" data-id="tpsi5-soap-rip3" data-tipo="quiz" data-risposta="A">
+      <p class="q" style="font-size:26px">Quale descrizione serve a un servizio SOAP?</p>
+      <ol><li>WSDL</li><li>OpenAPI</li><li>JSON Schema</li><li>MIME</li></ol>
+      <p class="why">Il WSDL è il contratto in XML dei servizi SOAP; OpenAPI descrive le API REST.</p>
+    </div>
+  </div>
+  <aside class="notes">Ripasso distanziato della lezione su architetture, web service e HTTP. Il 415 tornerà nel laboratorio 14, quando si manda la busta con il Content-Type sbagliato.</aside>
+</section>
+
+<section class="slide" data-rif="4">
+  <p class="liv" data-l="1">Base · Quiz</p>
+  <h2>Quali elementi devono esserci in ogni messaggio SOAP?</h2>
+  <div class="poll" data-id="tpsi5-soap-busta" data-tipo="quiz" data-risposta="B">
+    <ol><li>Envelope, Header e Body</li><li>Envelope e Body</li><li>Solo il Body</li><li>Body e Fault</li></ol>
+    <p class="why">L'Envelope è la radice e il Body porta il contenuto: sono obbligatori. L'Header è facoltativo. Il Fault compare solo negli errori, dentro il Body.</p>
+  </div>
+  <aside class="notes">Chi sceglie A ricorda lo schema della busta, dove l'Header c'era: l'esempio di somma non lo ha. La D mette il Fault allo stesso livello del Body, ma è un suo figlio.</aside>
+</section>
+
+<section class="slide" data-rif="7">
+  <p class="liv" data-l="1">Base · Metti in ordine</p>
+  <h2>Ordina le parti del WSDL, dalla più astratta alla più concreta</h2>
+  <ol class="puzzle-ordina" data-id="tpsi5-soap-wsdl">
+    <li>types: i tipi di dato, in XML Schema</li>
+    <li>message: i messaggi costruiti con quei tipi</li>
+    <li>portType: le operazioni, con input e output</li>
+    <li>binding: protocollo e formato per le operazioni</li>
+    <li>service: le porte con gli indirizzi</li>
+  </ol>
+  <aside class="notes">Ognuna si riferisce alla precedente. Per capire in fretta un servizio si legge al contrario: service (dove), binding (come), portType (che cosa).</aside>
+</section>
+
+<section class="slide" data-rif="3">
+  <p class="liv" data-l="1">Base · Quiz a trabocchetto</p>
+  <h2>Con SOAP su HTTP, quale metodo usa una chiamata?</h2>
+  <div class="poll" data-id="tpsi5-soap-metodo" data-tipo="quiz" data-risposta="D">
+    <ol><li>GET per leggere, POST per scrivere</li><li>Dipende dall'operazione, come in REST</li><li>PUT, perché si invia un documento</li><li>POST, per tutte le operazioni</li></ol>
+    <p class="why">In SOAP l'operazione è scritta nel Body: tutte le chiamate sono POST verso lo stesso URL. Per questo le risposte non vanno in cache e un proxy non distingue una lettura da una scrittura.</p>
+  </div>
+  <aside class="notes">A e B applicano a SOAP le regole di HTTP viste nella lezione precedente: è l'errore più comune.</aside>
+</section>
+
+<section class="slide" data-rif="6">
+  <p class="liv" data-l="1">Base · Abbina</p>
+  <h2>Abbina ogni Fault alla sua causa</h2>
+  <dl class="puzzle-abbina" data-id="tpsi5-soap-fault">
+    <dt>Client</dt><dd>Nella busta manca un parametro che il servizio controlla</dd>
+    <dt>Server</dt><dd>Il metodo Java lancia un'eccezione durante il calcolo</dd>
+    <dt>VersionMismatch</dt><dd>La busta usa un namespace di SOAP che il servizio non conosce</dd>
+    <dt>MustUnderstand</dt><dd>L'Header ha un blocco obbligatorio che il servizio non sa gestire</dd>
+  </dl>
+  <aside class="notes">Client e Server di SOAP 1.1 diventano Sender e Receiver in SOAP 1.2. Come in HTTP: Client somiglia a un 4xx, Server a un 5xx.</aside>
+</section>
+
+<section class="slide" data-rif="6">
+  <p class="liv" data-l="1">Base · Dividi in categorie</p>
+  <h2>SOAP 1.1 o SOAP 1.2?</h2>
+  <div class="puzzle-categorie" data-id="tpsi5-soap-versioni">
+    <div class="cat"><h4>SOAP 1.1</h4><ul><li>Content-Type: text/xml</li><li>http://schemas.xmlsoap.org/soap/envelope/</li><li>faultcode e faultstring</li><li>codici Client e Server</li></ul></div>
+    <div class="cat"><h4>SOAP 1.2</h4><ul><li>Content-Type: application/soap+xml</li><li>http://www.w3.org/2003/05/soap-envelope</li><li>Code e Reason</li><li>codici Sender e Receiver</li></ul></div>
+  </div>
+  <aside class="notes">Il namespace della busta è il modo più rapido per riconoscere la versione. Il servizio Java di questa lezione usa SOAP 1.1.</aside>
+</section>
+
+<section class="slide" data-rif="11">
+  <p class="liv" data-l="2">Intermedio · Abbina</p>
+  <h2>Dal Java al WSDL: chi diventa che cosa?</h2>
+  <dl class="puzzle-abbina" data-id="tpsi5-soap-mappa">
+    <dt>pacchetto it.scuola.calc</dt><dd>targetNamespace http://calc.scuola.it/</dd>
+    <dt>classe Calcolatrice</dt><dd>portType Calcolatrice</dd>
+    <dt>serviceName = "CalcolatriceService"</dt><dd>service CalcolatriceService</dd>
+    <dt>metodo somma</dt><dd>operation somma con i messaggi somma e sommaResponse</dd>
+    <dt>@WebParam(name = "a") int</dt><dd>elemento a di tipo xs:int</dd>
+    <dt>valore restituito</dt><dd>elemento return</dd>
+  </dl>
+  <aside class="notes">Ogni coppia si può verificare nel WSDL generato dal laboratorio 14. Il nome return si cambia con @WebResult.</aside>
+</section>
+
+<section class="slide" data-rif="9">
+  <p class="liv" data-l="2">Intermedio · Quiz</p>
+  <h2>Un esempio del 2015 con javax.jws non compila con JDK 21. Perché?</h2>
+  <div class="poll" data-id="tpsi5-soap-jakarta" data-tipo="quiz" data-risposta="C">
+    <ol><li>Bisogna attivare un'opzione del compilatore per SOAP</li><li>Il pacchetto è stato rinominato java.soap</li><li>JAX-WS è uscito dal JDK con Java 11: ora è la libreria Jakarta XML Web Services</li><li>Java 21 non supporta più i web service SOAP</li></ol>
+    <p class="why">Da Java 11 le classi per SOAP non sono più nel JDK. Si aggiunge la dipendenza jaxws-rt con Maven e si usano i pacchetti jakarta.jws e jakarta.xml.ws.</p>
+  </div>
+  <aside class="notes">La D è il tranello per chi pensa che «rimosso dal JDK» voglia dire «non più possibile».</aside>
+</section>
+
+<section class="slide" data-rif="11">
+  <p class="liv" data-l="2">Intermedio · Quiz a trabocchetto</p>
+  <h2>Mandi al servizio vero la busta di somma senza l'elemento a. Che cosa risponde?</h2>
+  <div class="poll" data-id="tpsi5-soap-mancante" data-tipo="quiz" data-risposta="A">
+    <ol><li>200, con &lt;return&gt;22&lt;/return&gt;</li><li>Un Fault Client: «manca il parametro a»</li><li>400 Bad Request</li><li>Il server si ferma</li></ol>
+    <p class="why">Di norma il framework non valida la busta rispetto allo schema: il parametro mancante diventa 0, il default di un int, e 0 + 22 = 22. I controlli sui dati obbligatori vanno scritti nel servizio.</p>
+  </div>
+  <aside class="notes">Risultato verificato con jaxws-rt 4.0.3. Quasi tutti scelgono B, convinti che un framework controlli tutto. Con l'annotazione @SchemaValidation di Metro la stessa richiesta riceve un Fault Client.</aside>
+</section>
+
+<section class="slide" data-rif="5">
+  <p class="liv" data-l="2">Intermedio · Trova l'errore</p>
+  <h2>Questa richiesta SOAP ha tre errori: trovali</h2>
+  <div class="g" style="--c:2;grid-template-columns:1.15fr 1fr">
+    <pre class="code" style="font-size:21px;line-height:1.45">POST /calc HTTP/1.1
+Host: localhost:8080
+Content-Type: application/json
+
+&lt;soapenv:Envelope
+    xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/"
+    xmlns:c="http://calc.scuola.it"&gt;
+  &lt;soapenv:Body&gt;
+    &lt;c:somma&gt;&lt;a&gt;20&lt;/a&gt;&lt;b&gt;22&lt;/b&gt;&lt;/c:Somma&gt;
+  &lt;/soapenv:Body&gt;
+&lt;/soapenv:Envelope&gt;</pre>
+    <div class="col">
+      <p class="small">Il servizio è quello della lezione, con namespace <code>http://calc.scuola.it/</code> e SOAP 1.1. Controlla l'header HTTP, i namespace e i tag.</p>
+      <details class="soluzione"><summary>Soluzione</summary>1) Il Content-Type di SOAP 1.1 è <code>text/xml; charset=utf-8</code>: con application/json il servizio risponde 415. 2) Il namespace del servizio finisce con la barra: <code>http://calc.scuola.it/</code>; senza è un altro namespace, e arriva un Fault «Cannot find dispatch method». 3) <code>&lt;c:somma&gt;</code> si chiude con <code>&lt;/c:Somma&gt;</code>: maiuscole diverse, XML mal formato.</details>
+    </div>
+  </div>
+  <aside class="notes">I tre errori stanno su tre livelli diversi: HTTP (415), contratto (namespace), XML (sintassi). È il metodo da usare quando un laboratorio non funziona: prima chiedersi a quale livello sta il problema.</aside>
+</section>
+
+<section class="slide" data-rif="8">
+  <p class="liv" data-l="2">Intermedio · Esempio da completare</p>
+  <h2>Scrivi la richiesta per il servizio della mensa</h2>
+  <div class="g" style="--c:2;grid-template-columns:1fr 1.05fr">
+    <div class="col">
+      <pre class="code" style="font-size:20px;line-height:1.45">targetNamespace="http://mensa.scuola.example/"
+&lt;xs:element name="menuDelGiorno"&gt; …
+  &lt;xs:element name="giorno" type="xs:date"/&gt;
+&lt;operation name="menuDelGiorno"&gt; …
+&lt;soap:address
+  location="http://localhost:8080/mensa"/&gt;</pre>
+      <p class="small">Il servizio usa SOAP 1.1. Scrivi una parola, un percorso o un indirizzo per ogni spazio.</p>
+    </div>
+    <div class="puzzle-completa">
+      <p>La POST va al percorso <span class="blank" data-risposta="/mensa" style="--w:8ch"></span></p>
+      <p>Content-Type: <span class="blank" data-risposta="text/xml" style="--w:10ch"></span>; charset=utf-8</p>
+      <p>Nel Body l'elemento dell'operazione è <span class="blank" data-risposta="menuDelGiorno" style="--w:14ch"></span></p>
+      <p>nel namespace <span class="blank" data-risposta="http://mensa.scuola.example/" style="--w:26ch"></span></p>
+      <p>con dentro l'elemento <span class="blank" data-risposta="giorno" style="--w:8ch"></span> che vale 2027-01-19.</p>
+      <p>La risposta si chiamerà <span class="blank" data-risposta="menuDelGiornoResponse" style="--w:22ch"></span></p>
+    </div>
+  </div>
+  <aside class="notes">Stesso metodo dell'esempio svolto delle aule libere: service, portType, types, targetNamespace. Busta completa: &lt;soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:m="http://mensa.scuola.example/"&gt;&lt;soapenv:Body&gt;&lt;m:menuDelGiorno&gt;&lt;giorno&gt;2027-01-19&lt;/giorno&gt;&lt;/m:menuDelGiorno&gt;&lt;/soapenv:Body&gt;&lt;/soapenv:Envelope&gt;.</aside>
+</section>
+
+<section class="slide" data-rif="14">
+  <p class="liv" data-l="2">Intermedio · Domande da verifica</p>
+  <h2>Rispondi in 3-4 righe, poi confronta con la soluzione</h2>
+  <div class="g" style="--c:2">
+    <div class="col">
+      <p class="small"><b>1.</b> Descrivi la struttura di un messaggio SOAP.</p>
+      <details class="soluzione"><summary>Soluzione</summary>Un documento XML con radice Envelope, che dichiara il namespace della versione. Dentro: un Header facoltativo con informazioni per l'infrastruttura (sicurezza, identificativi) e un Body obbligatorio con l'operazione e i parametri, oppure un Fault in caso di errore.</details>
+      <p class="small"><b>2.</b> Che cos'è un Fault e come arriva al client su HTTP?</p>
+      <details class="soluzione"><summary>Soluzione</summary>È l'elemento che descrive un errore, dentro il Body: in SOAP 1.1 ha faultcode (Client o Server) e faultstring. Su HTTP arriva con il codice 500; in Java il client lo riceve come SOAPFaultException.</details>
+      <p class="small"><b>3.</b> Elenca le parti di un WSDL e dì a che cosa servono.</p>
+      <details class="soluzione"><summary>Soluzione</summary>types (tipi in XSD), message (messaggi), portType (operazioni con input e output): che cosa offre. binding: come si chiama (SOAP su HTTP). service: dove, con l'indirizzo della port.</details>
+    </div>
+    <div class="col">
+      <p class="small"><b>4.</b> Spiega code-first e contract-first.</p>
+      <details class="soluzione"><summary>Soluzione</summary>Code-first: si scrive la classe Java e il framework genera il WSDL (il servizio della lezione). Contract-first: si parte dal WSDL concordato e si genera il codice, come fa wsimport per il client; è il modo di lavorare tra aziende e con la PA.</details>
+      <p class="small"><b>5.</b> Che cosa fanno @WebService e Endpoint.publish?</p>
+      <details class="soluzione"><summary>Soluzione</summary>@WebService trasforma una classe in un servizio SOAP, i cui metodi pubblici diventano operazioni. Endpoint.publish la pubblica a un indirizzo usando il server HTTP del JDK; il WSDL si legge aggiungendo ?wsdl.</details>
+      <p class="small"><b>6.</b> Due vantaggi e due svantaggi di SOAP rispetto a REST.</p>
+      <details class="soluzione"><summary>Soluzione</summary>Vantaggi: contratto formale da cui si generano i client; sicurezza sul messaggio con WS-Security. Svantaggi: messaggi XML lunghi e complessi; tutto in POST, quindi niente cache HTTP.</details>
+    </div>
+  </div>
+  <aside class="notes">Come prova scritta: 30 minuti, 6 domande da 1,5 punti più 1 punto per il lessico. Alla 3 vale di più chi aggiunge che il WSDL si legge dal fondo.</aside>
+</section>
+
+<section class="slide lab" data-rif="5">
+  <p class="lab-tag">Al computer <span class="time">· 30 minuti</span></p>
+  <p class="liv" data-l="3">Avanzato · Laboratorio</p>
+  <h2>Un server SOAP senza librerie, provato con curl</h2>
+  <div class="cols-2">
+    <pre class="code" style="font-size:16px;line-height:1.36;padding:14px 18px"><span class="k">var</span> srv = HttpServer.create(<span class="k">new</span> InetSocketAddress(8082), 0);
+srv.createContext(<span class="s">"/calc"</span>, ex -&gt; {
+  String q = <span class="k">new</span> String(ex.getRequestBody().readAllBytes());
+  Matcher a = Pattern.compile(<span class="s">"&lt;a&gt;(-?\\d+)&lt;/a&gt;"</span>).matcher(q);
+  Matcher b = Pattern.compile(<span class="s">"&lt;b&gt;(-?\\d+)&lt;/b&gt;"</span>).matcher(q);
+  <span class="k">int</span> code = 500;
+  String corpo = <span class="s">"&lt;soap:Fault&gt;&lt;faultcode&gt;soap:Client&lt;/faultcode&gt;"</span>
+    + <span class="s">"&lt;faultstring&gt;Richiesta non valida&lt;/faultstring&gt;&lt;/soap:Fault&gt;"</span>;
+  <span class="k">if</span> (q.contains(<span class="s">"somma"</span>) &amp;&amp; a.find() &amp;&amp; b.find()) {
+    <span class="k">int</span> s = Integer.parseInt(a.group(1)) + Integer.parseInt(b.group(1));
+    code = 200;
+    corpo = <span class="s">"&lt;c:sommaResponse xmlns:c=\"http://calc.scuola.it/\"&gt;"</span>
+      + <span class="s">"&lt;return&gt;"</span> + s + <span class="s">"&lt;/return&gt;&lt;/c:sommaResponse&gt;"</span>;
+  }
+  <span class="k">byte</span>[] out = (<span class="s">"&lt;soap:Envelope xmlns:soap="</span>
+    + <span class="s">"\"http://schemas.xmlsoap.org/soap/envelope/\"&gt;&lt;soap:Body&gt;"</span>
+    + corpo + <span class="s">"&lt;/soap:Body&gt;&lt;/soap:Envelope&gt;"</span>).getBytes();
+  ex.getResponseHeaders().set(<span class="s">"Content-Type"</span>, <span class="s">"text/xml; charset=utf-8"</span>);
+  ex.sendResponseHeaders(code, out.length);
+  ex.getResponseBody().write(out); ex.close();
+});
+srv.start();</pre>
+    <div class="stack">
+      <ol class="steps small">
+        <li><b>MiniSoap.java</b>: codice nel <code>main</code>; import di <code>com.sun.net.httpserver.HttpServer</code>, <code>java.net.InetSocketAddress</code>, <code>java.util.regex.*</code>. Avvia con <code>java MiniSoap.java</code>.</li>
+        <li>Salva la busta di somma della slide 5 in <b>somma.xml</b> e inviala con il comando qui sotto, tutto su una riga.</li>
+        <li>Crea <b>senza-a.xml</b> togliendo <code>&lt;a&gt;20&lt;/a&gt;</code> e inviala.</li>
+        <li>Rispondi in <b>minisoap.txt</b>: questo server capisce davvero l'XML?</li>
+      </ol>
+      <pre class="code" style="font-size:18px;line-height:1.4;padding:12px 18px">curl -i -H "Content-Type: text/xml; charset=utf-8"
+     --data-binary @somma.xml http://localhost:8082/calc</pre>
+      <div class="check"><b>Controllo:</b> con somma.xml 200 e <code>&lt;return&gt;42&lt;/return&gt;</code>; senza a: 500 con un Fault <code>soap:Client</code>, «Richiesta non valida». Il server non capisce l'XML: cerca dei pezzi di testo.</div>
+    </div>
+  </div>
+  <aside class="notes">Scopo: vedere che SOAP, sotto, è solo testo XML in una POST. Il server è volutamente finto: non analizza l'XML, ignora namespace e busta e accetterebbe anche un documento mal formato. Prova extra: mandare solo &lt;somma&gt;&lt;a&gt;1&lt;/a&gt;&lt;b&gt;2&lt;/b&gt;&lt;/somma&gt; senza busta: risponde 3, un servizio vero risponderebbe con un Fault. Un framework fa il parsing, controlla busta e namespace e trasforma il messaggio in oggetti Java: è il laboratorio successivo. somma.xml va tenuto: funzionerà identico con il servizio vero sulla porta 8080. --data-binary invia il file così com'è; in PowerShell usare curl.exe. Codice verificato con JDK 21.</aside>
+</section>
+
+<section class="slide lab" data-rif="10">
+  <p class="lab-tag">Al computer <span class="time">· 50 minuti</span></p>
+  <p class="liv" data-l="3">Avanzato · Laboratorio</p>
+  <h2>Il servizio Calcolatrice con Maven, provato con curl</h2>
+  <div class="cols-2">
+    <ol class="steps small">
+      <li>Nuovo progetto Maven <b>calc-soap</b>, JDK 21, GroupId <code>it.scuola</code>. Nel pom aggiungi la dipendenza <code>com.sun.xml.ws:jaxws-rt:4.0.3</code> e premi Load Maven Changes.</li>
+      <li>Nel pacchetto <code>it.scuola.calc</code> crea <b>Calcolatrice.java</b> e <b>Server.java</b> della slide 10. Avvia Server.</li>
+      <li>Apri <code>http://localhost:8080/calc?wsdl</code> e trova portType, operazioni e indirizzo.</li>
+      <li>Invia <b>somma.xml</b> alla porta 8080. Poi una busta con <code>c:dividi</code>, a = 20 e b = 0; poi somma.xml con <code>Content-Type: application/json</code>; poi una busta con <code>c:moltiplica</code>.</li>
+      <li>Copia le quattro risposte in <b>soap-java.txt</b>, con una riga di spiegazione per ognuna.</li>
+    </ol>
+    <div class="check"><b>Controllo:</b><br>1. 200, <code>&lt;return&gt;42&lt;/return&gt;</code><br>2. 500, Fault <code>S:Server</code>, «Divisione per zero»<br>3. 415 Unsupported Media Type<br>4. 500, Fault <code>S:Client</code>, «Cannot find dispatch method for {http://calc.scuola.it/}moltiplica»</div>
+  </div>
+  <aside class="notes">Tutte le risposte sono verificate con il codice delle slide (JDK 21, jaxws-rt 4.0.3). somma.xml del laboratorio 13 funziona senza modifiche: il contratto è lo stesso anche se l'implementazione è cambiata, l'accoppiamento debole della lezione precedente. Il Fault Server viene da un'eccezione nel nostro codice; il Fault Client da una richiesta che il framework non sa smistare; il 415 è HTTP che rifiuta il tipo prima ancora di guardare la busta. Nella console del server compare lo stack trace dell'eccezione; il client riceve solo il messaggio, ed è giusto così. Se Maven non riesce a scaricare le librerie, il docente avvia il servizio sulla LIM e gli studenti mandano le buste con curl al suo PC.</aside>
+</section>
+
+<section class="slide lab" data-rif="12">
+  <p class="lab-tag">Al computer <span class="time">· 40 minuti</span></p>
+  <p class="liv" data-l="3">Avanzato · Laboratorio</p>
+  <h2>Il client nasce dal WSDL</h2>
+  <div class="cols-2">
+    <div class="stack">
+      <pre class="code" style="font-size:17px;line-height:1.38;padding:14px 18px"><span class="k">&lt;build&gt;&lt;plugins&gt;&lt;plugin&gt;</span>
+  &lt;groupId&gt;com.sun.xml.ws&lt;/groupId&gt;
+  &lt;artifactId&gt;jaxws-maven-plugin&lt;/artifactId&gt;
+  &lt;version&gt;4.0.3&lt;/version&gt;
+  <span class="k">&lt;executions&gt;&lt;execution&gt;</span>
+    &lt;goals&gt;&lt;goal&gt;wsimport&lt;/goal&gt;&lt;/goals&gt;
+    <span class="k">&lt;configuration&gt;</span>
+      &lt;wsdlUrls&gt;&lt;wsdlUrl&gt;http://localhost:8080/calc?wsdl&lt;/wsdlUrl&gt;&lt;/wsdlUrls&gt;
+      &lt;packageName&gt;it.scuola.client.gen&lt;/packageName&gt;
+    <span class="k">&lt;/configuration&gt;</span>
+  <span class="k">&lt;/execution&gt;&lt;/executions&gt;</span>
+<span class="k">&lt;/plugin&gt;&lt;/plugins&gt;&lt;/build&gt;</span></pre>
+    </div>
+    <div class="stack">
+      <ol class="steps small">
+        <li>Lascia acceso il servizio. Crea un secondo progetto Maven <b>calc-client</b> con la stessa dipendenza jaxws-rt e, dopo <code>&lt;/dependencies&gt;</code>, questo blocco.</li>
+        <li>Esegui <code>mvn compile</code> (in IntelliJ: finestra Maven, Lifecycle, compile) e guarda le classi in <code>target/generated-sources/wsimport</code>.</li>
+        <li>Crea <b>Client.java</b> nel pacchetto <code>it.scuola.client</code> con il codice della slide 12 ed eseguilo.</li>
+        <li>Spegni il servizio e rilancia il client. Annota tutto in <b>client.txt</b>.</li>
+      </ol>
+      <div class="check"><b>Controllo:</b> il log dice «parsing WSDL… Generating code…»; compaiono Calcolatrice, CalcolatriceService, Somma, SommaResponse, ObjectFactory. Il client stampa <code>20 + 22 = 42</code> e poi «Fault dal server: … Divisione per zero». A servizio spento: un'eccezione di connessione.</div>
+    </div>
+  </div>
+  <aside class="notes">Output verificato. Nel codice del client non c'è traccia di XML, HTTP o socket: è l'RPC della prima lezione dell'unità, con lo stub generato dal WSDL. «Connection refused» durante mvn compile vuol dire che il servizio è spento. In alternativa si può salvare il WSDL in un file e usare wsdlFiles al posto di wsdlUrls. Estensione: misurare con System.nanoTime() quanto dura una somma remota rispetto a una locale.</aside>
+</section>
+
+<section class="slide lab" data-rif="13">
+  <p class="lab-tag">Compito di realtà <span class="time">· in gruppo, 4 ore</span></p>
+  <p class="liv" data-l="4">Avanzato · Compito di realtà</p>
+  <h2>Il servizio SOAP della biblioteca di classe</h2>
+  <p class="small">La biblioteca di classe deve poter essere collegata in futuro al gestionale della biblioteca comunale, che usa SOAP. Fatte le opportune ipotesi aggiuntive, costruite il servizio e documentatene il contratto.</p>
+  <div class="g" style="--c:3">
+    <div class="card soft">
+      <p class="tag">1 · Pratica: fate</p>
+      <p class="small">Un servizio <code>Biblioteca</code> con <code>disponibile(isbn)</code>, <code>presta(isbn, tessera)</code> e <code>restituisci(isbn)</code>: Fault con un messaggio chiaro per un ISBN sconosciuto o un libro già in prestito. Un client generato con wsimport e tre buste di test con curl, una che dà un Fault.</p>
+      <p class="tiny"><b>Rubrica (4 punti):</b> funziona 2 · Fault giusti 1 · client e buste di test 1</p>
+    </div>
+    <div class="card soft">
+      <p class="tag">2 · Scritto: documentate</p>
+      <p class="small">Due pagine: dove sono nel vostro WSDL operazioni, tipi e indirizzo; una tabella con le buste di test e le risposte ottenute; perché la biblioteca comunale potrebbe preferire SOAP a REST, o il contrario.</p>
+      <p class="tiny"><b>Rubrica (4 punti):</b> conoscenze 1 · analisi del caso 1 · completezza 1 · argomentazione 1</p>
+    </div>
+    <div class="card soft">
+      <p class="tag">3 · Orale: discutete</p>
+      <p class="small">5 minuti a gruppo: mostrate il WSDL e una chiamata dal vivo, poi rispondete a una domanda del docente su un caso limite («che cosa risponde se manca la tessera?»).</p>
+      <p class="tiny"><b>Rubrica (2 punti):</b> spiega le scelte 1 · risponde sul caso limite 1</p>
+    </div>
+  </div>
+  <aside class="notes">Soluzione di riferimento: @WebService(serviceName = "BibliotecaService") con una Map&lt;String, String&gt; concorrente (ConcurrentHashMap) da ISBN a tessera, o null se libero; presta lancia IllegalArgumentException se l'ISBN non esiste o il libro è già fuori. Il servizio è un'unica istanza condivisa da richieste su thread diversi: per questo la mappa è concorrente. Caso limite dell'orale: senza il controllo esplicito la tessera mancante arriva come null e il prestito viene registrato lo stesso (stesso problema del parametro mancante visto in classe). Lo scritto segue i quattro indicatori della seconda prova dell'Esame di Stato. Nessun dato personale: tessere e ISBN inventati. Livelli: base (6), intermedio (7-8), avanzato (9-10).</aside>
+</section>
+
+<section class="slide" data-rif="15">
+  <p class="liv" data-l="1">Base · Biglietto d'uscita</p>
+  <h2>Trascina le parole prima di uscire</h2>
+  <div class="puzzle-trascina" data-id="tpsi5-soap-uscita" data-extra="Header|service">
+    <p>L'elemento radice di ogni messaggio SOAP è l'<span class="slot" data-risposta="Envelope"></span>.</p>
+    <p>In caso di errore il Body contiene un <span class="slot" data-risposta="Fault"></span>.</p>
+    <p>Nel WSDL le operazioni sono elencate nel <span class="slot" data-risposta="portType"></span>.</p>
+    <p>L'annotazione che trasforma una classe Java in un servizio è <span class="slot" data-risposta="@WebService"></span>.</p>
+    <p>Lo strumento che genera il client dal WSDL si chiama <span class="slot" data-risposta="wsimport"></span>.</p>
+  </div>
+  <div class="timer" data-min="3"></div>
+  <aside class="notes">Tre minuti. Distrattori: Header (facoltativo, non la radice) e service (contiene l'indirizzo, non le operazioni).</aside>
+</section>
+
+<script src="percorso.js"></script>
+</body>
+</html>

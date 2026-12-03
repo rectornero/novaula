@@ -1,0 +1,498 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Web service REST in Java · Novaula</title>
+<link rel="stylesheet" href="percorso.css">
+</head>
+<body data-accent="rosa" data-esercizi="tpsi5-rest-esercizi.html">
+
+<section class="slide cover">
+  <p class="kicker">TPSI · Progettare e utilizzare web service · Lezione 4 di 5</p>
+  <h1>Web service REST<br>in Java</h1>
+  <div class="g" style="--c:2;gap:40px;max-width:1560px">
+    <p class="lead">Niente buste e niente contratti di cento righe: risorse con un indirizzo, i metodi di HTTP e un po' di JSON. Lo stile con cui parlano quasi tutte le app, costruito in Java con il solo JDK.</p>
+    <div class="card" style="background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.12);color:var(--night-ink)">
+      <p class="tag" style="color:var(--hl)">Alla fine della lezione saprai</p>
+      <ul class="points small">
+        <li>spiegare che cos'è REST e i suoi vincoli, soprattutto stateless</li>
+        <li>progettare gli URI e i metodi di una piccola API</li>
+        <li>scegliere il codice di stato giusto, anche per gli errori</li>
+        <li>leggere una richiesta e una risposta REST con JSON</li>
+        <li>scrivere un servizio REST in Java con l'HttpServer del JDK</li>
+        <li>gestire POST, PUT e DELETE con dati sicuri tra thread</li>
+      </ul>
+    </div>
+  </div>
+  <aside class="notes">Durata: 5 ore più gli esercizi. Unisce gli argomenti classici «I web service con REST» e «Sviluppo di un web service RESTful in Java». Divisione consigliata: ora 1 slide 2-6 (che cos'è REST, vincoli, URI, metodi e codici); ora 2 slide 7-9 (i due esempi svolti e i livelli di maturità); ore 3-4 slide 10-14 (il server Java) con i laboratori 15 e 16; ora 5 slide 15-17 e le domande da verifica. Software: JDK 21 con IntelliJ IDEA Community o VS Code, nessuna libreria; curl è incluso in Windows 10 e 11. Il server usa la porta 8000. Da qui in poi l'unità segue un esempio unico, BiblioAPI, l'API dei libri della biblioteca della scuola: oggi la progettiamo e la scriviamo, nella prossima lezione la usiamo e la testiamo. Tutto il codice Java delle slide è stato provato con JDK 21. Prossima lezione: Usare e testare un servizio REST.</aside>
+</section>
+
+<section class="slide" data-es="1">
+  <div class="head"><p class="kicker">Da dove ripartiamo</p><h2>SOAP usa HTTP solo come trasporto; REST usa HTTP per quello che è</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1fr 1fr">
+    <div class="col">
+      <p class="tag">Che cosa sapete già</p>
+      <table class="data compact">
+        <tr><td><b>SOAP</b></td><td>una busta XML, sempre in POST, verso lo stesso URL</td></tr>
+        <tr><td><b>Metodi</b></td><td>GET legge, POST crea, PUT sostituisce, DELETE elimina</td></tr>
+        <tr><td><b>Codici</b></td><td>2xx tutto bene, 4xx colpa del client, 5xx del server</td></tr>
+        <tr><td><b>Senza stato</b></td><td>HTTP non ricorda: il token viaggia in ogni richiesta</td></tr>
+      </table>
+      <p class="small"><b>Che cosa manca:</b> come si progetta un'API con questi pezzi, e come si scrive in Java il server che la offre.</p>
+    </div>
+    <div class="col">
+      <div class="card">
+        <p class="tag">Un caso reale: il meteo in un'app</p>
+        <pre class="code" style="font-size:19px;line-height:1.42;padding:14px 20px"><span class="hl">GET /v1/forecast?latitude=41.90&amp;longitude=12.50</span>
+    &amp;current=temperature_2m HTTP/1.1
+Host: api.open-meteo.com
+
+<span class="hl">HTTP/1.1 200 OK</span>
+Content-Type: application/json
+
+{ …, "current": { "temperature_2m": 14.2 } }</pre>
+      </div>
+      <div class="callout hl small">Un indirizzo, un metodo, un codice e un JSON. Niente busta e niente WSDL: questo è REST.</div>
+    </div>
+  </div>
+  <aside class="notes">Open-Meteo è un servizio meteo gratuito per uso non commerciale, senza chiave né account: la richiesta si può aprire anche nel browser (coordinate di Roma). La temperatura 14.2 è un valore d'esempio; la risposta vera contiene anche latitudine, longitudine, l'ora della misura e un oggetto current_units con l'unità °C. Collegamento con la lezione su SOAP: là il nome dell'operazione stava dentro la busta e il metodo era sempre POST; qui il metodo dice che cosa fare, l'URL su che cosa, il codice com'è andata. Metodi, codici e assenza di stato sono stati spiegati nella lezione 2: oggi li usiamo da progettisti.</aside>
+</section>
+
+<section class="slide" data-es="2">
+  <div class="head"><p class="kicker">Che cos'è REST</p><h2>REST non è un protocollo: è uno stile, un insieme di regole per progettare servizi come il Web</h2></div>
+  <div class="def" data-label="REST · Representational State Transfer">Stile architetturale descritto da <b>Roy Fielding</b> nella sua tesi di dottorato del <b>2000</b>. Il servizio offre <b>risorse</b>, ognuna con un indirizzo (<b>URI</b>); il client le legge e le modifica con i <b>metodi di HTTP</b>.</div>
+  <div class="g" style="--c:2;grid-template-columns:1.25fr 1fr">
+    <table class="data compact">
+      <tr><th></th><th>SOAP</th><th>REST</th></tr>
+      <tr><td><b>Al centro</b></td><td>operazioni: <code>prestaLibro</code></td><td>risorse: <code>/libri/3</code></td></tr>
+      <tr><td><b>L'azione</b></td><td>il nome nel Body</td><td>il metodo HTTP</td></tr>
+      <tr><td><b>Il messaggio</b></td><td>busta XML, sempre</td><td>JSON, quasi sempre</td></tr>
+      <tr><td><b>Il contratto</b></td><td>WSDL, obbligatorio</td><td>facoltativo: OpenAPI</td></tr>
+      <tr><td><b>HTTP</b></td><td>solo trasporto, tutto in POST</td><td>metodi, codici, header, cache</td></tr>
+    </table>
+    <div class="col">
+      <div class="card soft">
+        <p class="tag">Risorsa</p>
+        <p class="small">Qualsiasi cosa abbia un nome: un libro, l'elenco dei libri, i prestiti di un libro, il meteo di Roma adesso.</p>
+      </div>
+      <div class="callout small">Fielding era tra gli autori di HTTP/1.1. Con REST ha spiegato <b>perché il Web funziona così bene</b>, e come costruire servizi che ne sfruttano le regole.</div>
+    </div>
+  </div>
+  <aside class="notes">La tesi si intitola «Architectural Styles and the Design of Network-based Software Architectures» (Università della California, Irvine, 2000); REST è nel capitolo 5. Il nome: ogni pagina che ricevi è una rappresentazione dello stato dell'applicazione, e seguendo un link passi (trasferisci) a uno stato nuovo. Messaggio da dare: SOAP non è «vecchio e sbagliato», serve dove contano contratti rigidi; REST ha vinto sul Web pubblico perché è leggero, sfrutta ciò che HTTP offre già e si prova con un browser. Domanda per la classe: con SOAP, se tutte le chiamate sono POST verso lo stesso URL, può una cache aiutare? No: POST non si mette in cache e l'URL non dice quale dato si sta leggendo.</aside>
+</section>
+
+<section class="slide" data-es="3, 6">
+  <div class="head"><p class="kicker">I vincoli di Fielding</p><h2>Sei vincoli, uno facoltativo: ognuno porta un vantaggio preciso</h2></div>
+  <table class="data">
+    <tr><th>Vincolo</th><th>Che cosa chiede</th><th>Che cosa si ottiene</th></tr>
+    <tr><td><b>Client-server</b></td><td>interfaccia separata dai dati</td><td>l'app e il sito usano lo stesso server</td></tr>
+    <tr><td><b>Stateless</b></td><td>ogni richiesta porta tutto ciò che serve; il server non ricorda la «conversazione»</td><td>ogni richiesta può andare a un server diverso: si aggiungono server quando cresce il carico</td></tr>
+    <tr><td><b>Cache</b></td><td>ogni risposta dice se e per quanto si può riusare</td><td>meno richieste, risposte più rapide</td></tr>
+    <tr><td><b>Interfaccia uniforme</b></td><td>risorse con URI, rappresentazioni, messaggi che si spiegano da soli, link</td><td>chi conosce HTTP sa già usare qualunque risorsa</td></tr>
+    <tr><td><b>Sistema a livelli</b></td><td>il client non sa se parla con il server o con un intermediario</td><td>un gateway o una cache si aggiungono senza cambiare il client</td></tr>
+    <tr><td><b>Codice su richiesta</b> <span class="muted">facoltativo</span></td><td>il server può mandare codice da eseguire</td><td>il JavaScript di una pagina web</td></tr>
+  </table>
+  <div class="callout hl small"><b>Stateless</b> non vuol dire «senza dati»: lo stato dell'utente si sposta nel client (il token in ogni richiesta) o in un database condiviso da tutti i server.</div>
+  <aside class="notes">Nella tesi i vincoli si aggiungono uno alla volta, partendo da uno stile senza regole. L'interfaccia uniforme ha quattro sotto-vincoli: identificazione delle risorse, manipolazione tramite rappresentazioni, messaggi autodescrittivi, ipermedia come motore dello stato dell'applicazione (HATEOAS, slide 9). Il collegamento più utile per l'esame è stateless e scalabilità orizzontale, già visto con il bilanciatore nella lezione 1: se nessun server ricorda la conversazione, si aggiungono server senza sessioni «appiccicose». Domanda: un'API che ricorda il carrello in una sessione sul server, legata a un cookie, quale vincolo viola? Stateless. Molte API reali lo fanno: è un compromesso consapevole. L'API gateway della lezione 2 è un esempio di sistema a livelli.</aside>
+</section>
+
+<section class="slide" data-es="4">
+  <div class="head"><p class="kicker">Risorse e URI</p><h2>Negli URI ci sono i nomi delle risorse; il verbo è il metodo HTTP</h2></div>
+  <div class="g stretch" style="--c:2">
+    <div class="card soft">
+      <p class="tag">Così no</p>
+      <pre class="code" style="font-size:24px;line-height:1.55;padding:16px 22px">GET  /getLibro?id=3
+POST /cancellaLibro
+GET  /libri/3/<span class="hl">elimina</span>
+POST /api?azione=nuovoPrestito</pre>
+      <p class="small">Il verbo è finito nell'URI. Il peggiore è il terzo: un programma che segue i link da solo, come quello di un motore di ricerca, fa GET e cancellerebbe i libri.</p>
+    </div>
+    <div class="card soft">
+      <p class="tag">Così sì</p>
+      <pre class="code" style="font-size:24px;line-height:1.55;padding:16px 22px">GET    /libri/3
+DELETE /libri/3
+GET    /libri?autore=Calvino
+POST   /libri/3/prestiti</pre>
+      <p class="small">L'URI dice <b>su che cosa</b>, il metodo dice <b>che cosa fare</b>.</p>
+    </div>
+  </div>
+  <div class="g" style="--c:3">
+    <div class="card"><p class="tag">Collezione ed elemento</p><p class="small">Nome al plurale per l'elenco (<code>/libri</code>), un identificatore per il singolo (<code>/libri/3</code>).</p></div>
+    <div class="card"><p class="tag">Percorso e query</p><p class="small">La gerarchia nel percorso (<code>/libri/3/prestiti</code>); filtri e ordinamenti nella query (<code>?autore=…</code>).</p></div>
+    <div class="card"><p class="tag">Scrittura</p><p class="small">Minuscole, trattini al posto degli spazi, spesso un prefisso con la versione: <code>/api/v1/…</code>.</p></div>
+  </div>
+  <aside class="notes">Sono convenzioni molto diffuse, non regole della tesi: Fielding parla di identificazione delle risorse, non di plurali. L'importante è la coerenza in tutta l'API. Il caso «GET /libri/3/elimina» è successo davvero in molti siti: anteprime dei link nelle chat, acceleratori del browser e crawler seguono i GET da soli, perché GET deve essere sicuro. Il prestito come sotto-risorsa del libro (/libri/3/prestiti) evita il verbo «presta»: creare un prestito è un POST su una collezione.</aside>
+</section>
+
+<section class="slide" data-es="5">
+  <div class="head"><p class="kicker">Metodi e codici di BiblioAPI</p><h2>Su ogni risorsa, ogni metodo ha un compito e una risposta precisa</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1.45fr 1fr">
+    <table class="data compact">
+      <tr><th>Metodo e URI</th><th>Che cosa fa</th><th>Se va bene</th><th>Se va male</th></tr>
+      <tr><td><code>GET /api/libri</code></td><td>legge l'elenco</td><td>200</td><td>–</td></tr>
+      <tr><td><code>GET /api/libri/3</code></td><td>legge un libro</td><td>200</td><td>404</td></tr>
+      <tr><td><code>POST /api/libri</code></td><td>crea; l'id lo sceglie il server</td><td><b>201</b> + Location</td><td>400</td></tr>
+      <tr><td><code>PUT /api/libri/3</code></td><td>sostituisce tutto il libro</td><td>200</td><td>400, 404</td></tr>
+      <tr><td><code>DELETE /api/libri/3</code></td><td>elimina</td><td><b>204</b>, senza corpo</td><td>404</td></tr>
+      <tr><td><code>POST /api/libri/3/prestiti</code></td><td>presta il libro</td><td>201</td><td>404, <b>409</b></td></tr>
+    </table>
+    <div class="col">
+      <pre class="code" style="font-size:20px;line-height:1.45;padding:14px 20px"><span class="hl">HTTP/1.1 409 Conflict</span>
+Content-Type: application/json
+
+{"errore":"libro già in prestito"}</pre>
+      <div class="callout hl small">Un errore ha il suo <b>codice</b> e un JSON che spiega il motivo. Mai 200 con l'errore nel corpo: client e proxy crederebbero che sia andato tutto bene.</div>
+      <p class="small">Un metodo non previsto su una risorsa (PATCH su <code>/api/libri</code>) riceve <b>405</b>. GET, PUT e DELETE sono idempotenti; <b>POST no</b>: ripetuto, crea due libri.</p>
+    </div>
+  </div>
+  <aside class="notes">È il «contratto» di BiblioAPI scritto come tabella: all'esame vale quanto un file OpenAPI. Il 201 va con l'header Location: /api/libri/4, che dice dove si trova la risorsa nuova. 409 Conflict è il codice giusto per «la richiesta è corretta, ma va contro lo stato attuale». 400 per un JSON sbagliato o un campo mancante; alcune API usano 422 per un JSON corretto ma con dati impossibili. Errori di progetto frequenti: 500 per un input sbagliato (la colpa è del client: 400); confondere 401 (chi sei?) e 403 (so chi sei, ma non puoi). Il 405 va accompagnato dall'header Allow con i metodi ammessi. Sull'idempotenza: dopo un timeout si può ripetere senza danni un PUT, non un POST (lezione 1).</aside>
+</section>
+
+<section class="slide" data-es="14">
+  <div class="head"><p class="kicker">Esempio svolto</p><h2>Una richiesta REST si spiega da sola: metodo, risorsa, formato e risposta</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1.05fr 1fr">
+    <div class="col">
+      <pre class="code" style="font-size:20px;line-height:1.45;padding:16px 22px"><span class="hl">GET /api/libri/2 HTTP/1.1</span>
+Host: localhost:8000
+Accept: application/json
+Authorization: Bearer eyJhbGciOi…
+
+<span class="hl">HTTP/1.1 200 OK</span>
+Content-Type: application/json; charset=utf-8
+Cache-Control: max-age=60
+
+{"id":2,"titolo":"Il barone rampante",
+ "autore":"Italo Calvino","anno":1957}</pre>
+      <div class="def" data-label="Rappresentazione">La forma in cui una risorsa viaggia: JSON, XML, HTML. Il libro sta nel database; il JSON è una sua rappresentazione.</div>
+    </div>
+    <div class="esempio">
+      <p class="es-tit">Leggere lo scambio, riga per riga</p>
+      <ol>
+        <li><b>GET /api/libri/2</b>: verbo e nome, «leggi il libro 2».</li>
+        <li><b>Accept</b>: il client chiede JSON; <b>Content-Type</b>: il server dice che cosa manda.</li>
+        <li><b>Authorization</b>: il token viaggia in ogni richiesta. Il server non ricorda chi sei: è stateless.</li>
+        <li><b>200</b>: è andata bene. <b>Cache-Control</b>: la risposta si può riusare per 60 secondi (vincolo cache).</li>
+        <li>Il <b>corpo</b> è un oggetto JSON: chiavi tra virgolette, stringhe, numeri.</li>
+      </ol>
+      <p class="es-ris">si capisce tutto senza conoscere il server</p>
+    </div>
+  </div>
+  <aside class="notes">Lo scambio è un esempio costruito sul BiblioServer di oggi, a cui sono stati aggiunti l'Authorization e il Cache-Control per mostrarli: il nostro server non li usa. Il token Bearer, spesso un JWT firmato, è ciò che permette l'autenticazione senza sessione sul server (approfondimento nella lezione di cybersecurity su OAuth e JWT). Lo stesso libro potrebbe arrivare in XML se il client mandasse Accept: application/xml e il server lo supportasse (negoziazione del contenuto). Errori JSON tipici: virgolette singole, virgola dopo l'ultimo elemento, chiavi senza virgolette: in JavaScript vanno bene, in JSON no.</aside>
+</section>
+
+<section class="slide" data-es="12, 17">
+  <div class="head"><p class="kicker">Esempio svolto su un caso nuovo</p><h2>Progettare un'API in quattro passi: nomi, URI, metodi, codici</h2></div>
+  <p class="small">Il bar della scuola vuole che si possa ordinare la merenda dall'app prima dell'intervallo, e annullare l'ordine se si cambia idea.</p>
+  <div class="g" style="--c:2;grid-template-columns:1fr 1.2fr">
+    <div class="esempio">
+      <p class="es-tit">Quattro passi</p>
+      <ol>
+        <li><b>I nomi</b>: le cose di cui si parla sono i <b>panini</b> del menu e gli <b>ordini</b>.</li>
+        <li><b>Gli URI</b>: una collezione per ognuno, <code>/api/panini</code> e <code>/api/ordini</code>, più <code>/api/ordini/{id}</code> per il singolo ordine.</li>
+        <li><b>I metodi</b>: leggere il menu è GET, ordinare è POST, annullare è DELETE.</li>
+        <li><b>I codici</b>, anche di errore: un panino esaurito va contro lo stato attuale, quindi 409.</li>
+      </ol>
+      <p class="es-ris">la tabella a destra è il contratto dell'API</p>
+    </div>
+    <div class="col">
+      <table class="data compact">
+        <tr><th>Richiesta</th><th>Risposte</th></tr>
+        <tr><td><code>GET /api/panini</code></td><td>200 con il menu</td></tr>
+        <tr><td><code>POST /api/ordini</code></td><td>201 + Location; 400 se manca la quantità; 409 se il panino è esaurito</td></tr>
+        <tr><td><code>GET /api/ordini/{id}</code></td><td>200; 404 se non esiste</td></tr>
+        <tr><td><code>DELETE /api/ordini/{id}</code></td><td>204; 404 se non esiste</td></tr>
+      </table>
+      <pre class="code" style="font-size:20px;line-height:1.45;padding:14px 20px"><span class="c">// corpo del POST</span>
+{"panino":"cotoletta","quantita":1}</pre>
+    </div>
+  </div>
+  <aside class="notes">È il metodo da usare nella prova scritta quando si chiede di progettare la comunicazione tra un'app e un server: prima i nomi (le risorse), poi gli URI, poi i metodi, infine i codici, compresi quelli di errore. Discussione possibile: chi sceglie l'id dell'ordine? Il server, per evitare che due app scelgano lo stesso numero: per questo si crea con POST sulla collezione e non con PUT su /api/ordini/{id}. Altra discussione: annullare un ordine è una cancellazione (DELETE) o un cambio di stato (PUT o PATCH con "stato":"annullato")? Entrambe difendibili; la seconda conserva lo storico per il bar. Nessun dato personale: l'ordine porta solo il numero assegnato dal server.</aside>
+</section>
+
+<section class="slide" data-es="7">
+  <div class="head"><p class="kicker">Quanto è REST la tua API?</p><h2>Il modello di Richardson misura quanto un'API usa davvero le idee di REST</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1.1fr 1fr">
+    <table class="data">
+      <tr><th>Livello</th><th>Che cosa fa l'API</th></tr>
+      <tr><td><b>0</b></td><td>un solo URL, tutto in POST: come SOAP</td></tr>
+      <tr><td><b>1</b></td><td>un URI per ogni risorsa</td></tr>
+      <tr><td><b>2</b></td><td>metodi HTTP e codici di stato usati correttamente</td></tr>
+      <tr><td><b>3</b></td><td>le risposte contengono i <b>link</b> alle azioni possibili (HATEOAS)</td></tr>
+    </table>
+    <div class="col">
+      <pre class="code" style="font-size:20px;line-height:1.45;padding:14px 20px"><span class="c">// livello 3: il link compare solo se il libro è libero</span>
+{"id":3,"titolo":"Se questo è un uomo",
+ "links":{"prestito":"/api/libri/3/prestiti"}}</pre>
+      <p class="small">La maggior parte delle API pubbliche, e la nostra BiblioAPI, si ferma al <b>livello 2</b>.</p>
+      <p class="cit">«Se il motore dello stato dell'applicazione non è guidato dall'ipertesto, non può essere RESTful e non può essere un'API REST. Punto.» <span>Roy Fielding, dal suo blog, ottobre 2008</span></p>
+    </div>
+  </div>
+  <p class="tag">La stessa azione, «presta il libro 3», ai quattro livelli</p>
+  <div class="g" style="--c:4">
+    <div class="card soft"><p class="tag">Livello 0</p><p class="small"><code>POST /api</code> con <code>{"azione":"presta","id":3}</code></p></div>
+    <div class="card soft"><p class="tag">Livello 1</p><p class="small"><code>POST /api/libri/3</code> con <code>{"azione":"presta"}</code></p></div>
+    <div class="card soft"><p class="tag">Livello 2</p><p class="small"><code>POST /api/libri/3/prestiti</code>, risposta <b>201</b> o <b>409</b></p></div>
+    <div class="card soft"><p class="tag">Livello 3</p><p class="small">come il 2, ma il client trova l'URI nel link della risposta</p></div>
+  </div>
+  <aside class="notes">Il modello è di Leonard Richardson (2008), reso famoso da un articolo di Martin Fowler del 2010. HATEOAS = Hypermedia As The Engine Of Application State: il client non deve conoscere gli URI in anticipo, li scopre nelle risposte, come un utente che clicca i link. Per Fielding, in senso stretto, le API di livello 2 non sono REST ma «API HTTP»: la frase viene dall'articolo «REST APIs must be hypertext-driven» (2008), traduzione nostra. All'esame basta saper dire che cosa aggiunge ogni livello e collocare un'API in un livello.</aside>
+</section>
+
+<section class="slide" data-es="9">
+  <div class="head"><p class="kicker">REST in Java</p><h2>Con il solo JDK: un server, un contesto, un handler che decide che cosa rispondere</h2></div>
+  <div class="flow" style="gap:36px;font-size:22px">
+    <div class="card soft"><b>HttpServer</b><span>ascolta sulla porta 8000 e legge le richieste</span></div>
+    <div class="card soft"><b>Contesto</b><span>sceglie l'handler dal prefisso del percorso: <code>/api/libri</code></span></div>
+    <div class="card fill"><b>Handler</b><span>il nostro codice: guarda metodo e percorso e decide</span></div>
+    <div class="card soft"><b>HttpExchange</b><span>la richiesta e la risposta: header, corpo, codice</span></div>
+  </div>
+  <div class="g" style="--c:3">
+    <div class="card"><p class="tag">Spring Boot</p><pre class="code" style="font-size:18px;line-height:1.4;padding:10px 14px">@GetMapping("/libri/{id}")
+Libro uno(@PathVariable int id)</pre><p class="tiny">il framework più usato nelle aziende Java</p></div>
+    <div class="card"><p class="tag">Jakarta REST</p><pre class="code" style="font-size:18px;line-height:1.4;padding:10px 14px">@GET @Path("/libri/{id}")
+Libro uno(@PathParam("id") int id)</pre><p class="tiny">lo standard di Jakarta EE, un tempo JAX-RS</p></div>
+    <div class="card"><p class="tag">Solo JDK, oggi</p><pre class="code" style="font-size:18px;line-height:1.4;padding:10px 14px">server.createContext("/api/libri",
+    BiblioServer::gestisci);</pre><p class="tiny">routing, JSON e codici li scriviamo noi</p></div>
+  </div>
+  <div class="callout hl small">I framework fanno con un'annotazione ciò che oggi scriviamo a mano. Scriverlo una volta serve a capire che cosa fanno per noi, e a leggere i loro errori.</div>
+  <aside class="notes">Il pacchetto com.sun.net.httpserver esiste dal JDK 6 ed è un modulo supportato (jdk.httpserver): non è pensato per carichi da produzione, ma è perfetto per prototipi, test e didattica, e non richiede Maven né librerie. Con i framework la conversione da oggetto Java a JSON la fa una libreria (Jackson in Spring Boot, JSON-B in Jakarta EE). Senza setExecutor il server usa un solo thread e serve una richiesta per volta; con un pool, o con i thread virtuali di Java 21, le richieste vanno in parallelo, e i dati condivisi diventano un problema (slide 15). Collegamento con la lezione su SOAP: anche Endpoint.publish usava questo stesso server.</aside>
+</section>
+
+<section class="slide" data-es="8, 15">
+  <div class="head"><p class="kicker">Il primo endpoint</p><h2>Prima header e codice, poi il corpo, poi la chiusura: un web service in quindici righe</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1.25fr 1fr">
+    <div class="col">
+      <pre class="code" style="font-size:18px;line-height:1.42;padding:14px 20px"><span class="k">import</span> com.sun.net.httpserver.HttpServer;
+<span class="k">import</span> java.net.InetSocketAddress;
+<span class="k">import</span> java.nio.charset.StandardCharsets;
+
+<span class="k">public class</span> BiblioServer {
+  <span class="k">public static void</span> main(String[] args) <span class="k">throws</span> Exception {
+    HttpServer server = HttpServer.create(<span class="k">new</span> InetSocketAddress(8000), 0);
+    server.createContext(<span class="s">"/api/ping"</span>, ex -&gt; {
+      <span class="k">byte</span>[] dati = <span class="s">"{\"stato\":\"ok\"}"</span>.getBytes(StandardCharsets.UTF_8);
+      ex.getResponseHeaders().set(<span class="s">"Content-Type"</span>, <span class="s">"application/json"</span>);
+      <span class="hl">ex.sendResponseHeaders(200, dati.length);</span>  <span class="c">// prima header e codice…</span>
+      <span class="k">try</span> (<span class="k">var</span> os = ex.getResponseBody()) { os.write(dati); }  <span class="c">// …poi il corpo</span>
+    });
+    server.start();
+  }
+}</pre>
+      <pre class="code" style="font-size:18px;line-height:1.42;padding:12px 20px"><span class="c">$ curl -i http://localhost:8000/api/ping</span>
+HTTP/1.1 200 OK
+Content-type: application/json
+Content-length: 14
+
+{"stato":"ok"}</pre>
+    </div>
+    <div class="col">
+      <ol class="steps small">
+        <li><b>L'ordine è obbligato.</b> Un header impostato dopo <code>sendResponseHeaders</code> non parte più.</li>
+        <li><b>La lunghezza è in byte</b>, non in caratteri: in UTF-8 «è» occupa 2 byte. Per questo si converte prima in <code>byte[]</code>.</li>
+        <li><b>-1 vuol dire «nessun corpo»</b>, come in un 204. Lo 0 vuol dire «lunghezza sconosciuta»: il corpo arriva a pezzi.</li>
+        <li><b>Lo stream va chiuso</b>: il try-with-resources completa la risposta. Se non lo chiudi, il client resta in attesa.</li>
+      </ol>
+    </div>
+  </div>
+  <aside class="notes">Si esegue senza compilare: java BiblioServer.java (JDK 11 o successivo). L'output di curl è reale (JDK 21), tolta la riga Date. HttpServer scrive «Content-type» con la t minuscola: gli header HTTP non distinguono maiuscole e minuscole, quindi è corretto. Il secondo argomento di create (0) è la coda delle connessioni in attesa: 0 significa il valore di sistema. Sulla regola 3, dalla documentazione di HttpExchange: lunghezza maggiore di zero = numero esatto di byte; zero = trasferimento chunked; -1 = nessun corpo. Provato: con 204 e lunghezza 0 il JDK corregge da solo e stampa «WARNING: sendResponseHeaders: rCode = 204: forcing contentLen = -1»; con 200 e lunghezza 0 usa davvero Transfer-encoding: chunked. Se la porta è occupata compare BindException: spesso è una seconda copia del server ancora aperta.</aside>
+</section>
+
+<section class="slide" data-es="15">
+  <div class="head"><p class="kicker">Il modello</p><h2>Un record per il libro, una mappa per i dati, un metodo che risponde sempre allo stesso modo</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1.3fr 1fr">
+    <pre class="code" style="font-size:18px;line-height:1.45;padding:16px 20px"><span class="k">record</span> Libro(<span class="k">int</span> id, String titolo, String autore, <span class="k">int</span> anno) {
+  String toJson() {
+    <span class="k">return</span> <span class="s">"{\"id\":%d,\"titolo\":\"%s\",\"autore\":\"%s\",\"anno\":%d}"</span>
+        .formatted(id, esc(titolo), esc(autore), anno);
+  }
+}
+<span class="k">static final</span> Map&lt;Integer, Libro&gt; libri = <span class="k">new</span> <span class="hl">ConcurrentHashMap</span>&lt;&gt;();
+<span class="k">static final</span> <span class="hl">AtomicInteger</span> prossimoId = <span class="k">new</span> AtomicInteger(1);
+
+<span class="k">static void</span> rispondi(HttpExchange ex, <span class="k">int</span> codice, String json)
+    <span class="k">throws</span> IOException {
+  <span class="k">byte</span>[] dati = json.getBytes(StandardCharsets.UTF_8);
+  ex.getResponseHeaders().set(<span class="s">"Content-Type"</span>, <span class="s">"application/json; charset=utf-8"</span>);
+  ex.sendResponseHeaders(codice, dati.length);
+  <span class="k">try</span> (OutputStream os = ex.getResponseBody()) { os.write(dati); }
+}</pre>
+    <div class="col">
+      <table class="data compact">
+        <tr><th>Pezzo</th><th>A che cosa serve</th></tr>
+        <tr><td><code>record</code></td><td>costruttore, getter <code>id()</code>, <code>titolo()</code>… ed equals, scritti da Java</td></tr>
+        <tr><td><code>toJson</code></td><td>la rappresentazione JSON del libro</td></tr>
+        <tr><td><code>esc</code></td><td>mette la barra davanti alle virgolette: un titolo con <code>"</code> non rompe il JSON</td></tr>
+        <tr><td><code>ConcurrentHashMap</code>, <code>AtomicInteger</code></td><td>dati e contatore sicuri anche con più richieste insieme</td></tr>
+        <tr><td><code>rispondi</code></td><td>un solo posto per header, codice e corpo</td></tr>
+      </table>
+      <p class="small muted">In un progetto vero il JSON lo scrive una libreria come Jackson o Gson.</p>
+    </div>
+  </div>
+  <aside class="notes">esc è un metodo statico della classe: s.replace("\\", "\\\\").replace("\"", "\\\""), cioè raddoppia le barre rovesciate e mette la barra davanti alle virgolette. Senza escape, un titolo con le virgolette romperebbe il JSON: è la stessa famiglia di problemi delle injection viste nell'unità sulla sicurezza. Il JSON costruito a mano serve a vedere com'è fatto; con Jackson basta new ObjectMapper().writeValueAsString(libro), ma serve Maven. Il record esiste da Java 16. All'avvio si inseriscono tre libri: I promessi sposi (Manzoni, 1840), Il barone rampante (Calvino, 1957), Se questo è un uomo (Levi, 1947); il codice per farlo è nel laboratorio 15. I dati stanno in memoria: si perdono quando si spegne il server, ed è voluto, per riavere sempre gli stessi id nei test.</aside>
+</section>
+
+<section class="slide" data-es="9, 15">
+  <div class="head"><p class="kicker">Il routing</p><h2>Metodo più percorso: l'handler sceglie che cosa fare con uno switch</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1.45fr 1fr">
+    <pre class="code" style="font-size:16.5px;line-height:1.42;padding:14px 18px"><span class="k">static void</span> gestisci(HttpExchange ex) <span class="k">throws</span> IOException {
+  String metodo = ex.getRequestMethod();
+  String[] parti = ex.getRequestURI().getPath().split(<span class="s">"/"</span>);
+  <span class="k">try</span> {
+    <span class="k">if</span> (parti.length == 3) {                                <span class="c">// /api/libri</span>
+      <span class="k">switch</span> (metodo) {
+        <span class="k">case</span> <span class="s">"GET"</span>  -&gt; rispondi(ex, 200, elenco());
+        <span class="k">case</span> <span class="s">"POST"</span> -&gt; crea(ex);
+        <span class="k">default</span>     -&gt; rispondi(ex, 405, errore(<span class="s">"metodo non consentito"</span>));
+      }
+    } <span class="k">else if</span> (parti.length == 4) {                         <span class="c">// /api/libri/3</span>
+      Libro l = libri.get(Integer.parseInt(parti[3]));
+      <span class="k">if</span> (l == <span class="k">null</span>) { rispondi(ex, 404, errore(<span class="s">"libro non trovato"</span>)); <span class="hl">return;</span> }
+      <span class="k">switch</span> (metodo) {
+        <span class="k">case</span> <span class="s">"GET"</span>    -&gt; rispondi(ex, 200, l.toJson());
+        <span class="k">case</span> <span class="s">"PUT"</span>    -&gt; aggiorna(ex, l.id());
+        <span class="k">case</span> <span class="s">"DELETE"</span> -&gt; { libri.remove(l.id());
+                          ex.sendResponseHeaders(204, <span class="hl">-1</span>); ex.close(); }
+        <span class="k">default</span>       -&gt; rispondi(ex, 405, errore(<span class="s">"metodo non consentito"</span>));
+      }
+    } <span class="k">else</span> rispondi(ex, 404, errore(<span class="s">"risorsa non trovata"</span>));
+  } <span class="k">catch</span> (NumberFormatException e) { rispondi(ex, 400, errore(<span class="s">"id non valido"</span>)); }
+}</pre>
+    <div class="col">
+      <table class="data compact">
+        <tr><th>Percorso</th><th><code>split("/")</code></th></tr>
+        <tr><td><code>/api/libri</code></td><td><code>["", "api", "libri"]</code>: 3 parti</td></tr>
+        <tr><td><code>/api/libri/3</code></td><td>4 parti, l'id è <code>parti[3]</code></td></tr>
+        <tr><td><code>/api/libri/abc</code></td><td><code>parseInt</code> fallisce: 400</td></tr>
+      </table>
+      <table class="data compact">
+        <tr><th>Metodo di HttpExchange</th><th>Restituisce</th></tr>
+        <tr><td><code>getRequestMethod()</code></td><td><code>"PUT"</code></td></tr>
+        <tr><td><code>getRequestURI().getPath()</code></td><td><code>"/api/libri/3"</code></td></tr>
+        <tr><td><code>getRequestURI().getQuery()</code></td><td><code>"autore=Calvino"</code></td></tr>
+        <tr><td><code>getRequestBody()</code></td><td>il corpo, da leggere</td></tr>
+      </table>
+    </div>
+  </div>
+  <aside class="notes">Si registra con server.createContext("/api/libri", BiblioServer::gestisci): il contesto confronta il prefisso, quindi anche /api/libri/3 arriva qui. errore(msg) restituisce {"errore":"msg"}; elenco() unisce i JSON dei libri ordinati per id; aggiorna è come crea (slide 14) ma prende l'id dall'URI e risponde 200: il codice completo è nei laboratori. Errore frequente: dimenticare il return dopo il 404; il codice prosegue con l uguale a null e lancia un'eccezione. HttpServer non la stampa: il server sembra funzionare ma qualcosa non va. Per il debug conviene avvolgere il corpo dell'handler in un try/catch che stampa l'eccezione. Con la barra finale (/api/libri/) split scarta le stringhe vuote finali, quindi le parti restano 3. getQuery() restituisce la query già decodificata (%20 diventa spazio); getRawQuery() la dà com'è arrivata. Miglioria per chi è veloce: con il 405 aggiungere l'header Allow: GET, POST.</aside>
+</section>
+
+<section class="slide" data-es="10, 13, 16">
+  <div class="head"><p class="kicker">Esempio svolto: creare un libro</p><h2>POST in cinque mosse: leggi, controlla, salva, indica dove, rispondi 201</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1.3fr 1fr">
+    <div class="col">
+      <pre class="code" style="font-size:17px;line-height:1.45;padding:14px 20px"><span class="k">static void</span> crea(HttpExchange ex) <span class="k">throws</span> IOException {
+  String corpo = <span class="k">new</span> String(ex.getRequestBody().readAllBytes(),
+                            StandardCharsets.UTF_8);
+  String titolo = campo(corpo, <span class="s">"titolo"</span>);
+  String autore = campo(corpo, <span class="s">"autore"</span>);
+  Integer anno = numero(corpo, <span class="s">"anno"</span>);
+  <span class="k">if</span> (titolo == <span class="k">null</span> || autore == <span class="k">null</span> || anno == <span class="k">null</span>) {
+    rispondi(ex, 400, errore(<span class="s">"servono titolo, autore e anno"</span>)); <span class="k">return</span>;
+  }
+  <span class="k">int</span> id = prossimoId.getAndIncrement();
+  Libro l = <span class="k">new</span> Libro(id, titolo, autore, anno);
+  libri.put(id, l);
+  ex.getResponseHeaders().set(<span class="s">"Location"</span>, <span class="s">"/api/libri/"</span> + id);
+  rispondi(ex, <span class="hl">201</span>, l.toJson());
+}</pre>
+      <pre class="code" style="font-size:17px;line-height:1.42;padding:12px 20px"><span class="hl">HTTP/1.1 201 Created</span>
+Content-type: application/json; charset=utf-8
+Location: /api/libri/4
+
+{"id":4,"titolo":"Il nome della rosa",
+ "autore":"Umberto Eco","anno":1980}</pre>
+    </div>
+    <div class="esempio">
+      <p class="es-tit">Arriva il JSON di «Il nome della rosa»</p>
+      <ol>
+        <li><b>Leggi</b> tutto il corpo come testo UTF-8.</li>
+        <li><b>Controlla</b>: se manca un campo, 400 e <code>return</code>. Prima si controlla, poi si salva.</li>
+        <li><b>Salva</b>: il server sceglie l'id, 4, e mette il libro nella mappa.</li>
+        <li><b>Indica dove</b>: l'header Location, <b>prima</b> di rispondere.</li>
+        <li><b>Rispondi</b> 201 con il JSON del libro creato.</li>
+      </ol>
+      <p class="es-ris">201 Created, Location: /api/libri/4</p>
+    </div>
+  </div>
+  <aside class="notes">La risposta è quella reale del server di questa lezione (JDK 21), tolta la riga Date; ripetendo il POST si ottiene l'id 5, perché POST non è idempotente. campo e numero estraggono un valore con un'espressione regolare (il codice è nel laboratorio 16) e restituiscono null se il campo manca. È una semplificazione didattica: non gestisce virgolette dentro i valori né oggetti annidati, e va detto chiaramente; con Jackson basterebbe new ObjectMapper().readValue(corpo, Libro.class). Domanda: perché è il server a scegliere l'id? Per evitare che due client scelgano lo stesso numero; se fosse il client a scegliere l'URI, il metodo giusto sarebbe PUT /api/libri/{id}. Chi finisce prima: se il Content-Type della richiesta non contiene application/json, rispondere 415.</aside>
+</section>
+
+<section class="slide" data-es="11">
+  <div class="head"><p class="kicker">Richieste concorrenti</p><h2>Due richieste nello stesso istante possono rovinare dati condivisi, se non sono protetti</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1.1fr 1fr">
+    <div class="col">
+      <p class="tag">Con una HashMap e <code>id++</code>, due POST insieme</p>
+      <table class="data compact">
+        <tr><th>Thread A</th><th>Thread B</th></tr>
+        <tr><td>legge id: 4</td><td></td></tr>
+        <tr><td></td><td>legge id: 4</td></tr>
+        <tr><td>salva «Il nome della rosa» come 4</td><td></td></tr>
+        <tr><td></td><td>salva «Lessico famigliare» come 4</td></tr>
+      </table>
+      <p class="small"><code>id++</code> sono tre passi: leggi, somma, scrivi. Il secondo libro <b>sovrascrive</b> il primo, e nessuno se ne accorge: niente eccezioni, niente errori.</p>
+    </div>
+    <div class="col">
+      <div class="card soft">
+        <p class="tag">La soluzione</p>
+        <ul class="points small">
+          <li><code>AtomicInteger.getAndIncrement()</code>: leggi e incrementa in un solo passo</li>
+          <li><code>ConcurrentHashMap</code>: una mappa che regge più thread insieme</li>
+          <li>Java 21, con <code>setExecutor</code>: un thread virtuale, leggerissimo, per ogni richiesta (<code>newVirtualThreadPerTaskExecutor</code>)</li>
+        </ul>
+      </div>
+      <p class="nota-ai">Un agente AI scrive un server come questo in pochi secondi. Prima di fidarti, controlla: 201 e Location, -1 per il 204, input validato prima di salvare, escape del JSON, dati sicuri tra thread.</p>
+    </div>
+  </div>
+  <aside class="notes">Senza setExecutor HttpServer usa un solo thread e il problema non si vede: ma basta un pool, o i thread virtuali, perché le richieste vadano davvero in parallelo. La JVM non segnala le race condition: una HashMap modificata da più thread può perdere dati o corrompersi in silenzio. I thread virtuali sono definitivi da Java 21 (JEP 444, progetto Loom): vengono montati su pochi thread del sistema operativo solo quando lavorano, quindi un server ne regge migliaia. Sulla nota AI: collegamento con la lezione su Claude Code; gli errori elencati sono quelli che capitano spesso nel codice generato per questo tipo di server, ma non è una regola fissa: dipende dal modello e dalla richiesta, ed è per questo che si prova con curl.</aside>
+</section>
+
+<section class="slide" data-es="4, 13">
+  <div class="head"><p class="kicker">Attenzione</p><h2>Gli errori più comuni nelle verifiche su REST</h2></div>
+  <div class="errori">
+    <div class="no">«REST è un protocollo, come SOAP.»</div>
+    <div class="si">È uno stile: un insieme di vincoli. Il protocollo è HTTP.</div>
+    <div class="no"><code>GET /api/libri/3/elimina</code></div>
+    <div class="si"><code>DELETE /api/libri/3</code>: nell'URI il nome, nel metodo il verbo.</div>
+    <div class="no">Rispondere 200 a un POST che crea.</div>
+    <div class="si">201 Created, con l'header Location.</div>
+    <div class="no">200 con <code>{"errore": …}</code> nel corpo.</div>
+    <div class="si">Il codice giusto (400, 404, 409) e un JSON che spiega.</div>
+    <div class="no"><code>sendResponseHeaders(204, 0)</code></div>
+    <div class="si">-1 per «nessun corpo»; 0 vuol dire corpo a pezzi.</div>
+    <div class="no"><code>HashMap</code> e <code>id++</code> in un server con più thread.</div>
+    <div class="si"><code>ConcurrentHashMap</code> e <code>AtomicInteger</code>.</div>
+  </div>
+  <aside class="notes">Ripasso prima della verifica: coprire la colonna destra e far correggere ad alta voce. Il primo è l'errore di teoria più frequente all'orale. Gli ultimi due compaiono solo nei laboratori, ma sono quelli che fanno perdere più tempo: il primo stampa un WARNING nella console, il secondo perde dati senza alcun messaggio.</aside>
+</section>
+
+<section class="slide dark" data-es="18">
+  <div class="head"><p class="kicker">Riepilogo</p><h2>Che cosa portiamo a casa</h2></div>
+  <div class="g" style="--c:2">
+    <div class="col">
+      <ul class="points">
+        <li>REST: uno stile con sei vincoli, uno facoltativo (Fielding, 2000)</li>
+        <li>Risorse con URI (nomi), metodi HTTP (verbi), rappresentazioni in JSON</li>
+        <li>Codici che parlano: 200, 201 + Location, 204, 400, 404, 405, 409</li>
+        <li>Stateless: ogni richiesta porta tutto, anche il token</li>
+        <li>Java: HttpServer, contesto, handler; prima header e codice, poi corpo, poi chiusura</li>
+        <li>POST: leggi, controlla, salva, Location, 201; dati sicuri tra thread</li>
+      </ul>
+      <div class="callout hl small"><b>In verifica:</b> sai progettare gli endpoint di una piccola API (metodo, URI, codici) e descrivere passo per passo che cosa fa il server con un POST.</div>
+    </div>
+    <dl class="glossario">
+      <dt>Risorsa</dt><dd>qualsiasi cosa abbia un nome e un URI</dd>
+      <dt>Rappresentazione</dt><dd>la forma in cui viaggia: JSON, XML, HTML</dd>
+      <dt>Stateless</dt><dd>il server non ricorda le richieste precedenti</dd>
+      <dt>Idempotente</dt><dd>ripetuta, lascia il server come dopo la prima volta</dd>
+      <dt>Location</dt><dd>header con l'URI della risorsa creata</dd>
+      <dt>HATEOAS</dt><dd>le risposte contengono i link alle azioni possibili</dd>
+      <dt>Handler</dt><dd>il codice che risponde alle richieste di un contesto</dd>
+      <dt>HttpExchange</dt><dd>richiesta e risposta di uno scambio HTTP</dd>
+    </dl>
+  </div>
+  <aside class="notes">Prossima lezione: Usare e testare un servizio REST, con BiblioAPI acceso sulla porta 8000: un client Java con HttpClient, una pagina JSP su Tomcat, test con curl e Postman o Bruno, e una pagina web con fetch, dove incontreremo il CORS. Chiedere agli studenti di conservare la cartella biblioapi. Gli esercizi sono nel file a parte: quiz, puzzle su vincoli, URI e metodi, un'API da completare, un handler da correggere, domande da verifica, due laboratori (BiblioAPI in lettura, poi il CRUD completo) e un compito di realtà sul torneo di calcetto della scuola.</aside>
+</section>
+
+<script src="percorso.js"></script>
+</body>
+</html>

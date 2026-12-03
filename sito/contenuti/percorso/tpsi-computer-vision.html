@@ -1,0 +1,385 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Intelligenza artificiale e computer vision · Novaula</title>
+<link rel="stylesheet" href="percorso.css">
+</head>
+<body data-accent="verde" data-esercizi="tpsi-computer-vision-esercizi.html">
+
+<section class="slide cover">
+  <p class="kicker">TPSI · Intelligenza artificiale · Lezione 1</p>
+  <h1>Intelligenza artificiale<br>e computer vision</h1>
+  <div class="g" style="--c:2;gap:40px;max-width:1500px">
+    <p class="lead">Per un computer una foto è una tabella di numeri. Come fa a dire «questo è un gatto», a trovare i pedoni in una strada, a sbloccare il telefono con il volto? Vediamo come si costruisce e si misura un sistema che «vede», perché sbaglia e quali regole lo limitano.</p>
+    <div class="card" style="background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.12);color:var(--night-ink)">
+      <p class="tag" style="color:var(--hl)">Alla fine della lezione saprai</p>
+      <ul class="points small">
+        <li>distinguere classificazione, rilevamento, segmentazione e OCR</li>
+        <li>spiegare la differenza tra scrivere le regole e farle imparare dai dati</li>
+        <li>applicare a mano un filtro 3 × 3 (convoluzione) e dire che cosa trova</li>
+        <li>addestrare e valutare un classificatore con accuratezza e matrice di confusione</li>
+        <li>riconoscere scorciatoie, esempi avversari e bias nei dati</li>
+        <li>dire che cosa vietano il GDPR e l'AI Act sui dati biometrici</li>
+      </ul>
+    </div>
+  </div>
+  <aside class="notes">Durata: 3 ore di teoria più 2-3 di laboratorio, oltre agli esercizi a parte. Copre la lezione del programma classico «Intelligenza artificiale e computer vision». Divisione consigliata: ora 1 slide 2-6 (immagini come numeri, compiti, apprendimento, filtri); ora 2 slide 7-10 (reti, addestramento, matrice di confusione, errori); ora 3 slide 11-15 (bias, regole, modelli di oggi, errori, riepilogo); laboratori: esercizi 16, 17 e 18. Strumenti: LibreOffice Calc e Teachable Machine (teachablemachine.withgoogle.com, senza account, l'addestramento avviene nel browser); controllare prima che il sito sia raggiungibile. Non usare i volti dei compagni per addestrare i modelli. Prossima lezione del percorso: i sistemi di numerazione.</aside>
+</section>
+
+<section class="slide" data-es="1">
+  <div class="head"><p class="kicker">Da dove ripartiamo</p><h2>Sappiamo che una foto è una griglia di numeri: la computer vision cerca di ricavarne un significato</h2></div>
+  <div class="g" style="--c:2">
+    <div class="col">
+      <div class="formula"><small>ingresso tipico di un classificatore di immagini</small>224 × 224 × 3 = 150 528</div>
+      <p class="small">La foto viene ridotta a 224 × 224 pixel; ogni pixel ha tre numeri da 0 a 255 (R, G, B). La macchina non vede «orecchie» o «baffi»: deve imparare quali combinazioni di questi 150 528 numeri corrispondono a un gatto.</p>
+      <div class="card soft">
+        <p class="tag">Che cosa sappiamo già</p>
+        <ul class="points small">
+          <li>Un'immagine raster: larghezza × altezza × canali.</li>
+          <li>Un volto riconoscibile in una foto è un <b>dato personale</b>.</li>
+          <li>Le AI vanno dichiarate e controllate, non prese per oro colato.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="col">
+      <div class="def" data-label="Intelligenza artificiale">Sistemi informatici che, a partire dai dati che ricevono, producono <b>previsioni, classificazioni, contenuti o decisioni</b> che di solito richiederebbero l'intelligenza di una persona.</div>
+      <div class="def" data-label="Computer vision">Il ramo dell'informatica e dell'AI che ricava <b>informazioni da immagini e video</b>: che cosa c'è, dove, chi, che cosa sta succedendo.</div>
+      <div class="callout small"><b>La usi già.</b> Cerchi «cane» nella galleria del telefono e trovi le foto giuste, anche se non le hai mai etichettate: un modello le ha analizzate, spesso direttamente sul telefono, con un chip dedicato all'AI (NPU).</div>
+    </div>
+  </div>
+  <aside class="notes">Collegamento con la lezione sulle immagini raster (224 × 224 × 3) e con quella sul diritto d'autore (persone nelle foto, dati personali). La definizione di AI è una versione semplificata di quella del Regolamento europeo (AI Act, art. 3), che parla di sistemi che «deducono dall'input che ricevono come generare output quali previsioni, contenuti, raccomandazioni o decisioni». Analisi sul dispositivo (on-device): le foto non devono andare su un server, utile per la privacy, ma va verificato app per app.</aside>
+</section>
+
+<section class="slide" data-es="2, 3">
+  <div class="head"><p class="kicker">I compiti</p><h2>«Che cosa c'è», «dove», «quale pixel», «che cosa c'è scritto», «sei tu?»: cinque compiti diversi</h2></div>
+  <table class="data compact">
+    <tr><th>Compito</th><th>Domanda</th><th>Che cosa restituisce</th><th>Esempio</th></tr>
+    <tr><td><b>Classificazione</b></td><td>che cosa c'è?</td><td>un'etichetta, con una probabilità</td><td>«in questa foto c'è un cane, 94%»</td></tr>
+    <tr><td><b>Rilevamento</b></td><td>che cosa c'è, e dove?</td><td>un rettangolo con etichetta per ogni oggetto</td><td>auto e pedoni per la frenata automatica</td></tr>
+    <tr><td><b>Segmentazione</b></td><td>a che cosa appartiene ogni pixel?</td><td>una maschera, pixel per pixel</td><td>lo sfondo sfocato in videochiamata</td></tr>
+    <tr><td><b>OCR</b></td><td>che cosa c'è scritto?</td><td>il testo</td><td>copiare il testo dalla foto della lavagna</td></tr>
+    <tr><td><b>Verifica del volto</b></td><td>sei proprio tu?</td><td>sì o no, confrontando con un solo volto</td><td>lo sblocco del telefono</td></tr>
+  </table>
+  <div class="g" style="--c:2">
+    <div class="card"><h3>Verifica: uno a uno</h3><p class="small">Il volto davanti alla fotocamera viene confrontato con <b>un solo</b> modello salvato, quello del proprietario, di solito sul dispositivo e con il suo consenso.</p></div>
+    <div class="card fill"><h3>Identificazione: uno contro molti</h3><p class="small">Un volto viene cercato in un <b>archivio</b> di migliaia o milioni di persone. È l'uso che solleva i problemi più gravi di privacy, ed è fortemente limitato in Europa.</p></div>
+  </div>
+  <aside class="notes">Differenza chiave: classificazione = che cosa; rilevamento = che cosa e dove; segmentazione = a quale oggetto appartiene ogni pixel. L'OCR (Optical Character Recognition) è tra le applicazioni più antiche e oggi è dentro la fotocamera di quasi tutti i telefoni. Esistono anche il tracciamento (seguire un oggetto nei fotogrammi di un video) e la stima della posa (le articolazioni di una persona). Verifica e identificazione tornano nella slide sulle regole.</aside>
+</section>
+
+<section class="slide" data-es="4">
+  <div class="head"><p class="kicker">Regole o esempi</p><h2>Nella programmazione classica scriviamo le regole; nell'apprendimento automatico il programma le ricava dagli esempi</h2></div>
+  <div class="g" style="--c:2">
+    <div class="card">
+      <p class="tag">Programmazione classica</p>
+      <div class="flow" style="gap:30px;font-size:21px">
+        <div class="card soft"><b>Dati</b><span>la foto</span></div>
+        <div class="card soft"><b>Regole</b><span>scritte da noi</span></div>
+        <div class="card fill"><b>Risposta</b><span>«è un gatto»</span></div>
+      </div>
+      <p class="small">«Se ci sono due triangoli sopra un cerchio, allora è un gatto»: funziona su un disegno, fallisce su una foto vera, al buio, di profilo, con il gatto acciambellato.</p>
+    </div>
+    <div class="card">
+      <p class="tag">Apprendimento automatico</p>
+      <div class="flow" style="gap:30px;font-size:21px">
+        <div class="card soft"><b>Dati</b><span>migliaia di foto</span></div>
+        <div class="card soft"><b>Risposte</b><span>le etichette giuste</span></div>
+        <div class="card fill"><b>Modello</b><span>le regole imparate</span></div>
+      </div>
+      <p class="small">Mostriamo molti esempi già <b>etichettati</b>; l'algoritmo regola milioni di numeri finché le sue risposte coincidono il più possibile con le etichette.</p>
+    </div>
+  </div>
+  <div class="g" style="--c:3">
+    <div class="def" data-label="Dataset" style="font-size:24px">L'insieme degli esempi usati per addestrare e per provare il modello.</div>
+    <div class="def" data-label="Etichetta" style="font-size:24px">La risposta giusta associata a un esempio, scritta da una persona: «gatto», «carta», «pedone».</div>
+    <div class="def" data-label="Modello" style="font-size:24px">Il risultato dell'addestramento: un programma che, data un'immagine nuova, produce una risposta.</div>
+  </div>
+  <aside class="notes">Quando gli esempi hanno l'etichetta si parla di apprendimento supervisionato: è il caso dei classificatori di immagini di questa lezione. Esistono anche l'apprendimento non supervisionato (trovare gruppi in dati senza etichette) e per rinforzo (imparare provando e ricevendo un punteggio). Le etichette sono lavoro umano: dietro ai grandi dataset ci sono migliaia di persone pagate a compito. La programmazione classica resta la scelta giusta quando le regole sono chiare (calcolare una media, controllare un codice fiscale).</aside>
+</section>
+
+<section class="slide" data-es="5, 16">
+  <div class="head"><p class="kicker">Il primo passo</p><h2>Un filtro 3 × 3 trova i bordi: si moltiplica cella per cella con i pixel, si somma, e si sposta di un passo</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr)">
+    <div class="col">
+      <div style="display:flex;gap:26px;align-items:center;flex-wrap:wrap">
+        <div><p class="tag">Pixel (grigi)</p><div class="mono" style="display:grid;grid-template-columns:repeat(3,72px);gap:4px;text-align:center;font-size:24px;line-height:68px;border:2px solid var(--line);border-radius:10px;padding:4px;width:max-content"><div style="background:rgb(0,0,0);color:#fff;border-radius:6px">0</div><div style="background:rgb(0,0,0);color:#fff;border-radius:6px">0</div><div style="background:rgb(200,200,200);color:#1d2b25;border-radius:6px">200</div><div style="background:rgb(0,0,0);color:#fff;border-radius:6px">0</div><div style="background:rgb(0,0,0);color:#fff;border-radius:6px">0</div><div style="background:rgb(200,200,200);color:#1d2b25;border-radius:6px">200</div><div style="background:rgb(0,0,0);color:#fff;border-radius:6px">0</div><div style="background:rgb(0,0,0);color:#fff;border-radius:6px">0</div><div style="background:rgb(200,200,200);color:#1d2b25;border-radius:6px">200</div></div></div>
+        <p style="font-size:44px;font-weight:700">×</p>
+        <div><p class="tag">Filtro</p><div class="mono" style="display:grid;grid-template-columns:repeat(3,72px);gap:4px;text-align:center;font-size:24px;line-height:68px;border:2px solid var(--line);border-radius:10px;padding:4px;width:max-content;background:var(--card)"><div style="background:#fde2e2;border-radius:6px">−1</div><div style="background:#fff;border-radius:6px">0</div><div style="background:#daf2e8;border-radius:6px">1</div><div style="background:#fde2e2;border-radius:6px">−1</div><div style="background:#fff;border-radius:6px">0</div><div style="background:#daf2e8;border-radius:6px">1</div><div style="background:#fde2e2;border-radius:6px">−1</div><div style="background:#fff;border-radius:6px">0</div><div style="background:#daf2e8;border-radius:6px">1</div></div></div>
+        <p style="font-size:44px;font-weight:700">→</p>
+        <div><p class="tag">Risultato</p><p class="mono" style="font-size:56px;font-weight:700;color:var(--accent)">600</p></div>
+      </div>
+      <div class="formula" style="font-size:32px"><small>moltiplica e somma, riga per riga</small>3 × (−1·0 + 0·0 + 1·200) = 600</div>
+      <p class="small">Su una zona <b>uniforme</b>, per esempio tutti 200, il risultato è −200 + 200 = <b>0</b>: niente bordo. Il risultato è grande dove il grigio <b>cambia</b> da sinistra a destra.</p>
+    </div>
+    <div class="col">
+      <div class="def" data-label="Convoluzione">Far scorrere un filtro su tutta l'immagine, calcolando in ogni posizione la somma dei prodotti. Ne esce una <b>nuova tabella</b>, la mappa di ciò che il filtro cerca.</div>
+      <p class="tag">Un'immagine 6 × 6 con un bordo verticale al centro</p>
+      <p class="mono" style="font-size:24px;line-height:1.5;background:var(--card);border:2px solid var(--line);border-radius:12px;padding:10px 16px">0 0 0 200 200 200 (× 6 righe)<br>→ ogni riga della mappa: <b>0 600 600 0</b></p>
+      <p class="small muted">La mappa è 4 × 4: un filtro 3 × 3 non può centrarsi sui pixel del bordo.</p>
+    </div>
+  </div>
+  <aside class="notes">Questo filtro si chiama di Prewitt (verticale); il filtro di Sobel è simile, con la riga centrale −2 0 2. Il «moltiplica e somma» è proprio l'operazione che GPU e NPU fanno miliardi di volte al secondo. Nel laboratorio in Calc (esercizio 16) la funzione SOMMA.PRODOTTO fa esattamente questo conto. Domanda con risposta: e se il bordo va dal chiaro allo scuro (200 a sinistra, 0 a destra)? −600: il segno dice la direzione del cambiamento.</aside>
+</section>
+
+<section class="slide" data-es="6">
+  <div class="head"><p class="kicker">Esempio svolto</p><h2>Filtri diversi cercano cose diverse: bordi orizzontali, bordi verticali, oppure tolgono il rumore</h2></div>
+  <div class="g" style="--c:2">
+    <div class="esempio">
+      <p class="es-tit">Il bordo del banco nella foto dell'aula</p>
+      <div style="display:flex;gap:20px;align-items:center"><div class="mono" style="display:grid;grid-template-columns:repeat(3,56px);gap:4px;text-align:center;font-size:20px;line-height:52px;border:2px solid var(--line);border-radius:10px;padding:4px;width:max-content"><div style="background:rgb(50,50,50);color:#fff;border-radius:6px">50</div><div style="background:rgb(50,50,50);color:#fff;border-radius:6px">50</div><div style="background:rgb(50,50,50);color:#fff;border-radius:6px">50</div><div style="background:rgb(50,50,50);color:#fff;border-radius:6px">50</div><div style="background:rgb(50,50,50);color:#fff;border-radius:6px">50</div><div style="background:rgb(50,50,50);color:#fff;border-radius:6px">50</div><div style="background:rgb(220,220,220);color:#1d2b25;border-radius:6px">220</div><div style="background:rgb(220,220,220);color:#1d2b25;border-radius:6px">220</div><div style="background:rgb(220,220,220);color:#1d2b25;border-radius:6px">220</div></div><p style="font-size:30px">×</p><div class="mono" style="display:grid;grid-template-columns:repeat(3,56px);gap:4px;text-align:center;font-size:20px;line-height:52px;border:2px solid var(--line);border-radius:10px;padding:4px;width:max-content;background:var(--card)"><div style="background:#fde2e2;border-radius:6px">−1</div><div style="background:#fde2e2;border-radius:6px">−1</div><div style="background:#fde2e2;border-radius:6px">−1</div><div style="background:#fff;border-radius:6px">0</div><div style="background:#fff;border-radius:6px">0</div><div style="background:#fff;border-radius:6px">0</div><div style="background:#daf2e8;border-radius:6px">1</div><div style="background:#daf2e8;border-radius:6px">1</div><div style="background:#daf2e8;border-radius:6px">1</div></div></div>
+      <ol>
+        <li><b>Filtro verticale</b> (−1 0 1 su ogni riga): in ogni riga i tre valori sono uguali → <b>0</b>.</li>
+        <li><b>Filtro orizzontale</b> (riga −1, riga 0, riga +1): −3 × 50 + 3 × 220 = −150 + 660 = <b>510</b>.</li>
+      </ol>
+      <p class="es-ris">Qui c'è un bordo orizzontale, nessuno verticale</p>
+    </div>
+    <div class="esempio">
+      <p class="es-tit">Un puntino di rumore nel cielo</p>
+      <div style="display:flex;gap:20px;align-items:center"><div class="mono" style="display:grid;grid-template-columns:repeat(3,56px);gap:4px;text-align:center;font-size:20px;line-height:52px;border:2px solid var(--line);border-radius:10px;padding:4px;width:max-content"><div style="background:rgb(10,10,10);color:#fff;border-radius:6px">10</div><div style="background:rgb(10,10,10);color:#fff;border-radius:6px">10</div><div style="background:rgb(10,10,10);color:#fff;border-radius:6px">10</div><div style="background:rgb(10,10,10);color:#fff;border-radius:6px">10</div><div style="background:rgb(100,100,100);color:#fff;border-radius:6px">100</div><div style="background:rgb(10,10,10);color:#fff;border-radius:6px">10</div><div style="background:rgb(10,10,10);color:#fff;border-radius:6px">10</div><div style="background:rgb(10,10,10);color:#fff;border-radius:6px">10</div><div style="background:rgb(10,10,10);color:#fff;border-radius:6px">10</div></div><p style="font-size:30px">×</p><p class="mono" style="font-size:26px;line-height:1.3">tutti <b>1/9</b><br><span class="small muted">(la media)</span></p></div>
+      <ol>
+        <li><b>Somma dei 9 pixel:</b> 8 × 10 + 100 = 180.</li>
+        <li><b>Diviso 9:</b> 180 ÷ 9 = <b>20</b>. Il puntino passa da 100 a 20, vicino ai suoi vicini.</li>
+      </ol>
+      <p class="es-ris">Il filtro media sfoca: toglie il rumore, ma ammorbidisce anche i bordi</p>
+    </div>
+  </div>
+  <aside class="notes">Esempio su un caso nuovo, una foto dell'aula: il banco scuro (50) sopra il pavimento chiaro (220). Far fare i conti alla lavagna, scrivendo i nove prodotti. Il filtro media è quello dello «sfocato» dei programmi di grafica; la sfocatura dello sfondo in videochiamata applica un filtro simile solo ai pixel che la segmentazione ha classificato come sfondo. Nei programmi di grafica si trovano anche filtri di nitidezza, che fanno il contrario: aumentano le differenze tra vicini.</aside>
+</section>
+
+<section class="slide" data-es="17">
+  <div class="head"><p class="kicker">Reti neurali</p><h2>Una rete neurale convoluzionale non usa filtri scritti da noi: impara da sola i numeri dei suoi filtri</h2></div>
+  <div class="g" style="--c:3">
+    <div class="card"><p class="num">1</p><h3>Primi strati</h3><p class="small">Filtri che trovano bordi, colori, puntini, come quelli che abbiamo calcolato a mano.</p></div>
+    <div class="card"><p class="num">2</p><h3>Strati intermedi</h3><p class="small">Combinano i bordi: curve, occhi, ruote, trame di pelo o di tessuto.</p></div>
+    <div class="card fill"><p class="num" style="color:#fff">3</p><h3>Ultimo strato</h3><p class="small">Una probabilità per ogni classe: gatto 0,92 · cane 0,06 · volpe 0,02.</p></div>
+  </div>
+  <div class="g" style="--c:2">
+    <div class="col">
+      <div class="def" data-label="Pesi">I numeri dei filtri e delle connessioni della rete: milioni, all'inizio casuali. Addestrare vuol dire <b>correggerli</b> un poco alla volta.</div>
+      <ol class="steps small">
+        <li>La rete guarda un esempio e dà una risposta.</li>
+        <li>Si misura l'<b>errore</b> rispetto all'etichetta.</li>
+        <li>Si correggono un poco i pesi per ridurlo. Si ripete milioni di volte.</li>
+      </ol>
+    </div>
+    <div class="col">
+      <p class="cit">«Prima insegniamo loro a vedere. Poi saranno loro ad aiutarci a vedere meglio.» <span>Fei-Fei Li, conferenza TED, 2015</span></p>
+      <div class="card soft"><h3>ImageNet e il 2012</h3><p class="small">ImageNet (2009): oltre <b>14 milioni</b> di immagini etichettate a mano. Nel 2012 la rete AlexNet sbaglia il <b>15,3%</b> nella gara ImageNet; il secondo classificato il 26,2%. Da lì parte l'esplosione del deep learning.</p></div>
+    </div>
+  </div>
+  <aside class="notes">Si chiamano reti neurali convoluzionali (CNN). Nessuno decide a mano che il terzo filtro deve riconoscere gli occhi: emerge dall'addestramento. Per questo è difficile spiegare perché una rete ha deciso qualcosa. La citazione è una nostra traduzione dal finale del TED talk di Fei-Fei Li «How we're teaching computers to understand pictures» (2015). ImageNet: circa 22 000 categorie, etichettate con l'aiuto di migliaia di lavoratori online; la gara (ILSVRC) usava 1000 categorie. L'errore citato è «top-5»: la risposta giusta non è tra le 5 più probabili. Il salto di AlexNet fu ottenuto anche grazie alle GPU. Teachable Machine (laboratorio) parte da una rete già addestrata e ne riaddestra solo l'ultimo strato (trasferimento di apprendimento): per questo bastano poche decine di immagini.</aside>
+</section>
+
+<section class="slide" data-es="7, 8, 17">
+  <div class="head"><p class="kicker">Addestrare e valutare</p><h2>Un modello si giudica su immagini che non ha mai visto: per questo si mette da parte un insieme di test</h2></div>
+  <div class="g" style="--c:2">
+    <div class="col">
+      <div style="display:flex;border-radius:12px;overflow:hidden;font-size:22px;font-weight:700;text-align:center;color:#fff">
+        <div style="flex:70;background:var(--accent);padding:12px">addestramento 70%</div>
+        <div style="flex:15;background:#5b8def;padding:12px">valid. 15%</div>
+        <div style="flex:15;background:#1d2b25;padding:12px">test 15%</div>
+      </div>
+      <ul class="points small">
+        <li><b>Addestramento</b>: gli esempi su cui la rete corregge i pesi.</li>
+        <li><b>Validazione</b>: per scegliere le impostazioni durante il lavoro.</li>
+        <li><b>Test</b>: tenuti chiusi in un cassetto fino alla fine, per il voto vero.</li>
+      </ul>
+      <div class="formula" style="font-size:34px"><small>accuratezza</small>risposte giuste ÷ prove × 100</div>
+    </div>
+    <div class="col">
+      <div class="def" data-label="Overfitting">Il modello impara «a memoria» gli esempi di addestramento, anche i dettagli inutili, e va male su immagini nuove. Come chi studia a memoria le risposte della simulazione e poi sbaglia la verifica vera.</div>
+      <table class="data compact">
+        <tr><th>Accuratezza su</th><th>Modello A</th><th>Modello B</th></tr>
+        <tr><td>addestramento</td><td class="mono">100%</td><td class="mono">93%</td></tr>
+        <tr><td>test</td><td class="mono">71%</td><td class="mono">90%</td></tr>
+      </table>
+      <div class="callout hl small"><b>Si sceglie B.</b> A è in overfitting: perfetto su ciò che ha già visto, debole sul resto. Conta il risultato sul test.</div>
+    </div>
+  </div>
+  <aside class="notes">Le proporzioni 70/15/15 sono indicative (anche 80/10/10). Errore metodologico tipico: valutare il modello sulle stesse immagini dell'addestramento, o mettere nel test foto quasi identiche a quelle di addestramento (lo stesso oggetto fotografato un secondo dopo): il risultato è troppo ottimista. Dopo la messa in uso bisogna continuare a controllare gli errori: il mondo cambia (nuova luce, nuove fotocamere) e le prestazioni calano. Teachable Machine usa automaticamente circa il 15% delle immagini come test per i grafici di «Sotto il cofano».</aside>
+</section>
+
+<section class="slide" data-es="9, 19">
+  <div class="head"><p class="kicker">Esempio svolto</p><h2>La matrice di confusione mostra non solo quanto sbaglia un modello, ma che cosa scambia con che cosa</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+    <div class="col">
+      <p class="small">Il <b>cestino intelligente</b> della scuola fotografa il rifiuto e dice se è carta, plastica o vetro. Test: 30 immagini nuove per classe.</p>
+      <table class="data compact" style="text-align:center">
+        <tr><th>vero ↓ · previsto →</th><th>carta</th><th>plastica</th><th>vetro</th></tr>
+        <tr><td><b>carta</b></td><td style="background:var(--ok-soft);font-weight:700">27</td><td>2</td><td>1</td></tr>
+        <tr><td><b>plastica</b></td><td>3</td><td style="background:var(--ok-soft);font-weight:700">24</td><td>3</td></tr>
+        <tr><td><b>vetro</b></td><td>0</td><td style="background:#fde2e2;font-weight:700">6</td><td style="background:var(--ok-soft);font-weight:700">24</td></tr>
+      </table>
+      <p class="small muted">La diagonale (in verde) conta le risposte giuste; le altre celle sono gli scambi.</p>
+    </div>
+    <div class="esempio">
+      <p class="es-tit">Quanto funziona, e dove sbaglia?</p>
+      <ol>
+        <li><b>Giuste:</b> 27 + 24 + 24 = 75 su 90 prove.</li>
+        <li><b>Accuratezza:</b> 75 ÷ 90 × 100 ≈ <b>83%</b>.</li>
+        <li><b>Per classe:</b> carta 27/30 = 90% · plastica 24/30 = 80% · vetro 24/30 = 80%.</li>
+        <li><b>Lo scambio peggiore:</b> 6 bottiglie di vetro prese per plastica: sono trasparenti tutte e due.</li>
+        <li><b>Che cosa fare:</b> più foto di bottiglie di vetro e di plastica trasparenti, con luci diverse.</li>
+      </ol>
+      <p class="es-ris">83% in media, ma il punto debole è vetro → plastica</p>
+    </div>
+  </div>
+  <aside class="notes">Esempio su un caso nuovo, vicino alla vita della scuola; diventa il compito di realtà (esercizio 19). L'accuratezza media nasconde i problemi delle singole classi: per questo si guarda la matrice. Le percentuali per classe calcolate sulle righe si chiamano richiamo (recall): non serve il nome alla 3E, basta il ragionamento. Domanda con risposta: quale errore costa di più per l'ambiente? Il vetro nella plastica rovina il riciclo della plastica; dipende dall'impianto, ed è proprio il tipo di domanda che chi progetta il sistema deve porsi.</aside>
+</section>
+
+<section class="slide" data-es="10, 11, 18">
+  <div class="head"><p class="kicker">Quando sbaglia</p><h2>Un modello trova la regola più facile che separa gli esempi, anche se non è quella che volevamo</h2></div>
+  <div class="g" style="--c:3">
+    <div class="card">
+      <p class="tag">Scorciatoie</p>
+      <p class="small">Matite fotografate solo su un quaderno scuro, gomme solo su un foglio bianco: il modello impara lo <b>sfondo</b>, non l'oggetto. Una matita sul foglio bianco diventa «gomma».</p>
+      <p class="small muted">Casi veri: righelli nelle foto mediche, scritte di un ospedale nelle radiografie.</p>
+    </div>
+    <div class="card">
+      <p class="tag">Fuori dalle classi</p>
+      <p class="small">Un modello addestrato su matita, gomma e «niente» a cui mostri una <b>chiave</b> sceglie comunque una delle tre classi, magari con il 95%. Non sa dire «non lo so» se non glielo insegniamo.</p>
+    </div>
+    <div class="card fill">
+      <p class="tag" style="color:#fff">Esempi avversari</p>
+      <p class="small">A una foto di un panda si aggiunge un «rumore» calcolato apposta, invisibile all'occhio: la rete passa da <b>panda al 57,7%</b> a <b>gibbone al 99,3%</b>.</p>
+    </div>
+  </div>
+  <div class="g" style="--c:2">
+    <div class="callout small"><b>Sicurezza «al 99%» non vuol dire «giusto».</b> La probabilità che la rete dà è quanto è sicura lei, non quanto ha ragione.</div>
+    <div class="callout hl small"><b>Per questo</b> nei sistemi che contano (auto, controllo degli accessi, medicina) servono più sensori, controlli umani e prove sui casi difficili.</div>
+  </div>
+  <aside class="notes">Shortcut learning: il nome inglese delle scorciatoie. L'esperimento matita/gomma è il laboratorio dell'esercizio 18: farlo prevedere prima. Esempi avversari: I. Goodfellow, J. Shlens, C. Szegedy, «Explaining and Harnessing Adversarial Examples», 2014. Esistono anche adesivi stampati che confondono i rilevatori di oggetti. La rete non «vede» come noi: reagisce a schemi di numeri. Collegamento con l'esempio della matrice di confusione: gli errori vanno cercati, non si vedono dalla sola accuratezza.</aside>
+</section>
+
+<section class="slide" data-es="12">
+  <div class="head"><p class="kicker">Bias</p><h2>Se i dati non rappresentano tutti, il modello sbaglia di più proprio con chi è poco rappresentato</h2></div>
+  <div class="g" style="--c:2">
+    <div class="col">
+      <div class="card">
+        <p class="tag">Gender Shades, 2018</p>
+        <p class="small">Joy Buolamwini e Timnit Gebru provano tre sistemi commerciali che stimano il genere da un volto.</p>
+        <div style="display:flex;flex-direction:column;gap:10px;font-size:22px">
+          <div>uomini con la pelle chiara: errore massimo <b>0,8%</b><div style="height:22px;width:2%;min-width:8px;background:var(--accent);border-radius:6px"></div></div>
+          <div>donne con la pelle scura: errore fino al <b>34,7%</b><div style="height:22px;width:86%;background:#d9534f;border-radius:6px"></div></div>
+        </div>
+      </div>
+      <div class="def" data-label="Bias">Un errore <b>sistematico</b>: il modello sbaglia di più, sempre nella stessa direzione, con un gruppo di persone o di casi.</div>
+    </div>
+    <div class="col">
+      <table class="data compact">
+        <tr><th>Perché succede</th><th>Che cosa si fa</th></tr>
+        <tr><td>dati di addestramento sbilanciati</td><td>raccogliere esempi di tutti i gruppi</td></tr>
+        <tr><td>test fatti solo sui gruppi più rappresentati</td><td>misurare l'accuratezza <b>per gruppo</b></td></tr>
+        <tr><td>etichette scritte con pregiudizi</td><td>controllare chi etichetta e come</td></tr>
+        <tr><td>nessuno guarda gli errori dopo il rilascio</td><td>monitorare e correggere nel tempo</td></tr>
+      </table>
+      <div class="callout hl small"><b>Lo stesso meccanismo</b> dello sfondo nell'esperimento della matita: il modello impara dai dati che ha, non dal mondo com'è.</div>
+    </div>
+  </div>
+  <aside class="notes">Fonte: J. Buolamwini, T. Gebru, «Gender Shades: Intersectional Accuracy Disparities in Commercial Gender Classification», Proceedings of Machine Learning Research, 2018 (sistemi di IBM, Microsoft e Face++). Le barre sono in scala con le percentuali. Dopo la pubblicazione le aziende hanno migliorato i sistemi: il punto è che senza misure per gruppo il problema non si vede. In quali usi un errore del genere è più grave? Controlli di sicurezza, accessi, selezione del personale, giustizia. Il termine «bias» in italiano si rende anche con «distorsione».</aside>
+</section>
+
+<section class="slide" data-es="13">
+  <div class="head"><p class="kicker">Le regole</p><h2>Un volto usato per identificare è un dato personale speciale: in Europa il GDPR e l'AI Act ne limitano l'uso</h2></div>
+  <div class="g" style="--c:2">
+    <div class="col">
+      <div class="card">
+        <p class="tag">GDPR · Regolamento UE 2016/679, art. 9</p>
+        <p class="small">I <b>dati biometrici</b> usati per identificare una persona sono una categoria particolare: in generale <b>vietato</b> trattarli, salvo eccezioni precise, come il <b>consenso esplicito</b>.</p>
+      </div>
+      <div class="card">
+        <p class="tag">AI Act · Regolamento UE 2024/1689, art. 5</p>
+        <p class="small">Vietati dal 2 febbraio 2025, tra l'altro:</p>
+        <ul class="points small">
+          <li>raccogliere volti da internet o dalle telecamere per creare archivi di riconoscimento facciale;</li>
+          <li>riconoscere le <b>emozioni</b> a scuola e sul lavoro;</li>
+          <li>dedurre dal volto origine etnica, opinioni politiche, religione, orientamento sessuale.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="col">
+      <table class="data compact">
+        <tr><th>Uso</th><th>In Europa</th></tr>
+        <tr><td>sblocco del telefono con il volto</td><td>ammesso: verifica sul dispositivo, con consenso</td></tr>
+        <tr><td>contare le persone in una piazza senza riconoscerle</td><td>ammesso, con le regole sulla privacy</td></tr>
+        <tr><td>telecamera che valuta l'attenzione degli studenti dalle espressioni</td><td>vietato</td></tr>
+        <tr><td>identificazione in tempo reale in strada da parte della polizia</td><td>vietata, salvo eccezioni strette previste dalla legge</td></tr>
+      </table>
+      <div class="callout hl small"><b>Anche per noi.</b> Caricare la foto di un compagno in un'app di AI senza il suo permesso non è un gioco: è un suo dato personale.</div>
+    </div>
+  </div>
+  <aside class="notes">AI Act, art. 5: i divieti si applicano dal 2 febbraio 2025. Il riconoscimento delle emozioni a scuola e sul lavoro è vietato salvo motivi medici o di sicurezza. Molti altri sistemi di AI usati nell'istruzione (ammissioni, valutazione, sorveglianza durante le prove) sono considerati «ad alto rischio» e avranno obblighi di controllo e documentazione. In Italia la legge 132/2025 (art. 4) prevede che i minori di 14 anni possano usare tecnologie di AI solo con il consenso di chi esercita la responsabilità genitoriale. Collegamento con educazione civica e con la lezione sul diritto d'autore (diritto all'immagine).</aside>
+</section>
+
+<section class="slide">
+  <div class="head"><p class="kicker">Oggi</p><h2>I modelli più recenti tagliano l'immagine in quadretti e la trattano come una frase di parole</h2></div>
+  <div class="g" style="--c:2">
+    <div class="col">
+      <div class="formula" style="font-size:34px"><small>un'immagine 224 × 224 in quadretti da 16 × 16 pixel</small>(224 ÷ 16)² = 14 × 14 = 196 token</div>
+      <p class="small">Ogni quadretto diventa un <b>token</b>, come una parola in un testo. È l'idea dell'articolo «An Image is Worth 16x16 Words» (2020): la stessa architettura dei modelli linguistici, applicata alle immagini.</p>
+      <div class="card soft"><h3>I chatbot che «vedono»</h3><p class="small">Gli assistenti multimodali descrivono una foto, leggono un grafico, trovano l'errore in uno schema. Descrivono bene le scene comuni, ma possono «vedere» cose che non ci sono: le risposte vanno <b>verificate</b>.</p></div>
+    </div>
+    <div class="col">
+      <div class="card soft"><h3>Generare immagini</h3><p class="small">I generatori di immagini partono dal rumore e lo correggono passo dopo passo verso un'immagine che corrisponda al testo. Il risultato è, alla fine, una griglia di pixel RGB come tutte le altre.</p></div>
+      <p class="nota-ai">Chiedere a un assistente «che cosa c'è in questa foto?» è un compito di computer vision: prima di fidarti della risposta, controlla almeno un dettaglio che puoi vedere da solo.</p>
+      <div class="callout small"><b>Il filo della lezione:</b> pixel come numeri, filtri, pesi imparati dai dati, errori che dipendono dai dati. Vale per una rete del 2012 come per un chatbot di oggi.</div>
+    </div>
+  </div>
+  <aside class="notes">Vision Transformer: A. Dosovitskiy e altri (Google), 2020. Collegamento con la lezione sulla codifica dei caratteri: anche il testo diventa token. Il funzionamento dei generatori (modelli a diffusione) è qui solo accennato: basta l'idea del rumore corretto passo dopo passo. Demo facoltativa alla LIM con un assistente del docente: far descrivere una foto dell'aula senza persone e cercare insieme gli errori. Ricordare che caricare immagini in un servizio online vuol dire consegnarle a un'azienda: niente persone riconoscibili.</aside>
+</section>
+
+<section class="slide" data-es="14">
+  <div class="head"><p class="kicker">Attenzione</p><h2>Gli errori più comuni nelle verifiche e nei laboratori</h2></div>
+  <div class="errori">
+    <div class="no">«La rete riconosce il gatto perché vede le orecchie e i baffi.»</div>
+    <div class="si">Vede numeri: reagisce a schemi di pixel imparati dagli esempi, che possono essere anche lo sfondo.</div>
+    <div class="no">Valutare il modello sulle stesse immagini dell'addestramento.</div>
+    <div class="si">Si valuta su un insieme di test mai visto: altrimenti il risultato è troppo ottimista.</div>
+    <div class="no">«Accuratezza 90%: funziona bene con tutti.»</div>
+    <div class="si">La media può nascondere una classe o un gruppo con molti errori: si guarda la matrice e i risultati per gruppo.</div>
+    <div class="no">«Sicuro al 99%, quindi è giusto.»</div>
+    <div class="si">La probabilità è la sicurezza del modello, non la verità: gli esempi avversari lo mostrano.</div>
+    <div class="no">Nel calcolo del filtro sommare i pixel senza moltiplicare per il filtro.</div>
+    <div class="si">Si moltiplica cella per cella, poi si somma: 9 prodotti.</div>
+    <div class="no">Confondere verifica e identificazione del volto.</div>
+    <div class="si">Verifica: uno a uno, «sei tu?». Identificazione: uno contro molti, «chi sei?».</div>
+    <div class="no">Addestrare un modello sui volti dei compagni «per prova».</div>
+    <div class="si">Sono dati biometrici: si usano oggetti, non persone.</div>
+  </div>
+  <aside class="notes">Ripasso prima della verifica: coprire la colonna di destra e far correggere a voce, con il perché.</aside>
+</section>
+
+<section class="slide dark" data-es="15, 20">
+  <div class="head"><p class="kicker">Riepilogo</p><h2>Che cosa portiamo a casa</h2></div>
+  <div class="g" style="--c:2">
+    <ul class="points">
+      <li>Per la macchina un'immagine è una <b>tabella di numeri</b></li>
+      <li>Classificare, rilevare, segmentare, leggere, verificare: compiti diversi</li>
+      <li>Nell'<b>apprendimento automatico</b> le regole si ricavano da esempi etichettati</li>
+      <li>I <b>filtri</b> (convoluzione) trovano bordi; le reti imparano i filtri da sole</li>
+      <li>Si addestra su un insieme, si valuta su un <b>test</b> mai visto</li>
+      <li>Dati sbilanciati = errori sbilanciati (<b>bias</b>)</li>
+      <li>Volti = dati <b>biometrici</b>: GDPR e AI Act</li>
+    </ul>
+    <div class="col">
+      <div class="callout hl small"><b>In verifica:</b> il calcolo di un filtro 3 × 3, l'accuratezza da una matrice di confusione con il commento degli errori, e una domanda aperta su bias o regole con un esempio concreto.</div>
+      <dl class="glossario">
+        <dt>Computer vision</dt><dd>ricavare informazioni da immagini e video</dd>
+        <dt>Etichetta</dt><dd>la risposta giusta di un esempio</dd>
+        <dt>Convoluzione</dt><dd>far scorrere un filtro, moltiplicando e sommando</dd>
+        <dt>Pesi</dt><dd>i numeri che la rete corregge imparando</dd>
+        <dt>Test set</dt><dd>esempi tenuti da parte per la valutazione</dd>
+        <dt>Overfitting</dt><dd>imparare a memoria, sbagliare sul nuovo</dd>
+        <dt>Bias</dt><dd>errore sistematico verso un gruppo</dd>
+        <dt>Dato biometrico</dt><dd>caratteristica del corpo che identifica</dd>
+      </dl>
+    </div>
+  </div>
+  <aside class="notes">Prossima lezione del percorso: i sistemi di numerazione (basi, ottale ed esadecimale). Gli esercizi sono nel file a parte: quiz, calcoli di filtri e di accuratezza, domande da verifica, tre laboratori (Calc, Teachable Machine, l'esperimento sul bias) e un compito di realtà sul cestino intelligente.</aside>
+</section>
+
+<script src="percorso.js"></script>
+</body>
+</html>

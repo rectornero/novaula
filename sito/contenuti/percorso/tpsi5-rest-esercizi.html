@@ -1,0 +1,345 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Esercizi · Web service REST in Java · Novaula</title>
+<link rel="stylesheet" href="percorso.css">
+</head>
+<body data-accent="rosa" data-lezione="tpsi5-rest.html">
+
+<section class="slide dark">
+  <div class="head"><p class="kicker">Esercizi · Web service REST in Java</p><h2>Prima ripassa, poi allenati, poi mettiti alla prova</h2></div>
+  <p class="small" style="color:var(--night-muted)">Livelli: <b style="color:#7fe0b0">Base</b> ricordare e riconoscere · <b style="color:#9cbcff">Intermedio</b> applicare a un caso · <b style="color:#ffb98a">Avanzato</b> costruire da soli. Laboratori e compito di realtà si consegnano su Google Classroom.</p>
+  <ol class="indice-es" data-auto></ol>
+  <aside class="notes">Ordine consigliato: 1 a inizio lezione; 2-7 nelle prime due ore, insieme alla teoria; 8-11 durante la parte Java; 12-13 come esercitazione in classe; 14 come prova scritta breve; 15 e 16 in laboratorio, uno per ora; 17 come compito di realtà; 18 a fine lezione. Gli esercizi 1-12 e 18 si correggono da soli.</aside>
+</section>
+
+<section class="slide" data-rif="2">
+  <p class="liv" data-l="1">Base · Ripasso delle lezioni precedenti</p>
+  <h2>Ripasso: SOAP, metodi HTTP e assenza di stato</h2>
+  <div class="g" style="--c:3">
+    <div class="poll" data-id="tpsi5-rest-rip1" data-tipo="quiz" data-risposta="B">
+      <p class="q" style="font-size:26px">In SOAP su HTTP, dove si trova il nome dell'operazione chiamata?</p>
+      <ol><li>nel metodo</li><li>nel Body</li><li>nel codice</li><li>in Host</li></ol>
+      <p class="why">In SOAP tutte le chiamate sono POST verso lo stesso URL: l'operazione è l'elemento XML dentro il Body.</p>
+    </div>
+    <div class="poll" data-id="tpsi5-rest-rip2" data-tipo="quiz" data-risposta="C">
+      <p class="q" style="font-size:26px">Quale di questi metodi <b>non</b> è idempotente?</p>
+      <ol><li>GET</li><li>PUT</li><li>POST</li><li>DELETE</li></ol>
+      <p class="why">Ripetere un POST crea una seconda risorsa. GET, PUT e DELETE ripetuti lasciano il server come dopo la prima volta.</p>
+    </div>
+    <div class="poll" data-id="tpsi5-rest-rip3" data-tipo="quiz" data-risposta="A">
+      <p class="q" style="font-size:26px">HTTP è senza stato. Come fa il server a sapere chi sei? Lo capisce…</p>
+      <ol><li>dal token</li><li>dall'IP</li><li>da TCP</li><li>non lo sa</li></ol>
+      <p class="why">Il client manda il token in ogni richiesta, nell'header Authorization (oppure un cookie): la «memoria» viaggia con la richiesta.</p>
+    </div>
+  </div>
+  <aside class="notes">Ripasso distanziato delle lezioni su SOAP e su architetture e HTTP. La B del terzo quiz (l'indirizzo IP) è un'idea diffusa e sbagliata: più utenti possono avere lo stesso IP (la rete della scuola), e lo stesso utente lo cambia passando dal Wi-Fi ai dati.</aside>
+</section>
+
+<section class="slide" data-rif="3">
+  <p class="liv" data-l="1">Base · Quiz</p>
+  <h2>Che cos'è REST?</h2>
+  <div class="poll" data-id="tpsi5-rest-cose" data-tipo="quiz" data-risposta="C">
+    <ol><li>Un protocollo del W3C, come SOAP</li><li>Una libreria Java per scrivere web service</li><li>Uno stile architetturale: un insieme di vincoli per progettare servizi</li><li>Un formato di dati alternativo a XML</li></ol>
+    <p class="why">REST è uno stile descritto da Roy Fielding nel 2000. Il protocollo con cui di solito si realizza è HTTP; il formato più usato è JSON, ma non fa parte della definizione.</p>
+  </div>
+  <aside class="notes">La D confonde REST con JSON: un'API REST può servire anche XML o HTML. La A è l'errore più frequente all'orale.</aside>
+</section>
+
+<section class="slide" data-rif="4">
+  <p class="liv" data-l="1">Base · Abbina</p>
+  <h2>Abbina ogni vincolo al vantaggio che porta</h2>
+  <dl class="puzzle-abbina" data-id="tpsi5-rest-vincoli">
+    <dt>Stateless</dt><dd>Un bilanciatore può mandare ogni richiesta a un server diverso</dd>
+    <dt>Cache</dt><dd>Meno richieste al server e risposte più rapide</dd>
+    <dt>Sistema a livelli</dt><dd>Si mette un gateway davanti al server senza cambiare il client</dd>
+    <dt>Interfaccia uniforme</dt><dd>Chi conosce HTTP sa già come usare qualunque risorsa</dd>
+    <dt>Client-server</dt><dd>L'app e il sito usano lo stesso server</dd>
+  </dl>
+  <aside class="notes">Il collegamento più utile per l'esame è il primo: stateless permette la scalabilità orizzontale. Il sesto vincolo, il codice su richiesta, è facoltativo.</aside>
+</section>
+
+<section class="slide" data-rif="5">
+  <p class="liv" data-l="1">Base · Dividi in categorie</p>
+  <h2>URI ben progettato o da correggere?</h2>
+  <div class="puzzle-categorie" data-id="tpsi5-rest-uri">
+    <div class="cat"><h4>Ben progettato</h4><ul><li>GET /api/libri/7</li><li>DELETE /api/libri/7</li><li>GET /api/libri?autore=Levi</li><li>POST /api/libri/7/prestiti</li></ul></div>
+    <div class="cat"><h4>Da correggere</h4><ul><li>GET /api/getLibro?id=7</li><li>GET /api/libri/7/elimina</li><li>POST /api/cancellaLibro</li><li>POST /api?azione=presta</li></ul></div>
+  </div>
+  <aside class="notes">Per ogni URI da correggere, far scrivere la versione giusta: GET /api/libri/7, DELETE /api/libri/7, DELETE /api/libri/{id}, POST /api/libri/{id}/prestiti. L'ultimo è il «livello 0» di Richardson.</aside>
+</section>
+
+<section class="slide" data-rif="6">
+  <p class="liv" data-l="1">Base · Quiz a trabocchetto</p>
+  <h2>Per un timeout il client ripete tre volte PUT /api/libri/3 e tre volte POST /api/libri. Quanti libri in più ci sono?</h2>
+  <div class="poll" data-id="tpsi5-rest-ripeti" data-tipo="quiz" data-risposta="D">
+    <ol><li>Nessuno: il server riconosce da solo le richieste doppie</li><li>Sei: ogni richiesta riuscita scrive qualcosa</li><li>Uno: i POST uguali vengono uniti</li><li>Tre: i PUT sostituiscono sempre il libro 3, ogni POST ne crea uno nuovo</li></ol>
+    <p class="why">PUT indica la risorsa e il suo stato completo: ripeterlo non cambia il risultato. POST chiede al server di creare una risorsa nuova scegliendo lui l'id: tre POST, tre libri.</p>
+  </div>
+  <aside class="notes">La A è il tranello: HTTP non elimina i doppioni da solo. Le API di pagamento risolvono il problema con una chiave di idempotenza in un header (per esempio Idempotency-Key): se il server l'ha già vista, restituisce la risposta precedente.</aside>
+</section>
+
+<section class="slide" data-rif="4">
+  <p class="liv" data-l="2">Intermedio · Quiz</p>
+  <h2>Quale di queste scelte viola il vincolo stateless?</h2>
+  <div class="poll" data-id="tpsi5-rest-stateless" data-tipo="quiz" data-risposta="B">
+    <ol><li>Ogni richiesta porta il token nell'header Authorization</li><li>Il server ricorda a che pagina è ogni utente: GET /api/libri/avanti dà la successiva</li><li>L'elenco si sfoglia con GET /api/libri?pagina=3</li><li>Le risposte contengono Cache-Control: max-age=60</li></ol>
+    <p class="why">Nella B il significato della richiesta dipende da ciò che il server ricorda: se la richiesta arriva a un altro server, la «pagina successiva» non esiste. Nella C tutto ciò che serve è nella richiesta.</p>
+  </div>
+  <aside class="notes">La A sembra stato, ma il token viaggia in ogni richiesta e il server lo verifica senza ricordare nulla. La D realizza un altro vincolo, la cache.</aside>
+</section>
+
+<section class="slide" data-rif="9">
+  <p class="liv" data-l="1">Base · Metti in ordine</p>
+  <h2>Ordina i livelli di maturità di Richardson, dal più basso</h2>
+  <ol class="puzzle-ordina" data-id="tpsi5-rest-livelli">
+    <li>Un solo URL, tutto in POST, come in SOAP</li>
+    <li>Un URI per ogni risorsa</li>
+    <li>Metodi HTTP e codici di stato usati correttamente</li>
+    <li>Le risposte contengono i link alle azioni possibili</li>
+  </ol>
+  <aside class="notes">Livelli 0, 1, 2, 3. BiblioAPI è al livello 2, come la maggior parte delle API pubbliche. Il livello 3 è HATEOAS.</aside>
+</section>
+
+<section class="slide" data-rif="11">
+  <p class="liv" data-l="2">Intermedio · Quiz per chi legge la documentazione</p>
+  <h2>DELETE riuscita: 204 No Content. Che cosa passi come lunghezza?</h2>
+  <div class="poll" data-id="tpsi5-rest-meno1" data-tipo="quiz" data-risposta="C">
+    <ol><li>ex.sendResponseHeaders(204, 0)</li><li>ex.sendResponseHeaders(204, null)</li><li>ex.sendResponseHeaders(204, -1)</li><li>Nessuna: con 204 non si chiama</li></ol>
+    <p class="why">Per HttpServer -1 vuol dire «nessun corpo». Lo 0 vuol dire «lunghezza sconosciuta», con il corpo inviato a pezzi: con 204 il JDK corregge da solo e stampa un WARNING.</p>
+  </div>
+  <aside class="notes">La A è il tranello, la scelgono quasi tutti. La B non compila: il parametro è un long. La D è sbagliata: senza sendResponseHeaders non parte nemmeno la riga di stato. Dopo il 204 bisogna comunque chiudere lo scambio con ex.close().</aside>
+</section>
+
+<section class="slide" data-rif="13">
+  <p class="liv" data-l="1">Base · Abbina</p>
+  <h2>Arriva PUT /api/libri/3?autore=Calvino. Abbina ogni metodo di HttpExchange a ciò che restituisce</h2>
+  <dl class="puzzle-abbina" data-id="tpsi5-rest-exchange">
+    <dt>getRequestMethod()</dt><dd>"PUT"</dd>
+    <dt>getRequestURI().getPath()</dt><dd>"/api/libri/3"</dd>
+    <dt>getRequestURI().getQuery()</dt><dd>"autore=Calvino"</dd>
+    <dt>getRequestBody()</dt><dd>Lo stream con il JSON inviato dal client</dd>
+    <dt>getResponseHeaders()</dt><dd>Gli header da preparare prima di rispondere</dd>
+  </dl>
+  <aside class="notes">Il corpo si legge tutto con new String(ex.getRequestBody().readAllBytes(), StandardCharsets.UTF_8). Una query su un PUT è insolita ma legale: serve qui solo per mostrare getQuery.</aside>
+</section>
+
+<section class="slide" data-rif="14">
+  <p class="liv" data-l="2">Intermedio · Metti in ordine</p>
+  <h2>Una richiesta POST arriva al server: metti in ordine</h2>
+  <ol class="puzzle-ordina" data-id="tpsi5-rest-post">
+    <li>Il contesto /api/libri passa lo scambio all'handler</li>
+    <li>L'handler legge metodo e percorso e chiama crea</li>
+    <li>crea legge il corpo ed estrae titolo, autore e anno</li>
+    <li>Se manca un campo risponde 400 e si ferma</li>
+    <li>Prende un nuovo id e salva il libro nella mappa</li>
+    <li>Imposta l'header Location</li>
+    <li>Invia 201, scrive il JSON e chiude lo stream</li>
+  </ol>
+  <aside class="notes">Da discutere: impostare Location dopo l'invio dei codici (non parte), salvare prima di controllare (resterebbero libri incompleti), prendere l'id prima del controllo (non è grave: lascia solo un buco nella numerazione).</aside>
+</section>
+
+<section class="slide" data-rif="15">
+  <p class="liv" data-l="2">Intermedio · Quiz sulla concorrenza</p>
+  <h2>Con una HashMap e un contatore int, due POST arrivano nello stesso istante. Che cosa può succedere?</h2>
+  <div class="poll" data-id="tpsi5-rest-thread" data-tipo="quiz" data-risposta="A">
+    <ol><li>Due libri ricevono lo stesso id e uno sovrascrive l'altro</li><li>Niente: HttpServer serve sempre una richiesta per volta</li><li>Il secondo client riceve 409 Conflict</li><li>La JVM se ne accorge e lancia un'eccezione</li></ol>
+    <p class="why">id++ non è atomico: leggi, somma, scrivi. Due thread possono leggere lo stesso valore. Con AtomicInteger e ConcurrentHashMap le operazioni sono sicure tra thread.</p>
+  </div>
+  <aside class="notes">La B è vera solo senza setExecutor. La D è il tranello: la JVM non rileva le race condition. La C confonde un codice HTTP, che decidiamo noi, con un problema interno del server.</aside>
+</section>
+
+<section class="slide" data-rif="8">
+  <p class="liv" data-l="2">Intermedio · Esempio da completare</p>
+  <h2>Completa il contratto della bacheca degli annunci della scuola</h2>
+  <div class="g" style="--c:2;grid-template-columns:1fr 1.3fr">
+    <div class="col">
+      <p class="small">La bacheca digitale della scuola ha un'API REST. Ogni annuncio ha un id, un titolo e un testo. Usa lo stesso metodo dell'esempio del bar: nomi, URI, metodi, codici.</p>
+      <pre class="code" style="font-size:20px;line-height:1.45">{"id":7,
+ "titolo":"Uscita didattica",
+ "testo":"Partenza alle 8 dal cortile"}</pre>
+    </div>
+    <div class="puzzle-completa">
+      <p>Per leggere tutti gli annunci: GET <span class="blank" data-risposta="/api/annunci|/annunci" style="--w:12ch"></span></p>
+      <p>Per pubblicarne uno nuovo: <span class="blank" data-risposta="POST" style="--w:7ch"></span> /api/annunci</p>
+      <p>Se va bene, il server risponde <span class="blank" data-risposta="201" style="--w:5ch"></span> con l'header <span class="blank" data-risposta="Location" style="--w:9ch"></span></p>
+      <p>Per togliere l'annuncio 7: <span class="blank" data-risposta="DELETE" style="--w:8ch"></span> /api/annunci/7, risposta <span class="blank" data-risposta="204" style="--w:5ch"></span></p>
+      <p>Se l'annuncio 7 non esiste: <span class="blank" data-risposta="404" style="--w:5ch"></span></p>
+      <p>PATCH su /api/annunci non è previsto: <span class="blank" data-risposta="405" style="--w:5ch"></span></p>
+    </div>
+  </div>
+  <aside class="notes">Accettati /api/annunci e /annunci. Estensione orale: come si corregge il testo dell'annuncio 7? PUT /api/annunci/7 con l'annuncio completo, risposta 200; oppure PATCH /api/annunci/7 con il solo campo testo, se l'API lo prevede.</aside>
+</section>
+
+<section class="slide" data-rif="14">
+  <p class="liv" data-l="2">Intermedio · Trova l'errore</p>
+  <h2>Questo metodo crea ha tre errori: trovali</h2>
+  <div class="g" style="--c:2;grid-template-columns:1.35fr 1fr">
+    <pre class="code" style="font-size:18px;line-height:1.45">static void crea(HttpExchange ex) throws IOException {
+  String corpo = new String(ex.getRequestBody().readAllBytes(),
+                            StandardCharsets.UTF_8);
+  String titolo = campo(corpo, "titolo"), autore = campo(corpo, "autore");
+  Integer anno = numero(corpo, "anno");
+  if (titolo == null || autore == null || anno == null) {
+    rispondi(ex, 400, errore("servono titolo, autore e anno"));
+  }
+  int id = prossimoId.getAndIncrement();
+  libri.put(id, new Libro(id, titolo, autore, anno));
+  rispondi(ex, 200, libri.get(id).toJson());
+  ex.getResponseHeaders().set("Location", "/api/libri/" + id);
+}</pre>
+    <div class="col">
+      <p class="small">Confronta con l'esempio svolto della slide 14. Pensa a che cosa succede quando arriva un corpo <b>senza anno</b>, e a che cosa riceve il client quando tutto va bene.</p>
+      <details class="soluzione"><summary>Soluzione</summary>1) Dopo il 400 manca <code>return</code>: il metodo prosegue. Senza titolo salva un libro incompleto, e da quel momento anche <code>GET /api/libri</code> smette di rispondere. 2) Un POST che crea risponde <b>201</b>, non 200. 3) L'header Location è impostato <b>dopo</b> <code>rispondi</code>: gli header sono già partiti e Location non arriva al client. Va messo prima.</details>
+    </div>
+  </div>
+  <aside class="notes">I tre errori sono quelli che si vedono di più nei laboratori e nel codice generato dagli assistenti AI. Per verificarli: incollare il metodo nel proprio server e mandare con curl un POST senza anno e uno completo. Provato con JDK 21: senza anno, l'unboxing di null lancia una NullPointerException dopo il 400; senza titolo il libro viene salvato con titolo null, la risposta 200 fallisce e da lì anche GET /api/libri si interrompe senza risposta, perché toJson del libro incompleto lancia un'eccezione. Nella console non compare nulla: HttpServer non stampa le eccezioni non gestite di un handler. Consiglio per il debug: avvolgere il corpo dell'handler in try/catch (Exception e) { e.printStackTrace(); throw e; }.</aside>
+</section>
+
+<section class="slide" data-rif="7">
+  <p class="liv" data-l="2">Intermedio · Domande da verifica</p>
+  <h2>Rispondi in 3-4 righe, poi confronta con la soluzione</h2>
+  <div class="g" style="--c:2">
+    <div class="col">
+      <p class="small"><b>1.</b> Che cos'è REST e che differenza c'è con SOAP?</p>
+      <details class="soluzione"><summary>Soluzione</summary>REST è uno stile architetturale (Fielding, 2000): risorse con URI, manipolate con i metodi HTTP, scambiate come rappresentazioni, quasi sempre JSON. SOAP è un protocollo: operazioni in una busta XML, sempre in POST, con un contratto WSDL. REST sfrutta metodi, codici e cache di HTTP; SOAP lo usa solo come trasporto.</details>
+      <p class="small"><b>2.</b> Spiega il vincolo stateless e perché aiuta a scalare.</p>
+      <details class="soluzione"><summary>Soluzione</summary>Ogni richiesta contiene tutto ciò che serve per capirla, anche il token; il server non ricorda le richieste precedenti. Così ogni richiesta può andare a un server diverso dietro un bilanciatore, e si aggiungono server quando cresce il carico.</details>
+      <p class="small"><b>3.</b> Che differenza c'è tra una risorsa e una sua rappresentazione? Quali header entrano in gioco?</p>
+      <details class="soluzione"><summary>Soluzione</summary>La risorsa è la cosa con un nome (il libro 2 nel database); la rappresentazione è la forma in cui viaggia (JSON, XML). Il client chiede un formato con Accept, il server dice quale manda con Content-Type.</details>
+    </div>
+    <div class="col">
+      <p class="small"><b>4.</b> Perché PUT è idempotente e POST no? Che cosa comporta dopo un timeout?</p>
+      <details class="soluzione"><summary>Soluzione</summary>PUT indica la risorsa e il suo stato completo: ripeterlo dà lo stesso risultato. POST chiede di creare una risorsa nuova: ripeterlo ne crea un'altra. Dopo un timeout si può ripetere un PUT senza danni; un POST no, perché non si sa se il primo è arrivato.</details>
+      <p class="small"><b>5.</b> Quali codici restituisce un buon server per creare, eliminare e per un libro che non esiste?</p>
+      <details class="soluzione"><summary>Soluzione</summary>Creazione: 201 Created con l'header Location. Eliminazione: 204 No Content, senza corpo. Libro inesistente: 404, con un JSON che spiega l'errore. Dati mancanti: 400; metodo non previsto: 405.</details>
+      <p class="small"><b>6.</b> Descrivi i passi di un handler Java che gestisce un POST.</p>
+      <details class="soluzione"><summary>Soluzione</summary>Legge il corpo; estrae e controlla i campi (se manca qualcosa, 400 e fine); prende un id nuovo in modo sicuro tra thread (AtomicInteger) e salva; imposta Location e Content-Type; invia 201 con sendResponseHeaders, scrive il JSON e chiude lo stream.</details>
+    </div>
+  </div>
+  <aside class="notes">Come prova scritta: 30 minuti, 6 domande da 1,5 punti più 1 punto per il lessico. Alla 2 vale di più chi collega stateless al bilanciatore della lezione 1; alla 6 chi ricorda che gli header vanno impostati prima di sendResponseHeaders.</aside>
+</section>
+
+<section class="slide lab" data-rif="13">
+  <p class="lab-tag">Al computer <span class="time">· 40 minuti</span></p>
+  <p class="liv" data-l="3">Avanzato · Laboratorio</p>
+  <h2>Accendi BiblioAPI e leggi i libri con GET</h2>
+  <div class="cols-2">
+    <pre class="code" style="font-size:16px;line-height:1.4;padding:14px 18px"><span class="c">// import da aggiungere in cima</span>
+<span class="k">import</span> com.sun.net.httpserver.*;  <span class="k">import</span> java.io.*;
+<span class="k">import</span> java.net.InetSocketAddress;
+<span class="k">import</span> java.nio.charset.StandardCharsets;
+<span class="k">import</span> java.util.*;  <span class="k">import</span> java.util.concurrent.*;
+<span class="k">import</span> java.util.concurrent.atomic.AtomicInteger;
+<span class="k">import</span> java.util.regex.*;
+
+<span class="k">static</span> String esc(String s) {
+  <span class="k">return</span> s.replace(<span class="s">"\\"</span>, <span class="s">"\\\\"</span>).replace(<span class="s">"\""</span>, <span class="s">"\\\""</span>); }
+<span class="k">static</span> String errore(String msg) {
+  <span class="k">return</span> <span class="s">"{\"errore\":\""</span> + esc(msg) + <span class="s">"\"}"</span>; }
+<span class="k">static</span> String elenco() {
+  StringJoiner sj = <span class="k">new</span> StringJoiner(<span class="s">","</span>, <span class="s">"["</span>, <span class="s">"]"</span>);
+  libri.values().stream().sorted(Comparator.comparingInt(Libro::id))
+       .forEach(l -&gt; sj.add(l.toJson()));
+  <span class="k">return</span> sj.toString(); }
+<span class="k">static void</span> aggiungi(String t, String a, <span class="k">int</span> anno) {
+  <span class="k">int</span> id = prossimoId.getAndIncrement();
+  libri.put(id, <span class="k">new</span> Libro(id, t, a, anno)); }
+
+<span class="c">// nel main, prima di server.start()</span>
+aggiungi(<span class="s">"I promessi sposi"</span>, <span class="s">"Alessandro Manzoni"</span>, 1840);
+aggiungi(<span class="s">"Il barone rampante"</span>, <span class="s">"Italo Calvino"</span>, 1957);
+aggiungi(<span class="s">"Se questo è un uomo"</span>, <span class="s">"Primo Levi"</span>, 1947);
+server.createContext(<span class="s">"/api/libri"</span>, BiblioServer::gestisci);</pre>
+    <div class="stack">
+      <ol class="steps small">
+        <li>Cartella <b>biblioapi</b>, file <b>BiblioServer.java</b> con il codice della slide 11. Avvia con <code>java BiblioServer.java</code> e prova <code>/api/ping</code> e <code>/api/pong</code> con curl.</li>
+        <li>Aggiungi il record, la mappa, il contatore e <code>rispondi</code> della slide 12, il codice qui a fianco e <code>gestisci</code> della slide 13. Per ora metti in commento le righe di POST e PUT.</li>
+        <li>Riavvia (Ctrl+C) e prova <code>/api/libri</code>, <code>/api/libri/2</code>, <code>/api/libri/9</code> e <code>/api/libri/abc</code> con <code>curl -i</code>.</li>
+        <li>Copia le sei risposte in <b>biblioapi-get.txt</b>, ognuna con una riga di spiegazione.</li>
+      </ol>
+      <div class="check"><b>Controllo:</b> ping: 200 e <code>{"stato":"ok"}</code>; pong: 404 con una pagina HTML del JDK. Elenco: 200 e tre libri. Libro 2: <code>"autore":"Italo Calvino"</code>. Libro 9: 404 <code>{"errore":"libro non trovato"}</code>. abc: 400 <code>{"errore":"id non valido"}</code>.</div>
+    </div>
+  </div>
+  <aside class="notes">Tutte le risposte sono verificate con JDK 21. I metodi statici e il record vanno dentro la classe BiblioServer; gli import in cima al file. Il 404 di /api/pong lo genera il JDK perché nessun contesto corrisponde: è HTML, non JSON, ed è un buon motivo per gestire noi tutti i percorsi (si può registrare un contesto "/" che risponde 404 in JSON). Errori frequenti: dimenticare il return dopo il 404 (il client riceve il 404, poi il codice prosegue e fallisce in silenzio: HttpServer non stampa le eccezioni degli handler), BindException se un'altra copia del server è ancora accesa. Se le lettere accentate escono male nella console di Windows è la console, non il server: il browser le mostra corrette. Chi finisce prima: GET /api/libri?autore=Calvino con getQuery() e un filtro sullo stream. In PowerShell si scrive curl.exe.</aside>
+</section>
+
+<section class="slide lab" data-rif="14">
+  <p class="lab-tag">Al computer <span class="time">· 45 minuti</span></p>
+  <p class="liv" data-l="3">Avanzato · Laboratorio</p>
+  <h2>BiblioAPI completa: POST, PUT e DELETE, provati con curl</h2>
+  <div class="cols-2">
+    <div class="stack">
+      <pre class="code" style="font-size:16px;line-height:1.4;padding:14px 18px"><span class="k">static</span> String campo(String json, String nome) {
+  Matcher m = Pattern.compile(<span class="s">"\""</span> + nome
+      + <span class="s">"\"\\s*:\\s*\"([^\"]*)\""</span>).matcher(json);
+  <span class="k">return</span> m.find() ? m.group(1) : <span class="k">null</span>;
+}
+<span class="k">static</span> Integer numero(String json, String nome) {
+  Matcher m = Pattern.compile(<span class="s">"\""</span> + nome
+      + <span class="s">"\"\\s*:\\s*(\\d+)"</span>).matcher(json);
+  <span class="k">return</span> m.find() ? Integer.parseInt(m.group(1)) : <span class="k">null</span>;
+}</pre>
+      <pre class="code" style="font-size:16px;line-height:1.4;padding:12px 18px"><span class="c">libro.json</span>
+{"titolo":"Il nome della rosa","autore":"Umberto Eco","anno":1980}
+<span class="c">comandi (in PowerShell scrivi curl.exe)</span>
+curl -i -X POST -H "Content-Type: application/json"
+     -d @libro.json http://localhost:8000/api/libri
+curl -i -X DELETE http://localhost:8000/api/libri/4</pre>
+    </div>
+    <div class="stack">
+      <ol class="steps small">
+        <li>Aggiungi <code>campo</code>, <code>numero</code> e <code>crea</code> della slide 14. Scrivi tu <b>aggiorna(ex, id)</b>: come crea, ma l'id viene dall'URI, sostituisce il libro e risponde 200. Togli i commenti.</li>
+        <li>Crea <b>libro.json</b> nella cartella e prova POST (due volte), PUT su <code>/api/libri/4</code> con un altro anno, DELETE, poi GET di <code>/4</code>.</li>
+        <li>Prova anche un POST senza anno e un PATCH su <code>/api/libri</code>. Salva tutto in <b>biblioapi-crud.txt</b>.</li>
+      </ol>
+      <div class="check"><b>Controllo:</b> POST: 201 e <code>Location: /api/libri/4</code>; ripetuto: 5. PUT: 200 con l'anno nuovo. DELETE: 204 senza corpo, poi GET <code>/4</code>: 404. Senza anno: 400. PATCH: 405.</div>
+    </div>
+  </div>
+  <aside class="notes">Verificato con JDK 21. aggiorna, soluzione: legge il corpo con campo e numero come crea; se manca un campo 400 e return; altrimenti new Libro(id, titolo, autore, anno), libri.put(id, l) e rispondi(ex, 200, l.toJson()). Il comando del PUT: curl -i -X PUT -H "Content-Type: application/json" -d @libro.json http://localhost:8000/api/libri/4. L'opzione -d @file evita i problemi delle virgolette nel Prompt dei comandi e in PowerShell. Se nella console compare «forcing contentLen = -1», nella DELETE è stato scritto 0 invece di -1. Chi finisce prima: rispondere 415 se il Content-Type della richiesta non contiene application/json, e aggiungere l'header Allow ai 405. Conservare la cartella biblioapi: serve nella prossima lezione.</aside>
+</section>
+
+<section class="slide lab" data-rif="8">
+  <p class="lab-tag">Compito di realtà <span class="time">· in gruppo, 4 ore</span></p>
+  <p class="liv" data-l="4">Avanzato · Compito di realtà</p>
+  <h2>L'API del torneo di calcetto della scuola</h2>
+  <p class="small">Il torneo di calcetto tra le classi ha bisogno di un'API per l'app dei risultati: squadre, partite e punteggi. Fatte le opportune ipotesi aggiuntive, progettate l'API, scrivetela in Java e documentatene le scelte.</p>
+  <div class="g" style="--c:3">
+    <div class="card soft">
+      <p class="tag">1 · Pratica: fate</p>
+      <p class="small">Un server con l'HttpServer del JDK: <code>/api/squadre</code> (elenco, iscrizione) e <code>/api/partite</code> (elenco, nuova partita, risultato con PUT). 409 se una squadra con lo stesso nome esiste già, 400 per dati mancanti. Uno script di comandi curl che prova ogni endpoint.</p>
+      <p class="tiny"><b>Rubrica (4 punti):</b> funziona 2 · codici giusti 1 · script di prova 1</p>
+    </div>
+    <div class="card soft">
+      <p class="tag">2 · Scritto: documentate</p>
+      <p class="small">Due pagine: la tabella degli endpoint con metodo, URI, corpo e codici; un esempio JSON di squadra, di partita e di errore; perché avete scelto quei codici e a che livello di Richardson è la vostra API.</p>
+      <p class="tiny"><b>Rubrica (4 punti):</b> conoscenze 1 · analisi del caso 1 · completezza 1 · argomentazione 1</p>
+    </div>
+    <div class="card soft">
+      <p class="tag">3 · Orale: discutete</p>
+      <p class="small">5 minuti a gruppo: mostrate una chiamata dal vivo per ogni metodo, poi rispondete a una domanda del docente su un caso limite («che cosa succede se due app registrano lo stesso risultato insieme?»).</p>
+      <p class="tiny"><b>Rubrica (2 punti):</b> spiega le scelte 1 · risponde sul caso limite 1</p>
+    </div>
+  </div>
+  <aside class="notes">Soluzione di riferimento: GET e POST su /api/squadre (201 + Location, 400, 409); GET e POST su /api/partite con {"casa":1,"ospiti":2}; PUT /api/partite/{id} con {"golCasa":3,"golOspiti":1} (200, 400, 404). Due ConcurrentHashMap e due AtomicInteger. Per il 409 sul nome conviene putIfAbsent su una mappa da nome a squadra: il controllo e l'inserimento avvengono in un solo passo, anche con due richieste insieme. Caso limite dell'orale: due PUT uguali lasciano lo stesso risultato (idempotenza); due PUT diversi, vince l'ultimo. Lo scritto segue i quattro indicatori della seconda prova dell'Esame di Stato. Nessun dato personale: squadre con il nome della classe. Livelli: base (6), intermedio (7-8), avanzato (9-10).</aside>
+</section>
+
+<section class="slide" data-rif="17">
+  <p class="liv" data-l="1">Base · Biglietto d'uscita</p>
+  <h2>Trascina le parole prima di uscire</h2>
+  <div class="puzzle-trascina" data-id="tpsi5-rest-uscita" data-extra="SOAP|200|getQuery">
+    <p>REST è uno stile architetturale descritto da Roy <span class="slot" data-risposta="Fielding"></span> nel 2000.</p>
+    <p>Il server non ricorda le richieste precedenti: REST è <span class="slot" data-risposta="stateless"></span>.</p>
+    <p>Quando un POST crea un libro, il server risponde <span class="slot" data-risposta="201"></span> con l'header <span class="slot" data-risposta="Location"></span>.</p>
+    <p>Per rispondere senza corpo si passa come lunghezza <span class="slot" data-risposta="-1"></span>.</p>
+    <p>Un contatore condiviso tra thread si scrive con <span class="slot" data-risposta="AtomicInteger"></span>.</p>
+  </div>
+  <div class="timer" data-min="3"></div>
+  <aside class="notes">Tre minuti. Distrattori: SOAP, 200 (va bene per un PUT, non per un POST che crea), getQuery (legge la query string). Chi mette 0 al posto di -1 rivede l'esercizio 8.</aside>
+</section>
+
+<script src="percorso.js"></script>
+</body>
+</html>
