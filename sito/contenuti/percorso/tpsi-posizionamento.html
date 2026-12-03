@@ -1,0 +1,385 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Il posizionamento in CSS · Novaula</title>
+<link rel="stylesheet" href="percorso.css">
+</head>
+<body data-accent="verde" data-esercizi="tpsi-posizionamento-esercizi.html">
+
+<section class="slide cover">
+  <p class="kicker">TPSI · Il web e le pagine web · Lezione 6</p>
+  <h1>Il posizionamento<br>in CSS</h1>
+  <div class="g" style="--c:2;gap:40px;max-width:1500px">
+    <p class="lead">Un'etichetta nell'angolo di una card, un menu che resta in alto mentre scorri, un pulsante che non se ne va mai: con cinque valori di <b>position</b> e uno <b>z-index</b> decidi dove sta ogni elemento e chi sta sopra. Con una regola: posizionare poco, e solo quando serve.</p>
+    <div class="card" style="background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.12);color:var(--night-ink)">
+      <p class="tag" style="color:var(--hl)">Alla fine della lezione saprai</p>
+      <ul class="points small">
+        <li>riconoscere il flusso normale e che cosa vuol dire uscirne</li>
+        <li>usare static, relative, absolute, fixed e sticky</li>
+        <li>dire rispetto a che cosa si sposta un elemento</li>
+        <li>attaccare un'etichetta all'angolo di una card</li>
+        <li>tenere visibili un menu e un pulsante mentre la pagina scorre</li>
+        <li>decidere chi sta sopra con z-index, senza coprire il focus</li>
+      </ul>
+    </div>
+  </div>
+  <aside class="notes">Durata: 3 ore di teoria più 3 di laboratorio, oltre agli esercizi a parte. Copre la lezione del programma classico «Il posizionamento degli elementi HTML» (deck posizionamento-css). Caso guida: il sito della cartella torneo/ (torneo di calcetto della 3E) delle lezioni su HTML, CSS, box model e HTML semantico. Divisione consigliata: ora 1 slide 2-6 (flusso normale, la mappa dei cinque valori, relative, absolute); ora 2 slide 7-9 (esempio del badge, fixed e sticky, z-index); ora 3 slide 10-13 (esempio della chat, accessibilità, errori, riepilogo). Laboratori: esercizi 14 e 15. Strumenti: VS Code o Blocco note e browser con i DevTools (F12); in alternativa codepen.io senza account. Flexbox e Grid, che hanno sostituito quasi tutti i vecchi trucchi di impaginazione con float e absolute, sono la prossima lezione.</aside>
+</section>
+
+<section class="slide" data-es="1">
+  <div class="head"><p class="kicker">Da dove ripartiamo</p><h2>Il sito del torneo ha un layout a due colonne; adesso alcuni elementi devono uscire dalla fila</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+    <div class="col">
+      <div style="background:#f6fbf8;border:2px solid var(--line);border-radius:16px;overflow:hidden">
+        <p class="mono" style="background:var(--soft);border-bottom:2px solid var(--line);padding:6px 18px;font-size:18px;color:var(--muted)"><b>Nel browser</b> · torneo/squadre.html, oggi</p>
+        <div style="padding:12px 16px 16px;font-family:Verdana,Arial,sans-serif;font-size:20px;color:#1d2b25">
+          <p style="background:#11845f;color:#fff;font-weight:700;padding:8px 12px;border-radius:6px">Torneo di calcetto della 3E</p>
+          <p style="margin:8px 0;color:#0b5d8f"><b>Home</b> · <b>Calendario</b> · <b style="background:#11845f;color:#fff;padding:2px 6px;border-radius:4px">Squadre</b></p>
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px">
+            <div style="border:3px solid #11845f;border-radius:8px;padding:8px 10px"><b>Falchi</b><br>capitano: 3E</div>
+            <div style="border:3px solid #11845f;border-radius:8px;padding:8px 10px"><b>Delfini</b><br>capitano: 3G</div>
+            <div style="border:3px solid #11845f;border-radius:8px;padding:8px 10px"><b>Lupi</b><br>capitano: 4A</div>
+          </div>
+        </div>
+      </div>
+      <div class="card soft">
+        <p class="tag">Che cosa sappiamo già</p>
+        <ul class="points small">
+          <li>Ogni elemento è una <b>scatola</b>: contenuto, padding, bordo, margine.</li>
+          <li><b>display</b>: block va a capo, inline scorre nella riga, inline-block sta in riga con misure vere.</li>
+          <li>Due colonne con <b>float</b>, e <code>clear</code> sul footer.</li>
+          <li>header, nav, <b>main</b>, article, <b>aside</b> e footer danno un significato alle parti.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card">
+        <p class="tag">Che cosa manca, e dove lo vediamo oggi</p>
+        <table class="data compact">
+          <tr><th>Domanda</th><th>Slide</th></tr>
+          <tr><td>Come si dispongono gli elementi, se non facciamo niente?</td><td class="mono">3</td></tr>
+          <tr><td>Quali valori ha position, e che cosa cambiano?</td><td class="mono">4</td></tr>
+          <tr><td>Come sposto un elemento senza disturbare gli altri?</td><td class="mono">5</td></tr>
+          <tr><td>Come attacco un'etichetta all'angolo di una card?</td><td class="mono">6-7</td></tr>
+          <tr><td>Come tengo il menu sempre visibile?</td><td class="mono">8</td></tr>
+          <tr><td>Chi sta sopra quando due elementi si coprono?</td><td class="mono">9-10</td></tr>
+          <tr><td>Che cosa non deve mai coprire un elemento fisso?</td><td class="mono">11</td></tr>
+        </table>
+      </div>
+      <div class="callout"><b>Il filo della lezione:</b> la pagina delle squadre riceve un'etichetta «Campioni» sulla squadra che ha vinto l'anno scorso, un menu che resta in alto e un pulsante per tornare su.</div>
+    </div>
+  </div>
+  <aside class="notes">Collegamenti: lezione sul box model (scatole, display, float e clear, inline-block delle card), lezione su HTML semantico e multimedia (main, aside, article; accessibilità da tastiera). Le card affiancate con inline-block lasciano ancora piccoli spazi tra loro: il problema si risolve con Flexbox nella prossima lezione. L'esercizio 1 ripassa tre punti delle lezioni precedenti.</aside>
+</section>
+
+<section class="slide" data-es="6">
+  <div class="head"><p class="kicker">Il punto di partenza</p><h2>Se non scriviamo niente, gli elementi seguono il flusso normale: position vale static</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr)">
+    <div class="col">
+      <div class="def" data-label="Flusso normale">Il modo in cui il browser dispone gli elementi da solo: i <b>blocchi</b> uno sotto l'altro, larghi quanto il contenitore; gli elementi <b>inline</b> uno dopo l'altro nella riga, come le parole di una frase.</div>
+      <div class="card">
+        <p class="tag">position: static</p>
+        <ul class="points small">
+          <li>È il valore <b>predefinito</b> di ogni elemento.</li>
+          <li>L'elemento sta esattamente dove lo mette il flusso.</li>
+          <li>Su un elemento static, <code>top</code>, <code>left</code> e <code>z-index</code> <b>non hanno effetto</b>.</li>
+        </ul>
+      </div>
+      <div class="card soft">
+        <p class="tag">Due modi di cambiare le cose</p>
+        <p class="small"><b>Spostare</b> un elemento, lasciando il suo posto dov'era; oppure <b>toglierlo dal flusso</b>, così gli altri si comportano come se non ci fosse. Il float della lezione scorsa faceva già una cosa simile, ma solo a destra o a sinistra.</p>
+      </div>
+    </div>
+    <div class="col">
+      <div style="background:#fff;border:2px solid var(--line);border-radius:16px;padding:16px 18px;font-family:Verdana,Arial,sans-serif;font-size:20px;color:#1d2b25;display:flex;flex-direction:column;gap:10px">
+        <div style="border:2px solid #11845f;border-radius:8px;padding:8px 12px;background:#e8f5ef"><b>&lt;h1&gt;</b> blocco</div>
+        <div style="border:2px solid #11845f;border-radius:8px;padding:8px 12px;background:#e8f5ef"><b>&lt;p&gt;</b> blocco con un <span style="border:2px solid #d0541f;border-radius:4px;padding:0 6px;background:#fdeee7">&lt;a&gt; inline</span> e un <span style="border:2px solid #d0541f;border-radius:4px;padding:0 6px;background:#fdeee7">&lt;b&gt; inline</span> che scorrono nella riga</div>
+        <div style="border:2px solid #11845f;border-radius:8px;padding:8px 12px;background:#e8f5ef"><b>&lt;article&gt;</b> blocco</div>
+        <div style="border:2px solid #11845f;border-radius:8px;padding:8px 12px;background:#e8f5ef"><b>&lt;footer&gt;</b> blocco</div>
+        <p style="font-size:17px;color:#5b6b63;margin-top:4px"><span style="color:#11845f;font-weight:700">verde</span>: blocchi, uno sotto l'altro · <span style="color:#d0541f;font-weight:700">arancione</span>: inline, nella riga</p>
+      </div>
+      <div class="callout small"><b>Nei DevTools</b> (F12) seleziona un paragrafo e cerca <code>position</code> nella scheda Calcolato: vale <code>static</code>.</div>
+    </div>
+  </div>
+  <aside class="notes">Ripasso del box model: il flusso normale è la cosa più robusta che c'è, perché si adatta da solo alla larghezza della finestra e alla quantità di testo. Tutto quello che vediamo oggi sposta un elemento o lo toglie dal flusso: va usato per pochi elementi, non per impaginare tutta la pagina. Esercizio 6: dividere i valori tra «resta nel flusso» ed «esce dal flusso».</aside>
+</section>
+
+<section class="slide" data-es="2, 6">
+  <div class="head"><p class="kicker">La mappa</p><h2>Cinque valori di position, cinque comportamenti: rispetto a che cosa si sposta, e che fine fa il suo posto</h2></div>
+  <table class="data" style="font-size:25px">
+    <tr><th>position</th><th>Si sposta rispetto a…</th><th>Il suo posto nel flusso</th><th>Esempio tipico</th></tr>
+    <tr><td class="mono">static</td><td>non si sposta</td><td>occupato</td><td>i paragrafi di un articolo</td></tr>
+    <tr><td class="mono">relative</td><td>la sua posizione normale</td><td>resta <b>occupato</b></td><td>un piccolo ritocco; il riferimento per un figlio absolute</td></tr>
+    <tr><td class="mono">absolute</td><td>il primo <b>antenato posizionato</b></td><td><b>liberato</b></td><td>l'etichetta nell'angolo di una card</td></tr>
+    <tr><td class="mono">fixed</td><td>la <b>finestra</b> (viewport)</td><td><b>liberato</b></td><td>il pulsante «torna su», il banner dei cookie</td></tr>
+    <tr><td class="mono">sticky</td><td>la finestra, ma solo dopo una <b>soglia</b></td><td>resta <b>occupato</b></td><td>il menu che resta in alto mentre scorri</td></tr>
+  </table>
+  <div class="g" style="--c:3">
+    <div class="def" data-label="Posizionato">Un elemento con position <b>diverso da static</b>: relative, absolute, fixed o sticky.</div>
+    <div class="card"><p class="tag">Le distanze</p><p class="small"><code>top</code>, <code>right</code>, <code>bottom</code>, <code>left</code> dicono quanto stare lontano da <b>quel lato</b> del riferimento. <code>inset: 0</code> li mette tutti e quattro a 0.</p></div>
+    <div class="card soft"><p class="tag">Un po' di storia</p><p class="small">static, relative, absolute e fixed arrivano con CSS2, nel 1998. sticky è molto più recente: tutti i browser principali lo supportano dalla fine degli anni 2010.</p></div>
+  </div>
+  <aside class="notes">Lasciare la tabella proiettata durante i laboratori. La colonna più importante è la seconda: per ogni elemento posizionato la prima domanda da farsi è «rispetto a che cosa?». Precisazione per i curiosi: un elemento fixed si posiziona rispetto a un antenato se quell'antenato ha una trasformazione (transform), ma è un caso raro. Esercizi 2 (abbina la situazione al valore) e 6 (nel flusso o fuori).</aside>
+</section>
+
+<section class="slide" data-es="3, 4">
+  <div class="head"><p class="kicker">position: relative</p><h2>Con relative l'elemento si sposta, ma il suo posto resta prenotato e gli altri non se ne accorgono</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr)">
+    <div class="col">
+      <pre class="code" style="font-size:23px;padding:14px 22px"><span class="hl">.spostato</span> {
+  <span class="k">position</span>: <span class="s">relative</span>;
+  <span class="k">top</span>: <span class="s">30px</span>;   <span class="c">/* scende */</span>
+  <span class="k">left</span>: <span class="s">120px</span>; <span class="c">/* va a destra */</span>
+}</pre>
+      <div class="callout hl"><code>top: 30px</code> vuol dire «stai a 30 px dal bordo <b>superiore</b> del tuo posto»: quindi l'elemento <b>scende</b>. Per farlo salire serve <code>top: -30px</code> oppure <code>bottom: 30px</code>.</div>
+      <div class="card soft"><p class="tag">L'uso più frequente</p><p class="small">Non spostare niente: <code>position: relative</code> senza top né left rende l'elemento il <b>riferimento</b> per un figlio absolute. Lo vediamo tra poco.</p></div>
+    </div>
+    <div class="col">
+      <div style="background:#fff;border:2px solid var(--line);border-radius:16px;padding:20px 20px 24px;font-family:Verdana,Arial,sans-serif;font-size:22px;color:#1d2b25">
+        <div style="border:2px solid #11845f;border-radius:8px;padding:14px 14px;background:#e8f5ef">primo blocco</div>
+        <div style="position:relative;border:2px dashed #8a96a3;border-radius:8px;margin:14px 0;height:60px">
+          <span style="position:absolute;right:12px;top:12px;color:#8a96a3;font-size:17px">posto originale, resta vuoto</span>
+          <div style="position:relative;top:30px;left:120px;width:300px;height:56px;box-sizing:border-box;border:3px solid #d0541f;border-radius:8px;padding:12px 14px;background:#fdeee7;color:#1d2b25;font-size:22px">.spostato</div>
+        </div>
+        <div style="border:2px solid #11845f;border-radius:8px;padding:14px 14px;background:#e8f5ef">terzo blocco: non si è mosso</div>
+      </div>
+      <table class="data compact">
+        <tr><th></th><th><code>margin-top: 30px</code></th><th><code>relative</code> + <code>top: 30px</code></th></tr>
+        <tr><td>l'elemento</td><td>scende di 30 px</td><td>scende di 30 px</td></tr>
+        <tr><td>i blocchi sotto</td><td>scendono anche loro</td><td><b>restano fermi</b></td></tr>
+        <tr><td>sovrapposizioni</td><td>no</td><td>sì, può coprire il blocco dopo</td></tr>
+      </table>
+    </div>
+  </div>
+  <aside class="notes">Il malinteso più comune: «top fa salire». top indica da quale lato si misura la distanza. Nel disegno l'elemento arancione è spostato davvero con relative: copre in parte il terzo blocco, che non si è mosso. Confronto con margin-top: il margine fa parte del flusso e spinge giù tutto; lo spostamento di relative avviene dopo, solo nel disegno. Esercizi 3 (i blocchi sotto) e 4 (trabocchetto su top).</aside>
+</section>
+
+<section class="slide" data-es="5">
+  <div class="head"><p class="kicker">position: absolute</p><h2>Con absolute l'elemento esce dal flusso e si misura dal primo antenato posizionato</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+    <div class="col">
+      <pre class="code" style="font-size:23px;padding:14px 22px"><span class="hl">.card</span> {
+  <span class="k">position</span>: <span class="s">relative</span>; <span class="c">/* riferimento */</span>
+}
+<span class="hl">.badge</span> {
+  <span class="k">position</span>: <span class="s">absolute</span>;
+  <span class="k">top</span>: <span class="s">-16px</span>;
+  <span class="k">right</span>: <span class="s">-16px</span>;
+}</pre>
+      <div class="card">
+        <p class="tag">Che cosa succede</p>
+        <ul class="points small">
+          <li>Esce dal flusso: gli altri elementi si comportano <b>come se non ci fosse</b>.</li>
+          <li>Il browser risale l'albero dell'HTML e si ferma al <b>primo antenato posizionato</b>.</li>
+          <li>Se non ne trova, si misura dalla <b>pagina intera</b>, e scorre con lei.</li>
+          <li>Valori negativi lo portano fuori dal bordo, a cavallo dell'angolo.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="col">
+      <div style="background:#fff;border:2px solid var(--line);border-radius:16px;padding:34px 30px 22px;font-family:Verdana,Arial,sans-serif;color:#1d2b25">
+        <div style="position:relative;border:3px solid #11845f;border-radius:10px;padding:14px 18px;width:330px;font-size:20px">
+          <b style="font-size:24px">Falchi</b><br>capitano: 3E<br>girone A
+          <span style="position:absolute;top:-16px;right:-16px;background:#d0541f;color:#fff;font-weight:700;font-size:18px;padding:6px 12px;border-radius:999px">Campioni</span>
+        </div>
+      </div>
+      <div style="background:#fff;border:2px solid var(--line);border-radius:16px;padding:14px 18px;font-family:var(--mono);font-size:20px;line-height:1.7;color:#1d2b25">
+        <div>body <span style="color:#8a96a3">· static, salta</span></div>
+        <div style="padding-left:28px">main <span style="color:#8a96a3">· static, salta</span></div>
+        <div style="padding-left:56px"><b style="color:#11845f">article.card</b> <span style="color:#11845f">· relative: trovato!</span></div>
+        <div style="padding-left:84px"><b style="color:#d0541f">span.badge</b> <span style="color:#d0541f">· absolute, cerca in su ↑</span></div>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">Disegnare l'albero alla lavagna e farlo risalire a voce dal badge. La coppia «padre relative, figlio absolute» è la tecnica più usata del posizionamento. L'errore più frequente in laboratorio è «il badge è scappato dalla card»: la soluzione è quasi sempre aggiungere position: relative al contenitore. Un elemento absolute senza width si restringe al suo contenuto. Esercizio 5: il trabocchetto dell'absolute senza antenati posizionati.</aside>
+</section>
+
+<section class="slide" data-es="10, 11, 14">
+  <div class="head"><p class="kicker">Esempio svolto</p><h2>L'etichetta «Campioni» sulla card dei Falchi, che hanno vinto il torneo dell'anno scorso</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr)">
+    <div class="esempio">
+      <p class="es-tit">Un'etichetta che segue la card dei Falchi</p>
+      <ol>
+        <li><b>HTML</b>: ogni squadra è un <code>article.card</code>; dentro quello dei Falchi, <code>&lt;span class="badge"&gt;Campioni&lt;/span&gt;</code>. È testo vero: lo legge anche lo screen reader.</li>
+        <li><b>Riferimento</b>: <code>.card { position: relative; }</code>. Le card non si spostano di un pixel.</li>
+        <li><b>Etichetta</b>: <code>.badge { position: absolute; top: -14px; right: -14px; }</code>.</li>
+        <li><b>Aspetto</b>: sfondo arancione, testo bianco, <code>padding: 4px 12px</code>, <code>border-radius: 999px</code>.</li>
+        <li><b>Prova</b>: cambia il margine delle card o restringi la finestra: l'etichetta resta sull'angolo dei Falchi.</li>
+      </ol>
+      <p class="es-ris">due righe di position: una sul padre, una sul figlio</p>
+    </div>
+    <div class="col">
+      <div style="background:#f6fbf8;border:2px solid var(--line);border-radius:16px;overflow:hidden">
+        <p class="mono" style="background:var(--soft);border-bottom:2px solid var(--line);padding:6px 18px;font-size:18px;color:var(--muted)"><b>Nel browser</b> · squadre.html</p>
+        <div style="padding:30px 22px 18px;font-family:Verdana,Arial,sans-serif;font-size:20px;color:#1d2b25;display:grid;grid-template-columns:repeat(2,1fr);gap:28px 22px">
+          <div style="position:relative;border:3px solid #11845f;border-radius:8px;padding:8px 10px;background:#fff"><b>Falchi</b><br>capitano: 3E<span style="position:absolute;top:-14px;right:-14px;background:#d0541f;color:#fff;font-weight:700;font-size:16px;padding:3px 10px;border-radius:999px">Campioni</span></div>
+          <div style="border:3px solid #11845f;border-radius:8px;padding:8px 10px;background:#fff"><b>Delfini</b><br>capitano: 3G</div>
+          <div style="border:3px solid #11845f;border-radius:8px;padding:8px 10px;background:#fff"><b>Lupi</b><br>capitano: 4A</div>
+          <div style="border:3px solid #11845f;border-radius:8px;padding:8px 10px;background:#fff"><b>Orsi</b><br>capitano: 5B</div>
+        </div>
+      </div>
+      <div class="card bad"><p class="tag">Senza il passo 2</p><p class="small">Nessun antenato è posizionato: l'etichetta vola nell'angolo in alto a destra della <b>pagina</b>, lontano dai Falchi.</p></div>
+    </div>
+  </div>
+  <aside class="notes">È il primo passo del laboratorio dell'esercizio 14, sul sito della cartella torneo/. Far scrivere la regola .card { position: relative; } per tutte le card, non solo per i Falchi: non sposta niente e prepara le etichette future (per esempio «Nuova» per una squadra iscritta quest'anno). border-radius: 999px è un trucco comune per avere le estremità tonde qualunque sia la lunghezza del testo. Esercizi 10 (trova l'errore) e 11 (completa il CSS).</aside>
+</section>
+
+<section class="slide" data-es="8, 12">
+  <div class="head"><p class="kicker">fixed e sticky</p><h2>fixed resta sempre fermo nella finestra; sticky scorre normalmente finché arriva alla soglia, poi si attacca</h2></div>
+  <div class="g" style="--c:2">
+    <div class="col">
+      <div class="def" data-label="position: fixed">Fisso rispetto alla <b>finestra</b>: non si muove mai mentre la pagina scorre. Esce dal flusso.</div>
+      <pre class="code" style="font-size:22px;padding:12px 20px"><span class="hl">.torna-su</span> {
+  <span class="k">position</span>: <span class="s">fixed</span>;
+  <span class="k">bottom</span>: <span class="s">20px</span>;
+  <span class="k">right</span>: <span class="s">20px</span>;
+}</pre>
+      <div class="card bad"><p class="tag">La trappola</p><p class="small">Un header fixed esce dal flusso e <b>copre</b> l'inizio della pagina. Si lascia spazio con <code>padding-top</code> sul body, alto quanto l'header.</p></div>
+    </div>
+    <div class="col">
+      <div class="def" data-label="position: sticky">Normale finché non arriva alla <b>soglia</b> (per esempio <code>top: 0</code>), poi resta attaccato. Il suo posto resta occupato.</div>
+      <pre class="code" style="font-size:22px;padding:12px 20px"><span class="hl">nav</span> {
+  <span class="k">position</span>: <span class="s">sticky</span>;
+  <span class="k">top</span>: <span class="s">0</span>; <span class="c">/* obbligatorio */</span>
+}</pre>
+      <div class="card bad"><p class="tag">Le trappole</p><p class="small">Senza <code>top</code> (o bottom) si comporta come relative. Resta attaccato solo dentro il suo <b>genitore</b>: quando il genitore finisce, se ne va. Un antenato con <code>overflow: hidden</code> lo blocca.</p></div>
+    </div>
+  </div>
+  <aside class="notes">Gli elenchi con le lettere dell'alfabeto nella rubrica del telefono funzionano come sticky dentro il genitore: ogni lettera resta in alto finché ci sono i suoi contatti, poi la spinge via la lettera dopo. Anche le intestazioni delle tabelle lunghe: th { position: sticky; top: 0; }. Per il sito del torneo conviene sticky per il menu: non copre niente all'inizio e non serve il padding-top. Esercizi 8 (sticky senza top) e 12 (l'header fixed che copre il titolo).</aside>
+</section>
+
+<section class="slide" data-es="7, 9">
+  <div class="head"><p class="kicker">z-index</p><h2>z-index decide chi sta sopra quando due elementi si sovrappongono, lungo il terzo asse</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr)">
+    <div class="col">
+      <div style="position:relative;height:330px;background:#fff;border:2px solid var(--line);border-radius:16px;font-family:Verdana,Arial,sans-serif;font-size:21px;color:#fff;font-weight:700">
+        <div style="position:absolute;left:40px;top:30px;width:200px;height:170px;background:#0b5d8f;border-radius:12px;padding:10px;z-index:1">z-index: 1</div>
+        <div style="position:absolute;left:150px;top:90px;width:200px;height:170px;background:#11845f;border-radius:12px;padding:10px;z-index:3">z-index: 3</div>
+        <div style="position:absolute;left:260px;top:140px;width:200px;height:170px;background:#d0541f;border-radius:12px;padding:10px;text-align:right;z-index:2">z-index: 2</div>
+      </div>
+      <div class="formula" style="font-size:30px"><small>una scala piccola e decisa</small>1 contenuto · 10 menu · 100 finestre</div>
+    </div>
+    <div class="col">
+      <div class="card">
+        <p class="tag">Le regole</p>
+        <ul class="points small">
+          <li>Vince il valore <b>più alto</b>; a parità, vince chi viene <b>dopo</b> nell'HTML.</li>
+          <li>Funziona solo sugli elementi <b>posizionati</b> (e sui figli di flex e grid). Su uno static è ignorato.</li>
+          <li>È un numero intero, senza unità: <code>z-index: 10</code>, mai <code>10px</code>.</li>
+        </ul>
+      </div>
+      <div class="def" data-label="Contesto di impilamento">Un gruppo chiuso: se un genitore posizionato ha <code>z-index: 1</code>, i suoi figli restano a quel livello rispetto al resto della pagina, <b>anche con z-index: 9999</b>. Un fratello del genitore con <code>z-index: 2</code> sta sopra a tutti loro.</div>
+      <div class="callout small">Nel disegno l'arancione viene dopo nell'HTML, ma il verde ha 3 e sta sopra a tutti.</div>
+    </div>
+  </div>
+  <aside class="notes">I tre riquadri del disegno sono posizionati davvero con absolute e z-index dentro un contenitore relative. Il contesto di impilamento in parole semplici: z-index si confronta solo tra elementi dello stesso gruppo. È il motivo per cui nei siti reali si trovano z-index come 99999: tentativi a caso che non funzionano perché il problema è il gruppo, non il numero. Esercizi 7 (z-index 9999 su un elemento static) e 9 (contesto di impilamento).</aside>
+</section>
+
+<section class="slide" data-es="15">
+  <div class="head"><p class="kicker">Esempio svolto</p><h2>Una schermata di chat usa quattro valori di position insieme: riconoscili uno per uno</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,.7fr) minmax(0,1.3fr)">
+    <div style="position:relative;height:680px;width:440px;justify-self:center;background:#f4f7f5;border:6px solid #172033;border-radius:34px;overflow:hidden;font-family:Verdana,Arial,sans-serif;font-size:20px;color:#1d2b25">
+      <div style="position:absolute;left:0;right:0;top:0;height:66px;background:#11845f;color:#fff;font-weight:700;padding:18px 18px;z-index:10">3E · gruppo classe <span style="float:right;font-size:26px;line-height:26px">&#8942;</span></div>
+      <div style="position:absolute;right:14px;top:58px;width:200px;background:#fff;border:2px solid #172033;border-radius:10px;padding:10px 14px;z-index:100;line-height:1.8">Silenzia<br>Cerca<br>File condivisi</div>
+      <div style="position:absolute;left:0;right:220px;top:80px;text-align:center"><span style="background:#dfe7e2;border-radius:999px;padding:3px 14px;font-size:17px">Oggi</span></div>
+      <div style="position:absolute;left:14px;top:130px;width:200px;background:#fff;border-radius:12px;padding:10px 12px">Domani c'è la verifica di TPSI?</div>
+      <div style="position:absolute;right:14px;top:250px;width:270px;background:#d8f2e5;border-radius:12px;padding:10px 12px">Sì, posizionamento e z-index</div>
+      <div style="position:absolute;left:14px;top:350px;width:270px;background:#fff;border-radius:12px;padding:10px 12px">Ripasso alle 16 in biblioteca</div>
+      <div style="position:absolute;right:14px;top:450px;width:270px;background:#d8f2e5;border-radius:12px;padding:10px 12px">Ok, porto gli esercizi</div>
+      <div style="position:absolute;left:16px;bottom:100px;width:54px;height:54px;background:#fff;border:2px solid #8a96a3;border-radius:12px;text-align:center;line-height:50px"><svg width="30" height="26" viewBox="0 0 26 22" style="vertical-align:middle"><path d="M2 2h22v13H11l-6 5v-5H2z" fill="none" stroke="#172033" stroke-width="2"/></svg><span style="position:absolute;top:-12px;right:-12px;background:#d0541f;color:#fff;font-size:15px;font-weight:700;width:28px;height:28px;border-radius:50%;line-height:28px">3</span></div>
+      <div style="position:absolute;left:0;right:0;bottom:0;height:78px;background:#fff;border-top:2px solid #dfe7e2;padding:16px 14px"><span style="display:inline-block;width:330px;background:#f4f7f5;border-radius:999px;padding:8px 14px;color:#8a96a3">Scrivi un messaggio</span> <svg width="28" height="28" viewBox="0 0 24 24" style="vertical-align:middle"><path d="M3 3l18 9-18 9 3-9z" fill="#11845f"/></svg></div>
+    </div>
+    <div class="esempio">
+      <p class="es-tit">Quale position per ogni parte?</p>
+      <ol>
+        <li><b>Intestazione</b> del gruppo: <code>sticky; top: 0</code>, resta in alto mentre scorri; <code>z-index: 10</code>.</li>
+        <li><b>«Oggi»</b>, il separatore della data: <code>sticky; top: 58px</code>, sotto l'intestazione, finché non lo spinge via il giorno dopo.</li>
+        <li><b>Barra per scrivere</b>: <code>fixed; bottom: 0</code>. I messaggi hanno un <code>padding-bottom</code> per non finirci sotto.</li>
+        <li><b>Pallino dei non letti</b>: <code>absolute</code> nell'angolo dell'icona, che è <code>relative</code>.</li>
+        <li><b>Menu</b> aperto: <code>absolute</code> sotto l'intestazione, <code>z-index: 100</code>, sopra tutto.</li>
+        <li><b>Messaggi</b>: <code>static</code>, nel flusso normale, uno sotto l'altro.</li>
+      </ol>
+      <p class="es-ris">sticky, fixed, absolute e static, con una scala 10 / 100</p>
+    </div>
+  </div>
+  <aside class="notes">Esempio nuovo, vicino alla vita degli studenti: qualsiasi app di messaggistica ha questa struttura (qui inventata, senza marchi). Nel disegno, per semplicità, tutto è disegnato con absolute: è un fermo immagine, non il codice vero. Nel codice vero i messaggi stanno nel flusso, ed è proprio questo che li fa adattare alla lunghezza del testo. È il laboratorio dell'esercizio 15 (il mazzo di carte e la finta chat).</aside>
+</section>
+
+<section class="slide" data-es="16">
+  <div class="head"><p class="kicker">Accessibilità e semplicità</p><h2>Un elemento fisso non deve coprire il contenuto, né il punto in cui si trova la tastiera</h2></div>
+  <div class="g" style="--c:2">
+    <div class="col">
+      <div class="def" data-label="Focus non nascosto">Le WCAG 2.2 (criterio 2.4.11, livello AA) chiedono che l'elemento che riceve il <b>focus</b> della tastiera non sia <b>completamente coperto</b> da contenuti della pagina, come un header fisso o un banner dei cookie.</div>
+      <div class="card">
+        <p class="tag">Come si rispetta</p>
+        <ul class="points small">
+          <li><code>html { scroll-padding-top: 70px; }</code>: il browser lascia spazio all'header quando porta un elemento in vista.</li>
+          <li>Banner e chat fissi <b>piccoli</b>, con un pulsante per chiuderli.</li>
+          <li>Prova sempre con il tasto <b>Tab</b>: vedi sempre dove sei?</li>
+        </ul>
+      </div>
+      <p class="nota-ai">Se chiedi a un assistente AI di «spostare quel pulsante più a destra», spesso propone <code>position: absolute</code> con numeri fissi: funziona sul suo esempio e si rompe sul telefono. Saper leggere il CSS ti fa accorgere dell'errore.</p>
+    </div>
+    <div class="col">
+      <p class="cit">«La semplicità è un prerequisito dell'affidabilità.» <span>Edsger W. Dijkstra, EWD498, 1975</span></p>
+      <div class="callout hl">Una pagina tutta in absolute, con numeri messi a occhio, sembra perfetta sul tuo schermo e si rompe sul telefono. Il <b>flusso normale</b> è la scelta affidabile: posiziona solo ciò che deve davvero uscirne.</div>
+      <div class="card soft"><p class="tag">Novità del CSS</p><p class="small">L'<b>ancoraggio CSS</b> (anchor positioning) aggancia un menu o un suggerimento a un altro elemento senza la coppia relative/absolute. È arrivato prima in Chrome ed Edge (2024) e si sta diffondendo negli altri browser: prima di usarlo, controlla su caniuse.com.</p></div>
+    </div>
+  </div>
+  <aside class="notes">Il criterio 2.4.11 «Focus Not Obscured (Minimum)» è stato aggiunto con le WCAG 2.2 (ottobre 2023); in Europa l'accessibilità dei siti pubblici e di molti servizi privati è un obbligo di legge. Prova alla LIM: aprire un sito con un banner dei cookie e premere Tab più volte, controllando se il focus finisce sotto il banner. Fonte della citazione: E. W. Dijkstra, «How do we tell truths that might hurt?», EWD498, 1975; originale «Simplicity is prerequisite for reliability», traduzione nostra. Per l'ancoraggio CSS lo stato dei browser cambia in fretta: verificarlo su caniuse.com prima della lezione; in laboratorio resta la tecnica classica, che funziona ovunque. Collegamento con il compito di realtà dell'esercizio 16.</aside>
+</section>
+
+<section class="slide" data-es="10">
+  <div class="head"><p class="kicker">Attenzione</p><h2>Gli errori più comuni con il posizionamento</h2></div>
+  <div class="errori">
+    <div class="no">«<code>top: 30px</code> fa salire l'elemento.»</div>
+    <div class="si">Lo allontana dal bordo superiore: scende.</div>
+    <div class="no">Badge absolute, ma il genitore è static.</div>
+    <div class="si"><code>position: relative</code> sul contenitore.</div>
+    <div class="no"><code>position: sticky</code> senza soglia.</div>
+    <div class="si">Aggiungi <code>top: 0</code> (o un'altra soglia).</div>
+    <div class="no"><code>z-index: 9999</code> su un elemento static.</div>
+    <div class="si">Prima lo rendi posizionato, poi z-index.</div>
+    <div class="no">Header fixed che copre il titolo della pagina.</div>
+    <div class="si"><code>padding-top</code> sul body, oppure sticky.</div>
+    <div class="no">Impaginare tutta la pagina con absolute e numeri fissi.</div>
+    <div class="si">Flusso normale, poi Flexbox e Grid.</div>
+    <div class="no"><code>z-index: 10px</code>.</div>
+    <div class="si">Un numero intero, senza unità: <code>z-index: 10</code>.</div>
+  </div>
+  <aside class="notes">Ripasso prima della verifica: coprire la colonna destra e far correggere a voce. L'esercizio 10 «Trova l'errore» riprende alcuni di questi casi nel foglio di stile del sito del torneo.</aside>
+</section>
+
+<section class="slide dark" data-es="13, 17">
+  <div class="head"><p class="kicker">Riepilogo</p><h2>Che cosa portiamo a casa</h2></div>
+  <div class="g" style="--c:2">
+    <ul class="points">
+      <li><b>static</b>: il flusso normale, il valore predefinito</li>
+      <li><b>relative</b>: si sposta, il posto resta prenotato</li>
+      <li><b>absolute</b>: esce dal flusso, dal primo antenato posizionato</li>
+      <li><b>fixed</b>: fermo nella finestra; <b>sticky</b>: si attacca alla soglia</li>
+      <li><b>z-index</b>: vince il più alto, solo se posizionato</li>
+      <li>Posiziona poco, e senza coprire il focus</li>
+    </ul>
+    <div class="col">
+      <div class="callout hl small"><b>In verifica:</b> la tabella dei cinque valori, prevedere dove finisce un elemento relative o absolute, trovare l'errore in un foglio di stile, scegliere il valore giusto per un caso e spiegare perché uno z-index non funziona.</div>
+      <dl class="glossario">
+        <dt>Flusso normale</dt><dd>blocchi in colonna, inline in riga</dd>
+        <dt>Posizionato</dt><dd>position diverso da static</dd>
+        <dt>Antenato</dt><dd>elemento che contiene, a qualsiasi livello</dd>
+        <dt>Viewport</dt><dd>la parte visibile della finestra</dd>
+        <dt>Soglia</dt><dd>il top di sticky</dd>
+        <dt>z-index</dt><dd>ordine lungo il terzo asse</dd>
+        <dt>Contesto di impilamento</dt><dd>gruppo chiuso per z-index</dd>
+        <dt>Focus</dt><dd>dove si trova la tastiera</dd>
+      </dl>
+    </div>
+  </div>
+  <aside class="notes">Prossima lezione del percorso: Flexbox e Grid, che sostituiscono float e inline-block per impaginare il sito del torneo. Gli esercizi sono nel file a parte: quiz, un foglio di stile da correggere, un CSS da completare, domande da verifica, due laboratori (il sito del torneo; il mazzo di carte e la finta chat) e un compito di realtà sul sito della mostra di fine anno.</aside>
+</section>
+
+<script src="percorso.js"></script>
+</body>
+</html>

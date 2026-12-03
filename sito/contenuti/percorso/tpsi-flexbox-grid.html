@@ -1,0 +1,611 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Flexbox e Grid · Novaula</title>
+<link rel="stylesheet" href="percorso.css">
+</head>
+<body data-accent="verde" data-esercizi="tpsi-flexbox-grid-esercizi.html">
+
+<section class="slide cover">
+  <p class="kicker">TPSI · Il web e le pagine web · Lezione 7</p>
+  <h1>Flexbox<br>e Grid</h1>
+  <div class="g" style="--c:2;gap:40px;max-width:1500px">
+    <p class="lead">Menu in fila, card che si dividono lo spazio, un elemento centrato al millimetro, una pagina intera disegnata con i nomi delle sue zone: con <b>Flexbox</b> e <b>Grid</b> i vecchi trucchi con float e inline-block vanno in pensione. Flexbox lavora su una fila, Grid su righe e colonne insieme.</p>
+    <div class="card" style="background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.12);color:var(--night-ink)">
+      <p class="tag" style="color:var(--hl)">Alla fine della lezione saprai</p>
+      <ul class="points small">
+        <li>mettere in fila e allineare elementi sui due assi di Flexbox</li>
+        <li>centrare un elemento in orizzontale e in verticale</li>
+        <li>calcolare come flex-grow e fr dividono lo spazio libero</li>
+        <li>costruire una griglia con colonne, righe, gap e span</li>
+        <li>disegnare il layout di una pagina con grid-template-areas</li>
+        <li>scegliere tra Flexbox e Grid, e controllarli nei DevTools</li>
+      </ul>
+    </div>
+  </div>
+  <aside class="notes">Durata: 5 ore di teoria più 4 di laboratorio, oltre agli esercizi a parte. Copre le lezioni del programma classico «Il layout CSS Flexbox» e «Il layout CSS Grid» (deck css-flexbox e css-grid). Caso guida: il sito della cartella torneo/ (torneo di calcetto della 3E), che passa da float e inline-block a Flexbox e Grid. Divisione consigliata: ora 1 slide 2-5 (idea di Flexbox, i due assi, justify-content, align-items); ora 2 slide 6-8 (wrap, gap, order, flex-grow, esempio del torneo); ora 3 slide 9-12 (Grid, fr, calcolo, linee e span); ora 4 slide 13-15 (aree, pagina del torneo, orario); ora 5 slide 16-18 (scelta, errori, riepilogo). Laboratori: esercizi 16, 17 e 18. Strumenti: VS Code o Blocco note, browser con i DevTools; flexboxfroggy.com e cssgridgarden.com senza account. Il responsive (media query, layout che si adattano al telefono) è la prossima lezione.</aside>
+</section>
+
+<section class="slide" data-es="1">
+  <div class="head"><p class="kicker">Da dove ripartiamo</p><h2>Il sito del torneo funziona, ma il layout regge su float, inline-block e qualche numero messo a occhio</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+    <div class="col">
+      <div class="card soft">
+        <p class="tag">Che cosa sappiamo già</p>
+        <ul class="points small">
+          <li>Due colonne con <b>float</b>, e <code>clear: both</code> sul footer perché scenda sotto.</li>
+          <li>Card in fila con <b>inline-block</b>: tra l'una e l'altra resta uno spazio di circa 4 px che non volevamo.</li>
+          <li><b>absolute</b> serve per piccole cose, come un'etichetta; non per impaginare.</li>
+          <li>Il menu è <b>sticky</b> con <code>top: 0</code>.</li>
+        </ul>
+      </div>
+      <div class="card bad">
+        <p class="tag">Che cosa non va</p>
+        <p class="small">Centrare qualcosa in verticale è un'impresa; le colonne non hanno la stessa altezza; per cambiare l'ordine delle zone bisogna riscrivere l'HTML; se una card ha più testo, la fila si rompe.</p>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card">
+        <p class="tag">Che cosa vediamo oggi</p>
+        <table class="data compact">
+          <tr><th>Domanda</th><th>Slide</th></tr>
+          <tr><td>Come metto in fila e allineo degli elementi?</td><td class="mono">3-6</td></tr>
+          <tr><td>Chi si prende lo spazio che avanza?</td><td class="mono">7</td></tr>
+          <tr><td>Come lo applico al menu e alle card del torneo?</td><td class="mono">8</td></tr>
+          <tr><td>E se servono righe e colonne insieme?</td><td class="mono">9-12</td></tr>
+          <tr><td>Posso disegnare il layout con i nomi delle zone?</td><td class="mono">13-15</td></tr>
+          <tr><td>Quando Flexbox, quando Grid?</td><td class="mono">16</td></tr>
+        </table>
+      </div>
+      <div class="callout"><b>Il filo della lezione:</b> il sito del torneo abbandona float e inline-block. Header, menu e card con Flexbox; la pagina intera con Grid. Poi una griglia nuova: l'orario della classe.</div>
+    </div>
+  </div>
+  <aside class="notes">Collegamenti: lezione sul box model (float, clear, inline-block, spazi tra le card), lezione sul posizionamento (absolute solo per piccoli elementi, nav sticky). «Come si centra un div?» è stata per anni una delle domande più famose tra chi programma per il web: oggi la risposta sta in tre righe (slide 5). L'esercizio 1 ripassa tre punti delle lezioni precedenti.</aside>
+</section>
+
+<section class="slide" data-es="2">
+  <div class="head"><p class="kicker">Flexbox: l'idea</p><h2>Con display: flex il contenitore mette in fila i suoi figli diretti lungo un asse principale</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr)">
+    <div class="col">
+      <pre class="code" style="font-size:24px;padding:14px 22px"><span class="hl">nav</span> {            <span class="c">/* contenitore flex */</span>
+  <span class="k">display</span>: <span class="s">flex</span>;
+}
+<span class="c">/* i figli diretti di nav
+   diventano elementi flex */</span></pre>
+      <div class="def" data-label="Contenitore ed elementi flex">Il <b>contenitore</b> è l'elemento con <code>display: flex</code>. I suoi <b>figli diretti</b> sono gli elementi flex: i nipoti no, restano come prima.</div>
+      <div class="card soft"><p class="tag">Un po' di storia</p><p class="small">Prima bozza del W3C nel 2009, sintassi attuale dal 2012; da circa il 2015 funziona in tutti i browser diffusi.</p></div>
+    </div>
+    <div class="col">
+      <div style="background:#fff;border:2px solid var(--line);border-radius:16px;padding:20px 24px;font-family:Verdana,Arial,sans-serif;color:#1d2b25">
+        <div style="position:relative;display:flex;gap:14px;border:3px dashed #11845f;border-radius:10px;padding:18px;height:170px">
+          <div style="width:110px;background:#11845f;color:#fff;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:700">1</div>
+          <div style="width:110px;background:#11845f;color:#fff;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:700">2</div>
+          <div style="width:110px;background:#11845f;color:#fff;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:700">3</div>
+        </div>
+        <div style="display:flex;justify-content:space-between;margin-top:14px;font-size:21px">
+          <span style="color:#11845f;font-weight:700">asse principale →</span>
+          <span style="color:#d0541f;font-weight:700">↓ asse trasversale</span>
+        </div>
+      </div>
+      <div class="card">
+        <p class="tag">Due assi, due famiglie di proprietà</p>
+        <table class="data compact">
+          <tr><th>Asse</th><th>Di solito</th><th>Proprietà</th></tr>
+          <tr><td><b>principale</b></td><td>orizzontale, da sinistra</td><td class="mono">justify-content</td></tr>
+          <tr><td><b>trasversale</b></td><td>verticale, dall'alto</td><td class="mono">align-items</td></tr>
+        </table>
+        <p class="small"><code>flex-direction: column</code> scambia i due assi: lo vediamo alla slide 5.</p>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">Il disegno è un contenitore flex vero: tre div figli in fila, con gap. Far notare che senza flex i tre div sarebbero uno sotto l'altro (sono blocchi). Errore tipico: mettere display: flex sul nav quando i link sono dentro un ul: gli elementi flex diventano l'ul (uno solo), non i link. Il flex va sul genitore diretto, cioè sull'ul. Esercizio 2: abbinare le proprietà a che cosa fanno.</aside>
+</section>
+
+<section class="slide" data-es="2">
+  <div class="head"><p class="kicker">Asse principale</p><h2>justify-content distribuisce gli elementi lungo l'asse principale, e lo spazio che avanza tra loro</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1.35fr) minmax(0,.65fr)">
+    <div style="background:#fff;border:2px solid var(--line);border-radius:16px;padding:16px 20px;display:grid;grid-template-columns:230px 1fr;gap:12px 18px;align-items:center;font-family:Verdana,Arial,sans-serif;font-size:19px;color:#fff;font-weight:700">
+      <span class="mono" style="color:#1d2b25;font-weight:400;font-size:21px">flex-start</span>
+      <div style="display:flex;justify-content:flex-start;gap:6px;background:#eef3f0;border-radius:8px;padding:6px"><span style="width:60px;padding:6px 0;text-align:center;background:#11845f;border-radius:6px">1</span><span style="width:60px;padding:6px 0;text-align:center;background:#11845f;border-radius:6px">2</span><span style="width:60px;padding:6px 0;text-align:center;background:#11845f;border-radius:6px">3</span></div>
+      <span class="mono" style="color:#1d2b25;font-weight:400;font-size:21px">center</span>
+      <div style="display:flex;justify-content:center;gap:6px;background:#eef3f0;border-radius:8px;padding:6px"><span style="width:60px;padding:6px 0;text-align:center;background:#11845f;border-radius:6px">1</span><span style="width:60px;padding:6px 0;text-align:center;background:#11845f;border-radius:6px">2</span><span style="width:60px;padding:6px 0;text-align:center;background:#11845f;border-radius:6px">3</span></div>
+      <span class="mono" style="color:#1d2b25;font-weight:400;font-size:21px">flex-end</span>
+      <div style="display:flex;justify-content:flex-end;gap:6px;background:#eef3f0;border-radius:8px;padding:6px"><span style="width:60px;padding:6px 0;text-align:center;background:#11845f;border-radius:6px">1</span><span style="width:60px;padding:6px 0;text-align:center;background:#11845f;border-radius:6px">2</span><span style="width:60px;padding:6px 0;text-align:center;background:#11845f;border-radius:6px">3</span></div>
+      <span class="mono" style="color:#1d2b25;font-weight:400;font-size:21px">space-between</span>
+      <div style="display:flex;justify-content:space-between;background:#eef3f0;border-radius:8px;padding:6px"><span style="width:60px;padding:6px 0;text-align:center;background:#d0541f;border-radius:6px">1</span><span style="width:60px;padding:6px 0;text-align:center;background:#d0541f;border-radius:6px">2</span><span style="width:60px;padding:6px 0;text-align:center;background:#d0541f;border-radius:6px">3</span></div>
+      <span class="mono" style="color:#1d2b25;font-weight:400;font-size:21px">space-around</span>
+      <div style="display:flex;justify-content:space-around;background:#eef3f0;border-radius:8px;padding:6px"><span style="width:60px;padding:6px 0;text-align:center;background:#d0541f;border-radius:6px">1</span><span style="width:60px;padding:6px 0;text-align:center;background:#d0541f;border-radius:6px">2</span><span style="width:60px;padding:6px 0;text-align:center;background:#d0541f;border-radius:6px">3</span></div>
+      <span class="mono" style="color:#1d2b25;font-weight:400;font-size:21px">space-evenly</span>
+      <div style="display:flex;justify-content:space-evenly;background:#eef3f0;border-radius:8px;padding:6px"><span style="width:60px;padding:6px 0;text-align:center;background:#d0541f;border-radius:6px">1</span><span style="width:60px;padding:6px 0;text-align:center;background:#d0541f;border-radius:6px">2</span><span style="width:60px;padding:6px 0;text-align:center;background:#d0541f;border-radius:6px">3</span></div>
+    </div>
+    <div class="col">
+      <div class="card"><p class="tag">In verde</p><p class="small">Gli elementi restano <b>vicini</b>: cambia solo dove sta il gruppo. <code>flex-start</code> è il valore predefinito.</p></div>
+      <div class="card"><p class="tag">In arancione</p><p class="small">Lo spazio libero va <b>tra</b> gli elementi. <b>between</b>: niente ai bordi. <b>around</b>: ai bordi metà. <b>evenly</b>: tutti gli spazi uguali.</p></div>
+      <div class="callout small">Il classico: logo a sinistra e menu a destra con <code>justify-content: space-between</code>.</div>
+    </div>
+  </div>
+  <aside class="notes">Le sei righe sono contenitori flex veri, con lo stesso HTML e solo justify-content diverso. Nelle righe verdi c'è anche gap: 6px, per staccare i numeri. Con space-around ogni elemento ha intorno la stessa quantità di spazio, quindi tra due elementi lo spazio è doppio rispetto ai bordi. Esercizio 2.</aside>
+</section>
+
+<section class="slide" data-es="3, 12, 16">
+  <div class="head"><p class="kicker">Asse trasversale</p><h2>align-items allinea sull'altro asse; con tre righe un elemento è centrato in orizzontale e in verticale</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+    <div class="col">
+      <div style="background:#fff;border:2px solid var(--line);border-radius:16px;padding:16px 18px;display:grid;grid-template-columns:repeat(4,1fr);gap:14px;font-family:Verdana,Arial,sans-serif;font-size:19px;color:#fff;font-weight:700">
+        <div><p class="mono" style="color:#1d2b25;font-weight:400;font-size:19px;margin-bottom:6px">stretch</p><div style="display:flex;align-items:stretch;gap:6px;height:150px;background:#eef3f0;border-radius:8px;padding:6px"><span style="flex:1;text-align:center;background:#11845f;border-radius:6px;padding-top:4px">1</span><span style="flex:1;text-align:center;background:#11845f;border-radius:6px;padding-top:4px">2</span></div></div>
+        <div><p class="mono" style="color:#1d2b25;font-weight:400;font-size:19px;margin-bottom:6px">flex-start</p><div style="display:flex;align-items:flex-start;gap:6px;height:150px;background:#eef3f0;border-radius:8px;padding:6px"><span style="flex:1;text-align:center;background:#11845f;border-radius:6px;padding:6px 0">1</span><span style="flex:1;text-align:center;background:#11845f;border-radius:6px;padding:16px 0">2</span></div></div>
+        <div><p class="mono" style="color:#1d2b25;font-weight:400;font-size:19px;margin-bottom:6px">center</p><div style="display:flex;align-items:center;gap:6px;height:150px;background:#eef3f0;border-radius:8px;padding:6px"><span style="flex:1;text-align:center;background:#11845f;border-radius:6px;padding:6px 0">1</span><span style="flex:1;text-align:center;background:#11845f;border-radius:6px;padding:16px 0">2</span></div></div>
+        <div><p class="mono" style="color:#1d2b25;font-weight:400;font-size:19px;margin-bottom:6px">flex-end</p><div style="display:flex;align-items:flex-end;gap:6px;height:150px;background:#eef3f0;border-radius:8px;padding:6px"><span style="flex:1;text-align:center;background:#11845f;border-radius:6px;padding:6px 0">1</span><span style="flex:1;text-align:center;background:#11845f;border-radius:6px;padding:16px 0">2</span></div></div>
+      </div>
+      <div class="card"><p class="tag">stretch è il predefinito</p><p class="small">Senza un'altezza propria, gli elementi si allungano su tutta l'altezza del contenitore: per questo in una fila flex le card sono alte uguali.</p></div>
+      <div class="callout hl small"><b>Con <code>flex-direction: column</code> gli assi si scambiano:</b> justify-content lavora in verticale e align-items in orizzontale. Si ragiona per assi, non per «orizzontale» e «verticale».</div>
+    </div>
+    <div class="col">
+      <pre class="code" style="font-size:24px;padding:14px 22px"><span class="hl">.copertina</span> {
+  <span class="k">display</span>: <span class="s">flex</span>;
+  <span class="k">justify-content</span>: <span class="s">center</span>;
+  <span class="k">align-items</span>: <span class="s">center</span>;
+  <span class="k">min-height</span>: <span class="s">100vh</span>;
+}</pre>
+      <div style="display:flex;justify-content:center;align-items:center;height:200px;background:#eef3f0;border:2px dashed #11845f;border-radius:16px">
+        <span style="background:#11845f;color:#fff;font-family:Verdana,Arial,sans-serif;font-weight:700;font-size:24px;padding:14px 22px;border-radius:10px">Finale: venerdì ore 10</span>
+      </div>
+      <div class="card soft"><p class="tag">Perché è una conquista</p><p class="small"><code>text-align: center</code> centra solo il testo; <code>margin: 0 auto</code> solo in orizzontale. <code>100vh</code> è il 100% dell'altezza della finestra.</p></div>
+    </div>
+  </div>
+  <aside class="notes">Le quattro demo sono contenitori flex veri; nelle ultime tre il secondo elemento è più alto per far vedere l'allineamento. Con stretch i due elementi riempiono l'altezza. Il quiz dell'esercizio 3 è il trabocchetto di column: la maggior parte risponde «in orizzontale» perché associa justify a orizzontale. Esercizi 3 e 12; Flexbox Froggy (esercizio 16) usa proprio questo scambio in diversi livelli.</aside>
+</section>
+
+<section class="slide" data-es="13">
+  <div class="head"><p class="kicker">Andare a capo</p><h2>flex-wrap fa andare a capo gli elementi, gap li distanzia e order cambia solo l'ordine che si vede</h2></div>
+  <div class="g" style="--c:2">
+    <div class="col">
+      <pre class="code" style="font-size:23px;padding:14px 22px"><span class="hl">.squadre</span> {
+  <span class="k">display</span>: <span class="s">flex</span>;
+  <span class="k">flex-wrap</span>: <span class="s">wrap</span>;
+  <span class="k">gap</span>: <span class="s">16px</span>;
+}</pre>
+      <div style="background:#fff;border:2px solid var(--line);border-radius:16px;padding:14px 18px;font-family:Verdana,Arial,sans-serif;font-size:18px;color:#fff;font-weight:700">
+        <p class="mono" style="color:#1d2b25;font-weight:400;font-size:19px;margin-bottom:6px">nowrap (predefinito): si stringono</p>
+        <div style="display:flex;gap:6px;background:#eef3f0;border-radius:8px;padding:6px;width:420px"><span style="flex:0 1 90px;min-width:0;overflow:hidden;text-align:center;background:#8a96a3;border-radius:6px;padding:6px 0">1</span><span style="flex:0 1 90px;min-width:0;overflow:hidden;text-align:center;background:#8a96a3;border-radius:6px;padding:6px 0">2</span><span style="flex:0 1 90px;min-width:0;overflow:hidden;text-align:center;background:#8a96a3;border-radius:6px;padding:6px 0">3</span><span style="flex:0 1 90px;min-width:0;overflow:hidden;text-align:center;background:#8a96a3;border-radius:6px;padding:6px 0">4</span><span style="flex:0 1 90px;min-width:0;overflow:hidden;text-align:center;background:#8a96a3;border-radius:6px;padding:6px 0">5</span><span style="flex:0 1 90px;min-width:0;overflow:hidden;text-align:center;background:#8a96a3;border-radius:6px;padding:6px 0">6</span></div>
+        <p class="mono" style="color:#1d2b25;font-weight:400;font-size:19px;margin:12px 0 6px">wrap: vanno a capo</p>
+        <div style="display:flex;flex-wrap:wrap;gap:6px;background:#eef3f0;border-radius:8px;padding:6px;width:420px"><span style="flex:0 0 90px;text-align:center;background:#11845f;border-radius:6px;padding:6px 0">1</span><span style="flex:0 0 90px;text-align:center;background:#11845f;border-radius:6px;padding:6px 0">2</span><span style="flex:0 0 90px;text-align:center;background:#11845f;border-radius:6px;padding:6px 0">3</span><span style="flex:0 0 90px;text-align:center;background:#11845f;border-radius:6px;padding:6px 0">4</span><span style="flex:0 0 90px;text-align:center;background:#11845f;border-radius:6px;padding:6px 0">5</span><span style="flex:0 0 90px;text-align:center;background:#11845f;border-radius:6px;padding:6px 0">6</span></div>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card">
+        <p class="tag">gap</p>
+        <p class="small">Lo spazio <b>tra</b> gli elementi, non ai bordi. Sostituisce i margini tra le card e fa sparire per sempre i 4 px misteriosi di inline-block.</p>
+      </div>
+      <div class="card">
+        <p class="tag">order</p>
+        <p class="small"><code>order: -1</code> porta un elemento in testa alla fila, senza toccare l'HTML. Il valore predefinito è 0.</p>
+      </div>
+      <div class="card bad">
+        <p class="tag">Attenzione all'accessibilità</p>
+        <p class="small">Lo screen reader e il tasto <b>Tab</b> seguono l'ordine dell'<b>HTML</b>, non quello visivo. Se order mescola troppo, chi naviga da tastiera salta da una parte all'altra della pagina: meglio cambiare l'HTML.</p>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">Le due file sono contenitori flex veri larghi 420 px con sei elementi da 90 px: senza wrap si stringono (flex-shrink vale 1 di default), con wrap ne stanno quattro per riga (4 × 90 + 3 × 6 = 378). gap funziona con Flexbox in tutti i browser principali da qualche anno; prima si usavano i margini. Collegamento con la lezione su HTML semantico e accessibilità: l'ordine dei contenuti deve avere senso anche senza CSS. Esercizio 13: quante righe di card.</aside>
+</section>
+
+<section class="slide" data-es="4">
+  <div class="head"><p class="kicker">Gli elementi flessibili</p><h2>flex-grow decide chi si prende lo spazio che avanza: prima si toglie ciò che è fisso, poi si divide in parti</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr)">
+    <div class="col">
+      <div class="card">
+        <p class="tag">Il caso</p>
+        <p class="small">Contenitore largo <b>900 px</b>, nessun gap. Tre elementi con <code>flex-basis: 200px</code> e <code>flex-grow</code> 1, 2 e 0.</p>
+      </div>
+      <div class="formula" style="font-size:30px"><small>spazio libero</small>900 − 3 × 200 = 300 px</div>
+      <div class="formula" style="font-size:30px"><small>valore di una parte: 1 + 2 + 0 = 3 parti</small>300 / 3 = 100 px</div>
+      <div style="display:flex;background:#fff;border:2px solid var(--line);border-radius:12px;padding:8px;gap:0;font-family:Verdana,Arial,sans-serif;font-size:20px;color:#fff;font-weight:700;text-align:center">
+        <div style="flex:300;background:#11845f;border-radius:6px 0 0 6px;padding:12px 0;border-right:3px solid #fff">300 px<br><span style="font-weight:400;font-size:16px">200 + 1 × 100</span></div>
+        <div style="flex:400;background:#0b5d8f;padding:12px 0;border-right:3px solid #fff">400 px<br><span style="font-weight:400;font-size:16px">200 + 2 × 100</span></div>
+        <div style="flex:200;background:#8a96a3;border-radius:0 6px 6px 0;padding:12px 0">200 px<br><span style="font-weight:400;font-size:16px">grow 0</span></div>
+      </div>
+    </div>
+    <div class="col">
+      <table class="data compact">
+        <tr><th>Proprietà</th><th>Che cosa dice</th></tr>
+        <tr><td class="mono">flex-basis</td><td>la misura di partenza</td></tr>
+        <tr><td class="mono">flex-grow</td><td>quante parti di spazio libero prende (0 = nessuna)</td></tr>
+        <tr><td class="mono">flex-shrink</td><td>quanto si stringe se lo spazio manca (predefinito 1)</td></tr>
+        <tr><td class="mono">flex: 1</td><td>scorciatoia: tutti si dividono lo spazio in parti uguali</td></tr>
+        <tr><td class="mono">flex: 1 1 250px</td><td>grow 1, shrink 1, basis 250px</td></tr>
+      </table>
+      <div class="callout hl small"><code>flex-grow: 2</code> <b>non</b> vuol dire «largo il doppio»: vuol dire «prende il doppio dello spazio <b>libero</b>». Qui 400 non è il doppio di 300.</div>
+    </div>
+  </div>
+  <aside class="notes">Calcolo da far ripetere alla lavagna: totale 300 + 400 + 200 = 900. Con il gap si tolgono anche gli spazi: con gap: 30px il libero è 900 − 600 − 2 × 30 = 240 px. Lo stesso schema «togli il fisso, dividi il resto in parti» torna con fr in Grid (slide 11). flex-shrink funziona al contrario quando lo spazio manca; in terza basta sapere che di default gli elementi si stringono. Esercizio 4: un calcolo con numeri nuovi.</aside>
+</section>
+
+<section class="slide" data-es="17">
+  <div class="head"><p class="kicker">Esempio svolto</p><h2>L'header, il menu e le card del torneo con Flexbox: via inline-block, via gli spazi misteriosi</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+    <div class="esempio">
+      <p class="es-tit">Header, menu e card del torneo</p>
+      <ol>
+        <li><b>Header</b>: titolo a sinistra, logo a destra, centrati in verticale: flex con <code>space-between</code> e <code>center</code>.</li>
+        <li><b>Menu</b>: i link sono figli diretti del nav, che diventa flex con <code>gap: 8px</code>; via l'inline-block dai link.</li>
+        <li><b>Card</b>: il contenitore diventa flex, con <code>wrap</code> e <code>gap: 20px</code>.</li>
+        <li><b>Ogni card</b>: <code>flex: 1 1 250px</code>, cioè parte da 250 px, cresce e si stringe in parti uguali.</li>
+        <li><b>Prova</b>: stringi la finestra. Le card vanno a capo una alla volta e restano alte uguali.</li>
+      </ol>
+      <p class="es-ris">tre contenitori flex, nessun float, nessun numero a occhio</p>
+    </div>
+    <div class="col">
+      <div style="background:#f6fbf8;border:2px solid var(--line);border-radius:16px;overflow:hidden">
+        <p class="mono" style="background:var(--soft);border-bottom:2px solid var(--line);padding:6px 18px;font-size:18px;color:var(--muted)"><b>Nel browser</b> · squadre.html con Flexbox</p>
+        <div style="padding:12px 16px 16px;font-family:Verdana,Arial,sans-serif;font-size:19px;color:#1d2b25">
+          <div style="display:flex;justify-content:space-between;align-items:center;background:#11845f;color:#fff;border-radius:6px;padding:8px 12px"><b>Torneo di calcetto della 3E</b><span style="width:38px;height:38px;border-radius:50%;background:#fff;color:#11845f;display:flex;align-items:center;justify-content:center;font-weight:700">3E</span></div>
+          <div style="display:flex;gap:8px;margin:10px 0">
+            <span style="background:#e8f5ef;padding:4px 12px;border-radius:4px;color:#0b5d8f;font-weight:700">Home</span><span style="background:#e8f5ef;padding:4px 12px;border-radius:4px;color:#0b5d8f;font-weight:700">Calendario</span><span style="background:#11845f;padding:4px 12px;border-radius:4px;color:#fff;font-weight:700">Squadre</span>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:12px">
+            <div style="flex:1 1 150px;border:3px solid #11845f;border-radius:8px;padding:8px 10px;background:#fff"><b>Falchi</b><br>capitano: 3E<br>campioni 2025-26</div>
+            <div style="flex:1 1 150px;border:3px solid #11845f;border-radius:8px;padding:8px 10px;background:#fff"><b>Delfini</b><br>capitano: 3G</div>
+            <div style="flex:1 1 150px;border:3px solid #11845f;border-radius:8px;padding:8px 10px;background:#fff"><b>Lupi</b><br>capitano: 4A</div>
+            <div style="flex:1 1 150px;border:3px solid #11845f;border-radius:8px;padding:8px 10px;background:#fff"><b>Orsi</b><br>capitano: 5B</div>
+          </div>
+        </div>
+      </div>
+      <pre class="code" style="font-size:20px;padding:12px 20px"><span class="hl">header</span>   { <span class="k">display</span>: <span class="s">flex</span>; <span class="k">justify-content</span>: <span class="s">space-between</span>;
+           <span class="k">align-items</span>: <span class="s">center</span>; }
+<span class="hl">nav</span>      { <span class="k">display</span>: <span class="s">flex</span>; <span class="k">gap</span>: <span class="s">8px</span>; }
+<span class="hl">.squadre</span> { <span class="k">display</span>: <span class="s">flex</span>; <span class="k">flex-wrap</span>: <span class="s">wrap</span>; <span class="k">gap</span>: <span class="s">20px</span>; }
+<span class="hl">.card</span>    { <span class="k">flex</span>: <span class="s">1 1 250px</span>; }</pre>
+    </div>
+  </div>
+  <aside class="notes">È il primo laboratorio dell'esercizio 17, sul sito della cartella torneo/. Nel disegno (un flex vero, in scala ridotta) la card dei Falchi ha una riga in più eppure le card della fila sono alte uguali: è align-items: stretch. Il nav resta sticky dalla lezione sul posizionamento: sticky e flex convivono. L'etichetta «Campioni» absolute resta valida: la card è ancora relative. flex: 1 1 250px è un primo assaggio di layout che si adatta da solo allo schermo, tema della prossima lezione.</aside>
+</section>
+
+<section class="slide" data-es="5">
+  <div class="head"><p class="kicker">Grid</p><h2>Flexbox pensa per una fila, Grid per righe e colonne insieme: non sono rivali, si usano insieme</h2></div>
+  <div class="g" style="--c:2">
+    <div class="card">
+      <p class="tag">Flexbox: una dimensione</p>
+      <div style="display:flex;gap:10px;align-items:center;background:#eef3f0;border-radius:10px;padding:12px;font-family:Verdana,Arial,sans-serif;font-size:20px;font-weight:700;color:#fff;margin:6px 0 10px">
+        <span style="background:#11845f;border-radius:6px;padding:8px 14px">logo</span><span style="flex:1"></span><span style="background:#0b5d8f;border-radius:6px;padding:8px 14px">Home</span><span style="background:#0b5d8f;border-radius:6px;padding:8px 14px">Calendario</span><span style="background:#0b5d8f;border-radius:6px;padding:8px 14px">Squadre</span>
+      </div>
+      <ul class="points small">
+        <li>Si pensa per <b>riga</b> oppure per <b>colonna</b>.</li>
+        <li>Il <b>contenuto</b> decide quanto spazio prende ogni elemento.</li>
+        <li>Barre, menu, pulsanti, card in fila.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <p class="tag">Grid: due dimensioni</p>
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;background:#eef3f0;border-radius:10px;padding:12px;font-family:Verdana,Arial,sans-serif;font-size:20px;font-weight:700;color:#fff;margin:6px 0 10px">
+        <span style="background:#d0541f;border-radius:6px;padding:8px 0;text-align:center;grid-column:span 2">1</span><span style="background:#d0541f;border-radius:6px;padding:8px 0;text-align:center">2</span><span style="background:#d0541f;border-radius:6px;padding:8px 0;text-align:center">3</span><span style="background:#d0541f;border-radius:6px;padding:8px 0;text-align:center">4</span><span style="background:#d0541f;border-radius:6px;padding:8px 0;text-align:center">5</span><span style="background:#d0541f;border-radius:6px;padding:8px 0;text-align:center">6</span><span style="background:#d0541f;border-radius:6px;padding:8px 0;text-align:center">7</span>
+      </div>
+      <ul class="points small">
+        <li>Righe e colonne <b>insieme</b>, come in un foglio di calcolo.</li>
+        <li>La <b>griglia</b> decide dove va il contenuto.</li>
+        <li>Layout di pagina, gallerie, calendari, orari.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="g" style="grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr)">
+    <div class="callout hl">Il caso tipico: <b>Grid</b> per la struttura della pagina (header, menu, contenuto, colonna laterale, footer); <b>Flexbox</b> dentro l'header per allineare titolo e logo.</div>
+    <div class="card soft"><p class="tag">Un po' di storia</p><p class="small">Grid è arrivato nel marzo 2017 in Chrome, Firefox e Safari, a poche settimane di distanza; Edge in autunno.</p></div>
+  </div>
+  <aside class="notes">Le due demo sono un flex e una griglia veri. Nella griglia il primo elemento occupa due colonne (span 2): lo vediamo alla slide 12. Prima di Grid i layout di pagina si facevano con float, tabelle o framework pieni di classi. Versioni: Chrome 57, Firefox 52 e Safari 10.1 a marzo 2017; Edge 16 a ottobre 2017. Esercizio 5: Flexbox o Grid?</aside>
+</section>
+
+<section class="slide" data-es="8, 16">
+  <div class="head"><p class="kicker">Le basi di Grid</p><h2>Con grid-template-columns decidi quante colonne e quanto sono larghe; fr divide lo spazio che resta</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr)">
+    <div class="col">
+      <pre class="code" style="font-size:23px;padding:14px 22px"><span class="hl">.galleria</span> {
+  <span class="k">display</span>: <span class="s">grid</span>;
+  <span class="k">grid-template-columns</span>:
+      <span class="s">200px 1fr 2fr</span>;
+  <span class="k">grid-template-rows</span>: <span class="s">90px 90px</span>;
+  <span class="k">gap</span>: <span class="s">20px</span>;
+}</pre>
+      <table class="data compact">
+        <tr><td class="mono">fr</td><td>una frazione dello spazio che <b>resta</b></td></tr>
+        <tr><td class="mono">repeat(4, 1fr)</td><td>= 1fr 1fr 1fr 1fr</td></tr>
+        <tr><td class="mono">gap</td><td>spazio tra righe e tra colonne</td></tr>
+      </table>
+    </div>
+    <div class="col">
+      <div style="display:grid;grid-template-columns:120px 1fr 2fr;grid-template-rows:90px 90px;gap:14px;background:#fff;border:2px solid var(--line);border-radius:16px;padding:16px;font-family:Verdana,Arial,sans-serif;font-size:21px;font-weight:700;color:#fff">
+        <div style="background:#8a96a3;border-radius:8px;display:flex;align-items:center;justify-content:center">200px</div>
+        <div style="background:#11845f;border-radius:8px;display:flex;align-items:center;justify-content:center">1fr</div>
+        <div style="background:#0b5d8f;border-radius:8px;display:flex;align-items:center;justify-content:center">2fr</div>
+        <div style="background:#8a96a3;border-radius:8px;display:flex;align-items:center;justify-content:center">4</div>
+        <div style="background:#11845f;border-radius:8px;display:flex;align-items:center;justify-content:center">5</div>
+        <div style="background:#0b5d8f;border-radius:8px;display:flex;align-items:center;justify-content:center">6</div>
+      </div>
+      <div class="card">
+        <p class="tag">Come si riempie</p>
+        <ul class="points small">
+          <li>I figli entrano nelle celle <b>in ordine</b>, riga per riga.</li>
+          <li>Se gli elementi sono più delle celle, il browser aggiunge <b>righe implicite</b>, alte quanto il contenuto.</li>
+          <li>Solo i figli diretti del contenitore grid diventano elementi della griglia.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">La demo è una griglia vera, in scala: la prima colonna è ridotta a 120 px per stare nella slide. Per fissare l'altezza delle righe implicite c'è grid-auto-rows (si usa nell'orario della slide 15). Grid Garden (esercizio 16) allena proprio queste proprietà. Esercizio 8: abbinare le proprietà di Grid.</aside>
+</section>
+
+<section class="slide" data-es="6, 9, 14">
+  <div class="head"><p class="kicker">Calcola a mano</p><h2>Quanto è larga una colonna 1fr? Togli le misure fisse, togli i gap, poi dividi per le frazioni</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+    <div class="esempio">
+      <p class="es-tit">1140 px, 200px 1fr 2fr, gap 20</p>
+      <ol>
+        <li><b>Togli le misure fisse</b>: 1140 − 200 = 940 px.</li>
+        <li><b>Togli i gap</b>: 3 colonne hanno <b>2</b> gap, quindi 940 − 40 = 900 px.</li>
+        <li><b>Conta le frazioni</b>: 1 + 2 = 3 parti.</li>
+        <li><b>Dividi</b>: 900 / 3 = <b>300 px</b> per fr; la colonna 2fr è 600 px.</li>
+        <li><b>Verifica</b>: 200 + 300 + 600 + 2 × 20 = 1140.</li>
+      </ol>
+      <p class="es-ris">1fr = 300 px, 2fr = 600 px</p>
+    </div>
+    <div class="col">
+      <div style="display:grid;grid-template-columns:200fr 300fr 600fr;gap:6px;background:#fff;border:2px solid var(--line);border-radius:12px;padding:10px;font-family:Verdana,Arial,sans-serif;font-size:20px;font-weight:700;color:#fff;text-align:center">
+        <div style="background:#8a96a3;border-radius:6px;padding:14px 0">200</div>
+        <div style="background:#11845f;border-radius:6px;padding:14px 0">300</div>
+        <div style="background:#0b5d8f;border-radius:6px;padding:14px 0">600</div>
+      </div>
+      <div class="formula" style="font-size:30px"><small>con n colonne ci sono n − 1 gap</small>1fr = (larghezza − fisse − gap) / frazioni</div>
+      <div class="card bad"><p class="tag">Gli errori tipici</p><p class="small">Dimenticare i gap (1fr = 313); contarne uno per colonna invece che uno in meno; dividere per il numero di colonne invece che per le frazioni.</p></div>
+      <div class="card soft"><p class="tag">Lo stesso schema di flex-grow</p><p class="small">Prima si toglie ciò che è fisso, poi si divide il resto in parti.</p></div>
+    </div>
+  </div>
+  <aside class="notes">Calcolo da verifica. Chi dimentica i gap ottiene (1140 − 200) / 3 = 313,3. Esercizi 6 e 14 (stesso calcolo con numeri diversi) e 9 (mettere in ordine i passi).</aside>
+</section>
+
+<section class="slide" data-es="7">
+  <div class="head"><p class="kicker">Linee e span</p><h2>In Grid si conta per linee, non per colonne: 3&nbsp;colonne hanno 4&nbsp;linee, numerate da 1</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr)">
+    <div class="col">
+      <div style="background:#fff;border:2px solid var(--line);border-radius:16px;padding:16px 30px;font-family:Verdana,Arial,sans-serif">
+        <div style="position:relative;padding-top:36px">
+          <span style="position:absolute;top:0;left:0%;transform:translateX(-50%);font-family:var(--mono);font-size:22px;font-weight:700;color:#d0541f">1</span><span style="position:absolute;top:32px;bottom:0;left:0%;border-left:3px dashed #d0541f"></span><span style="position:absolute;top:0;left:33.333%;transform:translateX(-50%);font-family:var(--mono);font-size:22px;font-weight:700;color:#d0541f">2</span><span style="position:absolute;top:32px;bottom:0;left:33.333%;border-left:3px dashed #d0541f"></span><span style="position:absolute;top:0;left:66.667%;transform:translateX(-50%);font-family:var(--mono);font-size:22px;font-weight:700;color:#d0541f">3</span><span style="position:absolute;top:32px;bottom:0;left:66.667%;border-left:3px dashed #d0541f"></span><span style="position:absolute;top:0;left:100%;transform:translateX(-50%);font-family:var(--mono);font-size:22px;font-weight:700;color:#d0541f">4</span><span style="position:absolute;top:32px;bottom:0;left:100%;border-left:3px dashed #d0541f"></span>
+          <div style="position:relative;z-index:1;display:grid;grid-template-columns:repeat(3,1fr);grid-auto-rows:74px;font-size:20px;font-weight:700;color:#fff">
+            <div style="grid-column:1 / 3;background:#11845f;margin:6px;border-radius:8px;display:flex;align-items:center;justify-content:center">grid-column: 1 / 3</div>
+            <div style="background:#8a96a3;margin:6px;border-radius:8px;display:flex;align-items:center;justify-content:center">c</div>
+            <div style="background:#8a96a3;margin:6px;border-radius:8px;display:flex;align-items:center;justify-content:center">d</div>
+            <div style="grid-column:span 2;background:#0b5d8f;margin:6px;border-radius:8px;display:flex;align-items:center;justify-content:center">span 2</div>
+            <div style="grid-column:1 / -1;background:#d0541f;margin:6px;border-radius:8px;display:flex;align-items:center;justify-content:center">grid-column: 1 / -1</div>
+          </div>
+        </div>
+      </div>
+      <pre class="code" style="font-size:22px;padding:12px 20px"><span class="hl">.titolo</span> { <span class="k">grid-column</span>: <span class="s">1 / 3</span>; }  <span class="c">/* linee 1-3 */</span>
+<span class="hl">.foto</span>   { <span class="k">grid-column</span>: <span class="s">span 2</span>; } <span class="c">/* 2 colonne */</span>
+<span class="hl">.banner</span> { <span class="k">grid-column</span>: <span class="s">1 / -1</span>; } <span class="c">/* tutta */</span></pre>
+    </div>
+    <div class="col">
+      <div class="formula" style="font-size:32px"><small>colonne occupate</small>linea di fine − linea di inizio</div>
+      <div class="card">
+        <p class="tag">Da ricordare</p>
+        <ul class="points small">
+          <li><code>grid-column: 2 / 5</code> occupa le colonne 2, 3 e 4: <b>5 − 2 = 3</b>.</li>
+          <li><code>span 2</code>: «occupa due colonne da dove ti trovi».</li>
+          <li><code>-1</code> è l'<b>ultima</b> linea: <code>1 / -1</code> prende tutta la larghezza.</li>
+          <li>Per le righe vale lo stesso con <code>grid-row</code>.</li>
+        </ul>
+      </div>
+      <div class="callout small">Come per le ore di lezione: dalle 8 alle 11 ci sono 11 − 8 = 3 ore, non 4.</div>
+    </div>
+  </div>
+  <aside class="notes">grid-column: 1 / 3 è la scorciatoia di grid-column-start: 1 e grid-column-end: 3. Nel disegno le linee tratteggiate arancioni sono le linee della griglia, numerate da 1 a 4. Con n colonne ci sono n + 1 linee e n − 1 gap. Esercizio 7: il trabocchetto di 2 / 5.</aside>
+</section>
+
+<section class="slide" data-es="11">
+  <div class="head"><p class="kicker">grid-template-areas</p><h2>Con grid-template-areas disegni il layout con le parole: ogni stringa è una riga, ogni parola una colonna</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr)">
+    <pre class="code" style="font-size:22px;padding:14px 22px"><span class="hl">.pagina</span> {
+  <span class="k">display</span>: <span class="s">grid</span>;
+  <span class="k">grid-template-columns</span>: <span class="s">1fr 300px</span>;
+  <span class="k">grid-template-areas</span>:
+    <span class="s">"testa      testa"</span>
+    <span class="s">"menu       menu"</span>
+    <span class="s">"principale laterale"</span>
+    <span class="s">"piede      piede"</span>;
+  <span class="k">gap</span>: <span class="s">16px</span>;
+}
+<span class="hl">header</span> { <span class="k">grid-area</span>: <span class="s">testa</span>; }
+<span class="hl">nav</span>    { <span class="k">grid-area</span>: <span class="s">menu</span>; }
+<span class="hl">main</span>   { <span class="k">grid-area</span>: <span class="s">principale</span>; }
+<span class="hl">aside</span>  { <span class="k">grid-area</span>: <span class="s">laterale</span>; }
+<span class="hl">footer</span> { <span class="k">grid-area</span>: <span class="s">piede</span>; }</pre>
+    <div class="col">
+      <div style="display:grid;grid-template-columns:1fr 150px;grid-template-areas:'testa testa' 'menu menu' 'principale laterale' 'piede piede';grid-template-rows:56px 40px 150px 44px;gap:10px;background:#fff;border:2px solid var(--line);border-radius:16px;padding:14px;font-family:var(--mono);font-size:19px;color:#fff;font-weight:700">
+        <div style="grid-area:testa;background:#11845f;border-radius:8px;display:flex;align-items:center;justify-content:center">header · testa</div>
+        <div style="grid-area:menu;background:#0b5d8f;border-radius:8px;display:flex;align-items:center;justify-content:center">nav · menu</div>
+        <div style="grid-area:principale;background:#8a96a3;border-radius:8px;display:flex;align-items:center;justify-content:center">main · principale</div>
+        <div style="grid-area:laterale;background:#d0541f;border-radius:8px;display:flex;align-items:center;justify-content:center;text-align:center">aside ·<br>laterale</div>
+        <div style="grid-area:piede;background:#172033;border-radius:8px;display:flex;align-items:center;justify-content:center">footer · piede</div>
+      </div>
+      <div class="card">
+        <p class="tag">Le regole</p>
+        <ul class="points small">
+          <li>I nomi delle aree li scegli tu, ma devono essere <b>uguali</b> nelle due parti.</li>
+          <li>Ogni area deve essere un <b>rettangolo</b>; un punto <code>.</code> è una cella vuota.</li>
+          <li>Tutte le stringhe hanno lo <b>stesso numero</b> di parole.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">Collegamento forte con la lezione su HTML semantico: i tag header, nav, main, aside e footer diventano le zone della griglia, e il CSS si legge come un disegno. Per spostare la colonna laterale a sinistra basta scambiare due parole nelle stringhe, senza toccare l'HTML (con la stessa attenzione all'ordine di lettura vista per order). Se un nome non corrisponde (per esempio «piedi» da una parte e «piede» dall'altra), quell'elemento finisce in una cella automatica in fondo alla griglia. Esercizio 11: completare le aree.</aside>
+</section>
+
+<section class="slide" data-es="17">
+  <div class="head"><p class="kicker">Esempio svolto</p><h2>La pagina del torneo passa dai float a Grid: cinque zone con un nome, e il footer non ha più bisogno di clear</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr)">
+    <div class="esempio">
+      <p class="es-tit">Da float a Grid in cinque passi</p>
+      <ol>
+        <li><b>Togli</b> da stile.css i <code>float</code> di main e aside, il <code>clear</code> del footer e le larghezze in percentuale.</li>
+        <li><b>Contenitore</b>: <code>div.pagina</code> diventa <code>display: grid</code> con colonne <code>1fr 300px</code> e <code>gap: 20px</code>.</li>
+        <li><b>Aree</b>: le quattro stringhe della slide 13, e <code>grid-area</code> su header, nav, main, aside e footer.</li>
+        <li><b>Dentro le zone</b> resta Flexbox: header e nav della slide 8, le card in main.</li>
+        <li><b>Prova</b> con i DevTools: etichetta <b>grid</b>, nomi delle aree visibili. Le due colonne sono alte uguali anche con pochi avvisi.</li>
+      </ol>
+      <p class="es-ris">Grid fuori, Flexbox dentro: niente float né clear</p>
+    </div>
+    <div class="col">
+      <table class="data compact">
+        <tr><th></th><th>Prima (float)</th><th>Dopo (Grid)</th></tr>
+        <tr><td>colonne</td><td><code>width: 70%</code> e <code>30%</code>, con i conti del box model</td><td><code>1fr 300px</code></td></tr>
+        <tr><td>footer</td><td>serve <code>clear: both</code></td><td>ha la sua riga</td></tr>
+        <tr><td>altezze</td><td>colonne alte diverse</td><td>alte uguali</td></tr>
+        <tr><td>spostare l'aside a sinistra</td><td>cambiare HTML e float</td><td>scambiare due parole</td></tr>
+      </table>
+      <div class="card soft"><p class="tag">Il menu sticky</p><p class="small">Il nav è ancora <code>position: sticky; top: 0</code>: dentro una griglia funziona, perché il suo genitore è tutta la pagina.</p></div>
+      <div class="callout small">Sul telefono una colonna da 300 px è troppo: nella prossima lezione la griglia cambierà forma con le media query.</div>
+    </div>
+  </div>
+  <aside class="notes">È il secondo laboratorio dell'esercizio 17. Struttura del sito dalle lezioni precedenti: div.pagina con header, nav, main, aside e footer (main e aside hanno sostituito .principale e .laterale nella lezione su HTML semantico). Errore tipico: lasciare i float su main e aside; dentro una griglia il float viene ignorato, ma le larghezze in percentuale restano e rompono le colonne. Con poco contenuto il footer potrebbe salire: se lo si vuole in fondo alla finestra, min-height: 100vh sulla pagina e righe auto auto 1fr auto.</aside>
+</section>
+
+<section class="slide" data-es="18">
+  <div class="head"><p class="kicker">Esempio svolto</p><h2>L'orario della classe è una griglia: le ore doppie, come i laboratori, occupano due righe con span</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr)">
+    <div class="col">
+      <div style="background:#fff;border:2px solid var(--line);border-radius:16px;padding:14px 16px">
+<div style="display:grid;grid-template-columns:56px repeat(5,minmax(0,1fr));grid-auto-rows:44px;gap:5px;font-family:Verdana,Arial,sans-serif;font-size:17px;color:#1d2b25">
+<div></div><div style="grid-column:2;grid-row:1;text-align:center;font-weight:700;align-self:center">Lun</div><div style="grid-column:3;grid-row:1;text-align:center;font-weight:700;align-self:center">Mar</div><div style="grid-column:4;grid-row:1;text-align:center;font-weight:700;align-self:center">Mer</div><div style="grid-column:5;grid-row:1;text-align:center;font-weight:700;align-self:center">Gio</div><div style="grid-column:6;grid-row:1;text-align:center;font-weight:700;align-self:center">Ven</div>
+<div style="grid-column:1;grid-row:2;align-self:center;text-align:center;color:#5b6b63;font-family:var(--mono)">1ª</div>
+<div style="grid-column:1;grid-row:3;align-self:center;text-align:center;color:#5b6b63;font-family:var(--mono)">2ª</div>
+<div style="grid-column:1;grid-row:4;align-self:center;text-align:center;color:#5b6b63;font-family:var(--mono)">3ª</div>
+<div style="grid-column:1;grid-row:5;align-self:center;text-align:center;color:#5b6b63;font-family:var(--mono)">4ª</div>
+<div style="grid-column:1;grid-row:6;align-self:center;text-align:center;color:#5b6b63;font-family:var(--mono)">5ª</div>
+<div style="grid-column:1;grid-row:7;align-self:center;text-align:center;color:#5b6b63;font-family:var(--mono)">6ª</div>
+<div style="grid-column:2;grid-row:2 / span 2;background:#11845f;color:#fff;font-weight:700;border-radius:8px;display:flex;align-items:center;justify-content:center;text-align:center;padding:2px 4px">Informatica</div>
+<div style="grid-column:2;grid-row:4;background:#e8f5ef;border:2px solid #cfe3d8;border-radius:8px;display:flex;align-items:center;justify-content:center;text-align:center;padding:2px 4px">Matematica</div>
+<div style="grid-column:2;grid-row:5;background:#e8f5ef;border:2px solid #cfe3d8;border-radius:8px;display:flex;align-items:center;justify-content:center;text-align:center;padding:2px 4px">Inglese</div>
+<div style="grid-column:2;grid-row:6;background:#e8f5ef;border:2px solid #cfe3d8;border-radius:8px;display:flex;align-items:center;justify-content:center;text-align:center;padding:2px 4px">Storia</div>
+<div style="grid-column:2;grid-row:7;background:#e8f5ef;border:2px solid #cfe3d8;border-radius:8px;display:flex;align-items:center;justify-content:center;text-align:center;padding:2px 4px">Italiano</div>
+<div style="grid-column:3;grid-row:2;background:#e8f5ef;border:2px solid #cfe3d8;border-radius:8px;display:flex;align-items:center;justify-content:center;text-align:center;padding:2px 4px">Italiano</div>
+<div style="grid-column:3;grid-row:3 / span 2;background:#11845f;color:#fff;font-weight:700;border-radius:8px;display:flex;align-items:center;justify-content:center;text-align:center;padding:2px 4px">TPSI</div>
+<div style="grid-column:3;grid-row:5;background:#e8f5ef;border:2px solid #cfe3d8;border-radius:8px;display:flex;align-items:center;justify-content:center;text-align:center;padding:2px 4px">Sistemi e reti</div>
+<div style="grid-column:3;grid-row:6;background:#e8f5ef;border:2px solid #cfe3d8;border-radius:8px;display:flex;align-items:center;justify-content:center;text-align:center;padding:2px 4px">Matematica</div>
+<div style="grid-column:3;grid-row:7;background:#e8f5ef;border:2px solid #cfe3d8;border-radius:8px;display:flex;align-items:center;justify-content:center;text-align:center;padding:2px 4px">Sc. motorie</div>
+<div style="grid-column:4;grid-row:2;background:#e8f5ef;border:2px solid #cfe3d8;border-radius:8px;display:flex;align-items:center;justify-content:center;text-align:center;padding:2px 4px">Matematica</div>
+<div style="grid-column:4;grid-row:3;background:#e8f5ef;border:2px solid #cfe3d8;border-radius:8px;display:flex;align-items:center;justify-content:center;text-align:center;padding:2px 4px">Inglese</div>
+<div style="grid-column:4;grid-row:4 / span 2;background:#11845f;color:#fff;font-weight:700;border-radius:8px;display:flex;align-items:center;justify-content:center;text-align:center;padding:2px 4px">Telecom.</div>
+<div style="grid-column:4;grid-row:6;background:#e8f5ef;border:2px solid #cfe3d8;border-radius:8px;display:flex;align-items:center;justify-content:center;text-align:center;padding:2px 4px">Italiano</div>
+<div style="grid-column:4;grid-row:7;background:#e8f5ef;border:2px solid #cfe3d8;border-radius:8px;display:flex;align-items:center;justify-content:center;text-align:center;padding:2px 4px">Religione</div>
+<div style="grid-column:5;grid-row:2 / span 2;background:#11845f;color:#fff;font-weight:700;border-radius:8px;display:flex;align-items:center;justify-content:center;text-align:center;padding:2px 4px">Sistemi e reti</div>
+<div style="grid-column:5;grid-row:4;background:#e8f5ef;border:2px solid #cfe3d8;border-radius:8px;display:flex;align-items:center;justify-content:center;text-align:center;padding:2px 4px">Italiano</div>
+<div style="grid-column:5;grid-row:5;background:#e8f5ef;border:2px solid #cfe3d8;border-radius:8px;display:flex;align-items:center;justify-content:center;text-align:center;padding:2px 4px">Storia</div>
+<div style="grid-column:5;grid-row:6 / span 2;background:#11845f;color:#fff;font-weight:700;border-radius:8px;display:flex;align-items:center;justify-content:center;text-align:center;padding:2px 4px">Informatica</div>
+<div style="grid-column:6;grid-row:2;background:#e8f5ef;border:2px solid #cfe3d8;border-radius:8px;display:flex;align-items:center;justify-content:center;text-align:center;padding:2px 4px">TPSI</div>
+<div style="grid-column:6;grid-row:3;background:#e8f5ef;border:2px solid #cfe3d8;border-radius:8px;display:flex;align-items:center;justify-content:center;text-align:center;padding:2px 4px">Matematica</div>
+<div style="grid-column:6;grid-row:4;background:#e8f5ef;border:2px solid #cfe3d8;border-radius:8px;display:flex;align-items:center;justify-content:center;text-align:center;padding:2px 4px">Inglese</div>
+<div style="grid-column:6;grid-row:5 / span 2;background:#11845f;color:#fff;font-weight:700;border-radius:8px;display:flex;align-items:center;justify-content:center;text-align:center;padding:2px 4px">Sc. motorie</div>
+<div style="grid-column:6;grid-row:7;background:#e8f5ef;border:2px solid #cfe3d8;border-radius:8px;display:flex;align-items:center;justify-content:center;text-align:center;padding:2px 4px">Italiano</div>
+</div>
+      </div>
+      <pre class="code" style="font-size:20px;padding:12px 20px"><span class="hl">.orario</span> { <span class="k">display</span>: <span class="s">grid</span>;
+  <span class="k">grid-template-columns</span>: <span class="s">56px repeat(5, 1fr)</span>;
+  <span class="k">grid-auto-rows</span>: <span class="s">44px</span>; <span class="k">gap</span>: <span class="s">5px</span>; }
+<span class="hl">.tpsi-mar</span> { <span class="k">grid-column</span>: <span class="s">3</span>; <span class="k">grid-row</span>: <span class="s">3 / span 2</span>; }</pre>
+    </div>
+    <div class="esempio">
+      <p class="es-tit">Un orario come griglia</p>
+      <ol>
+        <li><b>Colonne</b>: una stretta per l'ora, poi <code>repeat(5, 1fr)</code> per i cinque giorni.</li>
+        <li><b>Righe</b>: la prima per i nomi dei giorni, poi sei ore; <code>grid-auto-rows</code> le fa tutte alte 44 px.</li>
+        <li><b>Posto di ogni materia</b>: colonna = giorno + 1, riga = ora + 1. TPSI del martedì alla 2ª ora: colonna 3, riga 3.</li>
+        <li><b>Ora doppia</b>: <code>grid-row: 3 / span 2</code>, cioè dalla linea 3 per due righe.</li>
+        <li><b>Prova</b>: la somma delle celle deve fare 30 ore; nei DevTools nessuna cella si sovrappone.</li>
+      </ol>
+      <p class="es-ris">6 colonne, 7 righe, 6 ore doppie con span 2</p>
+    </div>
+  </div>
+  <aside class="notes">Esempio nuovo, vicino alla vita degli studenti; l'orario è inventato. Si somma +1 perché la prima colonna e la prima riga sono occupate dalle intestazioni. Tranello: con l'inserimento automatico e le ore doppie il browser può riempire buchi in un ordine inatteso; per questo nell'orario ogni materia ha un posto esplicito. È il laboratorio dell'esercizio 18 (il calendario di dicembre 2026 o l'orario della propria classe).</aside>
+</section>
+
+<section class="slide" data-es="19">
+  <div class="head"><p class="kicker">Flexbox o Grid?</p><h2>Fila o scacchiera: la domanda giusta per scegliere, e i DevTools per controllare</h2></div>
+  <div class="g" style="--c:2">
+    <div class="col">
+      <table class="data compact">
+        <tr><th>Situazione</th><th>Scelta</th></tr>
+        <tr><td>Menu orizzontale, barra con logo e pulsanti</td><td><b>Flexbox</b></td></tr>
+        <tr><td>Centrare un elemento</td><td>Flexbox (o Grid)</td></tr>
+        <tr><td>Card che vanno a capo, larghe quanto serve</td><td><b>Flexbox</b></td></tr>
+        <tr><td>Struttura della pagina con zone</td><td><b>Grid</b></td></tr>
+        <tr><td>Galleria con colonne allineate anche in verticale</td><td><b>Grid</b></td></tr>
+        <tr><td>Calendario, orario, tabellone</td><td><b>Grid</b></td></tr>
+      </table>
+      <div class="card">
+        <p class="tag">Nei DevTools</p>
+        <p class="small">Accanto ai contenitori compaiono le etichette <b>flex</b> e <b>grid</b>: cliccale per vedere assi, spazi, linee numerate e nomi delle aree. Le modifiche spariscono ricaricando.</p>
+      </div>
+    </div>
+    <div class="col">
+      <p class="cit">«La perfezione si raggiunge non quando non c'è più niente da aggiungere, ma quando non c'è più niente da togliere.» <span>Antoine de Saint-Exupéry, Terra degli uomini, 1939</span></p>
+      <div class="callout hl">Prima di Flexbox, un menu chiedeva float, clear e margini calcolati. Oggi: <code>display: flex</code> e una riga di allineamento. Meno codice vuol dire meno errori.</div>
+      <p class="nota-ai">Chiedi a un assistente AI «una barra con logo a sinistra e menu a destra»: quasi sempre risponde con <code>display: flex</code>, <code>space-between</code> e <code>center</code>. Ora sai leggerlo, e sai accorgerti quando aggiunge div e regole che non servono.</p>
+      <div class="card soft"><p class="tag">Fuori dal browser</p><p class="small">Lo stesso modello è usato anche nelle app: React Native impagina le schermate con Flexbox tramite il motore Yoga.</p></div>
+    </div>
+  </div>
+  <aside class="notes">Regola pratica: se pensi «una fila» usa Flexbox, se pensi «righe e colonne allineate» usa Grid; spesso Grid fuori e Flexbox dentro. Citazione: traduzione italiana corrente da «Terre des hommes» (1939); l'originale comincia con «Il semble que la perfection soit atteinte…», cioè «sembra che la perfezione si raggiunga…». DevTools: in Chrome ed Edge le etichette flex e grid sono nella scheda Elementi, le opzioni (numeri delle linee, nomi delle aree) nella scheda Layout; in Firefox nella sezione Layout dell'Ispettore. Le etichette dei menu possono cambiare tra versioni. Novità: subgrid, supportato da tutti i browser principali dal 2023, permette a una griglia interna di allinearsi alle linee di quella esterna (titoli e prezzi di card diverse restano in fila). Collegamento con il compito di realtà dell'esercizio 19.</aside>
+</section>
+
+<section class="slide" data-es="10">
+  <div class="head"><p class="kicker">Attenzione</p><h2>Gli errori più comuni con Flexbox e Grid</h2></div>
+  <div class="errori">
+    <div class="no"><code>display: flex</code> sul nav, ma i link sono dentro un ul.</div>
+    <div class="si">Il flex va sul genitore diretto: l'ul.</div>
+    <div class="no">«justify-content centra sempre in orizzontale.»</div>
+    <div class="si">Lavora sull'asse principale: con column, in verticale.</div>
+    <div class="no">«<code>flex-grow: 2</code> vuol dire largo il doppio.»</div>
+    <div class="si">Prende il doppio dello spazio <b>libero</b>.</div>
+    <div class="no">Calcolare fr senza togliere i gap.</div>
+    <div class="si">Togli fisse e gap (n − 1), poi dividi per le frazioni.</div>
+    <div class="no">«<code>grid-column: 2 / 5</code> occupa 4 colonne.»</div>
+    <div class="si">Sono linee: 5 − 2 = 3 colonne.</div>
+    <div class="no">Nomi diversi in grid-template-areas e grid-area.</div>
+    <div class="si">Stesso nome nei due punti; aree rettangolari.</div>
+    <div class="no">Usare order per rimettere a posto un HTML disordinato.</div>
+    <div class="si">Ordina l'HTML: Tab e screen reader seguono quello.</div>
+    <div class="no">Lasciare float e larghezze in % dentro la griglia.</div>
+    <div class="si">Togli i vecchi trucchi: decide la griglia.</div>
+  </div>
+  <aside class="notes">Ripasso prima della verifica: coprire la colonna destra e far correggere a voce. L'esercizio 10 «Trova l'errore» riprende alcuni di questi casi in un foglio di stile.</aside>
+</section>
+
+<section class="slide dark" data-es="15, 20">
+  <div class="head"><p class="kicker">Riepilogo</p><h2>Che cosa portiamo a casa</h2></div>
+  <div class="g" style="--c:2">
+    <ul class="points">
+      <li><b>Flexbox</b>: una fila, due assi; il flex va sul genitore diretto</li>
+      <li><b>justify-content</b> sull'asse principale, <b>align-items</b> sull'altro</li>
+      <li>flex-wrap, gap, order (attenti alla tastiera)</li>
+      <li><b>flex-grow</b> e <b>fr</b>: togli il fisso, dividi il resto in parti</li>
+      <li><b>Grid</b>: righe e colonne; si conta per linee</li>
+      <li><b>grid-template-areas</b>: il layout disegnato con le parole</li>
+    </ul>
+    <div class="col">
+      <div class="callout hl small"><b>In verifica:</b> prevedere l'effetto dei due allineamenti, anche con column; calcolare flex-grow e fr con i gap; contare le colonne occupate da un elemento; completare le aree di una griglia; scegliere tra Flexbox e Grid motivando.</div>
+      <dl class="glossario">
+        <dt>Contenitore flex</dt><dd>l'elemento con display: flex</dd>
+        <dt>Asse principale</dt><dd>la direzione della fila</dd>
+        <dt>Asse trasversale</dt><dd>perpendicolare al principale</dd>
+        <dt>flex-basis</dt><dd>misura di partenza</dd>
+        <dt>fr</dt><dd>frazione dello spazio che resta</dd>
+        <dt>Traccia</dt><dd>una riga o una colonna della griglia</dd>
+        <dt>Linea</dt><dd>bordo numerato tra due tracce</dd>
+        <dt>Area</dt><dd>zona con un nome, rettangolare</dd>
+      </dl>
+    </div>
+  </div>
+  <aside class="notes">Prossima lezione del percorso: il sito responsive, dove la griglia e le file cambiano forma con le media query per stare bene sul telefono. Gli esercizi sono nel file a parte: quiz, calcoli, un foglio di stile da correggere, aree da completare, domande da verifica, tre laboratori (Flexbox Froggy e Grid Garden; il sito del torneo; il calendario o l'orario) e un compito di realtà sul sito della mostra di fine anno.</aside>
+</section>
+
+<script src="percorso.js"></script>
+</body>
+</html>

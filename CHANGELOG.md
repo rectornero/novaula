@@ -5,11 +5,11 @@ Every change to the app gets a new version here, newest first, and the same numb
 Versions follow MAJOR.MINOR.PATCH: MAJOR when the way students or the teacher use the app changes,
 MINOR for new features, PATCH for fixes. Each entry names any SQL in `aggiornamenti/` it needs.
 
-## 3.7.0 (3 Dec 2026): Nuovo percorso, waves 4 and 5 (24 more lessons)
+## 3.7.0 (3 Dec 2026): Nuovo percorso, waves 4, 5 and 6 (36 more lessons)
 Needs `aggiornamenti/2026-12-03e-nuovo-percorso.sql`, applied only AFTER the release that publishes these decks
-(backup first). It is the wave-3 SQL (`2026-12-03d`) plus the 24 new decks (66 in all), additive and idempotent; of
+(backup first). It is the wave-3 SQL (`2026-12-03d`) plus the 36 new decks (78 in all), additive and idempotent; of
 the `2026-12-03x` files, apply only the one with the highest letter.
-- 24 new lessons, each with its separate exercise set and both PDFs, checked with `controlla.js` and slide by slide:
+- 36 new lessons, each with its separate exercise set and both PDFs, checked with `controlla.js` and slide by slide:
   - 1D/1E: Algoritmi e linguaggi, Flow chart e Flowgorithm, Selezione e iterazione con Flowgorithm
   - 3E: Il box model e i layout CSS, Immagini vettoriali e in movimento, Il suono digitale
   - 5F: Il progetto e il project management, Il ciclo di vita e l'avvio del progetto, Officina 3 · WBS, OBS e RACI
@@ -18,6 +18,13 @@ the `2026-12-03x` files, apply only the one with the highest letter.
   - 3E: Multimedia, HTML semantico e accessibilità, Il software e l'ingegneria del software, Ciclo di vita e metodologie
   - 5F: Il team: leadership, risorse umane, team building, Reticoli PERT e CPM, Il Gantt e ProjectLibre
   - 5G: Il progetto di un sito, Web design, SEO e accessibilità, Test, pubblicazione e aggiornamento
+  - 1D/1E: Arduino e Tinkercad, Primi programmi in C: input e output, La selezione in C
+  - 3E: La gestione dei progetti, Il posizionamento in CSS, Flexbox e Grid
+  - 5F: Officina 4 · Reticolo CPM e Gantt, Valore, costi e preventivi, Rischi, monitoraggio e controllo
+  - 5G: Selezione e ricerca di prodotti, Valutare prodotti e fornitori, Learning by project: casa domotica e AB-Green
+- C code in the 1st-year lessons was compiled and run with gcc; CPM, PERT, costs, break-even, earned value and TCO
+  figures were recomputed.
+- One wording fix in the notes of Il Gantt e ProjectLibre: 30 €/h is the selling rate (cost, overheads and margin).
 - Kotlin console code in the 5G lessons was compiled and run; Android code was compiled against the Android 15
   platform classes (the teacher notes say to try it in Android Studio first).
 - Account-free labs: App Inventor runs as a teacher demo at the LIM (or with school accounts only), Scratch is saved
