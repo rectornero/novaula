@@ -1,0 +1,395 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Esercizi · Architetture SOA, web service e HTTP · Novaula</title>
+<link rel="stylesheet" href="percorso.css">
+</head>
+<body data-accent="rosa" data-lezione="tpsi5-soa.html">
+
+<section class="slide dark">
+  <div class="head"><p class="kicker">Esercizi · Architetture SOA, web service e HTTP</p><h2>Prima ripassa, poi allenati, poi mettiti alla prova</h2></div>
+  <p class="small" style="color:var(--night-muted)">Livelli: <b style="color:#7fe0b0">Base</b> ricordare e riconoscere · <b style="color:#9cbcff">Intermedio</b> applicare a un caso · <b style="color:#ffb98a">Avanzato</b> costruire da soli. Laboratori e compito di realtà si consegnano su Google Classroom.</p>
+  <ol class="indice-es" data-auto></ol>
+  <aside class="notes">Ordine consigliato: 1 a inizio lezione; 2-6 nelle prime due ore, insieme alle slide sulle architetture; 7-9 nella terza; 10-13 nella quarta, su HTTP; 14 come esercizio di progetto in classe; 15 come prova scritta breve; 16-18 in laboratorio (16 e 17 in un'ora, 18 in un'altra); 19 come compito di realtà; 20 a fine lezione. Gli esercizi 1-14 e 20 si correggono da soli.</aside>
+</section>
+
+<section class="slide" data-rif="2">
+  <p class="liv" data-l="1">Base · Ripasso della lezione precedente</p>
+  <h2>Ripasso: chiamate remote e guasti</h2>
+  <div class="g" style="--c:3">
+    <div class="poll" data-id="tpsi5-soa-rip1" data-tipo="quiz" data-risposta="B">
+      <p class="q" style="font-size:26px">Dopo un timeout, quale chiamata puoi ripetere senza un ID di richiesta?</p>
+      <ol><li>creaOrdine(carrello)</li><li>leggiSaldo(tessera)</li><li>ricarica(tessera, 10)</li><li>aggiungiPunti(utente, 5)</li></ol>
+      <p class="why">Solo la lettura è idempotente: ripetuta, lascia tutto com'era. Le altre, ripetute, raddoppiano l'effetto.</p>
+    </div>
+    <div class="poll" data-id="tpsi5-soa-rip2" data-tipo="quiz" data-risposta="A">
+      <p class="q" style="font-size:26px">In una RPC, che cosa fa lo stub?</p>
+      <ol><li>Sta sul client e trasforma la chiamata in byte</li><li>Sta sul server ed esegue il metodo</li><li>Sceglie il server meno carico</li><li>Cifra il traffico</li></ol>
+      <p class="why">Lo stub ha la stessa interfaccia del servizio e fa il marshalling; sul server c'è lo skeleton.</p>
+    </div>
+    <div class="poll" data-id="tpsi5-soa-rip3" data-tipo="quiz" data-risposta="C">
+      <p class="q" style="font-size:26px">In JSON-RPC chiami un metodo che non esiste. Dove trovi l'errore?</p>
+      <ol><li>Nel codice HTTP 404</li><li>In un header della risposta</li><li>Nel corpo, nel campo error, con il codice −32601</li><li>Da nessuna parte: arriva result null</li></ol>
+      <p class="why">In JSON-RPC il codice HTTP resta 200 e l'errore sta nel corpo. Con HTTP usato fino in fondo, oggi, sarà il contrario.</p>
+    </div>
+  </div>
+  <aside class="notes">Ripasso distanziato della lezione su sistemi distribuiti e RPC. La terza domanda prepara il confronto con i codici di stato HTTP della slide 14.</aside>
+</section>
+
+<section class="slide" data-rif="4">
+  <p class="liv" data-l="1">Base · Abbina</p>
+  <h2>Quale principio della SOA sta rispettando?</h2>
+  <dl class="puzzle-abbina" data-id="tpsi5-soa-principi">
+    <dt>Accoppiamento debole</dt><dd>Il servizio Spedizioni passa da Java a Go e nessun client se ne accorge</dd>
+    <dt>Astrazione</dt><dd>Il client non sa che dietro al servizio c'è un database Oracle</dd>
+    <dt>Autonomia</dt><dd>Il servizio Catalogo funziona anche se Pagamenti è giù</dd>
+    <dt>Componibilità</dt><dd>«Checkout» chiama in sequenza Carrello, Pagamenti e Spedizioni</dd>
+    <dt>Riusabilità</dt><dd>Lo stesso servizio Pagamenti serve il sito, l'app e il negozio</dd>
+    <dt>Contratto standardizzato</dt><dd>Operazioni, formati ed errori sono descritti in un documento formale</dd>
+  </dl>
+  <aside class="notes">Accoppiamento debole e astrazione si confondono facilmente: l'astrazione riguarda che cosa il servizio nasconde, l'accoppiamento debole quanto un cambiamento costringe a cambiare gli altri. Esempio di accoppiamento forte: due servizi che scrivono nelle stesse tabelle.</aside>
+</section>
+
+<section class="slide" data-rif="5">
+  <p class="liv" data-l="1">Base · Dividi in categorie</p>
+  <h2>Orchestrazione o coreografia?</h2>
+  <div class="puzzle-categorie" data-id="tpsi5-soa-orchestra">
+    <div class="cat"><h4>Orchestrazione</h4><ul><li>Checkout chiama Pagamenti, poi Magazzino, poi Spedizioni</li><li>Un solo servizio conosce l'intero processo</li><li>Se un passo fallisce, il direttore annulla i precedenti</li><li>L'ESB esegue un processo descritto in un unico file</li></ul></div>
+    <div class="cat"><h4>Coreografia</h4><ul><li>Pagamenti pubblica l'evento «ordine pagato»</li><li>Magazzino ascolta l'evento e prepara il pacco</li><li>Si aggiunge un servizio Fedeltà senza toccare gli altri</li><li>Nessuno ha in mano il processo intero</li></ul></div>
+  </div>
+  <aside class="notes">Nella coreografia la flessibilità si paga: per sapere dove si è fermato un ordine bisogna ricostruire la catena di eventi dai log di più servizi.</aside>
+</section>
+
+<section class="slide" data-rif="6">
+  <p class="liv" data-l="1">Base · Quiz a trabocchetto</p>
+  <h2>Quale affermazione sui microservizi è corretta?</h2>
+  <div class="poll" data-id="tpsi5-soa-micro" data-tipo="quiz" data-risposta="C">
+    <ol><li>Sono sempre più veloci di un monolite</li><li>Condividono un unico database per restare coerenti</li><li>Ogni servizio dovrebbe possedere i propri dati</li><li>Vanno scritti tutti nello stesso linguaggio</li></ol>
+    <p class="why">Un database per servizio garantisce l'indipendenza: se due servizi condividono le tabelle, non ne cambi uno senza rompere l'altro. Non sono più veloci per natura: aggiungono chiamate di rete. E ogni team sceglie il suo linguaggio.</p>
+  </div>
+  <aside class="notes">La B è il tranello: sembra la soluzione sensata per la coerenza, ma crea un monolite distribuito. La A è il mito più diffuso: una chiamata di rete costa millisecondi, una chiamata di metodo nanosecondi.</aside>
+</section>
+
+<section class="slide" data-rif="7">
+  <p class="liv" data-l="1">Base · Dividi in categorie</p>
+  <h2>Monolite, SOA classica o microservizi?</h2>
+  <div class="puzzle-categorie" data-id="tpsi5-soa-architetture" style="--cols:3">
+    <div class="cat"><h4>Monolite</h4><ul><li>Un solo database con tutte le tabelle</li><li>Si ripubblica tutto per ogni modifica</li><li>I moduli si chiamano con chiamate di metodo</li></ul></div>
+    <div class="cat"><h4>SOA classica</h4><ul><li>I messaggi passano da un ESB</li><li>Servizi di business grandi, spesso SOAP</li><li>Nasce per integrare sistemi aziendali esistenti</li></ul></div>
+    <div class="cat"><h4>Microservizi</h4><ul><li>Un database per ogni servizio</li><li>Rilasci indipendenti, anche più volte al giorno</li><li>Un team piccolo possiede ogni servizio</li></ul></div>
+  </div>
+  <aside class="notes">Collegare con la riga «Quando» della tabella di confronto: ogni architettura ha il suo contesto giusto.</aside>
+</section>
+
+<section class="slide" data-rif="9">
+  <p class="liv" data-l="1">Base · Metti in ordine</p>
+  <h2>Il viaggio di una richiesta attraverso il gateway</h2>
+  <ol class="puzzle-ordina" data-id="tpsi5-soa-gateway">
+    <li>L'app invia GET /ordini/7 con la sua chiave API</li>
+    <li>Il gateway termina la connessione TLS</li>
+    <li>Il gateway verifica la chiave: è valida</li>
+    <li>Il gateway controlla il limite di richieste: sotto la soglia</li>
+    <li>La richiesta viene inoltrata al servizio Ordini</li>
+    <li>Ordini risponde e il gateway registra la chiamata nei log</li>
+  </ol>
+  <aside class="notes">Alcuni gateway applicano un limite grezzo anche prima dell'autenticazione, contro gli attacchi DoS, e un limite per cliente dopo. Codici: chiave sbagliata 401, troppe richieste 429, servizio Ordini spento 502 o 503.</aside>
+</section>
+
+<section class="slide" data-rif="10">
+  <p class="liv" data-l="1">Base · Abbina</p>
+  <h2>Contratti, schemi e cataloghi: abbina</h2>
+  <dl class="puzzle-abbina" data-id="tpsi5-soa-contratti">
+    <dt>WSDL</dt><dd>Descrive in XML un servizio SOAP: operazioni, messaggi, indirizzo</dd>
+    <dt>OpenAPI</dt><dd>Descrive in YAML o JSON percorsi, metodi e risposte di un'API REST</dd>
+    <dt>XSD</dt><dd>Dice com'è fatto un documento XML valido</dd>
+    <dt>JSON Schema</dt><dd>Dice com'è fatto un documento JSON valido</dd>
+    <dt>UDDI</dt><dd>Elenco mondiale dei servizi, il cui registro pubblico ha chiuso nel 2006</dd>
+    <dt>Content-Type</dt><dd>Header che dichiara il formato del corpo del messaggio</dd>
+  </dl>
+  <aside class="notes">WSDL e XSD tornano nella prossima lezione su SOAP; OpenAPI nella lezione su REST.</aside>
+</section>
+
+<section class="slide" data-rif="11">
+  <p class="liv" data-l="2">Intermedio · Trova l'errore</p>
+  <h2>Abbina ogni frammento al suo errore</h2>
+  <dl class="puzzle-abbina" data-id="tpsi5-soa-sintassi">
+    <dt>&lt;qta&gt;2&lt;/Qta&gt;</dt><dd>Maiuscole diverse tra apertura e chiusura</dd>
+    <dt>&lt;a&gt;&lt;b&gt;&lt;/a&gt;&lt;/b&gt;</dt><dd>Tag chiusi nell'ordine sbagliato</dd>
+    <dt>&lt;prodotto qta=2/&gt;</dt><dd>Valore dell'attributo senza virgolette</dd>
+    <dt>{'nome': 'succo'}</dt><dd>Virgolette singole: JSON vuole le doppie</dd>
+    <dt>[1, 2, 3,]</dt><dd>Virgola dopo l'ultimo elemento</dd>
+    <dt>{"qta": 02}</dt><dd>Numero con uno zero iniziale</dd>
+  </dl>
+  <aside class="notes">Correzioni: &lt;qta&gt;2&lt;/qta&gt;, &lt;a&gt;&lt;b&gt;&lt;/b&gt;&lt;/a&gt;, &lt;prodotto qta="2"/&gt;, {"nome": "succo"}, [1, 2, 3], {"qta": 2}. Sono errori di forma: il parser li rifiuta subito, prima ancora di guardare uno schema.</aside>
+</section>
+
+<section class="slide" data-rif="11">
+  <p class="liv" data-l="2">Intermedio · Quiz a trabocchetto</p>
+  <h2>Devi mandare in JSON la data di una verifica. Come la scrivi?</h2>
+  <div class="poll" data-id="tpsi5-soa-date" data-tipo="quiz" data-risposta="B">
+    <ol><li>Con il tipo date di JSON</li><li>Come stringa ISO 8601, per esempio "2027-01-19"</li><li>Come numero, per esempio 19012027</li><li>Non si può: in JSON non si scrivono date</li></ol>
+    <p class="why">JSON non ha un tipo data: si usa una stringa nel formato ISO 8601, anno-mese-giorno, con ora e fuso se servono. Si ordina bene, non è ambigua tra formato italiano e americano e ogni linguaggio la sa leggere.</p>
+  </div>
+  <aside class="notes">La A è l'errore di chi pensa a SQL o a XSD, che hanno un tipo data. La D è quasi vera: il tipo non c'è, ma le date si rappresentano benissimo. La C è pericolosa: 19012027 è ambiguo e non si ordina. Con l'ora: "2027-01-19T08:00:00+01:00".</aside>
+</section>
+
+<section class="slide" data-rif="13">
+  <p class="liv" data-l="2">Intermedio · Dividi in categorie</p>
+  <h2>Sicuro, idempotente o nessuno dei due?</h2>
+  <div class="puzzle-categorie" data-id="tpsi5-soa-metodi" style="--cols:3">
+    <div class="cat"><h4>Sicuro (quindi idempotente)</h4><ul><li>GET /api/ordini/58</li><li>HEAD /api/listino</li><li>OPTIONS /api/ordini</li></ul></div>
+    <div class="cat"><h4>Idempotente, non sicuro</h4><ul><li>PUT /api/utenti/3/email con la nuova email</li><li>DELETE /api/ordini/58</li><li>PUT /api/ordini/58 con lo stato «ritirato»</li></ul></div>
+    <div class="cat"><h4>Né sicuro né idempotente</h4><ul><li>POST /api/ordini</li><li>POST /api/ricariche con 10 €</li><li>PATCH che aggiunge 1 alle visite</li></ul></div>
+  </div>
+  <aside class="notes">Il tranello è la DELETE: la seconda risponde 404, ma l'effetto è lo stesso. PUT con lo stato «ritirato» ripetuto lascia l'ordine ritirato. PATCH dipende dal contenuto: questa, che incrementa, non è idempotente.</aside>
+</section>
+
+<section class="slide" data-rif="12">
+  <p class="liv" data-l="2">Intermedio · Completa</p>
+  <h2>Completa la richiesta che prenota un laboratorio</h2>
+  <div class="g" style="--c:2;grid-template-columns:1fr 1.1fr">
+    <div class="col">
+      <p class="small">Il client crea la prenotazione dell'aula 3 per la 5G, il 19 gennaio 2027 alla seconda ora, inviando questo corpo:</p>
+      <pre class="code" style="font-size:22px">{"aula":3,"classe":"5G",
+ "giorno":"2027-01-19","ora":2}</pre>
+      <p class="small">Scrivi una parola o un numero per ogni spazio.</p>
+    </div>
+    <div class="puzzle-completa">
+      <p>Prima riga: <span class="blank" data-risposta="POST" style="--w:7ch"></span> /api/prenotazioni HTTP/1.1</p>
+      <p>Header obbligatorio in HTTP/1.1 con il nome del sito: <span class="blank" data-risposta="Host" style="--w:7ch"></span></p>
+      <p>Content-Type: <span class="blank" data-risposta="application/json" style="--w:18ch"></span></p>
+      <p>Tra gli header e il corpo c'è una riga <span class="blank" data-risposta="vuota" style="--w:8ch"></span></p>
+      <p>Il server risponde HTTP/1.1 <span class="blank" data-risposta="201" style="--w:5ch"></span> Created</p>
+      <p>Header con l'indirizzo della nuova prenotazione: <span class="blank" data-risposta="Location" style="--w:10ch"></span></p>
+    </div>
+  </div>
+  <aside class="notes">Se l'aula è già occupata a quell'ora il server risponde 409 Conflict. POST e non PUT perché è il server a scegliere l'identificativo della nuova prenotazione.</aside>
+</section>
+
+<section class="slide" data-rif="14">
+  <p class="liv" data-l="2">Intermedio · Abbina</p>
+  <h2>Che codice risponde il server?</h2>
+  <dl class="puzzle-abbina" data-id="tpsi5-soa-codici">
+    <dt>201</dt><dd>Hai inviato un nuovo ordine ed è stato salvato</dd>
+    <dt>304</dt><dd>La pagina non è cambiata dalla tua ultima visita</dd>
+    <dt>400</dt><dd>Hai mandato un JSON con una parentesi in meno</dd>
+    <dt>401</dt><dd>La richiesta non ha il token di accesso</dd>
+    <dt>403</dt><dd>Sei entrato come studente e apri la pagina dei docenti</dd>
+    <dt>405</dt><dd>Hai fatto DELETE su un percorso che accetta solo GET</dd>
+    <dt>429</dt><dd>Hai fatto cento richieste in un secondo</dd>
+    <dt>503</dt><dd>Il server è in manutenzione programmata</dd>
+  </dl>
+  <aside class="notes">Con il 405 il server dovrebbe mandare l'header Allow con i metodi permessi: lo fa il server Java del laboratorio 17. Il 304 si vede nel laboratorio 16 ricaricando una pagina con i DevTools aperti.</aside>
+</section>
+
+<section class="slide" data-rif="12">
+  <p class="liv" data-l="2">Intermedio · Trova l'errore</p>
+  <h2>Questo scambio HTTP ha tre errori: trovali</h2>
+  <div class="g" style="--c:2;grid-template-columns:1fr 1fr">
+    <pre class="code" style="font-size:21px;line-height:1.45"><span class="c">// richiesta</span>
+POST /api/ordini HTTP/1.1
+Content-Type: application/json
+Content-Length: 31
+
+{"prodotto":"focaccia","qta":2}
+
+<span class="c">// risposta</span>
+HTTP/1.1 200 OK
+Content-Type: text/html
+Content-Length: 52
+
+{"id":58,"prodotto":"focaccia","qta":2,"totale":3.0}</pre>
+    <div class="col">
+      <p class="small">Il client crea un ordine al bar della scuola, che risponde con l'ordine salvato. Guarda la prima riga, gli header e il corpo di tutte e due le parti.</p>
+      <details class="soluzione"><summary>Soluzione</summary>1) Nella richiesta manca l'header <code>Host</code>, obbligatorio in HTTP/1.1. 2) La creazione di una risorsa risponde <b>201 Created</b> con l'header <code>Location: /api/ordini/58</code>, non 200 senza Location. 3) Il corpo è JSON ma il <code>Content-Type</code> dichiara <code>text/html</code>: va <code>application/json</code>.</details>
+    </div>
+  </div>
+  <aside class="notes">Le lunghezze sono giuste: 31 e 52 byte. Un client Java con il Content-Type sbagliato funziona lo stesso se legge il corpo come stringa, ma un browser o un client che controlla il tipo si rifiuta di interpretarlo come JSON.</aside>
+</section>
+
+<section class="slide" data-rif="8">
+  <p class="liv" data-l="2">Intermedio · Esempio da completare</p>
+  <h2>Il cinema multisala diviso in servizi</h2>
+  <p class="small">Servizi: Programmazione, Prenotazioni, Pagamenti, Notifiche. Trascina in ogni frase il servizio o il concetto giusto.</p>
+  <div class="puzzle-trascina" data-id="tpsi5-soa-cinema" data-extra="ESB|Statistiche">
+    <p>Film, sale e orari degli spettacoli appartengono al servizio <span class="slot" data-risposta="Programmazione"></span>.</p>
+    <p>I posti già occupati di ogni spettacolo li possiede solo <span class="slot" data-risposta="Prenotazioni"></span>.</p>
+    <p>L'addebito sulla carta e i rimborsi sono compito di <span class="slot" data-risposta="Pagamenti"></span>.</p>
+    <p>Il biglietto inviato sul telefono parte da <span class="slot" data-risposta="Notifiche"></span>.</p>
+    <p>Se Notifiche è giù si può ancora prenotare: è il principio di <span class="slot" data-risposta="autonomia"></span>.</p>
+    <p>Prenotazioni chiama Pagamenti e poi Notifiche, nell'ordine: è <span class="slot" data-risposta="orchestrazione"></span>.</p>
+  </div>
+  <aside class="notes">Stesso metodo dell'esempio svolto sul bar della scuola: capacità, proprietario dei dati, chiamate, prova del guasto. Estensione alla lavagna: dove sta il prezzo del biglietto? (In Programmazione, perché dipende da spettacolo e sala; Prenotazioni lo chiede al momento dell'ordine.)</aside>
+</section>
+
+<section class="slide" data-rif="16">
+  <p class="liv" data-l="2">Intermedio · Domande da verifica</p>
+  <h2>Rispondi in 3-4 righe, poi confronta con la soluzione</h2>
+  <div class="g" style="--c:2">
+    <div class="col">
+      <p class="small"><b>1.</b> Che cos'è un servizio nella SOA? Spiega due principi.</p>
+      <details class="soluzione"><summary>Soluzione</summary>Una funzione di business offerta in rete attraverso un contratto pubblico. Accoppiamento debole: un servizio si riscrive senza toccare gli altri se il contratto non cambia. Autonomia: funziona anche se un altro servizio è giù.</details>
+      <p class="small"><b>2.</b> Che cos'è un ESB e qual è il suo rischio?</p>
+      <details class="soluzione"><summary>Soluzione</summary>Un bus centrale a cui si collegano i servizi: instrada i messaggi, trasforma i formati, coordina i processi, applica la sicurezza. Rischio: diventa enorme e indispensabile, un nuovo monolite in mezzo.</details>
+      <p class="small"><b>3.</b> Microservizi: due vantaggi e due costi.</p>
+      <details class="soluzione"><summary>Soluzione</summary>Vantaggi: rilasci indipendenti, ogni servizio scala da solo e appartiene a un team piccolo. Costi: tante chiamate di rete (latenza, guasti), niente transazioni tra servizi, monitoraggio distribuito e molta automazione.</details>
+    </div>
+    <div class="col">
+      <p class="small"><b>4.</b> A che cosa serve un API gateway?</p>
+      <details class="soluzione"><summary>Soluzione</summary>È l'unica porta d'ingresso verso i servizi: instrada ogni richiesta al servizio giusto, controlla chiavi e token una volta sola, limita le richieste (429), registra il traffico e nasconde ai client la struttura interna.</details>
+      <p class="small"><b>5.</b> Che cosa vuol dire che un XML è ben formato? E valido?</p>
+      <details class="soluzione"><summary>Soluzione</summary>Ben formato: rispetta la sintassi (una radice, tag chiusi nell'ordine giusto, attributi tra virgolette). Valido: è ben formato e rispetta anche uno schema XSD che dice quali elementi, in che ordine e di che tipo.</details>
+      <p class="small"><b>6.</b> Metodo sicuro e idempotente: definisci e fai un esempio.</p>
+      <details class="soluzione"><summary>Soluzione</summary>Sicuro: non cambia lo stato del server (GET). Idempotente: ripetuto ha lo stesso effetto di una volta (PUT, DELETE). POST non è né l'uno né l'altro: due POST creano due risorse.</details>
+    </div>
+  </div>
+  <aside class="notes">Come prova scritta: 30 minuti, 6 domande da 1,5 punti più 1 punto per il lessico. La 3 vale di più se lo studente dice in quale caso sceglierebbe un monolite.</aside>
+</section>
+
+<section class="slide lab" data-rif="15">
+  <p class="lab-tag">Al computer <span class="time">· 30 minuti</span></p>
+  <p class="liv" data-l="3">Avanzato · Laboratorio</p>
+  <h2>HTTP dal vivo con i DevTools e con curl</h2>
+  <div class="cols-2">
+    <ol class="steps small">
+      <li>Apri <b>it.wikipedia.org</b>, premi F12, scheda <b>Network</b>, ricarica. Sulla prima richiesta annota metodo, codice, protocollo e Content-Type; poi il Content-Type di un CSS, di un JavaScript e di un'immagine.</li>
+      <li>Ricarica ancora e cerca un <b>304</b> o la scritta «memory cache» o «disk cache».</li>
+      <li>Nel Prompt dei comandi (in PowerShell <code>curl.exe</code>): <code>curl -v http://www.wikipedia.org -o NUL</code>, poi <code>curl -I https://www.wikipedia.org</code>.</li>
+      <li>Chiedi una pagina che non esiste: <code>curl -i https://it.wikipedia.org/wiki/Pagina_che_non_esiste_5G -o NUL -w "%{http_code}"</code>.</li>
+      <li>Spiega in una frase che cosa fanno <code>-v</code>, <code>-I</code>, <code>-i</code>, <code>-w</code>. Consegna <b>http-dal-vivo.txt</b>.</li>
+    </ol>
+    <div class="check"><b>Controllo:</b> il documento è GET, 200, <code>text/html; charset=utf-8</code>; il CSS è <code>text/css</code>, il JavaScript <code>text/javascript</code>. Con <code>-v</code> le righe con <code>&gt;</code> sono la richiesta (<code>GET / HTTP/1.1</code>, <code>Host</code>, <code>User-Agent: curl/…</code>) e quelle con <code>&lt;</code> la risposta: un redirect 3xx con <code>Location</code> verso https. Il secondo comando dà 200, il terzo 404.</div>
+  </div>
+  <aside class="notes">Per vedere la colonna Protocol: tasto destro sulle intestazioni della tabella Network. Spesso il protocollo è h2 o h3 e i nomi degli header sono in minuscolo. -v mostra richiesta e risposta complete con i dettagli di TLS (righe con *); -I manda una HEAD; -i mostra gli header insieme al corpo; -o NUL butta il corpo (su Linux -o /dev/null); -w stampa il codice. Con HTTPS curl può usare HTTP/2: la prima riga diventa «HTTP/2 200». Se Wikipedia non è raggiungibile dalla rete della scuola, va bene qualunque sito pubblico, oppure il server del laboratorio 17.</aside>
+</section>
+
+<section class="slide lab" data-rif="14">
+  <p class="lab-tag">Al computer <span class="time">· 25 minuti</span></p>
+  <p class="liv" data-l="3">Avanzato · Laboratorio</p>
+  <h2>Il tuo server risponde con codici e header giusti</h2>
+  <div class="cols-2">
+    <div class="stack">
+      <pre class="code" style="font-size:18px;line-height:1.38;padding:14px 18px"><span class="k">var</span> srv = HttpServer.create(<span class="k">new</span> InetSocketAddress(8081), 0);
+srv.createContext(<span class="s">"/orario"</span>, ex -&gt; {
+  System.out.println(ex.getRequestMethod() + <span class="s">" "</span> + ex.getRequestURI()
+    + <span class="s">" Accept: "</span> + ex.getRequestHeaders().getFirst(<span class="s">"Accept"</span>));
+  <span class="k">if</span> (!ex.getRequestMethod().equals(<span class="s">"GET"</span>)) {
+    ex.getResponseHeaders().set(<span class="s">"Allow"</span>, <span class="s">"GET"</span>);
+    ex.sendResponseHeaders(405, -1);  <span class="c">// -1 = nessun corpo</span>
+  } <span class="k">else</span> {
+    <span class="k">byte</span>[] b = <span class="s">"{\"classe\":\"5G\",\"prima_ora\":\"TPSI\"}"</span>.getBytes();
+    ex.getResponseHeaders().set(<span class="s">"Content-Type"</span>, <span class="s">"application/json"</span>);
+    ex.sendResponseHeaders(200, b.length);
+    ex.getResponseBody().write(b);
+  }
+  ex.close();
+});
+srv.createContext(<span class="s">"/vecchio"</span>, ex -&gt; {
+  ex.getResponseHeaders().set(<span class="s">"Location"</span>, <span class="s">"/orario"</span>);
+  ex.sendResponseHeaders(301, -1); ex.close();
+});
+srv.start();</pre>
+    </div>
+    <div class="stack">
+      <ol class="steps small">
+        <li><b>ServerHttp.java</b>: codice nel <code>main</code>; import di <code>com.sun.net.httpserver.*</code> e <code>java.net.InetSocketAddress</code>. Avvia con <code>java ServerHttp.java</code>.</li>
+        <li>Prova con <code>curl -i</code> su <code>/orario</code>, poi con <code>-X DELETE</code>, con <code>-I</code>, su <code>/vecchio</code> con e senza <code>-L</code>, e su <code>/nulla</code>.</li>
+        <li>Correggi il server perché accetti anche HEAD. Consegna il file e <b>server.txt</b> con le risposte.</li>
+      </ol>
+      <div class="check"><b>Controllo:</b> GET dà 200 con il JSON; DELETE dà 405 con <code>Allow: GET</code>; <code>/vecchio</code> dà 301 con Location, e con <code>-L</code> arriva il JSON; <code>/nulla</code> dà 404. Con <code>-I</code> la prima versione risponde 405: è un errore, perché chi supporta GET deve supportare anche HEAD.</div>
+    </div>
+  </div>
+  <aside class="notes">La RFC 9110 chiede che un server che supporta GET supporti anche HEAD: per HEAD si mandano gli header senza corpo (sendResponseHeaders con -1). Il 404 su /nulla lo genera da solo HttpServer, perché nessun contesto corrisponde. Nella console compare una riga per richiesta con l'header Accept: con curl è */*, con il browser (http://localhost:8081/orario) è una lista che inizia con text/html. Estensione: se Accept contiene application/xml, rispondere con lo stesso dato in XML e Content-Type application/xml (negoziazione).</aside>
+</section>
+
+<section class="slide lab" data-rif="9">
+  <p class="lab-tag">Al computer <span class="time">· 40 minuti</span></p>
+  <p class="liv" data-l="3">Avanzato · Laboratorio</p>
+  <h2>Un API gateway davanti a due microservizi</h2>
+  <div class="cols-2">
+    <pre class="code" style="font-size:16px;line-height:1.36;padding:14px 18px"><span class="k">static void</span> rispondi(HttpExchange ex, <span class="k">int</span> code, String s) <span class="k">throws</span> IOException {
+  <span class="k">byte</span>[] b = s.getBytes();
+  ex.getResponseHeaders().set(<span class="s">"Content-Type"</span>, <span class="s">"application/json"</span>);
+  ex.sendResponseHeaders(code, b.length);
+  ex.getResponseBody().write(b); ex.close();
+}
+<span class="k">static void</span> servizio(<span class="k">int</span> porta, String json) <span class="k">throws</span> IOException {
+  <span class="k">var</span> s = HttpServer.create(<span class="k">new</span> InetSocketAddress(porta), 0);
+  s.createContext(<span class="s">"/"</span>, ex -&gt; rispondi(ex, 200, json)); s.start();
+}
+<span class="k">public static void</span> main(String[] a) <span class="k">throws</span> Exception {
+  servizio(9001, <span class="s">"[{\"id\":1,\"prodotto\":\"focaccia\",\"prezzo\":1.5}]"</span>);
+  servizio(9002, <span class="s">"[{\"id\":58,\"stato\":\"pronto\"}]"</span>);
+  <span class="k">var</span> http = HttpClient.newHttpClient();
+  <span class="k">var</span> gw = HttpServer.create(<span class="k">new</span> InetSocketAddress(9000), 0);
+  gw.createContext(<span class="s">"/"</span>, ex -&gt; {
+    String p = ex.getRequestURI().getPath();
+    <span class="k">int</span> porta = p.startsWith(<span class="s">"/listino"</span>) ? 9001 : p.startsWith(<span class="s">"/ordini"</span>) ? 9002 : 0;
+    String k = ex.getRequestHeaders().getFirst(<span class="s">"X-Api-Key"</span>);
+    <span class="k">if</span> (!<span class="s">"prova123"</span>.equals(k)) rispondi(ex, 401, <span class="s">"{\"errore\":\"chiave\"}"</span>);
+    <span class="k">else if</span> (porta == 0) rispondi(ex, 404, <span class="s">"{\"errore\":\"servizio\"}"</span>);
+    <span class="k">else try</span> {
+      <span class="k">var</span> r = http.send(HttpRequest.newBuilder(URI.create(
+          <span class="s">"http://localhost:"</span> + porta + p)).build(),
+          HttpResponse.BodyHandlers.ofString());
+      rispondi(ex, r.statusCode(), r.body());
+    } <span class="k">catch</span> (Exception e) { rispondi(ex, 502, <span class="s">"{\"errore\":\"giu\"}"</span>); }
+  }); gw.start();
+}</pre>
+    <div class="stack">
+      <ol class="steps small">
+        <li>Crea <b>Gateway.java</b> con la classe <code>Gateway</code> e questi tre metodi. Import: <code>com.sun.net.httpserver.*</code>, <code>java.io.IOException</code>, <code>java.net.*</code>, <code>java.net.http.*</code>.</li>
+        <li>Avvia <code>java Gateway.java</code>; in un altro terminale prova <code>curl -i localhost:9000/listino</code>, poi con <code>-H "X-Api-Key: prova123"</code>.</li>
+        <li>Prova anche <code>/ordini</code>, <code>/pagamenti</code> e la porta 9001 direttamente.</li>
+        <li>Aggiungi il limite: dopo 5 richieste della stessa chiave in un minuto, rispondi <b>429</b> con <code>Retry-After</code>. Consegna il file e <b>gateway.txt</b>.</li>
+      </ol>
+      <div class="check"><b>Controllo:</b> senza chiave 401; con la chiave il JSON della focaccia; <code>/pagamenti</code> dà 404. Sulla 9001 il servizio risponde anche senza chiave: in un sistema vero solo il gateway è raggiungibile dall'esterno.</div>
+    </div>
+  </div>
+  <aside class="notes">Tre processi in uno: per semplicità i due microservizi e il gateway stanno nello stesso programma, su porte diverse; in un sistema vero sarebbero tre programmi in tre container. HttpServer è nel modulo jdk.httpserver, incluso nel JDK. Se javac segnala «cannot find symbol HttpExchange», controllare l'import. Per il 429: una Map&lt;String, Integer&gt; con i conteggi e l'istante di inizio del minuto; più semplice ancora, un contatore che si azzera ogni 60 secondi. Prova del 502: commentare la riga di servizio(9002, …) e chiedere /ordini. La chiave è di prova: in un progetto vero non si scrive nel codice.</aside>
+</section>
+
+<section class="slide lab" data-rif="8">
+  <p class="lab-tag">Compito di realtà <span class="time">· in gruppo, 4 ore</span></p>
+  <p class="liv" data-l="4">Avanzato · Compito di realtà</p>
+  <h2>Il prestito dei notebook della scuola: architettura e servizio HTTP</h2>
+  <p class="small">Studenti e docenti prendono in prestito i notebook del carrello mobile e li restituiscono a fine giornata. Fatte le opportune ipotesi aggiuntive, progettate il sistema e costruitene il servizio principale.</p>
+  <div class="g" style="--c:3">
+    <div class="card soft">
+      <p class="tag">1 · Pratica: fate</p>
+      <p class="small">Un servizio Java con <code>HttpServer</code> su <code>/api/prestiti</code>: GET elenca, POST crea (201 e Location; 409 se il notebook è già fuori), DELETE su <code>/api/prestiti/{id}</code> chiude il prestito (204). Corpo JSON, Content-Type giusto, 405 con Allow. Provato con uno script di comandi curl.</p>
+      <p class="tiny"><b>Rubrica (4 punti):</b> funziona 2 · codici e header corretti 1 · script di prova completo 1</p>
+    </div>
+    <div class="card soft">
+      <p class="tag">2 · Scritto: documentate</p>
+      <p class="small">Due pagine: i servizi con i dati che ognuno possiede, chi chiama chi, il ruolo del gateway; una tabella degli endpoint (metodo, percorso, corpo, codici, idempotente sì o no); perché avete scelto un monolite o più servizi.</p>
+      <p class="tiny"><b>Rubrica (4 punti):</b> conoscenze 1 · analisi del caso 1 · completezza 1 · argomentazione 1</p>
+    </div>
+    <div class="card soft">
+      <p class="tag">3 · Orale: discutete</p>
+      <p class="small">5 minuti a gruppo: mostrate lo schema e una prova dal vivo con curl, poi rispondete a una domanda del docente su un caso limite («e se la stessa POST arriva due volte?»).</p>
+      <p class="tiny"><b>Rubrica (2 punti):</b> spiega le scelte 1 · risponde sul caso limite 1</p>
+    </div>
+  </div>
+  <aside class="notes">Soluzione attesa: servizi Inventario (notebook, stato), Prestiti (prestiti aperti e chiusi), Utenti (chi può prendere cosa), eventualmente Notifiche (promemoria di restituzione); oppure un monolite a tre livelli ben motivato, risposta ugualmente valida per una scuola sola. Il doppio prestito dello stesso notebook si risolve con un controllo nel servizio (409) e, nel database, con un vincolo di unicità sui prestiti aperti. La POST ripetuta crea due prestiti: si protegge con un ID di richiesta nell'header o nel corpo (lezione precedente). Lo scritto segue i quattro indicatori della seconda prova dell'Esame di Stato (conoscenze, analisi del caso, completezza, argomentazione). Nessun dato personale: utenti e numeri di inventario inventati. Livelli: base (6), intermedio (7-8), avanzato (9-10).</aside>
+</section>
+
+<section class="slide" data-rif="17">
+  <p class="liv" data-l="1">Base · Biglietto d'uscita</p>
+  <h2>Trascina le parole prima di uscire</h2>
+  <div class="puzzle-trascina" data-id="tpsi5-soa-uscita" data-extra="ESB|401">
+    <p>Nella SOA ciò che un servizio offre agli altri è descritto dal suo <span class="slot" data-risposta="contratto"></span>.</p>
+    <p>Nei microservizi ogni servizio possiede il proprio <span class="slot" data-risposta="database"></span>.</p>
+    <p>L'unica porta d'ingresso che instrada le richieste ai servizi è l'API <span class="slot" data-risposta="gateway"></span>.</p>
+    <p>Un XML ben formato che rispetta il suo schema XSD si dice <span class="slot" data-risposta="valido"></span>.</p>
+    <p>Autenticato ma senza permesso: il server risponde <span class="slot" data-risposta="403"></span>.</p>
+  </div>
+  <div class="timer" data-min="3"></div>
+  <aside class="notes">Tre minuti. Distrattori: ESB (il bus della SOA classica, non la porta d'ingresso) e 401 (non autenticato).</aside>
+</section>
+
+<script src="percorso.js"></script>
+</body>
+</html>
