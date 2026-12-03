@@ -122,7 +122,7 @@ ECO CIAO PERÒ</pre>
     </table>
     <div class="col">
       <div class="def" data-label="Protocollo applicativo">Il contratto tra client e server: formato dei messaggi, ordine in cui si mandano, risposte agli errori.</div>
-      <p class="small">Scritto <b>prima</b> del codice, permette a due gruppi di fare client e server separatamente. Lo stesso stile, una riga per comando, lo usano IRC (le chat storiche), SMTP e POP3 (la posta elettronica) e HTTP/1.1.</p>
+      <p class="small">Scritto <b>prima</b> del codice, permette a due gruppi di fare client e server separatamente. Lo stesso stile, una riga per comando, lo usano la posta elettronica e HTTP/1.1.</p>
       <p class="cit">«I messaggi di prova erano del tutto dimenticabili, e quindi li ho dimenticati.» <span>Ray Tomlinson, inventore dell'e-mail, «The First Network Email»</span></p>
     </div>
   </div>
@@ -259,17 +259,17 @@ MSG elena ciao dario</pre>
 <section class="slide" data-es="13">
   <div class="head"><p class="kicker">Sicurezza</p><h2>La nostra chat viaggia in chiaro: chiunque sulla stessa rete può leggerla</h2></div>
   <div class="flow" style="gap:36px;font-size:21px">
-    <div class="card soft"><b>In chiaro</b><span>con Wireshark, programma che cattura il traffico di rete, filtro <code>tcp.port == 5000</code>, si legge tutta la conversazione</span></div>
-    <div class="card soft"><b>TLS</b><span>SSLServerSocket e SSLSocket cifrano il canale; il server però decifra e legge tutto</span></div>
-    <div class="card fill"><b>End-to-end</b><span>cifrato sul telefono di chi manda, decifrato solo su quello di chi riceve</span></div>
+    <div class="card soft"><b>In chiaro</b><span>come una cartolina: chi la trasporta la legge. Un programma che cattura il traffico, sulla stessa rete, mostra tutta la chat.</span></div>
+    <div class="card soft"><b>TLS</b><span>come una busta chiusa fino all'ufficio postale: per strada nessuno la legge, ma il server la apre. È il canale cifrato di HTTPS.</span></div>
+    <div class="card fill"><b>End-to-end</b><span>come una scatola con un lucchetto che apre solo il destinatario: il server la inoltra senza poterla aprire.</span></div>
   </div>
   <table class="data compact">
     <tr><th>Soluzione</th><th>Chi può leggere un messaggio</th><th>Esempio</th></tr>
-    <tr><td><b>In chiaro</b></td><td>chiunque sulla rete, il server, i destinatari</td><td>la nostra chat, IRC classico</td></tr>
+    <tr><td><b>In chiaro</b></td><td>chiunque sulla rete, il server, i destinatari</td><td>la nostra chat</td></tr>
     <tr><td><b>TLS</b></td><td>il server e i destinatari</td><td>HTTPS, wss://</td></tr>
-    <tr><td><b>End-to-end</b></td><td>solo i destinatari: il server inoltra dati che non capisce</td><td>WhatsApp e Signal, con il Signal Protocol</td></tr>
+    <tr><td><b>End-to-end</b></td><td>solo i destinatari: il server inoltra dati che non capisce</td><td>WhatsApp e Signal</td></tr>
   </table>
-  <aside class="notes">Demo possibile solo sul proprio PC: Wireshark sull'interfaccia di loopback con il filtro tcp.port == 5000, poi «Segui flusso TCP». Collegamento con la triade CIA (riservatezza). WhatsApp ha completato il passaggio alla cifratura end-to-end basata sul Signal Protocol (il protocollo nato per l'app di messaggi Signal) nel 2016. TLS in Java richiede un certificato in un keystore (il file in cui Java conserva chiavi e certificati), creato con keytool, il comando del JDK che li gestisce: esercizio possibile per chi va avanti. Anche con l'end-to-end il server vede i metadati: chi scrive a chi, e quando.</aside>
+  <aside class="notes">In Java TLS si fa con SSLServerSocket e SSLSocket. Esempi storici di protocolli a righe di testo: IRC, SMTP, POP3. Demo possibile solo sul proprio PC: Wireshark sull'interfaccia di loopback con il filtro tcp.port == 5000, poi «Segui flusso TCP». Collegamento con la triade CIA (riservatezza). WhatsApp ha completato il passaggio alla cifratura end-to-end basata sul Signal Protocol (il protocollo nato per l'app di messaggi Signal) nel 2016. TLS in Java richiede un certificato in un keystore (il file in cui Java conserva chiavi e certificati), creato con keytool, il comando del JDK che li gestisce: esercizio possibile per chi va avanti. Anche con l'end-to-end il server vede i metadati: chi scrive a chi, e quando.</aside>
 </section>
 
 <section class="slide" data-es="9, 10">
@@ -318,7 +318,7 @@ Sec-WebSocket-Accept: s3pPLMBiTxaQ9kYGzzhZRbK+xOo=
 sulla stessa connessione TCP</span></pre>
     </div>
   </div>
-  <div class="def" data-label="Sec-WebSocket-Accept">Base64( SHA-1( Key + <code>"258EAFA5-E914-47DA-95CA-C5AB0DC85B11"</code> ) ). SHA-1 è una funzione di hash più vecchia di SHA-256. Il server dimostra di aver capito la richiesta WebSocket.</div>
+  <div class="def" data-label="Sec-WebSocket-Accept">Il server attacca alla Key una stringa fissa scritta nello standard, <code>"258EAFA5-E914-47DA-95CA-C5AB0DC85B11"</code>, ne calcola l'impronta (hash) con SHA-1, un algoritmo più vecchio di SHA-256, e la scrive in Base64. Così dimostra di aver capito che è una richiesta WebSocket.</div>
   <pre class="code" style="font-size:18px;line-height:1.42;padding:12px 20px"><span class="k">byte</span>[] sha1 = MessageDigest.getInstance(<span class="s">"SHA-1"</span>).digest((key + guid).getBytes(UTF_8));
 <span class="k">return</span> Base64.getEncoder().encodeToString(sha1);   <span class="c">// "dGhl…" → "s3pPLMBiTxaQ9kYGzzhZRbK+xOo="</span></pre>
   <aside class="notes">Chiave e risposta sono l'esempio ufficiale della RFC 6455 (dicembre 2011, sezione 1.3). La chiave sono 16 byte casuali in Base64, nuovi a ogni connessione; la stringa fissa è un GUID (un identificativo scelto in modo da essere unico al mondo) scritto nella RFC. Lo scopo non è la sicurezza: è impedire che un server HTTP qualunque, o una cache, accetti per errore una connessione WebSocket. 101 è un codice informativo (1xx). Tomcat risponde «HTTP/1.1 101» senza la frase: per HTTP conta il numero. L'header Origin permette al server di rifiutare pagine di altri siti. Il calcolo è nel laboratorio 17 (AcceptKey.java), provato con JDK 21: esce esattamente s3pPLMBiTxaQ9kYGzzhZRbK+xOo=. Errore tipico: fare la Base64 della stringa esadecimale dell'hash invece che dei 20 byte.</aside>
@@ -337,7 +337,7 @@ sulla stessa connessione TCP</span></pre>
     </table>
     <div class="col">
       <div class="card soft"><p class="tag">2-14 byte di intestazione</p><p class="small">Fine messaggio, opcode, lunghezza e, dal browser al server, una <b>maschera</b> di 4 byte.</p></div>
-      <div class="callout hl small"><b>Maschera non vuol dire cifratura.</b> È uno XOR (operazione sui bit che si annulla rifacendola) con una chiave scritta nel frame stesso: chiunque la toglie. Serve a non confondere proxy e cache.</div>
+      <div class="callout hl small"><b>Maschera non vuol dire cifratura.</b> È uno XOR con una chiave scritta nel frame stesso: rifacendo lo XOR con la stessa chiave chiunque la toglie. Serve a non confondere proxy e cache.</div>
       <p class="small"><b>ws://</b> è in chiaro, porta 80. <b>wss://</b> è dentro TLS, porta 443: fuori dal laboratorio si usa sempre wss://.</p>
     </div>
   </div>

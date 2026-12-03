@@ -25,7 +25,7 @@
       </ul>
     </div>
   </div>
-  <aside class="notes">Durata: 3 ore più gli esercizi a parte. Corrisponde a Cybersecurity avanzata 6 del programma classico. Divisione consigliata: ora 1 slide 2-5 (viaggio della mail, busta e lettera, header) con il laboratorio 16; ora 2 slide 6-10 (SPF, DKIM, DMARC e i due esempi) con i laboratori 17 e 18; ora 3 slide 11-15 (segnali di phishing, protezione del viaggio, casi reali, errori). REGOLA DEI LABORATORI: solo mail inventate, salvate come file .eml; domini riservati .example e indirizzi IP di documentazione (192.0.2.x, 198.51.100.x, 203.0.113.x); nessuna mail vera di altre persone, nessun invio, nessuna interrogazione DNS verso l'esterno. Script provati offline con Python 3.13. Lezione precedente: «Cybersecurity avanzata 5: OAuth, JWT e passkey». Dopo questa lezione: «Cybersecurity avanzata 7: Wireshark, leggere il traffico».</aside>
+  <aside class="notes">Durata: 3 ore più gli esercizi a parte. Corrisponde a Cybersecurity avanzata 6 del programma classico. 17 slide. Divisione consigliata: ora 1 slide 2-6 (viaggio della mail, protocolli, busta e lettera, header) con il laboratorio 16; ora 2 slide 7-12 (SPF, DKIM in due slide, DMARC e i due esempi) con i laboratori 17 e 18; ora 3 slide 13-17 (segnali di phishing, protezione del viaggio, casi reali, errori). REGOLA DEI LABORATORI: solo mail inventate, salvate come file .eml; domini riservati .example e indirizzi IP di documentazione (192.0.2.x, 198.51.100.x, 203.0.113.x); nessuna mail vera di altre persone, nessun invio, nessuna interrogazione DNS verso l'esterno. Script provati offline con Python 3.13. Lezione precedente: «Cybersecurity avanzata 5: OAuth, JWT e passkey». Dopo questa lezione: «Cybersecurity avanzata 7: Wireshark, leggere il traffico».</aside>
 </section>
 
 <section class="slide" data-es="1">
@@ -34,7 +34,7 @@
     <div class="col">
       <table class="data compact">
         <tr><th>Già visto</th><th>Dove</th><th>Oggi</th></tr>
-        <tr><td>La firma digitale: hash firmato con la chiave privata</td><td>Principi di sicurezza</td><td>DKIM firma ogni mail</td></tr>
+        <tr><td>La firma: con la chiave privata, controllata con la pubblica</td><td>TLS e certificati</td><td>DKIM firma ogni mail</td></tr>
         <tr><td>Il DNS traduce nomi in indirizzi</td><td>Sistemi e reti</td><td>il DNS pubblica anche le regole della posta</td></tr>
         <tr><td>TLS cifra la connessione e prova chi è il server</td><td>TLS e certificati</td><td>la mail cifrata in viaggio tra server</td></tr>
         <tr><td>Il phishing ruba password</td><td>Password, hash e salt</td><td>come si riconosce la mail che lo porta</td></tr>
@@ -46,21 +46,38 @@
       <div class="card soft"><p class="tag">Il caso guida: la posta della scuola</p><p class="small">Il dominio inventato scuola.example riceve due mail sospette. Le apriamo, leggiamo gli header e le controlliamo con tre piccoli script.</p></div>
     </div>
   </div>
-  <aside class="notes">Il dato sugli attacchi che cominciano da una mail si trova, con numeri diversi ogni anno, nel Verizon Data Breach Investigations Report (il rapporto annuale dell'operatore americano Verizon sulle violazioni di dati) e nei rapporti del CERT nazionale (ACN, CSIRT Italia): citarlo con l'anno, senza fissarsi su una percentuale. Il collegamento con la firma digitale dei principi di sicurezza e con il JWT firmato della lezione 5 è il cuore della slide 7: DKIM è una firma digitale applicata a una mail. Esercizio 1.</aside>
+  <aside class="notes">Il dato sugli attacchi che cominciano da una mail si trova, con numeri diversi ogni anno, nel Verizon Data Breach Investigations Report (il rapporto annuale dell'operatore americano Verizon sulle violazioni di dati) e nei rapporti del CERT nazionale (ACN, CSIRT Italia): citarlo con l'anno, senza fissarsi su una percentuale. Il collegamento con la firma digitale dei principi di sicurezza e con il JWT firmato della lezione 5 è il cuore della slide 8: DKIM è una firma digitale applicata a una mail. Esercizio 1.</aside>
 </section>
 
-<section class="slide" data-es="2, 3">
+<section class="slide" data-es="2">
   <div class="head"><p class="kicker">Il viaggio di una mail</p><h2>Una mail passa dal tuo client al server del tuo dominio, poi al server del destinatario, che la tiene finché lui non la legge</h2></div>
   <div class="g" style="--c:2;grid-template-columns:1.15fr 1fr">
     <div class="col">
+      <div class="card soft"><p class="tag">Come una lettera di carta</p><p class="small">Imbuchi la lettera all'ufficio postale della tua città. Quello la manda all'ufficio della città del destinatario, che la mette nella sua cassetta. Lui la apre quando vuole.</p></div>
       <ol class="steps small">
         <li><b>Invio:</b> il client di posta (l'app sul telefono, il programma Thunderbird sul PC) consegna la mail al server del suo dominio, sulla porta 587 o 465, con login.</li>
         <li><b>Ricerca:</b> il server chiede al DNS il record <b>MX</b> del dominio del destinatario.</li>
         <li><b>Consegna:</b> si collega a quel server sulla porta 25 e consegna la mail con SMTP.</li>
         <li><b>Lettura:</b> il destinatario la legge con IMAP o POP3, o dalla webmail in HTTPS.</li>
       </ol>
-      <div class="def" data-label="SMTP">Simple Mail Transfer Protocol: il protocollo con cui la posta si spedisce, dal client al server e da server a server.</div>
     </div>
+    <div class="col">
+      <table class="data compact">
+        <tr><th>Posta di carta</th><th>Posta elettronica</th></tr>
+        <tr><td>l'ufficio postale della tua città</td><td>il server del tuo dominio</td></tr>
+        <tr><td>l'indirizzo dell'ufficio di destinazione</td><td>il record MX, nel DNS</td></tr>
+        <tr><td>l'ufficio della città del destinatario</td><td>il server del dominio del destinatario</td></tr>
+        <tr><td>la cassetta delle lettere</td><td>la casella, sul server</td></tr>
+      </table>
+      <div class="def" data-label="Record MX">Record del DNS che indica quale server riceve la posta di un dominio. Esempio: <code>scuola.example. MX 10 mx.scuola.example.</code></div>
+    </div>
+  </div>
+  <aside class="notes">SMTP nasce con la RFC 821 (agosto 1982); la versione attuale è la RFC 5321, il formato della mail la RFC 5322. Porte: 587 con STARTTLS (il canale diventa cifrato dopo il primo saluto), 465 con TLS dall'inizio; la RFC 8314 (2018) consiglia TLS dall'inizio (465, 993, 995). Il numero nel record MX è la priorità: il valore più basso si prova per primo. Protocolli e porte sono nella slide 4. Esercizi 2 e 3.</aside>
+</section>
+
+<section class="slide" data-es="3">
+  <div class="head"><p class="kicker">I protocolli della posta</p><h2>Per spedire si usa SMTP; per leggere IMAP, che lascia la posta sul server, o POP3, che la scarica</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1.1fr 1fr">
     <div class="col">
       <table class="data compact">
         <tr><th>Protocollo</th><th>Porta</th><th>A che cosa serve</th></tr>
@@ -69,10 +86,15 @@
         <tr><td><b>IMAP</b></td><td class="mono">993</td><td>legge la posta, che resta sul server</td></tr>
         <tr><td><b>POP3</b></td><td class="mono">995</td><td>scarica la posta sul dispositivo</td></tr>
       </table>
-      <div class="def" data-label="Record MX">Record del DNS che indica quale server riceve la posta di un dominio. Esempio: <code>scuola.example. MX 10 mx.scuola.example.</code></div>
+      <div class="def" data-label="SMTP">Simple Mail Transfer Protocol: il protocollo con cui la posta si spedisce, dal client al server e da server a server.</div>
+    </div>
+    <div class="col">
+      <div class="card soft"><p class="tag">IMAP o POP3: la differenza</p><p class="small">Con IMAP leggi la stessa casella dal telefono e dal PC: le mail restano sul server, e quelle lette risultano lette ovunque. Con POP3 le scarichi su un solo dispositivo e di solito spariscono dal server.</p></div>
+      <p class="small"><b>La porta</b> dice a quale servizio del server ti colleghi, come l'interno di un centralino. Le porte 465, 993 e 995 usano TLS fin dall'inizio; la 587 passa a TLS dopo il primo saluto.</p>
+      <p class="small"><b>Oggi</b> quasi tutti usano IMAP, o la webmail nel browser.</p>
     </div>
   </div>
-  <aside class="notes">SMTP nasce con la RFC 821 (agosto 1982); la versione attuale è la RFC 5321, il formato della mail la RFC 5322. Porte: 587 con STARTTLS (il canale diventa cifrato dopo il primo saluto), 465 con TLS dall'inizio; la RFC 8314 (2018) consiglia TLS dall'inizio (465, 993, 995). Le porte in chiaro 143 (IMAP) e 110 (POP3) non si usano più fuori da una rete di prova. Il numero nel record MX è la priorità: il valore più basso si prova per primo. Nelle reti domestiche e scolastiche la porta 25 in uscita è spesso bloccata dal provider, proprio contro lo spam dei PC infetti. Esercizi 2 e 3.</aside>
+  <aside class="notes">Le porte in chiaro 143 (IMAP) e 110 (POP3) non si usano più fuori da una rete di prova; la RFC 8314 (2018) consiglia TLS dall'inizio (465, 993, 995). Nelle reti domestiche e scolastiche la porta 25 in uscita è spesso bloccata dal provider, proprio contro lo spam dei PC infetti. Esercizio 3.</aside>
 </section>
 
 <section class="slide" data-es="4">
@@ -99,10 +121,11 @@ C: .
         <tr><td><b>Dopo la consegna</b></td><td>diventa Return-Path</td><td>resta com'è</td></tr>
         <tr><td><b>Chi la controlla</b></td><td>SPF</td><td>DMARC</td></tr>
       </table>
+      <p class="small"><b>Come si legge:</b> C è il client che spedisce, S il server che riceve. EHLO è il saluto. I numeri sono le risposte del server: 250 vuol dire «va bene».</p>
       <div class="def" data-label="Spoofing del mittente">Mettere nel From l'indirizzo di qualcun altro. SMTP lo permette: il server scrive quello che il mittente dichiara.</div>
     </div>
   </div>
-  <aside class="notes">Dialogo SMTP semplificato e inventato (S = server, C = client; EHLO è il saluto con cui il client si presenta); domini riservati .example. Le due righe in verde sono i due mittenti diversi: la busta dice offerte-flash.example, la lettera dice scuola.example. Il server risponde 250 OK a tutto: è il comportamento previsto dal protocollo del 1982, pensato per una rete di università che si conoscevano. Questo è anche l'esempio della slide 10, dove vediamo come DMARC lo ferma. Come la posta di carta: la busta serve al postino, la lettera dentro può avere un'intestazione qualsiasi. Esercizio 4.</aside>
+  <aside class="notes">Dialogo SMTP semplificato e inventato (S = server, C = client; EHLO è il saluto con cui il client si presenta); domini riservati .example. Le due righe in verde sono i due mittenti diversi: la busta dice offerte-flash.example, la lettera dice scuola.example. Il server risponde 250 OK a tutto: è il comportamento previsto dal protocollo del 1982, pensato per una rete di università che si conoscevano. Questo è anche l'esempio della slide 12, dove vediamo come DMARC lo ferma. Come la posta di carta: la busta serve al postino, la lettera dentro può avere un'intestazione qualsiasi. Esercizio 4.</aside>
 </section>
 
 <section class="slide" data-es="5, 16">
@@ -158,6 +181,31 @@ C: .
 
 <section class="slide" data-es="7, 17">
   <div class="head"><p class="kicker">DKIM</p><h2>Con DKIM il server che spedisce firma la mail, e chi la riceve verifica la firma con una chiave pubblica letta nel DNS</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1.1fr 1fr">
+    <div class="col">
+      <ol class="steps small">
+        <li>Il dominio crea una <b>coppia di chiavi</b>: la privata resta sul server di posta, la pubblica si pubblica nel <b>DNS</b>, dove tutti la leggono.</li>
+        <li>Prima di spedire, il server calcola l'<b>hash del testo</b> della mail.</li>
+        <li>Poi <b>firma</b> con la chiave privata quell'hash e alcuni header, come From e Subject. La firma va in un header nuovo.</li>
+        <li>Chi riceve legge la chiave pubblica nel DNS, ricalcola l'hash e <b>controlla la firma</b>.</li>
+      </ol>
+      <div class="def" data-label="DKIM">DomainKeys Identified Mail: una firma digitale aggiunta dal server che spedisce, che prova quale dominio ha spedito la mail e che nessuno l'ha cambiata.</div>
+    </div>
+    <div class="col">
+      <table class="data compact">
+        <tr><th>Testo della mail</th><th>Hash</th></tr>
+        <tr><td>«Hai vinto il premio…»</td><td class="mono">LmlIBA8v…</td></tr>
+        <tr><td>«Hai vinto il prem<b>iO</b>…»</td><td class="mono">E9y/RXmS…</td></tr>
+      </table>
+      <p class="small"><b>Una lettera cambiata</b> e l'hash è tutto diverso: la firma non torna più. DKIM sopravvive all'inoltro, se il testo resta uguale.</p>
+      <div class="callout hl small"><b>È la firma della lezione su TLS,</b> con una differenza: la chiave pubblica non sta in un certificato, ma nel DNS del dominio che spedisce.</div>
+    </div>
+  </div>
+  <aside class="notes">Si costruisce DKIM con i pezzi già noti: hash (principi di sicurezza), firma con chiave privata e verifica con la pubblica (TLS e certificati), DNS (Sistemi e reti). L'header vero, campo per campo, è nella slide 9. Esercizi 7 e 17.</aside>
+</section>
+
+<section class="slide">
+  <div class="head"><p class="kicker">DKIM · la firma da vicino</p><h2>La firma DKIM è un header della mail: dice chi firma, dove trovare la chiave, che cosa è firmato e la firma stessa</h2></div>
   <div class="g" style="--c:2;grid-template-columns:1.25fr 1fr">
     <div class="col">
       <pre class="code" style="font-size:17px;line-height:1.42;padding:12px 16px;white-space:pre-wrap">DKIM-Signature: v=1; a=rsa-sha256; c=relaxed/relaxed;
@@ -173,13 +221,9 @@ C: .
       </table>
     </div>
     <div class="col">
-      <div class="def" data-label="DKIM">DomainKeys Identified Mail: una firma digitale aggiunta dal server che spedisce, che prova quale dominio ha spedito la mail e che nessuno l'ha cambiata.</div>
-      <table class="data compact">
-        <tr><th>Corpo</th><th>bh</th></tr>
-        <tr><td>«Hai vinto il premio…»</td><td class="mono">LmlIBA8v…</td></tr>
-        <tr><td>«Hai vinto il prem<b>iO</b>…»</td><td class="mono">E9y/RXmS…</td></tr>
-      </table>
-      <p class="small"><b>Una lettera cambiata</b> e l'hash è tutto diverso: la firma non torna più. DKIM sopravvive all'inoltro, se il testo resta uguale.</p>
+      <div class="card soft"><p class="tag">Il selettore</p><p class="small">Un dominio può avere più chiavi, per esempio una per anno o una per ogni servizio che spedisce. Il selettore <b>s</b> dice quale usare. Qui s2026: la chiave del 2026.</p></div>
+      <p class="small"><b>Gli altri campi</b> (v, a, c) dicono la versione, l'algoritmo di firma e come il testo viene ripulito da spazi e a capo prima dell'hash. Non servono per leggere il risultato.</p>
+      <p class="small"><b>Il risultato del controllo</b> non è nella firma: lo scrive il server che riceve, nella riga Authentication-Results (slide 6).</p>
     </div>
   </div>
   <aside class="notes">DKIM è la RFC 6376 (2011). I due valori di bh sono calcolati davvero sul corpo della mail inventata del laboratorio 17 (canonicalizzazione relaxed); il calcolo è stato controllato prima sull'esempio della RFC 6376. La firma b è accorciata e inventata: per verificarla servirebbe la chiave pubblica nel DNS, che in laboratorio non interroghiamo. «relaxed» vuol dire che piccoli cambiamenti di spazi non rompono la firma. DKIM non cifra niente: la mail resta leggibile. Le mailing list che aggiungono un piè di pagina cambiano il corpo e rompono DKIM; per questo esiste ARC (RFC 8617), che registra i controlli fatti prima dell'inoltro. Collegamento: è lo stesso schema del JWT firmato della lezione 5, con la chiave pubblica nel DNS invece che in un JWKS. Esercizi 7 e 17.</aside>
@@ -202,7 +246,6 @@ C: .
     <div class="col">
       <div class="def" data-label="DMARC">Domain-based Message Authentication, Reporting and Conformance: la regola del dominio, pubblicata nel DNS, che lega SPF e DKIM al mittente visibile.</div>
       <p class="small"><b>rua:</b> l'indirizzo a cui i grandi provider mandano ogni giorno un rapporto: quante mail con il tuo nome hanno visto, da quali server, quante passate.</p>
-      <div class="callout hl small"><b>Da febbraio 2024</b> Gmail e Yahoo chiedono a chi spedisce più di 5 000 mail al giorno SPF, DKIM e DMARC allineati, e la disiscrizione con un clic.</div>
       <p class="small"><b>Il percorso giusto:</b> si parte con p=none, si leggono i rapporti, si sistemano i servizi che spediscono, poi quarantine e reject.</p>
     </div>
   </div>
@@ -241,7 +284,7 @@ C: .
   <div class="head"><p class="kicker">Esempio svolto · La falsa segreteria</p><h2>Una mail con il From della scuola spedita da un altro server passa SPF per il suo dominio, ma DMARC la ferma</h2></div>
   <div class="g" style="--c:2;grid-template-columns:1.1fr 1fr">
     <div class="esempio">
-      <p class="es-tit">Il dialogo SMTP della slide 4, controllato</p>
+      <p class="es-tit">Il dialogo SMTP della slide 5, controllato</p>
       <ol>
         <li><b>I dati:</b> busta promo@offerte-flash.example, From segreteria@scuola.example, IP 203.0.113.9.</li>
         <li><b>SPF:</b> offerte-flash.example autorizza 203.0.113.0/24, quindi <b>pass</b>, ma per il dominio della busta.</li>
@@ -262,7 +305,7 @@ pass <span class="s">fail, politica reject</span></pre>
       <p class="small"><b>Seconda riga:</b> SPF passa, DMARC fallisce. È proprio la differenza tra busta e lettera.</p>
     </div>
   </div>
-  <aside class="notes">Caso inventato. L'Authentication-Results è scritto a mano nello stile di quelli reali (ogni provider lo scrive in modo un po' diverso); l'output è quello vero dello script controllo.py del laboratorio 18, provato offline: la prima riga è una mail legittima della scuola spedita da 192.0.2.25, la seconda la falsa segreteria. Lo spoofing esatto del dominio, che era facilissimo prima di DMARC, oggi funziona solo contro i domini senza DMARC o con p=none: per questo i truffatori passano ai domini sosia (slide 9) o ad account veri rubati. Domanda da fare alla classe come esercizio: il dominio della vostra scuola ha DMARC? Lo controlla il docente dal suo PC con nslookup -type=TXT _dmarc.dominio. Esercizio 12.</aside>
+  <aside class="notes">Caso inventato. L'Authentication-Results è scritto a mano nello stile di quelli reali (ogni provider lo scrive in modo un po' diverso); l'output è quello vero dello script controllo.py del laboratorio 18, provato offline: la prima riga è una mail legittima della scuola spedita da 192.0.2.25, la seconda la falsa segreteria. Lo spoofing esatto del dominio, che era facilissimo prima di DMARC, oggi funziona solo contro i domini senza DMARC o con p=none: per questo i truffatori passano ai domini sosia (slide 11) o ad account veri rubati. Domanda da fare alla classe come esercizio: il dominio della vostra scuola ha DMARC? Lo controlla il docente dal suo PC con nslookup -type=TXT _dmarc.dominio. Esercizio 12.</aside>
 </section>
 
 <section class="slide" data-es="10">
@@ -296,7 +339,7 @@ pass <span class="s">fail, politica reject</span></pre>
   <div class="g" style="--c:2;grid-template-columns:1.3fr 1fr">
     <table class="data compact">
       <tr><th>Strumento</th><th>Che cosa fa</th><th>Limite</th></tr>
-      <tr><td><b>STARTTLS</b></td><td>cifra la connessione tra due server, se entrambi lo supportano</td><td>chi sta in mezzo può togliere l'offerta e lasciare la mail in chiaro</td></tr>
+      <tr><td><b>STARTTLS</b></td><td>i due server iniziano in chiaro e passano a TLS, se tutti e due lo sanno fare</td><td>chi sta in mezzo può cancellare la proposta e lasciare la mail in chiaro, come lo stripping della lezione 4</td></tr>
       <tr><td><b>MTA-STS</b></td><td>il dominio pubblica: «da me solo con TLS e certificato valido»</td><td>va configurato da chi riceve</td></tr>
       <tr><td><b>S/MIME, PGP</b></td><td>firma e cifra da persona a persona: i server vedono solo testo cifrato</td><td>servono chiavi o certificati per ogni persona</td></tr>
       <tr><td><b>PEC</b></td><td>ricevute di accettazione e di consegna con valore legale</td><td>prova invio e consegna, non che il testo sia vero</td></tr>

@@ -25,7 +25,7 @@
       </ul>
     </div>
   </div>
-  <aside class="notes">Durata: 5 ore più gli esercizi. Unisce gli argomenti classici «I web service con SOAP» e «Web service SOAP in Java». Divisione consigliata: ora 1 slide 2-6 (che cos'è SOAP, la busta, l'esempio, il Fault) e il laboratorio 13 senza librerie; ora 2 slide 7-8 (WSDL e lettura di un WSDL); ore 3-4 slide 9-12 (Java) con i laboratori 14 e 15; ora 5 slide 13-15 e le domande da verifica. Software: JDK 21, l'ambiente di sviluppo IntelliJ IDEA Community (Maven incluso) o VS Code con Extension Pack for Java. La prima volta Maven scarica circa 15 MB da Maven Central, il registro pubblico delle librerie Java (repo.maven.apache.org): va permesso dalla rete della scuola, oppure il docente prepara una cartella .m2 (dove Maven salva le librerie scaricate) già pronta da copiare sui PC. Il codice Java delle slide è stato provato con JDK 21 e jaxws-rt 4.0.3. Prossima lezione: Web service REST in Java.</aside>
+  <aside class="notes">Durata: 5 ore più gli esercizi, 16 slide. Unisce gli argomenti classici «I web service con SOAP» e «Web service SOAP in Java». Divisione consigliata: ora 1 slide 2-7 (che cos'è SOAP, la busta, il namespace, l'esempio, il Fault) e il laboratorio 13 senza librerie; ora 2 slide 8-9 (WSDL e lettura di un WSDL); ore 3-4 slide 10-13 (Java) con i laboratori 14 e 15; ora 5 slide 14-16 e le domande da verifica. Software: JDK 21, l'ambiente di sviluppo IntelliJ IDEA Community (Maven incluso) o VS Code con Extension Pack for Java. La prima volta Maven scarica circa 15 MB da Maven Central, il registro pubblico delle librerie Java (repo.maven.apache.org): va permesso dalla rete della scuola, oppure il docente prepara una cartella .m2 (dove Maven salva le librerie scaricate) già pronta da copiare sui PC. Il codice Java delle slide è stato provato con JDK 21 e jaxws-rt 4.0.3. Prossima lezione: Web service REST in Java.</aside>
 </section>
 
 <section class="slide" data-es="1">
@@ -64,12 +64,8 @@
     <div class="card soft"><p class="num">2</p><h3>L'operazione sta nel Body</h3><p class="small">Il nome dell'operazione è l'elemento XML dentro il Body, per esempio <code>&lt;c:somma&gt;</code>.</p></div>
     <div class="card soft"><p class="num">3</p><h3>HTTP è solo trasporto</h3><p class="small">Le informazioni importanti sono tutte dentro la busta. SOAP potrebbe viaggiare anche su altri canali.</p></div>
   </div>
-  <table class="data compact">
-    <tr><td><b>1998</b></td><td>nasce in Microsoft: chiamate di procedura remota in XML su HTTP</td></tr>
-    <tr><td><b>2000-2001</b></td><td>SOAP 1.1 pubblicato dal W3C; arriva il WSDL per descrivere i servizi</td></tr>
-    <tr><td><b>2003</b></td><td>SOAP 1.2 diventa raccomandazione W3C</td></tr>
-  </table>
-  <aside class="notes">SOAP nasceva come acronimo di Simple Object Access Protocol; dalla 1.2 il nome non è più un acronimo, perché non riguarda solo l'accesso a oggetti. Il programmatore americano Dave Winer pubblicò nel 1998 anche XML-RPC, un antenato più semplice. Il punto 1 è il più importante per il confronto con REST: con SOAP un proxy non sa distinguere una lettura da una scrittura e le risposte non si mettono in cache. È la critica principale dei sostenitori di REST: SOAP usa HTTP come un tubo e ignora metodi, codici e cache. SOAP 1.2 definisce in teoria anche un uso di GET per operazioni senza effetti, ma in pratica non si usa.</aside>
+  <div class="callout small">SOAP nasce nel 1998, in Microsoft, come una chiamata remota (RPC, lezione 1 dell'unità) scritta in XML. L'ultima versione, la 1.2, è del 2003.</div>
+  <aside class="notes">Storia: SOAP 1.1 pubblicato dal W3C nel 2000, il WSDL nel 2001, SOAP 1.2 raccomandazione W3C nel 2003. SOAP nasceva come acronimo di Simple Object Access Protocol; dalla 1.2 il nome non è più un acronimo, perché non riguarda solo l'accesso a oggetti. Il programmatore americano Dave Winer pubblicò nel 1998 anche XML-RPC, un antenato più semplice. Il punto 1 è il più importante per il confronto con REST: con SOAP un proxy non sa distinguere una lettura da una scrittura e le risposte non si mettono in cache. È la critica principale dei sostenitori di REST: SOAP usa HTTP come un tubo e ignora metodi, codici e cache. SOAP 1.2 definisce in teoria anche un uso di GET per operazioni senza effetti, ma in pratica non si usa.</aside>
 </section>
 
 <section class="slide" data-es="2">
@@ -95,6 +91,28 @@
   </div>
   <div class="callout hl small">Come una lettera: l'<b>Envelope</b> è la busta, l'<b>Header</b> sono le annotazioni che legge l'ufficio postale (raccomandata, ricevuta di ritorno), il <b>Body</b> è la lettera.</div>
   <aside class="notes">Un nodo intermedio (un gateway, un servizio di sicurezza) può leggere e consumare blocchi dell'Header senza toccare il Body. Nell'Header si usa per esempio WS-Security (standard del consorzio OASIS, 2004), che permette di firmare e cifrare singole parti del messaggio: il messaggio resta protetto anche dopo essere passato da un intermediario, cosa che HTTPS da solo non garantisce. È uno dei motivi per cui banche e PA hanno scelto SOAP. Un blocco dell'Header con mustUnderstand="1" deve essere gestito da chi lo riceve, altrimenti risponde con un Fault.</aside>
+</section>
+
+<section class="slide">
+  <div class="head"><p class="kicker">Il namespace</p><h2>Un namespace dà un «cognome» ai nomi XML, così gli elementi di servizi diversi non si confondono</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1fr 1.1fr">
+    <div class="col">
+      <div class="card soft"><p class="tag">Due Luca in classe</p><p class="small">In 5G ci sono due Luca: per non confonderli si aggiunge il cognome, Luca Bianchi e Luca Verdi. In XML succede lo stesso: un elemento <code>&lt;somma&gt;</code> può esistere in mille servizi diversi.</p></div>
+      <div class="def" data-label="Namespace">Un nome unico, scritto come un indirizzo web (URI), che dice a quale vocabolario appartiene un elemento XML. È solo un nome: non è una pagina da aprire.</div>
+    </div>
+    <div class="col">
+      <pre class="code" style="font-size:22px;line-height:1.5;padding:16px 22px"><span class="k">&lt;c:somma</span> xmlns:c=<span class="s">"http://calc.scuola.it/"</span><span class="k">&gt;</span>
+  <span class="k">&lt;a&gt;</span>20<span class="k">&lt;/a&gt;</span><span class="k">&lt;b&gt;</span>22<span class="k">&lt;/b&gt;</span>
+<span class="k">&lt;/c:somma&gt;</span></pre>
+      <div class="card soft"><p class="tag">Come si legge</p><ul class="points small">
+        <li><code>xmlns:c="…"</code> dichiara un <b>prefisso</b>: <code>c:</code> vuol dire «del namespace http://calc.scuola.it/».</li>
+        <li><code>&lt;c:somma&gt;</code> è quindi «la somma del servizio calcolatrice».</li>
+        <li>Il prefisso è libero: <code>c:</code>, <code>calc:</code> o <code>x:</code> vanno bene. Conta l'URI, carattere per carattere: anche una barra in meno fa un altro namespace.</li>
+        <li>Anche la busta ha il suo namespace: è quello che dice la versione di SOAP (slide 4).</li>
+      </ul></div>
+    </div>
+  </div>
+  <aside class="notes">I namespace servono a mescolare nello stesso documento vocabolari diversi: la busta di SOAP e i dati del servizio. L'URI di solito contiene il dominio di chi ha definito il vocabolario, così è unico; spesso non punta a nessuna pagina. Un prefisso dichiarato su un elemento vale per lui e per tutti i suoi figli. L'esercizio 10 chiede di trovare un namespace sbagliato per una barra mancante.</aside>
 </section>
 
 <section class="slide" data-es="10, 13">
@@ -171,7 +189,7 @@ Content-Type: text/xml; charset=utf-8
       <div class="callout hl small">Su HTTP un Fault viaggia con il codice <b>500</b>. In JSON-RPC l'errore stava nel corpo con 200; qui il 500 è previsto dalla specifica.</div>
     </div>
   </div>
-  <aside class="notes">Il Fault è quello reale prodotto dal servizio Java della slide 10 quando si chiama dividi(20, 0): il metodo lancia un'eccezione e il framework la trasforma in un Fault. Un elemento facoltativo detail può portare dati strutturati sull'errore. Il quarto codice di SOAP 1.1, MustUnderstand, segnala un blocco dell'Header obbligatorio che il servizio non sa gestire. Client e Server di SOAP 1.1 somigliano ai 4xx e 5xx di HTTP. Il namespace della busta è il modo più rapido per capire la versione guardando un messaggio. Un servizio può offrire entrambe le versioni: nel WSDL ci sono allora due binding.</aside>
+  <aside class="notes">Il Fault è quello reale prodotto dal servizio Java della slide 11 quando si chiama dividi(20, 0): il metodo lancia un'eccezione e il framework la trasforma in un Fault. Un elemento facoltativo detail può portare dati strutturati sull'errore. Il quarto codice di SOAP 1.1, MustUnderstand, segnala un blocco dell'Header obbligatorio che il servizio non sa gestire. Client e Server di SOAP 1.1 somigliano ai 4xx e 5xx di HTTP. Il namespace della busta è il modo più rapido per capire la versione guardando un messaggio. Un servizio può offrire entrambe le versioni: nel WSDL ci sono allora due binding.</aside>
 </section>
 
 <section class="slide" data-es="3">
@@ -201,13 +219,14 @@ Content-Type: text/xml; charset=utf-8
         <tr><td><b>types</b></td><td rowspan="3">che cosa?</td><td>i tipi di dato, in XSD</td></tr>
         <tr><td><b>message</b></td><td>i messaggi fatti con quei tipi</td></tr>
         <tr><td><b>portType</b></td><td>le operazioni, con input e output</td></tr>
-        <tr><td><b>binding</b></td><td>come?</td><td>SOAP su HTTP, stile document (nel Body un documento XML)</td></tr>
+        <tr><td><b>binding</b></td><td>come?</td><td>come si parla: SOAP su HTTP</td></tr>
         <tr><td><b>service</b></td><td>dove?</td><td>la port con l'indirizzo</td></tr>
       </table>
       <div class="callout hl small">Ogni parte usa la precedente. Per capire in fretta un servizio, il WSDL si legge <b>dal fondo</b>: indirizzo, poi operazioni, poi tipi.</div>
+      <div class="card soft"><p class="tag">Come il volantino di una pizzeria</p><p class="small">In fondo l'indirizzo (<b>service</b>) e come ordinare, per telefono o con l'app (<b>binding</b>). In mezzo le pizze che puoi chiedere (<b>portType</b>). In cima gli ingredienti con cui sono fatte (<b>types</b> e <b>message</b>).</p></div>
     </div>
   </div>
-  <aside class="notes">È un estratto, accorciato, del WSDL generato davvero dal servizio Java della slide 10 all'indirizzo http://localhost:8080/calc?wsdl; lo schema XSD sta in un file separato (?xsd=1). WSDL 1.1 è una Note W3C del 2001 ed è ancora la versione più usata; WSDL 2.0 (2007) rinomina portType in interface e port in endpoint, ma si è diffuso poco. Lo stile document/literal mette nel Body un documento XML definito dallo schema; il vecchio stile rpc/encoded è deprecato. Se il servizio si sposta su un altro server, nel WSDL cambia solo soap:address. All'esame: saper indicare in un WSDL dove sono le operazioni e dove l'indirizzo.</aside>
+  <aside class="notes">È un estratto, accorciato, del WSDL generato davvero dal servizio Java della slide 11 all'indirizzo http://localhost:8080/calc?wsdl; lo schema XSD sta in un file separato (?xsd=1). WSDL 1.1 è una Note W3C del 2001 ed è ancora la versione più usata; WSDL 2.0 (2007) rinomina portType in interface e port in endpoint, ma si è diffuso poco. Nel binding si sceglie anche lo stile: document/literal mette nel Body un documento XML definito dallo schema; il vecchio stile rpc/encoded è deprecato. Se il servizio si sposta su un altro server, nel WSDL cambia solo soap:address. All'esame: saper indicare in un WSDL dove sono le operazioni e dove l'indirizzo.</aside>
 </section>
 
 <section class="slide" data-es="11">
@@ -253,7 +272,7 @@ Content-Type: text/xml; charset=utf-8
   <div class="head"><p class="kicker">SOAP in Java</p><h2>In Java SOAP non è più nel JDK: si aggiunge con Maven la libreria Jakarta XML Web Services</h2></div>
   <div class="g" style="--c:2;grid-template-columns:1fr 1fr">
     <div class="col">
-      <div class="def" data-label="Maven">Strumento che descrive il progetto in un file <b>pom.xml</b>, scarica da solo le librerie (le <b>dipendenze</b>) e compila. Come npm per JavaScript o pip per Python.</div>
+      <div class="def" data-label="Maven">Strumento che descrive il progetto in un file <b>pom.xml</b>, scarica da solo le librerie (le <b>dipendenze</b>) e compila. Come una lista della spesa: scrivi che cosa ti serve, Maven va a prenderlo.</div>
       <pre class="code" style="font-size:20px;line-height:1.45;padding:14px 20px"><span class="c">&lt;!-- nel pom.xml --&gt;</span>
 <span class="k">&lt;dependency&gt;</span>
   &lt;groupId&gt;com.sun.xml.ws&lt;/groupId&gt;
@@ -308,7 +327,7 @@ Content-Type: text/xml; charset=utf-8
         <tr><td><code>@WebMethod</code></td><td>il metodo diventa un'operazione</td></tr>
         <tr><td><code>@WebParam</code></td><td>il nome dell'elemento XML del parametro</td></tr>
       </table>
-      <p class="small">Il WSDL si genera da solo: apri <code>http://localhost:8080/calc?wsdl</code> nel browser. L'eccezione di <code>dividi</code> diventa il Fault della slide 6.</p>
+      <p class="small">Il WSDL si genera da solo: apri <code>http://localhost:8080/calc?wsdl</code> nel browser. L'eccezione di <code>dividi</code> diventa il Fault della slide 7.</p>
       <p class="cit">«Parlare costa poco. Fammi vedere il codice.» <span>Linus Torvalds, creatore di Linux, mailing list del kernel Linux, 25 agosto 2000</span></p>
     </div>
   </div>
@@ -376,7 +395,7 @@ Divisione per zero …</pre>
 <section class="slide" data-es="16">
   <div class="head"><p class="kicker">Bilancio</p><h2>SOAP conviene quando contano un contratto rigido e la sicurezza; per app e siti si sceglie REST</h2></div>
   <div class="g stretch" style="--c:2">
-    <div class="card soft"><p class="tag">Punti di forza</p><ul class="points small"><li>contratto formale e tipizzato: il WSDL</li><li>client generati in automatico, in molti linguaggi</li><li>sicurezza sul messaggio, non solo sul canale (WS-Security)</li><li>se il contratto cambia, il client generato non compila: l'errore si vede subito</li></ul></div>
+    <div class="card soft"><p class="tag">Punti di forza</p><ul class="points small"><li>contratto formale e tipizzato: il WSDL</li><li>client generati in automatico, in molti linguaggi</li><li>la sicurezza può stare dentro il messaggio, nell'Header: resta anche se passa da un intermediario</li><li>se il contratto cambia, il client generato non compila: l'errore si vede subito</li></ul></div>
     <div class="card soft"><p class="tag">Punti deboli</p><ul class="points small"><li>messaggi XML lunghi e lenti da elaborare</li><li>tante specifiche e strumenti pesanti</li><li>tutto in POST: niente cache HTTP</li><li>scomodo da usare dal browser e dalle app</li></ul></div>
   </div>
   <div class="g" style="--c:2;grid-template-columns:1fr 1fr">

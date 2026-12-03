@@ -103,7 +103,7 @@ righe = <span class="s">"".join(f"&lt;li&gt;{m}&lt;/li&gt;"</span> <span class="
       <tr><td><b>DOM</b></td><td>letto e scritto da JavaScript nel browser, senza passare dal server</td><td>chi apre un link preparato</td></tr>
     </table>
     <div class="col">
-      <div class="def" data-label="Sorgente e sink">La <b>sorgente</b> è da dove entra il dato (un campo, l'URL, location.hash, cioè la parte dell'URL dopo #). Il <b>sink</b> è dove viene interpretato (innerHTML, document.write, una stringa HTML).</div>
+      <div class="def" data-label="Sorgente e sink">La <b>sorgente</b> è il punto da cui entra il dato: un campo del modulo, l'indirizzo della pagina. Il <b>sink</b> è il punto in cui il dato viene interpretato: per esempio <code>innerHTML</code>, o una stringa che diventa HTML.</div>
       <p class="small">Per trovare un XSS si segue il dato dalla sorgente al sink e si chiede: in quale contesto finisce?</p>
       <p class="small">La bacheca ha un XSS <b>memorizzato</b>: il messaggio resta e colpisce ogni visitatore.</p>
     </div>
@@ -126,7 +126,7 @@ righe = <span class="s">"".join(f"&lt;li&gt;{m}&lt;/li&gt;"</span> <span class="
     </div>
     <div class="col">
       <div class="def" data-label="Escaping">Trasformare i caratteri speciali di un contesto nella loro forma «inerte», così il browser li mostra invece di interpretarli.</div>
-      <p class="small"><b>Template con escaping automatico</b> (Jinja2, Thymeleaf, React) lo fanno per te; i guai arrivano quando lo spegni.</p>
+      <p class="small"><b>Molti strumenti per costruire pagine</b> fanno l'escaping da soli; i guai arrivano quando lo spegni.</p>
       <p class="nota-ai">Gli assistenti AI scrivono spesso innerHTML o template con l'escaping disattivato, perché «funziona». Rileggi ogni punto in cui un dato dell'utente entra nella pagina.</p>
     </div>
   </div>
@@ -177,7 +177,7 @@ righe = <span class="s">"".join(f"&lt;li&gt;{m}&lt;/li&gt;"</span> <span class="
         <tr><td class="mono">default-src</td><td>la regola per tutto ciò che non ha una sua direttiva</td></tr>
         <tr><td class="mono">script-src</td><td>da dove caricare JavaScript</td></tr>
         <tr><td class="mono">object-src</td><td>plugin e oggetti incorporati</td></tr>
-        <tr><td class="mono">frame-ancestors</td><td>chi può mostrare la pagina in un iframe (una pagina dentro un'altra)</td></tr>
+        <tr><td class="mono">frame-ancestors</td><td>quali siti possono mostrare la pagina dentro le loro</td></tr>
       </table>
       <p class="small"><b>'self'</b> vuol dire la stessa origine della pagina. Senza <b>'unsafe-inline'</b> il browser blocca gli script scritti dentro la pagina e gli attributi come onerror: proprio quelli di un XSS.</p>
     </div>
@@ -202,10 +202,10 @@ righe = <span class="s">"".join(f"&lt;li&gt;{m}&lt;/li&gt;"</span> <span class="
 following Content Security Policy directive
 'default-src 'self''.</pre>
       <p class="small">L'XSS c'è ancora nel codice, ma non parte. La correzione vera resta l'escaping: la CSP è la seconda cintura.</p>
-      <div class="card soft"><p class="tag">Per i siti più grandi: il nonce</p><p class="small">Il server genera a ogni risposta un valore casuale e lo scrive nell'header (<code>script-src 'nonce-k3Xq9'</code>) e negli script legittimi (<code>&lt;script nonce="k3Xq9"&gt;</code>). Uno script iniettato non conosce il valore e non parte.</p></div>
+      <div class="card soft"><p class="tag">Che cosa vuol dire il messaggio</p><p class="small">Il browser ha trovato codice scritto dentro la pagina, l'onerror del messaggio, e l'ha bloccato: la regola ammette solo script caricati da file del sito.</p></div>
     </div>
   </div>
-  <aside class="notes">Il messaggio è quello reale di Chromium, ottenuto offline sulla bacheca di prova con l'header attivo (accorciato alla prima frase). Subresource Integrity: &lt;script src="..." integrity="sha384-..." crossorigin="anonymous"&gt;; se il file sulla CDN cambia, l'hash non corrisponde e il browser non lo esegue: è la difesa contro uno script esterno modificato, il caso British Airways della slide 13. Con la direttiva report-to il browser può anche inviare le violazioni a un indirizzo del sito, per raccoglierle. Laboratorio 17.</aside>
+  <aside class="notes">Il messaggio è quello reale di Chromium, ottenuto offline sulla bacheca di prova con l'header attivo (accorciato alla prima frase). Subresource Integrity: &lt;script src="..." integrity="sha384-..." crossorigin="anonymous"&gt;; se il file sulla CDN cambia, l'hash non corrisponde e il browser non lo esegue: è la difesa contro uno script esterno modificato, il caso British Airways della slide 13. Per i siti più grandi esiste il nonce: il server genera a ogni risposta un valore casuale e lo scrive nell'header (script-src 'nonce-k3Xq9') e negli script legittimi (&lt;script nonce="k3Xq9"&gt;); uno script iniettato non conosce il valore e non parte. Con la direttiva report-to il browser può anche inviare le violazioni a un indirizzo del sito, per raccoglierle. Laboratorio 17.</aside>
 </section>
 
 <section class="slide" data-es="8, 10">
@@ -241,7 +241,7 @@ following Content Security Policy directive
       <tr><th>Difesa</th><th>Come funziona</th></tr>
       <tr><td><b>Token anti-CSRF</b></td><td>un valore casuale legato alla sessione, nascosto nel modulo; il server rifiuta il POST se manca o è diverso</td></tr>
       <tr><td><b>SameSite=Lax</b></td><td>il cookie non parte nei POST da altri siti; Strict nemmeno nei link</td></tr>
-      <tr><td><b>Controllo dell'origine</b></td><td>il server guarda gli header Origin o Sec-Fetch-Site, che dicono da quale sito parte la richiesta</td></tr>
+      <tr><td><b>Controllo dell'origine</b></td><td>il browser scrive in un header (Origin) da quale sito parte la richiesta; il server lo controlla</td></tr>
       <tr><td><b>Mai azioni con GET</b></td><td>un link o un'immagine non devono poter cambiare dati</td></tr>
       <tr><td><b>Conferma</b></td><td>password o codice di nuovo per le azioni critiche</td></tr>
     </table>

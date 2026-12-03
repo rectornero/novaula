@@ -25,7 +25,7 @@
       </ul>
     </div>
   </div>
-  <aside class="notes">Durata: 5 ore di teoria più 2-3 di laboratorio, oltre agli esercizi a parte. Copre le lezioni del programma classico «La gestione della CPU: i processi» e «Gli algoritmi di scheduling dei processi» (deck processi-stati-pcb e scheduling-processi). Terza lezione dell'unità, dopo «Tipi di sistemi operativi e prestazioni», da cui riprende tempi di completamento, attesa e risposta. Divisione consigliata: ora 1 slide 2-5 (processo, PCB, stati); ora 2 slide 6-8 (stati veri, cambio di contesto, thread); ora 3 slide 9-12 (scheduler, FCFS, SJF, priorità); ora 4 slide 13-14 (Round Robin ed esempio con arrivi); ora 5 slide 15-17 (confronto, errori, riepilogo). Tutti i numeri delle slide e degli esercizi sono stati verificati con un piccolo simulatore. Laboratori: esercizi 17 e 18, in sola lettura (Gestione attività, tasklist, PowerShell; Linux in un emulatore nel browser). Prossima lezione del percorso: «Gli interrupt».</aside>
+  <aside class="notes">Durata: 5 ore di teoria più 2-3 di laboratorio, oltre agli esercizi a parte. Copre le lezioni del programma classico «La gestione della CPU: i processi» e «Gli algoritmi di scheduling dei processi» (deck processi-stati-pcb e scheduling-processi). Terza lezione dell'unità, dopo «Tipi di sistemi operativi e prestazioni», da cui riprende tempi di completamento, attesa e risposta. Divisione consigliata: ora 1 slide 2-6 (processo, memoria, PCB, stati); ora 2 slide 7-10 (stati veri, cambio di contesto, thread, albero dei processi); ora 3 slide 11-14 (scheduler, FCFS, SJF, priorità); ora 4 slide 15-16 (Round Robin ed esempio con arrivi); ora 5 slide 17-19 (confronto, errori, riepilogo). Tutti i numeri delle slide e degli esercizi sono stati verificati con un piccolo simulatore. Laboratori: esercizi 17 e 18, in sola lettura (Gestione attività, tasklist, PowerShell; Linux in un emulatore nel browser). Prossima lezione del percorso: «Gli interrupt».</aside>
 </section>
 
 <section class="slide" data-es="1">
@@ -51,12 +51,12 @@
         <p class="tag">Che cosa vediamo oggi</p>
         <table class="data compact">
           <tr><th>Domanda</th><th>Slide</th></tr>
-          <tr><td>Che cos'è un processo, e che cosa contiene?</td><td class="mono">3-4</td></tr>
-          <tr><td>In quali stati può essere?</td><td class="mono">5-6</td></tr>
-          <tr><td>Come si passa la CPU da uno all'altro?</td><td class="mono">7-8</td></tr>
-          <tr><td>Chi sceglie, e con quale regola?</td><td class="mono">9-13</td></tr>
-          <tr><td>Che cosa cambia con arrivi diversi?</td><td class="mono">14</td></tr>
-          <tr><td>Quale algoritmo conviene?</td><td class="mono">15</td></tr>
+          <tr><td>Che cos'è un processo, e che cosa contiene?</td><td class="mono">3-5</td></tr>
+          <tr><td>In quali stati può essere?</td><td class="mono">6-7</td></tr>
+          <tr><td>Come si passa la CPU da uno all'altro?</td><td class="mono">8-10</td></tr>
+          <tr><td>Chi sceglie, e con quale regola?</td><td class="mono">11-15</td></tr>
+          <tr><td>Che cosa cambia con arrivi diversi?</td><td class="mono">16</td></tr>
+          <tr><td>Quale algoritmo conviene?</td><td class="mono">17</td></tr>
         </table>
       </div>
       <div class="callout"><b>Il filo della lezione:</b> quattro processi, P1-P4, con le stesse durate per tutti gli algoritmi. Cambia solo la regola, e i numeri ci dicono chi vince.</div>
@@ -94,11 +94,11 @@ cmd.exe         <span class="s">9312</span>  Console</pre>
       <div class="def" data-label="PID"><b>Process identifier</b>: il numero con cui il sistema distingue un processo da tutti gli altri. Cambia a ogni avvio.</div>
     </div>
   </div>
-  <aside class="notes">L'analogia della torta è di Andrew S. Tanenbaum («Modern Operating Systems», capitolo sui processi). Nella versione completa il cuoco viene interrotto dal figlio punto da un'ape: segna il punto della ricetta, prende il manuale di pronto soccorso, poi torna alla torta. È un'anticipazione degli interrupt (lezione 4). Su Windows 11 il Prompt dei comandi può aprirsi dentro Terminale Windows, l'app che raccoglie più shell in schede: i processi cmd.exe restano tre. I PID della slide sono d'esempio. Esercizio 2.</aside>
+  <aside class="notes">L'analogia della torta è classica nei manuali di sistemi operativi. Nella versione completa il cuoco viene interrotto dal figlio punto da un'ape: segna il punto della ricetta, prende il manuale di pronto soccorso, poi torna alla torta. È un'anticipazione degli interrupt (lezione 4). Su Windows 11 il Prompt dei comandi può aprirsi dentro Terminale Windows, l'app che raccoglie più shell in schede: i processi cmd.exe restano tre. I PID della slide sono d'esempio. Esercizio 2.</aside>
 </section>
 
-<section class="slide" data-es="3">
-  <div class="head"><p class="kicker">Dentro un processo</p><h2>Ogni processo ha la sua memoria divisa in quattro zone, e il sistema tiene di lui una scheda: il PCB</h2></div>
+<section class="slide">
+  <div class="head"><p class="kicker">Dentro un processo</p><h2>Ogni processo ha la sua memoria, divisa in quattro zone: codice, dati, heap e stack</h2></div>
   <div class="g" style="grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr)">
     <div class="col">
       <p class="tag">La memoria di un processo</p>
@@ -109,25 +109,51 @@ cmd.exe         <span class="s">9312</span>  Console</pre>
         <div style="background:#9a5b00;color:#fff;border-radius:10px;padding:10px 16px"><b>Dati</b>: variabili globali e <code style="background:rgba(255,255,255,.2);color:#fff">static</code></div>
         <div style="background:#11845f;color:#fff;border-radius:10px;padding:10px 16px"><b>Codice</b>: le istruzioni del programma</div>
       </div>
-      <p class="small">In Java: <code>new</code> crea un oggetto nello <b>heap</b>; le variabili locali di un metodo stanno nello <b>stack</b>.</p>
-      <p class="cit">«Un'immagine è lo stato attuale di uno pseudo-computer. Un processo è l'esecuzione di un'immagine.» <span>Ritchie e Thompson, gli autori di Unix, «The UNIX Time-Sharing System», 1974</span></p>
+      <p class="small">Lo stack cresce verso il basso, lo heap verso l'alto: lo spazio libero in mezzo serve a tutti e due.</p>
     </div>
     <div class="col">
+      <div class="esempio">
+        <p class="es-tit">Un programma Java nelle quattro zone</p>
+        <ol>
+          <li>Le istruzioni della classe <code>Voti</code>, compilate: zona <b>codice</b>.</li>
+          <li>Una variabile <code>static int contatore</code>: zona <b>dati</b>.</li>
+          <li><code>new Voti()</code> crea un oggetto: va nello <b>heap</b>.</li>
+          <li>La variabile locale <code>v</code> del metodo main, che lo indica: sta nello <b>stack</b>, e sparisce quando il metodo finisce.</li>
+        </ol>
+      </div>
+      <p class="cit">«Un'immagine è lo stato attuale di uno pseudo-computer. Un processo è l'esecuzione di un'immagine.» <span>Ritchie e Thompson, gli autori di Unix, «The UNIX Time-Sharing System», 1974</span></p>
+      <p class="small">Cioè: l'«immagine» è tutto ciò che il processo ha in quel momento, memoria, registri e file aperti. Ogni processo si comporta come se avesse un computer tutto suo.</p>
+    </div>
+  </div>
+  <aside class="notes">La citazione è nella sezione «Processes and images» dell'articolo di Ritchie e Thompson su Communications of the ACM, luglio 1974: «An image is the current state of a pseudo-computer» e «A process is the execution of an image»; traduzione nostra. Per gli autori l'«immagine» è tutto ciò che il processo ha in un certo momento: la memoria, i valori dei registri, i file aperti, la cartella corrente. «Pseudo-computer»: ogni processo crede di avere un computer tutto per sé. Lo stack contiene anche le chiamate dei metodi in corso: quando un metodo ne chiama un altro, si aggiunge un pezzo in cima; quando finisce, si toglie. Il PCB è nella slide successiva.</aside>
+</section>
+
+<section class="slide" data-es="3">
+  <div class="head"><p class="kicker">Il PCB</p><h2>Di ogni processo il kernel tiene una scheda, il PCB: serve a fermarlo e a farlo ripartire dal punto giusto</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+    <div class="col">
+      <div class="card soft">
+        <p class="tag">Un paragone: il segnalibro</p>
+        <p class="small">Se chiudi un libro a metà, il segnalibro ricorda la pagina. Il kernel ferma e riprende i processi migliaia di volte al secondo: per ognuno deve ricordare la pagina, ma anche che cosa aveva in mano e su che cosa stava lavorando.</p>
+      </div>
       <div class="def" data-label="PCB"><b>Process Control Block</b>: la scheda in cui il kernel conserva tutto ciò che serve per fermare un processo e farlo ripartire.</div>
+      <div class="callout small">Il PCB sta nella memoria del <b>kernel</b>: un processo in user mode non lo può modificare.</div>
+    </div>
+    <div class="col">
       <table class="data compact">
         <tr><th>Campo del PCB</th><th>Esempio</th></tr>
         <tr><td><b>PID</b> e processo padre</td><td>4812, padre 5840</td></tr>
         <tr><td><b>Stato</b></td><td>pronto</td></tr>
-        <tr><td><b>Program counter</b></td><td>indirizzo della prossima istruzione</td></tr>
+        <tr><td><b>Program counter</b>: il segnalibro</td><td>indirizzo della prossima istruzione</td></tr>
         <tr><td><b>Registri</b> della CPU</td><td>i valori al momento dell'ultima pausa</td></tr>
         <tr><td><b>Memoria</b> assegnata</td><td>dove sono codice, dati, heap e stack</td></tr>
         <tr><td><b>File aperti</b></td><td>voti.csv, la tastiera</td></tr>
         <tr><td><b>Priorità</b> e tempo di CPU usato</td><td>normale, 0,8 s</td></tr>
       </table>
-      <div class="callout small">Il PCB sta nella memoria del <b>kernel</b>: un processo in user mode non lo può modificare.</div>
+      <p class="small">Il <b>processo padre</b> è quello che lo ha avviato: lo vediamo con l'albero dei processi.</p>
     </div>
   </div>
-  <aside class="notes">La citazione è nella sezione «Processes and images» dell'articolo di Ritchie e Thompson su Communications of the ACM, luglio 1974: «An image is the current state of a pseudo-computer» e «A process is the execution of an image»; traduzione nostra. Poco prima elencano che cosa contiene l'immagine: la memoria, i valori dei registri, lo stato dei file aperti, la cartella corrente. «Pseudo-computer»: ogni processo crede di avere un computer tutto per sé (la macchina estesa della lezione 1). In Linux il PCB si chiama task_struct. Molti campi si vedono in Gestione attività, scheda Dettagli, aggiungendo colonne. Esercizio 3.</aside>
+  <aside class="notes">Il program counter è un registro speciale della CPU che contiene l'indirizzo della prossima istruzione: è lui il segnalibro. Gli altri registri sono le piccole memorie della CPU con i valori su cui il processo stava lavorando. Molti campi si vedono in Gestione attività, scheda Dettagli, aggiungendo colonne. Esercizio 3.</aside>
 </section>
 
 <section class="slide" data-es="4, 5">
@@ -202,14 +228,12 @@ cmd.exe         <span class="s">9312</span>  Console</pre>
         <tr><th>Lettera</th><th>Significato</th><th>Nel modello</th></tr>
         <tr><td class="mono">R</td><td>running: lavora o è in coda</td><td>pronto o esecuzione</td></tr>
         <tr><td class="mono">S</td><td>sleeping: aspetta un evento</td><td>attesa</td></tr>
-        <tr><td class="mono">D</td><td>attesa che non si può interrompere, tipica del disco</td><td>attesa</td></tr>
-        <tr><td class="mono">T</td><td>fermato a mano</td><td>sospeso</td></tr>
-        <tr><td class="mono">Z</td><td>zombie: ha finito, il padre non ha letto il risultato</td><td>terminato</td></tr>
+        <tr><td class="mono">T</td><td>fermato a mano, con un comando</td><td>uno stato in più: sospeso</td></tr>
       </table>
       <div class="callout small">Linux usa <b>R</b> sia per pronto sia per esecuzione: chi è davvero sulla CPU lo sa solo lo scheduler, istante per istante.</div>
     </div>
   </div>
-  <aside class="notes">Il modello a cinque stati è una semplificazione: i sistemi veri hanno stati in più (sospeso, zombie). Lo zombie è quasi solo un PCB: il processo ha finito, ma il padre non ha ancora letto il suo codice di uscita. In Gestione attività di Windows, scheda Dettagli, la colonna Stato mostra «In esecuzione», «Sospeso» (per le app che Windows congela in secondo piano) o «Non risponde». Il laboratorio dell'esercizio 18 fa vedere gli stati S, R e T su un Linux che gira nel browser. Esercizio 6.</aside>
+  <aside class="notes">Il modello a cinque stati è una semplificazione: i sistemi veri hanno stati in più, come il sospeso (fermato finché qualcuno non lo fa ripartire). ps mostra anche altre lettere, per esempio D (un'attesa del disco che non si può interrompere): non servono in verifica. In Gestione attività di Windows, scheda Dettagli, la colonna Stato mostra «In esecuzione», «Sospeso» (per le app che Windows congela in secondo piano) o «Non risponde». Il laboratorio dell'esercizio 18 fa vedere gli stati S, R e T su un Linux che gira nel browser. Esercizio 6.</aside>
 </section>
 
 <section class="slide" data-es="7">
@@ -242,8 +266,8 @@ cmd.exe         <span class="s">9312</span>  Console</pre>
   <aside class="notes">I 5 µs sono un ordine di grandezza ragionevole per un cambio di contesto su un PC di oggi (qualche microsecondo, di più se bisogna ricaricare molte informazioni sulla memoria). Il conto ignora altri costi, come le cache della CPU che si «raffreddano» dopo il cambio. Su Windows i cambi di contesto si contano in Monitoraggio prestazioni (perfmon), contatore «Cambi di contesto/sec» del gruppo Sistema: di solito migliaia al secondo. Collegamento: nel Round Robin la scelta del quanto è proprio questo compromesso. Esercizio 7.</aside>
 </section>
 
-<section class="slide" data-es="8, 17">
-  <div class="head"><p class="kicker">Thread e albero dei processi</p><h2>Un processo può avere più thread che ne condividono la memoria, e ogni processo nasce da un altro processo</h2></div>
+<section class="slide" data-es="8">
+  <div class="head"><p class="kicker">I thread</p><h2>Un processo può fare più cose insieme con più thread, che lavorano sulla stessa memoria</h2></div>
   <div class="g" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
     <div class="col">
       <div class="def" data-label="Thread"><b>Un filo di esecuzione</b> dentro un processo: ha il suo program counter, i suoi registri e il suo stack, e <b>condivide</b> il resto della memoria con gli altri thread.</div>
@@ -256,17 +280,47 @@ cmd.exe         <span class="s">9312</span>  Console</pre>
       <div class="card soft"><p class="tag">Perché il browser compare tante volte</p><p class="small">Chrome e Edge usano <b>un processo per sito</b>: una pagina che si blocca non fa cadere le altre, e un sito non può leggere la memoria di un altro.</p></div>
     </div>
     <div class="col">
-      <div class="card">
-        <p class="tag">L'albero dei processi</p>
-        <pre class="code" style="font-size:21px;padding:12px 18px">explorer.exe       <span class="c">PID 5840</span>
- └─ cmd.exe        <span class="c">PID 7120, padre 5840</span>
-     └─ java.exe   <span class="c">PID 9344, padre 7120</span></pre>
-        <p class="small">Apri il Prompt dal menu Start: lo crea la shell grafica. Scrivi <code>java Voti</code>: lo crea il Prompt. In Windows lo fa la chiamata di sistema <b>CreateProcess</b>; in Linux due chiamate, <b>fork</b> (copia il processo) ed <b>exec</b> (ci carica un altro programma).</p>
+      <div class="esempio">
+        <p class="es-tit">Un videogioco con tre thread</p>
+        <ol>
+          <li>Un thread disegna lo schermo.</li>
+          <li>Un thread suona la musica e gli effetti.</li>
+          <li>Un thread riceve dalla rete le mosse degli altri giocatori.</li>
+        </ol>
+        <p class="es-ris">Tre fili di lavoro, un solo processo, la stessa memoria: la posizione del giocatore la vedono tutti e tre</p>
       </div>
-      <div class="callout small">In Linux il primo processo ha <b>PID 1</b> (init o systemd): tutti gli altri discendono da lui.</div>
+      <div class="card bad"><p class="tag">Il rischio</p><p class="small">Se due thread cambiano lo stesso dato nello stesso momento, il risultato può essere sbagliato: errori difficili da trovare.</p></div>
     </div>
   </div>
-  <aside class="notes">Esempio di thread: in un videogioco un thread disegna, uno gestisce l'audio, uno la rete, tutti sulla stessa memoria. Rischio: due thread che modificano lo stesso dato insieme creano errori difficili da trovare (lo si studia con la programmazione concorrente). Chrome è nato nel 2008 con un processo per scheda; dal 2018, contro attacchi come Spectre (un difetto dei processori che permette di leggere la memoria di altri programmi), separa in processi diversi anche i siti diversi (Site Isolation). Il padre di un processo si legge con PowerShell: Get-CimInstance Win32_Process -Filter "Name='cmd.exe'" | Select-Object ProcessId, ParentProcessId (esercizio 17). Su Windows 11 il padre di cmd.exe può essere WindowsTerminal.exe, se il Prompt si apre dentro Terminale. Esercizio 8.</aside>
+  <aside class="notes">Il thread si chiama anche «filo» perché esegue le istruzioni una dopo l'altra, come un filo che si srotola. Gli errori dei thread che toccano lo stesso dato si studiano con la programmazione concorrente. Il browser usa processi diversi per siti diversi, e non thread, proprio per avere memorie separate: un sito non può leggere i dati di un altro. L'albero dei processi è nella slide successiva. Esercizio 8.</aside>
+</section>
+
+<section class="slide" data-es="17">
+  <div class="head"><p class="kicker">L'albero dei processi</p><h2>Ogni processo nasce da un altro processo, il suo padre: insieme formano un albero</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+    <div class="col">
+      <pre class="code" style="font-size:24px;padding:14px 20px">explorer.exe       <span class="c">PID 5840</span>
+ └─ cmd.exe        <span class="c">PID 7120, padre 5840</span>
+     └─ java.exe   <span class="c">PID 9344, padre 7120</span></pre>
+      <div class="esempio">
+        <p class="es-tit">Chi crea chi</p>
+        <ol>
+          <li>Apri il Prompt dal menu Start: lo crea la shell grafica, explorer.exe.</li>
+          <li>Nel Prompt scrivi <code>java Voti</code>: il Prompt crea il processo java.exe.</li>
+          <li>Ognuno ricorda nel PCB il PID del suo padre.</li>
+        </ol>
+        <p class="es-ris">Un processo nuovo nasce sempre da una chiamata di sistema di un altro processo</p>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card">
+        <p class="tag">Come in un albero genealogico</p>
+        <p class="small">Il padre può avere tanti figli; ogni figlio ha un solo padre. In Windows la chiamata di sistema che crea un processo si chiama <b>CreateProcess</b>.</p>
+      </div>
+      <div class="callout">In Linux il primo processo, avviato dal kernel all'accensione, ha <b>PID 1</b>: tutti gli altri discendono da lui.</div>
+    </div>
+  </div>
+  <aside class="notes">In Linux la creazione avviene in due passi: fork copia il processo, exec ci carica un altro programma; il primo processo si chiama init (o systemd). Il padre di un processo si legge con PowerShell: Get-CimInstance Win32_Process -Filter "Name='cmd.exe'" | Select-Object ProcessId, ParentProcessId (esercizio 17). Su Windows 11 il padre di cmd.exe può essere WindowsTerminal.exe, se il Prompt si apre dentro Terminale. Laboratorio: esercizio 17.</aside>
 </section>
 
 <section class="slide" data-es="14">
@@ -333,10 +387,10 @@ cmd.exe         <span class="s">9312</span>  Console</pre>
         <tr><td>Completamento</td><td class="mono">11</td><td class="mono">5</td><td class="mono">19</td><td class="mono">2</td><td class="mono"><b>9,25</b></td></tr>
         <tr><td>Attesa</td><td class="mono">5</td><td class="mono">2</td><td class="mono">11</td><td class="mono">0</td><td class="mono"><b>4,5</b></td></tr>
       </table>
-      <div class="callout small">Attese: 5 + 2 + 11 + 0 = 18, diviso 4 = <b>4,5</b>, contro 8 di FCFS. La versione con prelazione si chiama <b>SRTF</b>: se arriva un processo più corto del tempo che resta, prende la CPU.</div>
+      <div class="callout small">Attese: 5 + 2 + 11 + 0 = 18, diviso 4 = <b>4,5</b>, contro 8 di FCFS.</div>
     </div>
   </div>
-  <aside class="notes">Ordine: P4 (2), P2 (3), P1 (6), P3 (8). Completamenti 11 + 5 + 19 + 2 = 37, diviso 4 = 9,25. Stima del burst: di solito una media esponenziale dei burst precedenti, τ(n+1) = α·t(n) + (1 − α)·τ(n), con α tra 0 e 1; con α = 0,5 si dà lo stesso peso all'ultimo burst e alla stima precedente. Con arrivi diversi attenzione: SJF sceglie solo tra i processi già arrivati (lo vediamo nella slide 14 e nell'esercizio 14). SRTF = Shortest Remaining Time First. Esercizio 10.</aside>
+  <aside class="notes">Ordine: P4 (2), P2 (3), P1 (6), P3 (8). Completamenti 11 + 5 + 19 + 2 = 37, diviso 4 = 9,25. Stima del burst: il sistema fa una specie di media dei burst precedenti dello stesso processo, come si stima il tempo di un compito guardando quanto ci hai messo le volte prima. Con arrivi diversi attenzione: SJF sceglie solo tra i processi già arrivati (lo vediamo nella slide 16 e nell'esercizio 14). Esiste anche una versione con prelazione: se arriva un processo più corto del tempo che resta, prende la CPU. Esercizio 10.</aside>
 </section>
 
 <section class="slide" data-es="11">
@@ -354,10 +408,10 @@ cmd.exe         <span class="s">9312</span>  Console</pre>
         <tr><td>Completamento</td><td class="mono">9</td><td class="mono">3</td><td class="mono">19</td><td class="mono">11</td><td class="mono"><b>10,5</b></td></tr>
         <tr><td>Attesa</td><td class="mono">3</td><td class="mono">0</td><td class="mono">11</td><td class="mono">9</td><td class="mono"><b>5,75</b></td></tr>
       </table>
-      <div class="callout small"><b>Dichiarare sempre la convenzione.</b> In Linux il valore <i>nice</i> va da −20 a 19 e un numero più basso è più importante; in Windows le priorità vanno da 0 a 31 e un numero più alto è più importante.</div>
+      <div class="callout small"><b>Dichiarare sempre la convenzione:</b> in alcuni sistemi il numero più basso è il più importante, in altri il più alto.</div>
     </div>
   </div>
-  <aside class="notes">Ordine: P2 (1), P1 (2), P4 (3), P3 (4). Attese 3 + 0 + 11 + 9 = 23, diviso 4 = 5,75; completamenti 9 + 3 + 19 + 11 = 42, diviso 4 = 10,5. SJF è un caso particolare della priorità: la priorità è il burst. Aneddoto che i manuali raccontano come voce non verificata: quando nel 1973 al MIT spensero un vecchio IBM 7094, un grande calcolatore degli anni Sessanta, vi avrebbero trovato un processo a bassa priorità inviato nel 1967 e mai eseguito; va presentato così, come «si racconta». In Windows i livelli da 16 a 31 sono detti «tempo reale» e non vanno usati per programmi normali. Esercizio 11.</aside>
+  <aside class="notes">Ordine: P2 (1), P1 (2), P4 (3), P3 (4). Attese 3 + 0 + 11 + 9 = 23, diviso 4 = 5,75; completamenti 9 + 3 + 19 + 11 = 42, diviso 4 = 10,5. SJF è un caso particolare della priorità: la priorità è il burst. Aneddoto da presentare come «si racconta»: spegnendo un vecchio calcolatore universitario nel 1973, vi avrebbero trovato un processo a bassa priorità che aspettava dal 1967. In Linux la priorità si chiama nice e va da −20 a 19 (più basso = più importante); in Windows va da 0 a 31 (più alto = più importante). Esercizio 11.</aside>
 </section>
 
 <section class="slide" data-es="12, 13">
@@ -382,10 +436,10 @@ cmd.exe         <span class="s">9312</span>  Console</pre>
         <tr><td>Attesa</td><td class="mono">8</td><td class="mono">3</td><td class="mono">11</td><td class="mono">9</td><td class="mono"><b>7,75</b></td></tr>
         <tr><td>Risposta</td><td class="mono">0</td><td class="mono">3</td><td class="mono">6</td><td class="mono">9</td><td class="mono"><b>4,5</b></td></tr>
       </table>
-      <div class="callout small"><b>La scelta del quanto:</b> se è più lungo di tutti i burst, il Round Robin diventa FCFS; se è troppo corto, i cambi di contesto mangiano la CPU (slide 7).</div>
+      <div class="callout small"><b>La scelta del quanto:</b> se è più lungo di tutti i burst, il Round Robin diventa FCFS; se è troppo corto, i cambi di contesto mangiano la CPU (slide 8).</div>
     </div>
   </div>
-  <aside class="notes">Nel Gantt, a 14 e a 17 P3 è solo in coda e continua senza cambio di contesto: per questo il simulatore disegna un'unica barra da 14 a 19. Cambi tra processi diversi: 5 (contro 3 di FCFS). Attesa = completamento − burst anche qui: P1 14 − 6 = 8 (aspetta da 3 a 11). Il Round Robin non vince sull'attesa media ma sul tempo di risposta: tutti partono entro 9 unità senza dover conoscere i burst. È l'algoritmo del time sharing di CTSS. Per chi finisce prima: con q = 2 si ottiene attesa media 8,5 e risposta media 3. Esercizi 12 e 13.</aside>
+  <aside class="notes">Nel Gantt, a 14 e a 17 P3 è solo in coda e continua senza cambio di contesto: per questo il simulatore disegna un'unica barra da 14 a 19. Cambi tra processi diversi: 5 (contro 3 di FCFS). Attesa = completamento − burst anche qui: P1 14 − 6 = 8 (aspetta da 3 a 11). Il Round Robin non vince sull'attesa media ma sul tempo di risposta: tutti partono entro 9 unità senza dover conoscere i burst. È l'algoritmo del time sharing visto nella lezione 2. Per chi finisce prima: con q = 2 si ottiene attesa media 8,5 e risposta media 3. Esercizi 12 e 13.</aside>
 </section>
 
 <section class="slide" data-es="15, 19">
@@ -428,20 +482,20 @@ cmd.exe         <span class="s">9312</span>  Console</pre>
         <tr><td><b>Round Robin</b> q = 3</td><td class="mono">7,75</td><td class="mono">12,5</td><td class="mono">4,5</td><td class="mono">5</td><td>troppi cambi se q è piccolo</td></tr>
       </table>
       <div class="callout small">Senza prelazione la risposta coincide con l'attesa: quando un processo parte, va fino in fondo.</div>
-      <p class="nota-ai">I server dei chatbot mettono in coda migliaia di richieste e le raggruppano sulle GPU: gruppi più grandi aumentano il throughput, ma allungano l'attesa di ognuno. È lo stesso compromesso di questa tabella.</p>
+      <p class="nota-ai">I server dei chatbot mettono in coda migliaia di domande e le elaborano a gruppi: gruppi più grandi aumentano il throughput, ma allungano l'attesa di ognuno. È lo stesso compromesso di questa tabella.</p>
     </div>
     <div class="col">
       <div class="card">
         <p class="tag">Che cosa fanno i sistemi veri</p>
         <ul class="points small">
           <li><b>Windows</b>: 32 livelli di priorità, con prelazione; tra processi dello stesso livello, a turno come nel Round Robin.</li>
-          <li><b>Linux</b>: dal 2023 (versione 6.6) usa l'algoritmo <b>EEVDF</b>, che divide la CPU in modo equo e favorisce chi ha bisogno di risposte rapide.</li>
+          <li><b>Linux</b>: divide la CPU in modo equo tra i processi e favorisce chi ha bisogno di risposte rapide.</li>
           <li><b>Core grandi e piccoli</b>: nei telefoni e in molti PC lo scheduler sceglie anche <b>quale</b> core: il gioco su quelli veloci, la posta su quelli che consumano poco.</li>
         </ul>
       </div>
     </div>
   </div>
-  <aside class="notes">Il modello a più code con retroazione (multilevel feedback queue) è quello da cui derivano gli scheduler di Windows e dei vecchi Unix: un processo che consuma tutto il quanto scende di livello, uno che si blocca spesso sull'I/O resta in alto. EEVDF (Earliest Eligible Virtual Deadline First) ha sostituito CFS (Completely Fair Scheduler, del 2007) nel kernel 6.6, uscito a fine ottobre 2023. Core ibridi: ARM big.LITTLE nei telefoni, core Performance ed Efficient nei processori Intel dalla 12ª generazione. Esercizio 16: domande da verifica, con un problema completo.</aside>
+  <aside class="notes">Il modello a più code con retroazione (multilevel feedback queue) è quello da cui derivano gli scheduler di Windows e dei vecchi Unix: un processo che consuma tutto il quanto scende di livello, uno che si blocca spesso sull'I/O resta in alto. L'algoritmo di Linux cambia nome ogni tanto (dal 2023 si chiama EEVDF): l'idea resta la stessa. I core grandi e piccoli ci sono nei telefoni da anni e nei processori dei PC più recenti. Esercizio 16: domande da verifica, con un problema completo.</aside>
 </section>
 
 <section class="slide" data-es="15">

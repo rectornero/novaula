@@ -56,6 +56,16 @@ What the sample does, and every lesson must do:
   Every term, technology, acronym, law or name you mention must be explained where it appears (a short plain-Italian
   definition), explained earlier in the same deck, or taught in an earlier lesson of the same class that the deck
   points back to. If it isn't worth a sentence of explanation, leave it out. No name-dropping.
+- **Understandable with no prior knowledge** (Nero, 2026-12-03: the slide on cryptography and quantum computers "is
+  still hard to understand without basics; change every slide like that in every deck"). A student who has only the
+  earlier lessons of this class must be able to follow every slide on their own. Build each idea from the ground up:
+  start from something they already know or a concrete everyday example, then add one new idea at a time, in simple
+  words and short sentences, and give the technical term only once the idea is clear. Never pack several new concepts
+  into one slide, a table cell or a chain of parenthetical glosses: split the idea over more slides (more slides are
+  fine) or cut what isn't core. Side topics that need a lot of background (future technology, research, history full
+  of names) get one plain sentence or go.
+- **Quotes keep their source visible**: the `.cit` line shows author AND work or occasion (art. 70 LdA; PDFs have no
+  notes). A role word for the author can be added, never in place of the work.
 - **Images**: none for now. Do not download anything. If a picture would really help, leave an empty
   `<figure class="img-slot" data-prompt="…Italian description…"><figcaption>…</figcaption></figure>` (it only shows with `?bozza`); at most two per
   lesson. Never hotlink anything from another site (the licensing audit fails).

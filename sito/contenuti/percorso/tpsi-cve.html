@@ -24,28 +24,26 @@
       </ul>
     </div>
   </div>
-  <aside class="notes">Durata: 3 ore più gli esercizi a parte. Corrisponde a Cybersecurity avanzata 1 del programma classico. Divisione consigliata: ora 1 slide 2-4 (lessico, ciclo, CVE), ora 2 slide 5-8 (CVSS e priorità), ora 3 slide 9-13 (Heartbleed, divulgazione, CRA, ricerca, patch). Prossima lezione: XSS, CSRF e Content Security Policy.</aside>
+  <aside class="notes">Durata: 3 ore più gli esercizi a parte. Corrisponde a Cybersecurity avanzata 1 del programma classico. Divisione consigliata: ora 1 slide 2-6 (lessico, ciclo, Log4Shell, CVE, CWE), ora 2 slide 7-11 (CVSS: domande, vettore, calcolo, lettura; priorità), ora 3 slide 12-19 (Heartbleed, divulgazione, CRA, chi trova le falle, patch, errori, riepilogo). Prossima lezione: XSS, CSRF e Content Security Policy.</aside>
 </section>
 
 <section class="slide" data-es="2">
   <div class="head"><p class="kicker">Il lessico</p><h2>Una vulnerabilità è un errore che un attaccante può sfruttare; l'exploit è il modo di sfruttarlo</h2></div>
-  <div class="g" style="--c:2;grid-template-columns:1.2fr 1fr">
+  <div class="g" style="grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)">
     <table class="data compact">
-      <tr><th>Termine</th><th>Significato</th><th>Esempio</th></tr>
-      <tr><td><b>Debolezza</b> (CWE)</td><td>un <i>tipo</i> di errore di progettazione o di codice</td><td>input non validato inserito in una query SQL</td></tr>
-      <tr><td><b>Vulnerabilità</b> (CVE)</td><td>un errore <i>concreto</i> in un prodotto e in certe versioni</td><td>Log4j dalla 2.0-beta9 alla 2.14.1</td></tr>
-      <tr><td><b>Exploit</b></td><td>codice o procedura che sfrutta la vulnerabilità</td><td>una stringa <span class="mono">${jndi:ldap://…}</span> in un campo di log</td></tr>
-      <tr><td><b>PoC</b></td><td><i>proof of concept</i>: exploit minimo che dimostra la falla</td><td>uno script pubblicato su GitHub</td></tr>
-      <tr><td><b>Patch</b></td><td>la correzione rilasciata dal produttore</td><td>Log4j 2.17.1</td></tr>
-      <tr><td><b>Zero-day</b></td><td>falla sfruttata quando il produttore ha avuto «zero giorni» per correggerla</td><td>attacchi prima di qualsiasi avviso</td></tr>
+      <tr><th>Termine</th><th>Che cos'è</th><th>Con la porta di casa</th></tr>
+      <tr><td><b>Vulnerabilità</b></td><td>un errore in un programma che qualcuno può sfruttare per fare ciò che non dovrebbe; si dice anche <b>falla</b></td><td>una serratura che si apre con una forcina</td></tr>
+      <tr><td><b>Exploit</b></td><td>il codice o la procedura che sfrutta la vulnerabilità</td><td>il modo preciso di usare la forcina</td></tr>
+      <tr><td><b>Patch</b></td><td>la correzione rilasciata dal produttore</td><td>la serratura nuova</td></tr>
+      <tr><td><b>Zero-day</b></td><td>una falla sfruttata prima che esista una correzione: il produttore ha avuto «zero giorni»</td><td>i ladri usano la forcina prima che il fabbro lo sappia</td></tr>
     </table>
     <div class="col">
       <div class="def" data-label="Rischio">Rischio = probabilità che la falla venga sfruttata × danno che ne deriva. Una vulnerabilità grave su un sistema spento ha rischio quasi nullo.</div>
-      <div class="callout">Le vulnerabilità colpiscono la triade <b>CIA</b>: <b>C</b>onfidentiality (riservatezza), <b>I</b>ntegrity (integrità), <b>A</b>vailability (disponibilità). Il CVSS, il punteggio di gravità che vediamo tra poco, misura proprio queste tre.</div>
-      <div class="card soft" style="padding:16px"><h3>Quante sono?</h3><p class="small">Nel 2024 sono stati pubblicati circa <b>40 000</b> CVE, più di cento al giorno. Nessuno può correggerli tutti subito: per questo servono nomi, punteggi e priorità.</p></div>
+      <div class="callout">Ogni vulnerabilità colpisce almeno una delle tre proprietà che conosci: <b>riservatezza</b>, <b>integrità</b>, <b>disponibilità</b>.</div>
+      <div class="card soft" style="padding:16px"><h3>Quante sono?</h3><p class="small">Nel 2024 ne sono state pubblicate circa <b>40 000</b>, più di cento al giorno. Nessuno può correggerle tutte subito: per questo servono nomi, voti di gravità e priorità.</p></div>
     </div>
   </div>
-  <aside class="notes">Apertura con lo scenario: cambiando un numero nell'URL vedi il registro di un'altra classe. Che cosa fai? Lo si riprende alla slide 10. Ordine di grandezza: circa 29 000 CVE nel 2023, circa 40 000 nel 2024 (dati del programma CVE).</aside>
+  <aside class="notes">Apertura con lo scenario: cambiando un numero nell'URL vedi il registro di un'altra classe. Che cosa fai? Lo si riprende alla slide 14. Ordine di grandezza: circa 29 000 vulnerabilità pubblicate nel 2023, circa 40 000 nel 2024 (dati del programma CVE, che vediamo tra poco). Le tre proprietà sono la triade CIA già vista. Un exploit minimo, scritto solo per dimostrare che la falla esiste, si chiama PoC (proof of concept).</aside>
 </section>
 
 <section class="slide" data-es="3">
@@ -54,80 +52,119 @@
     <div class="card soft"><b>Scoperta</b><span>ricercatore, strumento automatico, AI o criminale</span></div>
     <div class="card soft"><b>Segnalazione</b><span>al produttore, in privato</span></div>
     <div class="card soft"><b>Patch</b><span>il produttore corregge</span></div>
-    <div class="card soft"><b>Avviso</b><span>ID CVE, punteggio, versioni colpite</span></div>
+    <div class="card soft"><b>Avviso</b><span>nome della falla, gravità, versioni colpite</span></div>
     <div class="card fill"><b>Aggiornamento</b><span>chi usa il software installa la patch</span></div>
   </div>
-  <div class="g" style="--c:2;grid-template-columns:1.15fr 1fr">
-    <div class="esempio">
-      <p class="es-tit">Log4Shell, dicembre 2021</p>
-      <table class="data compact">
-        <tr><td class="mono">24 nov</td><td>un ricercatore del gruppo cinese Alibaba la segnala ad Apache, che cura Log4j</td></tr>
-        <tr><td class="mono">6 dic</td><td>esce Log4j 2.15.0; non basta: seguiranno 2.16, 2.17 e 2.17.1</td></tr>
-        <tr><td class="mono">9 dic</td><td>un PoC compare su GitHub: attacchi in tutto il mondo in poche ore</td></tr>
-        <tr><td class="mono">10 dic</td><td>pubblicato CVE-2021-44228, punteggio 10.0</td></tr>
-      </table>
-      <p class="es-ris">mesi dopo, migliaia di server erano ancora vulnerabili</p>
-    </div>
+  <div class="g" style="--c:2">
+    <div class="card soft"><p class="tag">Come il richiamo di un'auto</p><p class="small">Un'auto ha i freni difettosi. Chi se ne accorge avvisa la casa costruttrice; la casa prepara il pezzo nuovo e scrive ai proprietari. Finché il proprietario non porta l'auto in officina, l'auto resta pericolosa. Con il software è uguale: l'ultimo passo tocca a chi lo usa.</p></div>
     <div class="col">
-      <div class="def" data-label="Finestra di esposizione">Il tempo in cui un sistema resta vulnerabile: dalla scoperta (o dalla pubblicazione dell'exploit) all'installazione della patch.</div>
-      <div class="callout" style="font-size:22px">Quando esce una patch, gli attaccanti la <b>confrontano con la versione vecchia</b> (<i>patch diffing</i>) e capiscono dov'era la falla. Da quel momento chi non aggiorna è il bersaglio più facile.</div>
+      <div class="def" data-label="Finestra di esposizione">Il tempo in cui un sistema resta vulnerabile: dalla scoperta della falla (o dalla pubblicazione dell'exploit) all'installazione della patch.</div>
+      <div class="callout">Quando esce una patch, chi attacca confronta il programma nuovo con quello vecchio e trova il punto corretto: così capisce dov'era la falla. Da quel momento chi non aggiorna è il bersaglio più facile.</div>
     </div>
   </div>
-  <aside class="notes">Log4j è una libreria di logging Java usata in migliaia di prodotti: molte aziende non sapevano nemmeno di averla (se ne riparla alla slide 13, SBOM). La 2.15.0 risolveva solo in parte: seguono CVE-2021-45046 e CVE-2021-45105.</aside>
+  <aside class="notes">La scoperta può farla un ricercatore, uno strumento automatico, un'AI o un criminale. Il confronto tra versione nuova e vecchia si chiama patch diffing. Un caso vero, tappa per tappa: slide successiva. Esercizio 3.</aside>
+</section>
+
+<section class="slide">
+  <div class="head"><p class="kicker">Un caso vero</p><h2>Log4Shell, dicembre 2021: una falla in una libreria usata da migliaia di programmi Java</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1fr) minmax(0,1.15fr)">
+    <div class="col">
+      <div class="card soft"><p class="tag">Che cos'è Log4j</p><p class="small">Quasi ogni programma scrive un <b>log</b>, un diario di quello che fa: «alle 10:15 l'utente mario ha fatto login». <b>Log4j</b> è la libreria Java più usata per scriverlo, dentro migliaia di prodotti.</p></div>
+      <div class="card bad"><p class="tag">La falla</p><p class="small">Se nel log finiva una certa frase speciale, per esempio scritta al posto del nome utente, Log4j andava a scaricare un programma da Internet e lo eseguiva. Bastava scrivere quella frase in un modulo per prendere il controllo del server.</p></div>
+    </div>
+    <div class="esempio">
+      <p class="es-tit">Le tappe del ciclo, nel 2021</p>
+      <table class="data compact">
+        <tr><td class="mono">24 nov</td><td><b>Segnalazione</b>: un ricercatore avvisa in privato chi cura Log4j</td></tr>
+        <tr><td class="mono">6 dic</td><td><b>Patch</b>: esce la prima correzione, ma non basta: ne serviranno altre tre</td></tr>
+        <tr><td class="mono">9 dic</td><td>un exploit diventa pubblico: attacchi in tutto il mondo in poche ore</td></tr>
+        <tr><td class="mono">10 dic</td><td><b>Avviso</b>: gravità massima, 10 su 10, con il nome CVE-2021-44228</td></tr>
+      </table>
+      <p class="es-ris">Aggiornamento: mesi dopo, migliaia di server erano ancora vulnerabili</p>
+    </div>
+  </div>
+  <aside class="notes">Il ricercatore lavorava per il gruppo cinese Alibaba; Log4j è curato dalla fondazione Apache. La prima correzione era la versione 2.15.0; seguirono 2.16, 2.17 e 2.17.1, con altri due CVE (CVE-2021-45046 e CVE-2021-45105). La frase speciale conteneva ${jndi:ldap://…}: non serve mostrarla. Molte aziende non sapevano nemmeno di avere Log4j dentro i loro prodotti: se ne riparla verso la fine della lezione, con la SBOM. Che cosa vuol dire il nome CVE-2021-44228: slide successiva. Esercizio 3.</aside>
 </section>
 
 <section class="slide" data-es="4, 14">
-  <div class="head"><p class="kicker">Un nome per ogni falla</p><h2>Il CVE dà a ogni vulnerabilità un identificativo unico, uguale in tutto il mondo</h2></div>
+  <div class="head"><p class="kicker">Un nome per ogni falla</p><h2>Il CVE dà a ogni vulnerabilità un nome unico, uguale in tutto il mondo</h2></div>
   <div class="g" style="--c:2">
     <div class="col">
       <p style="font:700 64px var(--mono);margin:0;letter-spacing:.02em">CVE-<span style="color:var(--accent)">2021</span>-<span style="color:var(--accent)">44228</span></p>
       <ul class="points small">
         <li><b>2021</b>: l'anno in cui l'ID è stato <b>assegnato o riservato</b>, non per forza quello della scoperta o della pubblicazione</li>
         <li><b>44228</b>: un numero progressivo di 4 o più cifre</li>
-        <li>Un ID = una falla: avvisi, antivirus, scanner e firewall parlano la stessa lingua</li>
+        <li>Un nome = una falla: avvisi, antivirus e programmi di controllo parlano la stessa lingua</li>
       </ul>
-      <table class="data compact">
-        <tr><th>Chi</th><th>Che cosa fa</th></tr>
-        <tr><td><b>MITRE</b></td><td>gestisce il programma CVE, nato nel 1999</td></tr>
-        <tr><td><b>CNA</b></td><td>organizzazioni autorizzate ad assegnare ID: Microsoft, Google, Red Hat, CERT nazionali…</td></tr>
-        <tr><td><b>NVD</b> (USA), <b>EUVD</b> (ENISA)</td><td>database che aggiungono punteggi, prodotti colpiti, link</td></tr>
-        <tr><td><b>CSIRT Italia</b> (ACN)</td><td>pubblica gli avvisi per le organizzazioni italiane</td></tr>
-      </table>
     </div>
     <div class="col">
-      <div class="g" style="--c:2;gap:16px">
-        <div class="def" data-label="CVE">La singola falla di un prodotto: <span class="mono">CVE-2014-0160</span>, Heartbleed in OpenSSL 1.0.1, la libreria che cifra le connessioni TLS.</div>
-        <div class="def" data-label="CWE">Il tipo di debolezza: <span class="mono">CWE-125</span>, lettura fuori dai limiti di un buffer.</div>
-      </div>
       <table class="data compact">
-        <tr><th>CWE Top 25 (2024)</th><th>Debolezza</th></tr>
-        <tr><td class="mono">1 · CWE-79</td><td>Cross-site scripting (XSS)</td></tr>
-        <tr><td class="mono">2 · CWE-787</td><td>Scrittura fuori dai limiti</td></tr>
-        <tr><td class="mono">3 · CWE-89</td><td>SQL injection</td></tr>
-        <tr><td class="mono">4 · CWE-352</td><td>Cross-site request forgery (CSRF)</td></tr>
+        <tr><th>Chi</th><th>Che cosa fa</th></tr>
+        <tr><td><b>CNA</b></td><td>assegnano i nomi: sono organizzazioni autorizzate, come Microsoft, Google e gli enti nazionali per la sicurezza informatica</td></tr>
+        <tr><td><b>NVD</b> ed <b>EUVD</b></td><td>raccolgono le falle in un database pubblico, con gravità e prodotti colpiti: il primo negli Stati Uniti, il secondo in Europa</td></tr>
+        <tr><td><b>CSIRT Italia</b></td><td>la squadra dell'Agenzia per la cybersicurezza nazionale: avvisa le organizzazioni italiane</td></tr>
       </table>
-      <div class="callout" style="font-size:22px">Ogni CVE rimanda a una o più CWE: il CVE dice <b>dove</b> correggere, la CWE <b>che cosa</b> non rifare nel tuo codice.</div>
+      <div class="callout">Con il nome CVE cerchi la stessa falla in tutti i database e in tutti gli avvisi.</div>
     </div>
   </div>
-  <aside class="notes">EUVD: European Vulnerability Database di ENISA, attivo dal 2025. XSS e CSRF sono l'argomento della prossima lezione: la classifica CWE mostra perché. Nel laboratorio (esercizio 14) si leggono due CVE su NVD.</aside>
+  <aside class="notes">Il programma CVE (Common Vulnerabilities and Exposures) è gestito dal 1999 dall'organizzazione statunitense MITRE. EUVD è il database europeo di ENISA, l'agenzia europea per la cybersicurezza, attivo dal 2025. CSIRT Italia fa parte dell'ACN, l'Agenzia per la cybersicurezza nazionale. Nel laboratorio (esercizio 14) si leggono due CVE su NVD ed EUVD.</aside>
+</section>
+
+<section class="slide" data-es="2, 13">
+  <div class="head"><p class="kicker">CVE e CWE</p><h2>Il CVE è una falla precisa in un prodotto; la CWE è il tipo di errore, che si ripete in tanti programmi</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+    <div class="col">
+      <div class="card soft"><p class="tag">Come nei compiti in classe</p><p class="small">«Nel tuo compito, alla riga 12, il verbo è sbagliato» è un errore preciso. «Errore di concordanza del verbo» è il <b>tipo</b> di errore: lo trovi in tanti compiti diversi.</p></div>
+      <div class="def" data-label="CVE">Una falla precisa, in un prodotto e in certe versioni: <span class="mono">CVE-2014-0160</span> è Heartbleed, in OpenSSL 1.0.1, la libreria che cifra le connessioni HTTPS.</div>
+      <div class="def" data-label="CWE">Un tipo di errore: <span class="mono">CWE-125</span> è «leggere oltre la fine di un'area di memoria». Heartbleed è un errore di questo tipo.</div>
+    </div>
+    <div class="col">
+      <table class="data compact">
+        <tr><th>I tipi più frequenti (2024)</th><th>Errore</th></tr>
+        <tr><td class="mono">1 · CWE-79</td><td>Cross-site scripting (XSS): prossima lezione</td></tr>
+        <tr><td class="mono">2 · CWE-787</td><td>scrivere oltre la fine di un'area di memoria</td></tr>
+        <tr><td class="mono">3 · CWE-89</td><td>SQL injection</td></tr>
+        <tr><td class="mono">4 · CWE-352</td><td>Cross-site request forgery (CSRF): prossima lezione</td></tr>
+      </table>
+      <div class="callout">Ogni CVE rimanda a una o più CWE: il CVE dice <b>dove</b> correggere, la CWE <b>che cosa</b> non rifare nel tuo codice.</div>
+    </div>
+  </div>
+  <aside class="notes">CWE sta per Common Weakness Enumeration, l'elenco dei tipi di debolezza; la tabella viene dalla classifica CWE Top 25 del 2024. Heartbleed si studia passo per passo più avanti nella lezione. XSS e CSRF sono l'argomento della prossima lezione: la classifica mostra perché. Esercizi 2 e 13 (domanda 1).</aside>
 </section>
 
 <section class="slide" data-es="5">
-  <div class="head"><p class="kicker">Misurare la gravità</p><h2>Il CVSS 3.1 descrive una falla con otto metriche e la riassume in un numero da 0 a 10</h2></div>
-  <div class="g" style="--c:2;grid-template-columns:1.35fr 1fr">
+  <div class="head"><p class="kicker">Misurare la gravità</p><h2>Il CVSS dà a ogni falla un voto da 0 a 10 partendo da otto domande: le prime quattro dicono quanto è facile attaccare</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1.4fr) minmax(0,1fr)">
     <table class="data compact">
-      <tr><th>Metrica</th><th>Domanda</th><th>Valori (dal peggiore)</th></tr>
-      <tr><td><b>AV</b> Attack Vector</td><td>Da dove si attacca?</td><td>Network, Adjacent, Local, Physical</td></tr>
-      <tr><td><b>AC</b> Attack Complexity</td><td>Servono condizioni particolari?</td><td>Low, High</td></tr>
-      <tr><td><b>PR</b> Privileges Required</td><td>Servono credenziali?</td><td>None, Low, High</td></tr>
-      <tr><td><b>UI</b> User Interaction</td><td>La vittima deve fare qualcosa?</td><td>None, Required</td></tr>
-      <tr><td><b>S</b> Scope</td><td>L'effetto esce dal componente colpito?</td><td>Changed, Unchanged</td></tr>
-      <tr><td><b>C · I · A</b></td><td>Quanto colpisce riservatezza, integrità, disponibilità?</td><td>High, Low, None</td></tr>
+      <tr><th>Metrica</th><th>Domanda</th><th>Risposte, dalla peggiore</th></tr>
+      <tr><td><b>AV</b> Attack Vector</td><td>Da dove si attacca?</td><td>N da Internet · A dalla stessa rete locale · L da un account sul computer · P serve averlo in mano</td></tr>
+      <tr><td><b>AC</b> Attack Complexity</td><td>Servono condizioni particolari?</td><td>L no · H sì</td></tr>
+      <tr><td><b>PR</b> Privileges Required</td><td>Serve un account?</td><td>N nessuno · L un utente qualsiasi · H un amministratore</td></tr>
+      <tr><td><b>UI</b> User Interaction</td><td>La vittima deve fare qualcosa?</td><td>N no · R sì, per esempio aprire un link</td></tr>
     </table>
     <div class="col">
-      <p class="small">Il <b>vettore</b> scrive le scelte in una riga:</p>
+      <div class="card soft"><p class="tag">Come una pagella</p><p class="small">Otto domande, ognuna con poche risposte possibili. Dalle risposte si calcola il voto finale: chi lo legge capisce subito quanto è grave la falla.</p></div>
+      <div class="callout">Ogni risposta si scrive con le iniziali inglesi: <b>AV:N</b> vuol dire «si attacca da Internet» (Network).</div>
+    </div>
+  </div>
+  <aside class="notes">CVSS sta per Common Vulnerability Scoring System; usiamo la versione 3.1. Le lettere delle risposte vengono dall'inglese: Network, Adjacent, Local, Physical; Low, High; None, Required. Sono le metriche base: descrivono la falla, non il tuo ambiente. Esiste anche la versione 4.0 (2023), ma molti database usano ancora la 3.1, che è quella da saper calcolare. Le altre quattro domande: slide successiva. Esercizio 5.</aside>
+</section>
+
+<section class="slide" data-es="5">
+  <div class="head"><p class="kicker">Il danno e il vettore</p><h2>Le altre quattro domande dicono quanto fa male; il vettore scrive tutte e otto le risposte in una riga</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)">
+    <div class="col">
+      <table class="data compact">
+        <tr><th>Metrica</th><th>Domanda</th><th>Risposte</th></tr>
+        <tr><td><b>S</b> Scope</td><td>Il danno esce dal programma che ha la falla?</td><td>U no · C sì</td></tr>
+        <tr><td><b>C · I · A</b></td><td>Quanto colpisce riservatezza, integrità, disponibilità?</td><td>H molto · L poco · N niente</td></tr>
+      </table>
+      <div class="card soft"><p class="tag">Scope, con un esempio</p><p class="small">L'errore sta in un sito, ma lo script dell'attaccante gira nel <b>browser</b> di chi visita il sito: il danno esce dal programma con la falla, quindi <b>S:C</b>. Se resta dentro, <b>S:U</b>.</p></div>
+    </div>
+    <div class="col">
+      <p class="small">Il <b>vettore</b> mette le otto risposte in fila:</p>
       <p class="mono" style="font-size:24px;background:var(--soft);padding:14px 16px;border-radius:12px;margin:0;word-break:break-all">CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N</p>
-      <p class="small">Si legge: da rete, facile, senza login, senza vittima, nel solo componente, legge tutto, non modifica, non blocca. È <b>Heartbleed</b>: 7.5.</p>
+      <p class="small">Si legge: da Internet, facile, senza account, senza vittima, danno solo nel programma, legge tutto, non modifica, non blocca. È <b>Heartbleed</b>: 7.5, alta.</p>
       <table class="data compact">
         <tr><th>Fascia</th><th>Punteggio</th></tr>
         <tr><td>Bassa</td><td class="mono">0.1 - 3.9</td></tr>
@@ -137,7 +174,7 @@
       </table>
     </div>
   </div>
-  <aside class="notes">Sono le metriche base: descrivono la falla, non il tuo ambiente. Esistono anche metriche temporali e ambientali. Il CVSS 4.0 (FIRST, l'associazione internazionale dei gruppi di risposta agli incidenti informatici, 2023) aggiunge AT (Attack Requirements), toglie Scope e distingue l'impatto sul sistema vulnerabile da quello sui sistemi a valle; molti database usano ancora la 3.1, che è quella da saper calcolare.</aside>
+  <aside class="notes">U e C vengono da Unchanged e Changed; H, L, N da High, Low, None. Il caso tipico di S:C è lo XSS della prossima lezione. Il 7.5 di Heartbleed si ricava con le formule della slide successiva (esercizio 6). Esercizio 5: scrivere un vettore partendo da una descrizione.</aside>
 </section>
 
 <section class="slide" data-es="6, 16">
@@ -158,7 +195,7 @@ base = imp &lt;= 0 ? 0
         <tr><td>UI</td><td class="mono">N .85 · R .62</td></tr>
         <tr><td>C, I, A</td><td class="mono">H .56 · L .22 · N 0</td></tr>
       </table>
-      <div class="callout" style="font-size:22px"><b>roundUp</b> va sempre verso l'alto, al primo decimale: 4,01 → 4.1 · 6,00 → 6.0 · 9,76 → 9.8. E i pesi dicono già molto: AV:N vale 0,85, AV:P solo 0,20.</div>
+      <div class="callout"><b>roundUp</b> va sempre verso l'alto, al primo decimale: 4,01 → 4.1 · 6,00 → 6.0 · 9,76 → 9.8. E i pesi dicono già molto: AV:N vale 0,85, AV:P solo 0,20.</div>
     </div>
     <div class="esempio">
       <p class="es-tit">AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H</p>
@@ -173,7 +210,7 @@ base = imp &lt;= 0 ? 0
       <p class="small" style="margin:14px 0 0">Stessa via per <span class="mono">PR:L/C:H/I:N/A:N</span>: ISS = 0,56, impatto 3,60, sfruttabilità 2,84, totale 6,43 → <b>6.5</b>.</p>
     </div>
   </div>
-  <aside class="notes">Con S:C cambiano le formule (impatto = 7,52 × (ISS − 0,029) − 3,25 × (ISS − 0,02)^15, totale × 1,08) e i pesi di PR (L .68, H .50): per i calcoli a mano si resta su S:U, per gli altri si usa il calcolatore ufficiale di FIRST. Nel laboratorio Java (esercizio 16) il metodo base() implementa proprio queste righe.</aside>
+  <aside class="notes">Con S:C cambiano le formule (impatto = 7,52 × (ISS − 0,029) − 3,25 × (ISS − 0,02)^15, totale × 1,08) e i pesi di PR (L .68, H .50): per i calcoli a mano si resta su S:U, per gli altri si usa il calcolatore ufficiale (first.org). Nel laboratorio Java (esercizio 16) il metodo base() implementa proprio queste righe.</aside>
 </section>
 
 <section class="slide" data-es="7, 15">
@@ -196,8 +233,8 @@ base = imp &lt;= 0 ? 0
 <section class="slide" data-es="8">
   <div class="head"><p class="kicker">Le priorità</p><h2>Il CVSS misura la gravità tecnica, non il rischio: si corregge prima ciò che è sfruttato ed esposto</h2></div>
   <div class="g" style="--c:3">
-    <div class="card"><p class="tag">KEV</p><p class="small">Il catalogo della CISA, l'agenzia USA per la cybersicurezza, delle <b>falle già sfruttate</b> davvero. Se una falla è nel KEV, qualcuno la sta usando ora.</p></div>
-    <div class="card"><p class="tag">EPSS</p><p class="small">Punteggio di FIRST, l'associazione dei gruppi di risposta agli incidenti: <b>probabilità</b> che una falla venga sfruttata nei prossimi <b>30 giorni</b>, da 0 a 100%.</p></div>
+    <div class="card"><p class="tag">KEV</p><p class="small">Un elenco pubblico delle <b>falle già sfruttate</b> davvero, tenuto dall'agenzia per la cybersicurezza degli Stati Uniti. Se una falla è nel KEV, qualcuno la sta usando ora.</p></div>
+    <div class="card"><p class="tag">EPSS</p><p class="small">Una stima della <b>probabilità</b> che una falla venga sfruttata nei prossimi <b>30 giorni</b>, da 0 a 100%.</p></div>
     <div class="card"><p class="tag">Contesto</p><p class="small">Il sistema è <b>esposto</b> su Internet? Quanto è <b>importante</b>? Ci sono difese che bloccano l'attacco?</p></div>
   </div>
   <div class="esempio">
@@ -210,24 +247,23 @@ base = imp &lt;= 0 ? 0
     </table>
     <p class="es-ris">ordine B, A, C: il punteggio più alto non è la prima cosa da fare</p>
   </div>
-  <aside class="notes">KEV: Known Exploited Vulnerabilities, dal 2021. EPSS: Exploit Prediction Scoring System. I valori della tabella sono di esempio. Domanda: e se il PC del caso A venisse collegato alla rete domani? La priorità cambia: il contesto va rivalutato.</aside>
+  <aside class="notes">KEV: Known Exploited Vulnerabilities, il catalogo della CISA, dal 2021. EPSS: Exploit Prediction Scoring System, calcolato da FIRST, l'associazione internazionale delle squadre che rispondono agli attacchi informatici. Una VPN è il collegamento cifrato con cui i dipendenti entrano nella rete aziendale da fuori. I valori della tabella sono di esempio. Domanda: e se il PC del caso A venisse collegato alla rete domani? La priorità cambia: il contesto va rivalutato.</aside>
 </section>
 
 <section class="slide" data-es="9">
-  <div class="head"><p class="kicker">Caso di studio</p><h2>Heartbleed: due anni con un controllo di lunghezza mancante nel cuore di Internet</h2></div>
+  <div class="head"><p class="kicker">Caso di studio</p><h2>Heartbleed: per due anni un server poteva restituire pezzi della sua memoria a chiunque li chiedesse</h2></div>
   <div class="g" style="--c:2">
     <div class="col">
       <div class="esempio">
         <p class="es-tit">Come funzionava</p>
         <ol>
-          <li>Il «battito cardiaco» TLS: il client manda una parola e la sua lunghezza, il server la rimanda indietro per dire «ci sono».</li>
+          <li>Per tenere viva una connessione HTTPS, il client ogni tanto manda una parola e la sua lunghezza; il server la rimanda indietro per dire «ci sono». È il «battito cardiaco», in inglese <i>heartbeat</i>.</li>
           <li>Il client manda <span class="mono">"CIAO"</span> ma dichiara lunghezza <b>500</b>.</li>
           <li>Il server copia 500 byte a partire da "CIAO", senza controllare: 4 byte veri e <b>496 byte</b> della sua memoria.</li>
-          <li>In quella memoria ci possono essere password, cookie, la chiave segreta del certificato del sito.</li>
+          <li>In quella memoria ci possono essere password, cookie e la chiave segreta che protegge il sito.</li>
         </ol>
         <p class="es-ris">ripetuto all'infinito, senza tracce nei log; il massimo per richiesta era 64 KB</p>
       </div>
-      <div class="callout hl" style="font-size:22px"><b>Per chi programma:</b> mai fidarsi di una lunghezza dichiarata dal client; si confronta con i byte ricevuti davvero. In Java l'accesso fuori dai limiti lancia <span class="mono">ArrayIndexOutOfBoundsException</span>: questa classe di errori è tipica di C e C++.</div>
     </div>
     <div class="col">
       <pre class="code" style="font-size:22px"><span class="c">// semplificato</span>
@@ -235,24 +271,37 @@ base = imp &lt;= 0 ? 0
 <span class="c">// la correzione: una riga di controllo</span>
 <span class="k">if</span> (lunghezza_dichiarata &gt; byte_ricevuti)
     <span class="k">return</span> <span class="hl">0</span>;  <span class="c">// scarta la richiesta</span></pre>
+      <div class="callout hl"><b>Per chi programma:</b> mai fidarsi di una lunghezza dichiarata dal client; si confronta con i byte ricevuti davvero. In Java leggere oltre la fine di un array lancia <span class="mono">ArrayIndexOutOfBoundsException</span>; in C, il linguaggio di OpenSSL, nessuno ti ferma.</div>
+    </div>
+  </div>
+  <aside class="notes">memcpy è la funzione del C che copia un certo numero di byte da un punto all'altro della memoria: copia quanto le dici, senza controllare. Il massimo di 64 KB per richiesta viene dal campo della lunghezza, lungo 16 bit. Esercizio 9.</aside>
+</section>
+
+<section class="slide">
+  <div class="head"><p class="kicker">Caso di studio</p><h2>Heartbleed: una riga di controllo mancante, in una libreria che proteggeva mezzo web</h2></div>
+  <div class="g" style="--c:2">
+    <div class="col">
       <table class="data compact">
         <tr><td>Versioni colpite</td><td>OpenSSL 1.0.1 - 1.0.1f, da marzo 2012</td></tr>
         <tr><td>Pubblicata</td><td>7 aprile 2014, CVE-2014-0160, CWE-125</td></tr>
-        <tr><td>Correzione</td><td>OpenSSL 1.0.1g, e poi <b>nuovi certificati</b>: le chiavi potevano essere già rubate</td></tr>
+        <tr><td>Correzione</td><td>OpenSSL 1.0.1g, e poi <b>nuovi certificati</b> per i siti: le loro chiavi segrete potevano essere già state rubate</td></tr>
       </table>
+      <div class="callout">Il CVSS era «solo» <b>7.5</b>, ma il danno reale fu enorme: OpenSSL era ovunque. Il voto misura la falla, non quanto è diffuso il programma.</div>
+    </div>
+    <div class="col">
       <p class="cit">«Con abbastanza occhi, tutti i bug vengono a galla.» <span>E. S. Raymond, programmatore, «Legge di Linus», 1997</span></p>
       <figure class="rif-img"><img src="img/heartbleed.png" alt="Il logo di Heartbleed: un cuore rosso che sanguina"><figcaption>OpenSSL proteggeva mezzo web, ma lo mantenevano pochissime persone, quasi tutte volontarie: gli occhi non c'erano. È la prima falla con nome e logo propri. <span>Logo: Leena Kurjenniska / Codenomicon · <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0</a> · <a href="https://commons.wikimedia.org/wiki/File:Heartbleed.svg">Wikimedia Commons</a></span></figcaption></figure>
     </div>
   </div>
-  <aside class="notes">La frase è la «legge di Linus», chiamata così in onore di Linus Torvalds, il creatore di Linux, nel saggio «La cattedrale e il bazaar» di Eric S. Raymond, programmatore e sostenitore dell'open source. Dopo Heartbleed nasce la Core Infrastructure Initiative della Linux Foundation (oggi OpenSSF) per finanziare i progetti open source critici. Il punto didattico: il CVSS è «solo» 7.5, ma l'impatto reale fu enorme perché OpenSSL era ovunque.</aside>
+  <aside class="notes">La frase è la «legge di Linus», chiamata così in onore di Linus Torvalds, il creatore di Linux, nel saggio «La cattedrale e il bazaar» di Eric S. Raymond, programmatore e sostenitore dell'open source. Raymond intendeva: se molte persone leggono il codice, qualcuno trova ogni errore. Con OpenSSL quelle persone non c'erano. Dopo Heartbleed le grandi aziende hanno cominciato a finanziare i progetti open source più importanti. Esercizio 13, domanda 1.</aside>
 </section>
 
 <section class="slide" data-es="10, 17, 18">
   <div class="head"><p class="kicker">Come si segnala</p><h2>Si segnala in privato, il produttore corregge, poi si pubblica insieme</h2></div>
   <div class="g" style="--c:3">
-    <div class="card"><p class="tag">Divulgazione coordinata</p><p class="small">Il ricercatore dà al produttore un tempo per correggere prima di pubblicare. Google Project Zero, la squadra di Google che cerca falle, dà <b>90 giorni</b> (più 30 se la patch esce in tempo).</p></div>
-    <div class="card"><p class="tag">security.txt</p><p class="small">Un file in <span class="mono">/.well-known/security.txt</span> dice a chi scrivere. Standard <b>RFC 9116</b> (2022). Obbligatori <span class="mono">Contact</span> ed <span class="mono">Expires</span>.</p></div>
-    <div class="card"><p class="tag">Bug bounty</p><p class="small">Programmi che <b>autorizzano per iscritto</b> i test su un perimetro preciso (lo <i>scope</i>) e pagano le falle trovate.</p></div>
+    <div class="card"><p class="tag">Divulgazione coordinata</p><p class="small">Chi trova la falla avvisa in privato il produttore e gli dà un tempo per correggerla prima di pubblicare: di solito <b>90 giorni</b>.</p></div>
+    <div class="card"><p class="tag">security.txt</p><p class="small">Un file di testo, sempre nello stesso posto del sito (<span class="mono">/.well-known/security.txt</span>), che dice a chi scrivere. Obbligatori <span class="mono">Contact</span>, a chi, ed <span class="mono">Expires</span>, fino a quando vale.</p></div>
+    <div class="card"><p class="tag">Bug bounty</p><p class="small">Il proprietario <b>autorizza per iscritto</b> i test su una parte precisa dei suoi sistemi e paga chi trova falle.</p></div>
   </div>
   <div class="g" style="--c:2">
     <pre class="code" style="font-size:22px"><span class="c"># https://example.com/.well-known/security.txt</span>
@@ -265,38 +314,37 @@ Preferred-Languages: it, en</pre>
         <div class="no">Provo altri numeri nell'URL per capire quanto è grave.</div>
         <div class="si">Mi fermo, annoto che cosa ho visto e lo segnalo subito a chi gestisce il sistema.</div>
       </div>
-      <div class="callout" style="font-size:22px">Senza un'autorizzazione scritta, anche «solo per vedere» è <b>accesso abusivo a un sistema informatico</b> (art. 615-ter del codice penale).</div>
+      <div class="callout">Senza un'autorizzazione scritta, anche «solo per vedere» è <b>accesso abusivo a un sistema informatico</b> (art. 615-ter del codice penale).</div>
     </div>
   </div>
-  <aside class="notes">Si riprende lo scenario di apertura (registro di un'altra classe): la risposta giusta è avvisare subito il docente o la segreteria, senza provare altro. Il bug bounty è legale perché le regole le scrive il proprietario del sistema. Nel compito di realtà (esercizio 18) si scrive un avviso di sicurezza.</aside>
+  <aside class="notes">Si riprende lo scenario di apertura (registro di un'altra classe): la risposta giusta è avvisare subito il docente o la segreteria, senza provare altro. Il bug bounty è legale perché le regole le scrive il proprietario del sistema; la parte che si può provare si chiama scope. Google Project Zero, la squadra di Google che cerca falle, dà 90 giorni, più 30 se la patch esce in tempo. Il formato di security.txt è lo standard RFC 9116 del 2022. Nel compito di realtà (esercizio 18) si scrive un avviso di sicurezza.</aside>
 </section>
 
 <section class="slide" data-es="11">
   <div class="head"><p class="kicker">Le regole europee</p><h2>Con il Cyber Resilience Act segnalare le falle diventa un obbligo per chi produce</h2></div>
   <div class="g" style="--c:2;grid-template-columns:1fr 1.1fr">
     <div class="col">
-      <div class="def" data-label="Cyber Resilience Act">Regolamento (UE) 2024/2847. Vale per i prodotti con elementi digitali venduti in Europa: app, router, telecamere, giocattoli connessi, software.</div>
+      <div class="def" data-label="Cyber Resilience Act">Una legge europea sulla sicurezza dei prodotti digitali venduti in Europa: app, router, telecamere, giocattoli connessi, software.</div>
       <table class="data compact">
         <tr><th>Data</th><th>Che cosa scatta</th></tr>
-        <tr><td class="mono">dic 2024</td><td>il regolamento entra in vigore</td></tr>
-        <tr><td class="mono">11 set 2026</td><td>obbligo di <b>segnalare</b> le falle attivamente sfruttate e gli incidenti gravi</td></tr>
-        <tr><td class="mono">11 dic 2027</td><td>tutti gli obblighi: requisiti di sicurezza, marcatura CE (il marchio che permette la vendita nell'UE), aggiornamenti</td></tr>
+        <tr><td class="mono">11 set 2026</td><td>obbligo di <b>segnalare</b> le falle già sfruttate e gli attacchi gravi</td></tr>
+        <tr><td class="mono">11 dic 2027</td><td>tutti gli altri obblighi: prodotti sicuri fin dal progetto e aggiornamenti gratuiti</td></tr>
       </table>
     </div>
     <div class="col">
       <div class="esempio">
         <p class="es-tit">Il produttore scopre che una falla del suo router viene sfruttata</p>
         <ol>
-          <li>Entro <b>24 ore</b>: allerta precoce al CSIRT nazionale (in Italia CSIRT Italia, ACN) e a ENISA.</li>
+          <li>Entro <b>24 ore</b>: primo avviso, l'allerta precoce, a CSIRT Italia e all'agenzia europea ENISA.</li>
           <li>Entro <b>72 ore</b>: notifica con prodotto, natura dell'attacco, misure prese.</li>
           <li>Entro <b>14 giorni</b> dalla correzione: relazione finale.</li>
           <li>Informa gli utenti e distribuisce la patch <b>gratis</b>, per tutto il periodo di supporto.</li>
         </ol>
-        <p class="es-ris">un contatto per le segnalazioni e una SBOM, l'elenco dei componenti del software, diventano parte del prodotto, come la marcatura CE</p>
+        <p class="es-ris">Il marchio CE, quello che trovi anche sui caricatori, dal 2027 vorrà dire anche «sicuro dal lato informatico»</p>
       </div>
     </div>
   </div>
-  <aside class="notes">Il periodo di supporto è di norma almeno 5 anni, salvo prodotti pensati per un uso più breve. Collegamento: la direttiva NIS2 (in Italia D.Lgs. 138/2024) obbliga invece le organizzazioni importanti a gestire il rischio e notificare gli incidenti. Il CRA riguarda chi produce, la NIS2 chi gestisce servizi.</aside>
+  <aside class="notes">Il nome ufficiale è regolamento (UE) 2024/2847, in vigore da dicembre 2024. Dal 2027 la marcatura CE richiede anche i requisiti di sicurezza, un contatto per le segnalazioni e una SBOM, l'elenco dei componenti del software che vediamo tra due slide. Il periodo di supporto è di norma almeno 5 anni, salvo prodotti pensati per un uso più breve. Collegamento: la direttiva NIS2 (in Italia D.Lgs. 138/2024) obbliga invece le organizzazioni importanti a gestire il rischio e notificare gli incidenti. Il CRA riguarda chi produce, la NIS2 chi gestisce servizi.</aside>
 </section>
 
 <section class="slide">
@@ -310,19 +358,18 @@ Preferred-Languages: it, en</pre>
           <tr><th>Input generato</th><th>Esito</th></tr>
           <tr><td class="mono">17</td><td>ok</td></tr>
           <tr><td class="mono">-1</td><td>accettato: età negativa salvata</td></tr>
-          <tr><td class="mono">99999999999</td><td><b>crash</b>: overflow dell'intero (il numero non sta nel tipo int)</td></tr>
-          <tr><td class="mono">%s%s%s%n</td><td><b>crash</b>: stringa di formato (l'input usato come formato di printf)</td></tr>
+          <tr><td class="mono">99999999999</td><td><b>crash</b>: il numero è troppo grande per una variabile int</td></tr>
         </table>
         <p class="es-ris">ogni crash è un indizio: lo si analizza per capire se è sfruttabile</p>
       </div>
     </div>
     <div class="col">
-      <div class="card soft" style="padding:16px"><h3>OSS-Fuzz</h3><p class="small">Il servizio di Google che dal 2016 «fuzza» ogni giorno oltre mille progetti open source: ha trovato più di 10 000 vulnerabilità.</p></div>
+      <div class="card soft" style="padding:16px"><h3>Il fuzzing ogni giorno</h3><p class="small">Dal 2016 Google fa girare gratis i fuzzer su oltre mille progetti open source: hanno già trovato più di 10 000 vulnerabilità.</p></div>
       <div class="card soft" style="padding:16px"><h3>Analisi statica e revisione</h3><p class="small">Strumenti che leggono il codice senza eseguirlo, e persone che lo rileggono: trovano errori di logica che il fuzzing non vede.</p></div>
-      <p class="nota-ai">Nel novembre 2024 Google ha annunciato che Big Sleep, un agente basato su un modello linguistico, aveva trovato una falla sfruttabile in SQLite prima che entrasse in una versione ufficiale. Gli stessi strumenti li usa chi attacca: il tempo tra scoperta e patch si accorcia.</p>
+      <p class="nota-ai">Anche l'AI oggi cerca falle: un programma basato su un modello linguistico ne ha già trovata una vera prima che arrivasse agli utenti. Gli stessi strumenti li usa chi attacca: il tempo tra scoperta e patch si accorcia.</p>
     </div>
   </div>
-  <aside class="notes">Collegamento con Claude Code (lezione 8 del percorso): gli agenti AI aiutano anche a scrivere i «fuzz target», le funzioni che passano gli input del fuzzer al codice da provare, e a revisionare il codice, ma ogni segnalazione va verificata da una persona. I sanitizer (per esempio AddressSanitizer) fanno emergere gli accessi alla memoria sbagliati durante il fuzzing.</aside>
+  <aside class="notes">Il servizio di Google si chiama OSS-Fuzz. Il caso dell'AI: nel novembre 2024 Google ha annunciato che Big Sleep aveva trovato una falla in SQLite, un database molto diffuso, prima di una versione ufficiale. Un input come %s%n, usato per errore come formato di printf in C, è un altro classico crash da fuzzer. Collegamento con Claude Code (lezione 8 del percorso): gli agenti AI aiutano anche a scrivere i «fuzz target», le funzioni che passano gli input del fuzzer al codice da provare, e a revisionare il codice, ma ogni segnalazione va verificata da una persona. I sanitizer (per esempio AddressSanitizer) fanno emergere gli accessi alla memoria sbagliati durante il fuzzing.</aside>
 </section>
 
 <section class="slide" data-es="12">
@@ -336,21 +383,21 @@ Preferred-Languages: it, en</pre>
   </div>
   <div class="g" style="--c:2">
     <div class="col">
-      <div class="def" data-label="SBOM (Software Bill of Materials)">L'elenco di tutti i componenti di un software, con le versioni: la «lista degli ingredienti». Con Log4Shell chi aveva una SBOM sapeva in pochi minuti se era colpito.</div>
-      <p class="small">Gli <b>scanner delle dipendenze</b> (OWASP Dependency-Check, Dependabot, <span class="mono">npm audit</span>) confrontano la SBOM con i database di CVE.</p>
+      <div class="def" data-label="SBOM">L'elenco di tutti i componenti di un software, con le versioni: la «lista degli ingredienti». Con Log4Shell chi aveva una SBOM sapeva in pochi minuti se era colpito.</div>
+      <p class="small">Uno <b>scanner delle dipendenze</b> confronta la SBOM con i database di CVE e avvisa se una libreria usata ha una falla nota.</p>
     </div>
     <div class="esempio">
-      <p class="es-tit">Lo scanner analizza un progetto Maven</p>
+      <p class="es-tit">Lo scanner analizza un progetto Java</p>
       <ol>
-        <li>Trova <span class="mono">log4j-core-2.14.1.jar</span> tra le dipendenze.</li>
+        <li>Trova Log4j 2.14.1 tra le librerie usate (<span class="mono">log4j-core-2.14.1.jar</span>).</li>
         <li>La versione rientra in CVE-2021-44228, 10.0, presente nel KEV.</li>
-        <li>Nel <span class="mono">pom.xml</span> si porta la versione ad almeno <b>2.17.1</b>, si ricompila, si rifanno i test.</li>
+        <li>Nel file che elenca le librerie del progetto si porta la versione ad almeno <b>2.17.1</b>; si ricompila e si rifanno i test.</li>
         <li>Si rilancia lo scanner: nessun avviso critico.</li>
       </ol>
       <p class="es-ris">priorità massima: critica, sfruttata, e la correzione è un numero di versione</p>
     </div>
   </div>
-  <aside class="notes">Microsoft pubblica gli aggiornamenti il secondo martedì del mese (Patch Tuesday), salvo urgenze. Per un sistema che non si può aggiornare subito si usano mitigazioni: isolarlo in rete, disattivare la funzione colpita, regole del firewall applicativo.</aside>
+  <aside class="notes">Scanner diffusi: OWASP Dependency-Check, Dependabot di GitHub, npm audit per JavaScript. In un progetto Maven il file delle librerie è il pom.xml. Microsoft pubblica gli aggiornamenti il secondo martedì del mese (Patch Tuesday), salvo urgenze. SBOM sta per Software Bill of Materials. Per un sistema che non si può aggiornare subito si usano mitigazioni: isolarlo in rete, disattivare la funzione colpita, regole del firewall applicativo.</aside>
 </section>
 
 <section class="slide" data-es="13">

@@ -218,10 +218,9 @@ avvia Risultato pila: [Main, Risultato]
 chiude Risultato  pila: [Main]
 …
 dimensione: 1</pre>
-      <div class="callout small">Esistono flag come <b>FLAG_ACTIVITY_CLEAR_TOP</b> per cambiare il comportamento, ma qui la soluzione pulita è finish().</div>
     </div>
   </div>
-  <aside class="notes">L'output a destra è quello del programma Kotlin del laboratorio 17, eseguito con Kotlin 2.0 (accorciato). Molti studenti pensano che «aprire MainActivity» riporti a quella esistente: ogni startActivity crea, per default, una nuova istanza. Oltre alla pila lunga c'è memoria sprecata: ogni MainActivity tiene il suo layout e le sue immagini. finish() chiude l'Activity corrente: Risultato riceve onPause, onStop, onDestroy, e la MainActivity sotto torna in primo piano con onRestart, onStart, onResume.</aside>
+  <aside class="notes">Esistono flag come FLAG_ACTIVITY_CLEAR_TOP per cambiare il comportamento della pila, ma qui la soluzione pulita è finish(). L'output a destra è quello del programma Kotlin del laboratorio 17, eseguito con Kotlin 2.0 (accorciato). Molti studenti pensano che «aprire MainActivity» riporti a quella esistente: ogni startActivity crea, per default, una nuova istanza. Oltre alla pila lunga c'è memoria sprecata: ogni MainActivity tiene il suo layout e le sue immagini. finish() chiude l'Activity corrente: Risultato riceve onPause, onStop, onDestroy, e la MainActivity sotto torna in primo piano con onRestart, onStart, onResume.</aside>
 </section>
 
 <section class="slide" data-es="9, 18">
@@ -252,11 +251,10 @@ startActivity(Intent.createChooser(invio,
         <li><b>type = "text/plain"</b> è un tipo MIME, come il Content-Type di HTTP.</li>
         <li><b>createChooser</b> mostra sempre il selettore delle app.</li>
         <li>Se nessuna app sa farlo, startActivity lancia <b>ActivityNotFoundException</b>: va gestita.</li>
-        <li>Da Android 11 un'app non vede le altre app installate, se non le dichiara in <b>&lt;queries&gt;</b>: meglio provare e gestire l'eccezione.</li>
       </ul>
     </div>
   </div>
-  <aside class="notes">Codice compilato contro le classi di Android 15, non eseguito. Il caso della slide 2 (il link nella chat) è un ACTION_VIEW con un indirizzo https: lo possono gestire il browser e, con gli App Link, l'app del sito. Un Intent implicito può mettere l'Activity di un'altra app nella nostra pila: dal browser, Indietro torna al risultato (laboratorio 18). Al posto di Uri.parse si può usare "https://…".toUri() della libreria core-ktx, le estensioni Kotlin ufficiali per Android. Per ACTION_SEND non serve nessun permesso: è l'altra app a inviare, dopo la scelta dell'utente. Sull'emulatore il selettore mostra poche app; nessuno deve davvero inviare messaggi.</aside>
+  <aside class="notes">Da Android 11 un'app non vede le altre app installate, se non le dichiara in &lt;queries&gt; nel manifest: meglio provare startActivity e gestire l'eccezione. Codice compilato contro le classi di Android 15, non eseguito. Il caso della slide 2 (il link nella chat) è un ACTION_VIEW con un indirizzo https: lo possono gestire il browser e, con gli App Link, l'app del sito. Un Intent implicito può mettere l'Activity di un'altra app nella nostra pila: dal browser, Indietro torna al risultato (laboratorio 18). Al posto di Uri.parse si può usare "https://…".toUri() della libreria core-ktx, le estensioni Kotlin ufficiali per Android. Per ACTION_SEND non serve nessun permesso: è l'altra app a inviare, dopo la scelta dell'utente. Sull'emulatore il selettore mostra poche app; nessuno deve davvero inviare messaggi.</aside>
 </section>
 
 <section class="slide" data-es="10">
@@ -293,18 +291,15 @@ startActivity(mail)</pre>
 
 <section class="slide" data-es="11">
   <div class="head"><p class="kicker">Sicurezza</p><h2>Un Intent è un input che arriva da fuori: un'Activity esportata va difesa come un form web</h2></div>
-  <div class="g" style="--c:3">
-    <div class="card soft"><p class="tag">Activity esportate</p><p class="small">Con <b>exported="true"</b> qualunque app può avviarla, con gli extra che vuole. Se RisultatoActivity fosse esportata, un'altra app potrebbe mostrare «100 punti su 3». Da Android 12 exported va dichiarato in ogni Activity con un intent-filter.</p></div>
-    <div class="card soft"><p class="tag">Intent redirection</p><p class="small">Un'Activity esportata che prende un Intent dagli extra e lo avvia «a occhi chiusi» apre ad altre app anche le schermate <b>non</b> esportate. È una vulnerabilità nota, trovata in app reali.</p></div>
-    <div class="card soft"><p class="tag">PendingIntent</p><p class="small">Un Intent dato a un'altra app, per esempio a una notifica, che lo userà più tardi. Da Android 12 si dichiara se è modificabile: di solito <b>FLAG_IMMUTABLE</b>.</p></div>
+  <div class="g" style="--c:2">
+    <div class="card soft"><p class="tag">Activity esportate</p><p class="small">Come una porta che dà sulla strada: con <b>exported="true"</b> qualunque app può avviarla, con gli extra che vuole. Se RisultatoActivity fosse esportata, un'altra app potrebbe mostrare «100 punti su 3». Da Android 12 exported va dichiarato in ogni Activity con un intent-filter.</p></div>
+    <div class="card soft"><p class="tag">Non inoltrare a occhi chiusi</p><p class="small">Un'Activity esportata che riceve un Intent dentro gli extra e lo avvia senza controllarlo fa entrare le altre app anche nelle schermate <b>non</b> esportate. Si chiama <b>intent redirection</b> ed è stata trovata in app reali.</p></div>
   </div>
   <div class="g" style="--c:2;grid-template-columns:1.1fr 1fr">
-    <pre class="code" style="font-size:20px;line-height:1.42;padding:12px 18px"><span class="k">val</span> apri = Intent(<span class="k">this</span>, GitaActivity::<span class="k">class</span>.java)
-<span class="k">val</span> pi = PendingIntent.getActivity(<span class="k">this</span>, 0, apri,
-    PendingIntent.<span class="hl">FLAG_IMMUTABLE</span>)</pre>
-    <p class="nota-ai">Con le App Functions di Android un'app dichiara funzioni, come «crea una nota», che un assistente AI può chiamare. È l'idea degli Intent impliciti e dei server MCP: capacità dichiarate, che altri invocano.</p>
+    <div class="callout hl small"><b>Regole pratiche:</b> exported="false" su tutto ciò che non deve aprirsi da fuori; gli extra ricevuti si controllano come l'input di un form; un Intent ricevuto non si riavvia senza controlli.</div>
+    <p class="nota-ai">Le versioni più recenti di Android provano a far dichiarare alle app funzioni, come «crea una nota», che un assistente AI può chiamare. È l'idea degli Intent impliciti e degli strumenti MCP: capacità dichiarate, che altri usano.</p>
   </div>
-  <aside class="notes">Regole pratiche: exported="false" su tutto ciò che non deve essere aperto da fuori; controllare gli extra ricevuti come qualunque input (tipo, intervallo, presenza); non inoltrare Intent ricevuti senza controlli. Il rischio di intent redirection è descritto nelle linee guida di sicurezza di Android e Google Play lo segnala agli sviluppatori. Un PendingIntent mutabile può essere riempito da chi lo riceve: con FLAG_IMMUTABLE no. Il codice del PendingIntent è stato compilato contro le classi di Android 15. App Functions: introdotte da Google con Android 16 in forma sperimentale; verificarne lo stato attuale prima di approfondire. MCP (Model Context Protocol) è un protocollo con cui un modello AI scopre e chiama strumenti esterni; la somiglianza con gli Intent sta nel dichiarare capacità che altri possono usare. Collegamento con la lezione sui permessi: anche qui il principio è dare il minimo indispensabile.</aside>
+  <aside class="notes">Regole pratiche: exported="false" su tutto ciò che non deve essere aperto da fuori; controllare gli extra ricevuti come qualunque input (tipo, intervallo, presenza); non inoltrare Intent ricevuti senza controlli. Il rischio di intent redirection è descritto nelle linee guida di sicurezza di Android e Google Play lo segnala agli sviluppatori. PendingIntent: un Intent dato a un'altra app, per esempio a una notifica, che lo userà più tardi; da Android 12 si dichiara se è modificabile, di solito FLAG_IMMUTABLE: val pi = PendingIntent.getActivity(this, 0, apri, PendingIntent.FLAG_IMMUTABLE). Un PendingIntent mutabile può essere riempito da chi lo riceve: con FLAG_IMMUTABLE no. Il codice è stato compilato contro le classi di Android 15. App Functions: introdotte da Google con Android 16 in forma sperimentale; verificarne lo stato attuale prima di approfondire. MCP (Model Context Protocol) è un protocollo con cui un modello AI scopre e chiama strumenti esterni; la somiglianza con gli Intent sta nel dichiarare capacità che altri possono usare. Collegamento con la lezione sui permessi: anche qui il principio è dare il minimo indispensabile.</aside>
 </section>
 
 <section class="slide" data-es="19">

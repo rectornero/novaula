@@ -89,7 +89,7 @@ Content-Type: application/json
     <tr><td><b>Client-server</b></td><td>interfaccia separata dai dati</td><td>l'app e il sito usano lo stesso server</td></tr>
     <tr><td><b>Stateless</b></td><td>ogni richiesta porta tutto ciò che serve; il server non ricorda la «conversazione»</td><td>ogni richiesta può andare a un server diverso: si aggiungono server quando cresce il carico</td></tr>
     <tr><td><b>Cache</b></td><td>ogni risposta dice se e per quanto si può riusare</td><td>meno richieste, risposte più rapide</td></tr>
-    <tr><td><b>Interfaccia uniforme</b></td><td>risorse con URI, rappresentazioni, messaggi che si spiegano da soli, link</td><td>chi conosce HTTP sa già usare qualunque risorsa</td></tr>
+    <tr><td><b>Interfaccia uniforme</b></td><td>ogni risorsa si usa allo stesso modo: un indirizzo e i metodi di HTTP</td><td>chi conosce HTTP sa già usare qualunque risorsa</td></tr>
     <tr><td><b>Sistema a livelli</b></td><td>il client non sa se parla con il server o con un intermediario</td><td>un gateway o una cache si aggiungono senza cambiare il client</td></tr>
     <tr><td><b>Codice su richiesta</b> <span class="muted">facoltativo</span></td><td>il server può mandare codice da eseguire</td><td>il JavaScript di una pagina web</td></tr>
   </table>
@@ -218,14 +218,14 @@ Cache-Control: max-age=60
       <tr><td><b>0</b></td><td>un solo URL, tutto in POST: come SOAP</td></tr>
       <tr><td><b>1</b></td><td>un URI per ogni risorsa</td></tr>
       <tr><td><b>2</b></td><td>metodi HTTP e codici di stato usati correttamente</td></tr>
-      <tr><td><b>3</b></td><td>le risposte contengono i <b>link</b> alle azioni possibili (HATEOAS)</td></tr>
+      <tr><td><b>3</b></td><td>le risposte contengono i <b>link</b> alle azioni possibili, come i pulsanti di una pagina web (HATEOAS)</td></tr>
     </table>
     <div class="col">
       <pre class="code" style="font-size:20px;line-height:1.45;padding:14px 20px"><span class="c">// livello 3: il link compare solo se il libro è libero</span>
 {"id":3,"titolo":"Se questo è un uomo",
  "links":{"prestito":"/api/libri/3/prestiti"}}</pre>
       <p class="small">La maggior parte delle API pubbliche, e la nostra BiblioAPI, si ferma al <b>livello 2</b>.</p>
-      <p class="cit">«Se il motore dello stato dell'applicazione non è guidato dall'ipertesto, non può essere RESTful e non può essere un'API REST. Punto.» <span>Roy Fielding, dal suo blog, ottobre 2008</span></p>
+      <p class="small">Al livello 3 il client non deve sapere in anticipo gli indirizzi: li trova nella risposta, come tu trovi i pulsanti su una pagina e ci clicchi.</p>
     </div>
   </div>
   <p class="tag">La stessa azione, «presta il libro 3», ai quattro livelli</p>
@@ -235,7 +235,7 @@ Cache-Control: max-age=60
     <div class="card soft"><p class="tag">Livello 2</p><p class="small"><code>POST /api/libri/3/prestiti</code>, risposta <b>201</b> o <b>409</b></p></div>
     <div class="card soft"><p class="tag">Livello 3</p><p class="small">come il 2, ma il client trova l'URI nel link della risposta</p></div>
   </div>
-  <aside class="notes">Il modello è dello sviluppatore americano Leonard Richardson (2008), reso famoso da un articolo di Martin Fowler del 2010 (lezione 2). HATEOAS = Hypermedia As The Engine Of Application State: il client non deve conoscere gli URI in anticipo, li scopre nelle risposte, come un utente che clicca i link. Per Fielding, in senso stretto, le API di livello 2 non sono REST ma «API HTTP»: la frase viene dall'articolo «REST APIs must be hypertext-driven» (2008), traduzione nostra. All'esame basta saper dire che cosa aggiunge ogni livello e collocare un'API in un livello.</aside>
+  <aside class="notes">Il modello è dello sviluppatore americano Leonard Richardson (2008), reso famoso da un articolo di Martin Fowler del 2010 (lezione 2). HATEOAS = Hypermedia As The Engine Of Application State: il client non deve conoscere gli URI in anticipo, li scopre nelle risposte, come un utente che clicca i link. Per Fielding, in senso stretto, le API di livello 2 non sono REST ma «API HTTP»: lo ha scritto sul suo blog nell'articolo «REST APIs must be hypertext-driven» (2008): «Se il motore dello stato dell'applicazione non è guidato dall'ipertesto, non può essere RESTful e non può essere un'API REST. Punto.» (traduzione nostra). All'esame basta saper dire che cosa aggiunge ogni livello e collocare un'API in un livello.</aside>
 </section>
 
 <section class="slide" data-es="9">
@@ -246,16 +246,14 @@ Cache-Control: max-age=60
     <div class="card fill"><b>Handler</b><span>il nostro codice: guarda metodo e percorso e decide</span></div>
     <div class="card soft"><b>HttpExchange</b><span>la richiesta e la risposta: header, corpo, codice</span></div>
   </div>
-  <div class="g" style="--c:3">
+  <div class="g" style="--c:2">
     <div class="card"><p class="tag">Spring Boot</p><pre class="code" style="font-size:18px;line-height:1.4;padding:10px 14px">@GetMapping("/libri/{id}")
 Libro uno(@PathVariable int id)</pre><p class="tiny">il framework più usato nelle aziende Java</p></div>
-    <div class="card"><p class="tag">Jakarta REST</p><pre class="code" style="font-size:18px;line-height:1.4;padding:10px 14px">@GET @Path("/libri/{id}")
-Libro uno(@PathParam("id") int id)</pre><p class="tiny">lo standard di Jakarta EE, il Java per i server aziendali; un tempo JAX-RS</p></div>
     <div class="card"><p class="tag">Solo JDK, oggi</p><pre class="code" style="font-size:18px;line-height:1.4;padding:10px 14px">server.createContext("/api/libri",
     BiblioServer::gestisci);</pre><p class="tiny">routing, JSON e codici li scriviamo noi</p></div>
   </div>
   <div class="callout hl small">I framework, librerie che danno già la struttura dell'applicazione, fanno con un'annotazione ciò che oggi scriviamo a mano. Scriverlo una volta serve a capire che cosa fanno per noi, e a leggere i loro errori.</div>
-  <aside class="notes">Il pacchetto com.sun.net.httpserver esiste dal JDK 6 ed è un modulo supportato (jdk.httpserver): non è pensato per carichi da produzione, ma è perfetto per prototipi, test e didattica, e non richiede Maven né librerie. Con i framework la conversione da oggetto Java a JSON la fa una libreria (Jackson in Spring Boot, JSON-B, la libreria standard per JSON, in Jakarta EE). Senza setExecutor il server usa un solo thread e serve una richiesta per volta; con un pool (un gruppo fisso di thread pronti), o con i thread virtuali di Java 21, le richieste vanno in parallelo, e i dati condivisi diventano un problema (slide 15). Collegamento con la lezione su SOAP: anche Endpoint.publish usava questo stesso server.</aside>
+  <aside class="notes">Il pacchetto com.sun.net.httpserver esiste dal JDK 6 ed è un modulo supportato (jdk.httpserver): non è pensato per carichi da produzione, ma è perfetto per prototipi, test e didattica, e non richiede Maven né librerie. Con i framework la conversione da oggetto Java a JSON la fa una libreria (Jackson in Spring Boot, JSON-B, la libreria standard per JSON, in Jakarta EE). Senza setExecutor il server usa un solo thread e serve una richiesta per volta; con un pool (un gruppo fisso di thread pronti), o con i thread virtuali di Java 21, le richieste vanno in parallelo, e i dati condivisi diventano un problema (slide 15). Lo standard alternativo a Spring è Jakarta REST (un tempo JAX-RS): @GET @Path("/libri/{id}") con @PathParam. Collegamento con la lezione su SOAP: anche Endpoint.publish usava questo stesso server.</aside>
 </section>
 
 <section class="slide" data-es="8, 15">
@@ -325,7 +323,7 @@ Content-length: 14
         <tr><td><code>ConcurrentHashMap</code>, <code>AtomicInteger</code></td><td>dati e contatore sicuri anche con più richieste insieme</td></tr>
         <tr><td><code>rispondi</code></td><td>un solo posto per header, codice e corpo</td></tr>
       </table>
-      <p class="small muted">In un progetto vero il JSON lo scrive una libreria come Jackson o Gson.</p>
+      <p class="small muted">In un progetto vero il JSON lo scrive una libreria apposta.</p>
     </div>
   </div>
   <aside class="notes">esc è un metodo statico della classe: s.replace("\\", "\\\\").replace("\"", "\\\""), cioè raddoppia le barre rovesciate e mette la barra davanti alle virgolette. Senza escape, un titolo con le virgolette romperebbe il JSON: è la stessa famiglia di problemi delle injection viste nell'unità sulla sicurezza. Il JSON costruito a mano serve a vedere com'è fatto; con Jackson basta new ObjectMapper().writeValueAsString(libro), ma serve Maven. Il record esiste da Java 16. All'avvio si inseriscono tre libri: I promessi sposi (Manzoni, 1840), Il barone rampante (Calvino, 1957), Se questo è un uomo (Levi, 1947); il codice per farlo è nel laboratorio 15. I dati stanno in memoria: si perdono quando si spegne il server, ed è voluto, per riavere sempre gli stessi id nei test.</aside>
@@ -437,7 +435,6 @@ Location: /api/libri/4
         <ul class="points small">
           <li><code>AtomicInteger.getAndIncrement()</code>: leggi e incrementa in un solo passo</li>
           <li><code>ConcurrentHashMap</code>: una mappa che regge più thread insieme</li>
-          <li>Java 21, con <code>setExecutor</code>: un thread virtuale, leggerissimo, per ogni richiesta (<code>newVirtualThreadPerTaskExecutor</code>)</li>
         </ul>
       </div>
       <p class="nota-ai">Un agente AI scrive un server come questo in pochi secondi. Prima di fidarti, controlla: 201 e Location, -1 per il 204, input validato prima di salvare, escape del JSON, dati sicuri tra thread.</p>
