@@ -5,6 +5,22 @@ Every change to the app gets a new version here, newest first, and the same numb
 Versions follow MAJOR.MINOR.PATCH: MAJOR when the way students or the teacher use the app changes,
 MINOR for new features, PATCH for fixes. Each entry names any SQL in `aggiornamenti/` it needs.
 
+## 3.7.3 (3 Dec 2026): Nuovo percorso, understandable with no prior knowledge
+No SQL needed. Nero, after 3.7.1: the slide on cryptography and quantum computers "is still hard to understand without
+basics; change every slide like that in every deck". All 136 Nuovo percorso decks were reworked so a student who has
+seen only the earlier lessons of the class can follow every slide. (3.7.2 is the separate 5G cryptography lesson.)
+- Hard ideas are now built from an everyday example first (a secret note in class, a shared locker, open padlocks,
+  mixing colours, a phone book, hotel rooms, a pump and pipes, painting ten rooms), then one step at a time, with the
+  technical name last. Dense slides were split, so many decks gained one to four slides.
+- The glosses packed into tables by 3.7.1 were cleaned up: side topics, history tables full of names, law and norm
+  numbers, future-tech and research asides were cut to one plain sentence or moved to the teacher notes.
+- Exercises that relied on cut content were rewritten, and every link between lesson slides and exercises
+  (`data-rif`, `data-es`) was renumbered after the splits.
+- Every lesson has at most one quote and one AI note; every quote shows its author and its work or occasion, as
+  Licensing asked (the last nine quotes that lacked a work now have one).
+- The rule is in the writers' brief (`strumenti/percorso/BRIEF.md`, "Understandable with no prior knowledge").
+  Every deck passed `controlla.js` and its PDFs were rebuilt.
+
 ## 3.7.1 (3 Dec 2026): Nuovo percorso, every concept explained
 No SQL needed. Nero's new rule for every deck: never mention a concept without explaining it ("you talk about quantum
 computers but don't explain what they are"). All 136 Nuovo percorso decks were checked against it, slides, teacher notes

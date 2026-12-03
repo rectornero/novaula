@@ -25,7 +25,7 @@
       </ul>
     </div>
   </div>
-  <aside class="notes">Durata: 3 ore di teoria più 2 di laboratorio, oltre agli esercizi a parte. Copre le lezioni del programma classico «La gestione della memoria fisica e virtuale» (deck memoria-fisica-virtuale) e «L'allocazione contigua a partizioni» (deck allocazione-partizioni). Quinta lezione dell'unità, dopo «Gli interrupt». Divisione consigliata: ora 1 slide 2-6 (gerarchia, indirizzi, base e limite, memoria virtuale); ora 2 slide 7-10 (partizioni fisse e variabili, i tre algoritmi, l'esempio svolto); ora 3 slide 11-15 (compattazione e swapping, il server della mensa, confronto, errori, riepilogo). Laboratori: esercizi 17 e 18, in sola lettura. Prossima lezione: «Paginazione e segmentazione», che risolve i problemi di oggi.</aside>
+  <aside class="notes">Durata: 3 ore di teoria più 2 di laboratorio, oltre agli esercizi a parte. Copre le lezioni del programma classico «La gestione della memoria fisica e virtuale» (deck memoria-fisica-virtuale) e «L'allocazione contigua a partizioni» (deck allocazione-partizioni). Quinta lezione dell'unità, dopo «Gli interrupt». Divisione consigliata: ora 1 slide 2-7 (gerarchia, indirizzi, MMU con base e limite, esempio, memoria virtuale); ora 2 slide 8-11 (partizioni fisse e variabili, i tre algoritmi, l'esempio svolto); ora 3 slide 12-16 (compattazione e swapping, il server della mensa, confronto, errori, riepilogo). Laboratori: esercizi 17 e 18, in sola lettura. Prossima lezione: «Paginazione e segmentazione», che risolve i problemi di oggi.</aside>
 </section>
 
 <section class="slide" data-es="1">
@@ -52,10 +52,10 @@
         <table class="data compact">
           <tr><th>Domanda</th><th>Slide</th></tr>
           <tr><td>Perché tante memorie diverse?</td><td class="mono">3</td></tr>
-          <tr><td>Indirizzo del programma o della RAM?</td><td class="mono">4-5</td></tr>
-          <tr><td>E se la RAM non basta?</td><td class="mono">6</td></tr>
-          <tr><td>Come si divide la RAM tra i processi?</td><td class="mono">7-10</td></tr>
-          <tr><td>Come si recuperano i buchi?</td><td class="mono">11-12</td></tr>
+          <tr><td>Indirizzo del programma o della RAM?</td><td class="mono">4-6</td></tr>
+          <tr><td>E se la RAM non basta?</td><td class="mono">7</td></tr>
+          <tr><td>Come si divide la RAM tra i processi?</td><td class="mono">8-11</td></tr>
+          <tr><td>Come si recuperano i buchi?</td><td class="mono">12-13</td></tr>
         </table>
       </div>
       <div class="callout"><b>L'idea di oggi:</b> ogni processo riceve un pezzo di RAM <b>tutto di fila</b> (allocazione contigua). Funziona, ma lascia dei buchi: la prossima lezione li elimina con le pagine.</div>
@@ -89,24 +89,49 @@
   <aside class="notes">I tempi sono ordini di grandezza: variano molto tra modelli. Conti dell'ultima colonna: 100 ns diventano 100 s, cioè 1,7 minuti; 100 µs = 100 000 ns diventano 100 000 s, circa 28 ore; 10 ms = 10 000 000 ns diventano circa 116 giorni. La frase viene dal rapporto di Arthur Burks, Herman Goldstine e John von Neumann, che progettavano uno dei primi computer, «Preliminary Discussion of the Logical Design of an Electronic Computing Instrument» (1946): «We are therefore forced to recognize the possibility of constructing a hierarchy of memories, each of which has greater capacity than the preceding but which is less quickly accessible»; traduzione nostra. La gestione della cache la fa l'hardware; la RAM e il disco li gestisce il sistema operativo, ed è quello che studiamo. Esercizio 2.</aside>
 </section>
 
-<section class="slide" data-es="3, 4, 18">
-  <div class="head"><p class="kicker">Indirizzi</p><h2>Il programma usa indirizzi logici che partono da zero; la MMU li trasforma in indirizzi fisici della RAM, e controlla che non escano dalla zona del processo</h2></div>
+<section class="slide" data-es="3">
+  <div class="head"><p class="kicker">Indirizzi</p><h2>Il programma conta i suoi indirizzi da zero, ma in RAM sta in un punto qualunque: per questo ci sono due tipi di indirizzo</h2></div>
   <div class="g" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+    <div class="esempio">
+      <p class="es-tit">In gita, in albergo</p>
+      <ol>
+        <li>La classe ha 12 camere, dalla 300 alla 311.</li>
+        <li>Il prof dice: «vai nella camera 5 della classe». Per la classe le camere vanno da 0 a 11.</li>
+        <li>La reception sa dove sta davvero: 300 + 5 = camera <b>305</b>.</li>
+        <li>«Camera 12 della classe» non esiste: le camere della classe sono 12, da 0 a 11.</li>
+      </ol>
+      <p class="es-ris">Il numero «della classe» è l'indirizzo logico; quello vero dell'albergo è il fisico</p>
+    </div>
     <div class="col">
       <div class="def" data-label="Indirizzo logico"><b>L'indirizzo che usa il programma</b>: conta da 0 fino alla dimensione del processo. Si dice anche indirizzo virtuale.</div>
       <div class="def" data-label="Indirizzo fisico"><b>La posizione vera nella RAM</b>, quella che arriva ai banchi di memoria.</div>
+      <div class="callout small">Il compilatore non sa dove finirà il programma: per questo scrive indirizzi logici, come il prof che pensa solo alle camere della classe.</div>
+    </div>
+  </div>
+  <aside class="notes">L'albergo rende l'idea in un minuto: la reception fa il lavoro della MMU, che vediamo nella slide successiva. Il nome «indirizzo virtuale» si usa soprattutto con la paginazione. Esercizio 3.</aside>
+</section>
+
+<section class="slide" data-es="3, 4, 18">
+  <div class="head"><p class="kicker">La MMU</p><h2>A ogni accesso la MMU somma la base all'indirizzo logico, e prima controlla che non superi il limite</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+    <div class="col">
       <div class="def" data-label="MMU"><b>Memory Management Unit</b>: il circuito nella CPU che traduce ogni indirizzo logico in fisico, a ogni accesso.</div>
+      <table class="data compact">
+        <tr><th>Registro</th><th>Che cosa contiene</th><th>In albergo</th></tr>
+        <tr><td><b>base</b></td><td>il punto della RAM in cui inizia il processo</td><td>300</td></tr>
+        <tr><td><b>limite</b></td><td>la dimensione della zona del processo</td><td>12 camere</td></tr>
+      </table>
+      <div class="formula" style="font-size:30px"><small>registri base e limite</small>se logico &lt; limite: fisico = base + logico<br>altrimenti: eccezione</div>
     </div>
     <div class="col">
-      <div class="formula" style="font-size:30px"><small>registri base e limite</small>se logico &lt; limite: fisico = base + logico<br>altrimenti: eccezione</div>
       <div class="card">
         <p class="tag">Perché serve</p>
-        <p class="small">Lo stesso programma, aperto oggi e domani, finisce in punti diversi della RAM. Con la MMU il codice resta identico: cambia solo il registro <b>base</b>, che il kernel carica nel cambio di contesto insieme al <b>limite</b>.</p>
+        <p class="small">Lo stesso programma, aperto oggi e domani, finisce in punti diversi della RAM. Con la MMU il codice resta identico: cambia solo il registro <b>base</b>, che il kernel carica nel cambio di contesto insieme al <b>limite</b>. Spostare un programma cambiando solo la base si chiama <b>rilocazione dinamica</b>.</p>
       </div>
       <div class="callout small">Il controllo con il limite è la <b>protezione</b>: un indirizzo fuori dalla zona del processo non arriva mai alla RAM, perché la CPU genera prima un'eccezione.</div>
     </div>
   </div>
-  <aside class="notes">Base e limite sono il modello più semplice di MMU (rilocazione dinamica); nei PC di oggi la MMU usa le tabelle delle pagine, che vediamo nella prossima lezione, ma il principio è identico: traduzione a ogni accesso e controllo. Modificare i registri base e limite è un'istruzione privilegiata, altrimenti un processo potrebbe allargarsi sulla memoria degli altri. Il nome «indirizzo virtuale» si usa soprattutto con la paginazione. Esercizi 3 e 4; il laboratorio dell'esercizio 18 confronta la memoria virtuale e quella in RAM di un processo Linux.</aside>
+  <aside class="notes">Base e limite sono il modello più semplice di MMU; nei PC di oggi la MMU usa le tabelle delle pagine, che vediamo nella prossima lezione, ma il principio è identico: traduzione a ogni accesso e controllo. Modificare i registri base e limite è un'istruzione privilegiata, altrimenti un processo potrebbe allargarsi sulla memoria degli altri. Esercizi 3 e 4; il laboratorio dell'esercizio 18 confronta la memoria virtuale e quella in RAM di un processo Linux.</aside>
 </section>
 
 <section class="slide" data-es="5">
@@ -153,10 +178,10 @@
         <p class="tag">In Gestione attività, Prestazioni, Memoria</p>
         <p class="small"><b>In uso</b>: RAM occupata adesso. <b>Disponibile</b>: RAM che si può dare subito. <b>Impegnata 12/24 GB</b>: i processi hanno chiesto 12 GB, e il massimo è 24 = 16 di RAM + 8 di file di paging. <b>Memorizzata nella cache</b>: file letti di recente, tenuti in RAM finché serve.</p>
       </div>
-      <p class="nota-ai">I PC Copilot+ di Microsoft, portatili pensati per l'AI, chiedono almeno 16 GB di RAM: un modello di AI che gira sul computer deve stare tutto in RAM. Se una parte finisce nel file di paging, ogni risposta diventa lentissima.</p>
+      <p class="nota-ai">Un modello di AI che gira sul computer deve stare tutto in RAM: se una parte finisce nel file di paging, ogni risposta diventa lentissima. Per questo i portatili pensati per l'AI hanno almeno 16 GB di RAM.</p>
     </div>
   </div>
-  <aside class="notes">Windows 10 e 11 comprimono anche la memoria in RAM prima di usare il disco: in Gestione attività si legge «In uso (compressa)». La memoria in cache non è sprecata: è RAM libera usata per velocizzare i file, e il sistema la libera appena un processo ne ha bisogno. Come si decide quale parte tenere in RAM lo vediamo nella prossima lezione, con le pagine e gli algoritmi di sostituzione. I requisiti dei PC Copilot+ (16 GB di RAM, NPU da almeno 40 TOPS, cioè 40 000 miliardi di operazioni al secondo) sono quelli annunciati da Microsoft nel 2024. Esercizio 6; il laboratorio dell'esercizio 17 legge questi valori sul PC della scuola.</aside>
+  <aside class="notes">Windows 10 e 11 comprimono anche la memoria in RAM prima di usare il disco: in Gestione attività si legge «In uso (compressa)». La memoria in cache non è sprecata: è RAM libera usata per velocizzare i file, e il sistema la libera appena un processo ne ha bisogno. Come si decide quale parte tenere in RAM lo vediamo nella prossima lezione, con le pagine e gli algoritmi di sostituzione. Esercizio 6; il laboratorio dell'esercizio 17 legge questi valori sul PC della scuola.</aside>
 </section>
 
 <section class="slide" data-es="7">
@@ -176,12 +201,12 @@
       <div class="def" data-label="Frammentazione interna"><b>Memoria assegnata ma non usata</b>, dentro lo spazio dato a un processo.</div>
       <div class="card">
         <p class="tag">Dove si è usata</p>
-        <p class="small">Negli anni Sessanta il sistema operativo IBM OS/360, nella versione MFT, divideva la memoria in un numero fisso di partizioni, una per lavoro. Partizioni con dimensioni diverse (per esempio 2, 4, 8 e 16 MB) riducono lo spreco, ma non lo eliminano.</p>
+        <p class="small">Nei grandi computer degli anni Sessanta, una partizione per ogni lavoro. Partizioni di dimensioni diverse (per esempio 2, 4, 8 e 16 MB) riducono lo spreco, ma non lo eliminano.</p>
       </div>
       <div class="callout small">Pro: niente calcoli, si sceglie solo una partizione libera abbastanza grande. Contro: spreco interno e un limite rigido al numero e alla dimensione dei processi.</div>
     </div>
   </div>
-  <aside class="notes">MFT significa Multiprogramming with a Fixed number of Tasks; la versione con partizioni variabili si chiamava MVT (Variable number of Tasks). Ancora oggi molti microcontrollori senza MMU riservano zone fisse di memoria ai diversi compiti, decise in fase di compilazione. Esercizio 7.</aside>
+  <aside class="notes">Ancora oggi molti microcontrollori senza MMU riservano zone fisse di memoria ai diversi compiti, decise in fase di compilazione. Esercizio 7.</aside>
 </section>
 
 <section class="slide" data-es="8">
@@ -228,7 +253,7 @@
     </div>
   </div>
   <div class="callout small" style="margin-top:20px">In tutti e tre i casi il processo va <b>all'inizio</b> del buco scelto, e quello che avanza diventa un buco più piccolo. Se nessun buco basta, il processo aspetta.</div>
-  <aside class="notes">Le simulazioni classiche (Knuth, e i libri di sistemi operativi) mostrano che first fit e best fit sprecano circa lo stesso, e che first fit è più veloce; worst fit di solito va peggio. Esiste anche next fit: come first fit, ma riparte dal punto dell'ultima assegnazione. A parità di dimensione, best e worst fit scelgono il primo buco in ordine di indirizzo. Esercizi 9 e 10.</aside>
+  <aside class="notes">Le simulazioni riportate nei libri di sistemi operativi mostrano che first fit e best fit sprecano circa lo stesso, e che first fit è più veloce; worst fit di solito va peggio. Esiste anche next fit: come first fit, ma riparte dal punto dell'ultima assegnazione. A parità di dimensione, best e worst fit scelgono il primo buco in ordine di indirizzo. Esercizi 9 e 10.</aside>
 </section>
 
 <section class="slide" data-es="11, 19">

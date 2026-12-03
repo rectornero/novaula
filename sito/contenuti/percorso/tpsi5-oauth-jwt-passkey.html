@@ -25,7 +25,7 @@
       </ul>
     </div>
   </div>
-  <aside class="notes">Durata: 3 ore più gli esercizi a parte. Corrisponde a Cybersecurity avanzata 5 del programma classico. Divisione consigliata: ora 1 slide 2-7 (sessione e token, JWT, firma, errori, esempio) con il laboratorio 16; ora 2 slide 8-10 e 13 (OAuth, flusso, PKCE, il consenso) con il laboratorio 17; ora 3 slide 11-12 e 14-15 (passkey, casi reali, errori) con il laboratorio 18. REGOLA DEI LABORATORI: nessun account vero e nessun provider vero (Google, Microsoft, Apple); il provider OAuth è simulato in Python e le passkey si provano su una pagina servita da localhost. Tutto è stato provato offline con Python 3.13 e Chromium (con un autenticatore virtuale). Lezione precedente: «Cybersecurity avanzata 4: TLS e certificati». Dopo questa lezione: «Cybersecurity avanzata 6: anatomia di un'e-mail».</aside>
+  <aside class="notes">Durata: 3 ore più gli esercizi a parte. Corrisponde a Cybersecurity avanzata 5 del programma classico. 18 slide. Divisione consigliata: ora 1 slide 2-8 (sessione e token, JWT, come si firma, i controlli, errori, esempio) con il laboratorio 16; ora 2 slide 9-12 e 15 (OAuth, l'idea del flusso, il flusso, PKCE, il consenso) con il laboratorio 17; ora 3 slide 13-14 e 16-17 (passkey, casi reali, errori) con il laboratorio 18. REGOLA DEI LABORATORI: nessun account vero e nessun provider vero (Google, Microsoft, Apple); il provider OAuth è simulato in Python e le passkey si provano su una pagina servita da localhost. Tutto è stato provato offline con Python 3.13 e Chromium (con un autenticatore virtuale). Lezione precedente: «Cybersecurity avanzata 4: TLS e certificati». Dopo questa lezione: «Cybersecurity avanzata 6: anatomia di un'e-mail».</aside>
 </section>
 
 <section class="slide" data-es="1">
@@ -36,7 +36,7 @@
         <tr><th>Già visto</th><th>Dove</th><th>Oggi</th></tr>
         <tr><td>Hash lento, salt, credential stuffing</td><td>Password, hash e salt</td><td>il secondo fattore e le passkey</td></tr>
         <tr><td>Cookie di sessione, HttpOnly, SameSite</td><td>XSS, CSRF e CSP</td><td>sessione o token firmato?</td></tr>
-        <tr><td>Firma con chiave privata; HMAC, hash con chiave segreta</td><td>Principi di sicurezza; Password, hash e salt</td><td>la firma dei JWT</td></tr>
+        <tr><td>Firma con la chiave privata, verifica con la pubblica</td><td>TLS e certificati</td><td>la firma dei JWT</td></tr>
         <tr><td>TLS e certificati</td><td>TLS e certificati</td><td>i token viaggiano solo in HTTPS</td></tr>
       </table>
       <p class="small">La lezione sulle password aveva rimandato qui <b>il secondo fattore e le passkey</b>, che eliminano la password.</p>
@@ -46,7 +46,7 @@
       <div class="card soft"><p class="tag">Tre domande diverse</p><p class="small"><b>Chi sei?</b> Autenticazione. <b>Che cosa puoi fare?</b> Autorizzazione. <b>Come lo dimostri a ogni richiesta?</b> Sessione o token.</p></div>
     </div>
   </div>
-  <aside class="notes">Collegamento con la lezione sulle password (slide 12): lì si diceva «codici, token e passkey sono nella lezione 5». La bacheca è quella dei laboratori delle lezioni 2-4. Esercizio 1.</aside>
+  <aside class="notes">Collegamento con la lezione sulle password (slide 14): lì si diceva «codici, token e passkey sono nella lezione 5». La bacheca è quella dei laboratori delle lezioni 2-4. Esercizio 1.</aside>
 </section>
 
 <section class="slide" data-es="2">
@@ -78,7 +78,7 @@
         <tr><th>Parte</th><th>Decodificata</th></tr>
         <tr><td>Intestazione</td><td class="mono">{"alg":"HS256","typ":"JWT"}</td></tr>
         <tr><td>Dati (claim)</td><td class="mono">{"sub":"anna","ruolo":"studente", "iat":1796310000,"exp":1796310600}</td></tr>
-        <tr><td>Firma</td><td>HMAC-SHA256 delle prime due parti, con il segreto del server</td></tr>
+        <tr><td>Firma</td><td>un'impronta delle prime due parti, calcolata con il segreto del server (slide 5)</td></tr>
       </table>
     </div>
     <div class="col">
@@ -92,21 +92,42 @@
       <p class="small"><b>Non è cifrato:</b> chiunque lo decodifica. Niente password o dati personali nei claim.</p>
     </div>
   </div>
-  <aside class="notes">Token generato e verificato offline con il codice della slide 7 e controllato anche con la libreria PyJWT. iat 1796310000 è il 3 dicembre 2026 alle 15:00 UTC (16:00 in Italia); exp è dieci minuti dopo. Standard: JWT è la RFC 7519 (2015), la firma è JWS (RFC 7515). Il base64url usa - e _ al posto di + e /, e toglie gli = finali: per questo i JWT iniziano quasi sempre con eyJ, che è {" codificato. Esistono anche JWT cifrati (JWE), poco usati. Esercizi 3 e 4.</aside>
+  <aside class="notes">Token generato e verificato offline con il codice della slide 8 e controllato anche con la libreria PyJWT. iat 1796310000 è il 3 dicembre 2026 alle 15:00 UTC (16:00 in Italia); exp è dieci minuti dopo. Standard: JWT è la RFC 7519 (2015), la firma è JWS (RFC 7515). Il base64url usa - e _ al posto di + e /, e toglie gli = finali: per questo i JWT iniziano quasi sempre con eyJ, che è {" codificato. Esistono anche JWT cifrati (JWE), poco usati. Esercizi 3 e 4.</aside>
+</section>
+
+<section class="slide">
+  <div class="head"><p class="kicker">Come si firma un token</p><h2>Un token si firma in due modi: con un segreto che conosce solo il server, o con una coppia di chiavi come in TLS</h2></div>
+  <div class="g" style="--c:2">
+    <div class="col">
+      <p class="tag">1 · Con un segreto (HS256)</p>
+      <ol class="steps small">
+        <li>Il server tiene un <b>segreto</b>: una lunga stringa casuale che non esce mai.</li>
+        <li>Calcola l'hash dei dati <b>insieme al segreto</b>. Ne esce un'impronta che solo chi ha il segreto sa rifare.</li>
+        <li>Quando il token torna, rifà il calcolo. Se l'impronta coincide, i dati sono quelli che ha scritto lui.</li>
+      </ol>
+      <div class="def" data-label="HMAC">Un'impronta calcolata su dei dati insieme a una chiave segreta. HS256 vuol dire HMAC con SHA-256.</div>
+    </div>
+    <div class="col">
+      <p class="tag">2 · Con una coppia di chiavi (RS256, ES256)</p>
+      <p class="small">È la firma della lezione su TLS: si firma con la <b>chiave privata</b>, si controlla con la <b>pubblica</b>. RS256 usa RSA, ES256 usa ECDSA.</p>
+      <table class="data compact">
+        <tr><th></th><th>HS256</th><th>RS256, ES256</th></tr>
+        <tr><td><b>Chi firma</b></td><td>chi ha il segreto</td><td>solo chi ha la privata</td></tr>
+        <tr><td><b>Chi verifica</b></td><td>chi ha lo stesso segreto</td><td>chiunque abbia la pubblica</td></tr>
+        <tr><td><b>Quando</b></td><td>un solo server</td><td>un provider e molte API</td></tr>
+      </table>
+      <p class="small"><b>Con HS256</b> chi può verificare può anche firmare: il segreto non va mai dato alle API di altri.</p>
+    </div>
+  </div>
+  <aside class="notes">Il punto 2 del metodo con segreto si può far vedere con l'esempio svolto della slide 8, dove la funzione firma() è un HMAC. Differenza da far notare: un hash da solo lo sa rifare chiunque (cambio i dati, ricalcolo l'hash); con il segreto dentro no. RS256 = firma RSA con SHA-256; ES256 = ECDSA su P-256 con SHA-256, la stessa famiglia dei certificati della lezione 4. Le chiavi pubbliche di un provider si pubblicano in un documento JWKS (JSON Web Key Set).</aside>
 </section>
 
 <section class="slide" data-es="5, 16">
   <div class="head"><p class="kicker">La firma</p><h2>Prima di leggere un JWT il server controlla firma, algoritmo, scadenza ed emittente; se uno fallisce, il token non vale</h2></div>
   <div class="g" style="--c:2">
     <div class="col">
-      <table class="data compact">
-        <tr><th></th><th>HS256</th><th>RS256, ES256</th></tr>
-        <tr><td><b>Chiave</b></td><td>un segreto condiviso</td><td>coppia privata e pubblica</td></tr>
-        <tr><td><b>Chi firma</b></td><td>chi ha il segreto</td><td>solo chi ha la privata</td></tr>
-        <tr><td><b>Chi verifica</b></td><td>chi ha lo stesso segreto</td><td>chiunque abbia la pubblica</td></tr>
-        <tr><td><b>Quando</b></td><td>un solo server</td><td>un provider e molte API</td></tr>
-      </table>
-      <p class="small"><b>Con HS256</b> chi può verificare può anche firmare: il segreto non va mai dato alle API di altri.</p>
+      <div class="card soft"><p class="tag">Perché controllare tutto</p><p class="small">Un token arriva dal client, e il client può scriverci quello che vuole. Finché la firma non è controllata, i dati dentro sono solo parole di uno sconosciuto.</p></div>
+      <div class="card soft"><p class="tag">Come all'ingresso di un concerto</p><p class="small">Il controllore guarda che il biglietto sia vero, che sia per oggi e che sia per questo concerto. Solo dopo legge il posto. Il server fa lo stesso con firma, scadenza e destinatario, e solo alla fine legge chi sei.</p></div>
     </div>
     <div class="col">
       <ol class="steps small">
@@ -119,7 +140,7 @@
       <div class="callout small"><b>Il segreto HS256</b> va scelto come una chiave, non come una password: almeno 32 byte casuali. Uno debole si indovina offline, come nella lezione 3.</div>
     </div>
   </div>
-  <aside class="notes">RS256 = firma RSA con SHA-256; ES256 = ECDSA su P-256 con SHA-256, la stessa curva dei certificati della lezione 4. Le chiavi pubbliche di un provider si pubblicano in un documento JWKS (JSON Web Key Set). Un JWT firmato con HS256 e un segreto corto si attacca offline con un dizionario, esattamente come un hash veloce senza salt: basta un token per provare miliardi di segreti. Esercizi 5 e 16.</aside>
+  <aside class="notes">Il confronto a tempo costante è quello della lezione 3 (hmac.compare_digest). Un JWT firmato con HS256 e un segreto corto si attacca offline con un dizionario, esattamente come un hash veloce senza salt: basta un token per provare miliardi di segreti. Esercizi 5 e 16.</aside>
 </section>
 
 <section class="slide" data-es="6">
@@ -127,11 +148,11 @@
   <table class="data compact">
     <tr><th>Errore del server</th><th>Che cosa fa l'attaccante</th><th>Difesa</th></tr>
     <tr><td>accetta <span class="mono">"alg":"none"</span></td><td>toglie la firma e cambia i dati</td><td>algoritmo fisso, decide il server</td></tr>
-    <tr><td>usa l'alg del token per scegliere la verifica</td><td>firma con HS256 usando la chiave <b>pubblica</b> RS256 come segreto</td><td>una chiave, un algoritmo</td></tr>
+    <tr><td>usa l'alg del token per scegliere la verifica</td><td>scrive alg HS256 e firma usando come segreto la chiave pubblica del server, che conoscono tutti</td><td>una chiave, un algoritmo</td></tr>
     <tr><td>segreto HS256 corto</td><td>lo indovina offline da un solo token</td><td>32 byte casuali</td></tr>
     <tr><td>nessun exp, o exp di mesi</td><td>riusa un token rubato a lungo</td><td>pochi minuti, più un token di rinnovo</td></tr>
-    <tr><td>token in localStorage (la memoria del browser che JavaScript legge)</td><td>lo legge con un XSS</td><td>cookie HttpOnly, oppure solo in memoria</td></tr>
-    <tr><td>dati personali nel payload (la parte dei dati)</td><td>li legge decodificando</td><td>solo identificativi, mai segreti</td></tr>
+    <tr><td>token salvato in localStorage, dove JavaScript lo legge</td><td>lo legge con un XSS</td><td>cookie HttpOnly, oppure solo in memoria</td></tr>
+    <tr><td>dati personali nel token</td><td>li legge decodificando</td><td>solo identificativi, mai segreti</td></tr>
   </table>
   <div class="callout small"><b>Revoca:</b> un JWT non si «spegne». Si danno token brevi (minuti) e un token di rinnovo conservato dal server, che si può revocare al logout.</div>
   <aside class="notes">Le prime due vulnerabilità furono descritte nel 2015 dal ricercatore di sicurezza Tim McLean («Critical vulnerabilities in JSON Web Token libraries») e colpivano varie librerie diffuse. La seconda si chiama confusione di algoritmo: la chiave pubblica è pubblica, quindi se il server la usa come segreto HMAC chiunque può firmare. Le librerie moderne obbligano a indicare gli algoritmi ammessi (per esempio algorithms=["HS256"] in PyJWT). Il token di rinnovo (refresh token) vive di più, sta in un posto più protetto e il server ne tiene traccia. Esercizio 6.</aside>
@@ -187,11 +208,21 @@ SEGRETO = <span class="s">b"cambia-questo-segreto-lungo-e-casuale-0123456789"</s
     </table>
     <div class="col">
       <div class="def" data-label="Access token">Un permesso limitato e a scadenza che il client mostra all'API. Vale solo per gli <b>scope</b> concessi, per esempio «leggere il calendario».</div>
-      <p class="small"><b>Prima di OAuth</b> le app chiedevano la password dell'altro servizio: potevano fare tutto, per sempre.</p>
+      <div class="card soft"><p class="tag">L'idea, con un esempio</p><p class="small">Lasci la bici in riparazione e dai al meccanico la chiave del lucchetto, non quella di casa. Così può fare solo quello che serve. Prima di OAuth le app chiedevano la password dell'altro servizio: era come dare la chiave di casa.</p></div>
       <div class="callout small"><b>OAuth autorizza, non autentica.</b> Il pulsante «Accedi con…» usa OpenID Connect, che aggiunge un id_token: un JWT che dice chi è l'utente.</div>
     </div>
   </div>
-  <aside class="notes">OAuth 2.0 è la RFC 6749 (2012); OpenID Connect Core 1.0 è del 2014. Le buone pratiche correnti sono nella RFC 9700 (OAuth 2.0 Security Best Current Practice, 2025): PKCE per tutti i client, niente flusso implicito, niente flusso che passa la password al client. L'id_token si verifica come nella slide 5: firma, iss, aud (deve essere il client stesso), exp. Esercizio 7.</aside>
+  <aside class="notes">OAuth 2.0 è la RFC 6749 (2012); OpenID Connect Core 1.0 è del 2014. Le buone pratiche correnti sono nella RFC 9700 (OAuth 2.0 Security Best Current Practice, 2025): PKCE per tutti i client, niente flusso implicito, niente flusso che passa la password al client. L'id_token si verifica come nella slide 6: firma, iss, aud (deve essere il client stesso), exp. Esercizio 7.</aside>
+</section>
+
+<section class="slide">
+  <div class="head"><p class="kicker">L'idea del flusso con codice</p><h2>Nel flusso di OAuth l'app riceve prima un codice, come lo scontrino del guardaroba, e poi lo scambia con il token</h2></div>
+  <div class="g" style="--c:3">
+    <div class="card soft"><p class="tag">Il guardaroba</p><p class="small">A teatro lasci la giacca e ricevi uno scontrino. Alla fine, con lo scontrino, ritiri la giacca. Lo scontrino vale una volta sola e da solo non è la giacca.</p><p class="small">In OAuth lo scontrino è il <b>code</b>: passa dal browser, vale pochi secondi e una volta. La giacca è il <b>token</b>: lo ritira l'app direttamente dal server.</p></div>
+    <div class="card soft"><p class="tag">Pericolo 1 · uno scontrino infilato in tasca</p><p class="small">Qualcuno fa arrivare alla tua app una risposta che lei non ha mai chiesto, con il codice di un altro account. È un CSRF, come nella lezione 2.</p><p class="small"><b>Difesa:</b> all'inizio l'app scrive un numero casuale e lo porta con sé nella richiesta; al ritorno controlla che sia lo stesso. Si chiama <b>state</b>.</p></div>
+    <div class="card soft"><p class="tag">Pericolo 2 · lo scontrino rubato</p><p class="small">Sul telefono un'altra app può leggere il code mentre torna. Con il solo scontrino ritirerebbe lei la giacca.</p><p class="small"><b>Difesa:</b> all'inizio l'app sceglie un segreto e lascia al server solo il suo hash. Per ritirare il token mostra il segreto: il server ricalcola l'hash e confronta. Si chiama <b>PKCE</b>: il segreto è il <b>code_verifier</b>, il suo hash la <b>code_challenge</b>.</p></div>
+  </div>
+  <aside class="notes">Questa slide dà l'idea senza nomi tecnici, poi la slide 10 mostra lo stesso flusso con i nomi veri. Insistere sul perché l'hash: la challenge viaggia allo scoperto e chiunque può leggerla, ma dall'hash non si torna al segreto (proprietà vista nei principi di sicurezza). Il code da solo non basta più: serve anche il segreto che è rimasto nella memoria dell'app.</aside>
 </section>
 
 <section class="slide" data-es="8, 9">
@@ -199,7 +230,7 @@ SEGRETO = <span class="s">b"cambia-questo-segreto-lungo-e-casuale-0123456789"</s
   <div class="g" style="--c:2;grid-template-columns:1.35fr 1fr">
     <ol class="steps small">
       <li>L'app genera un <b>code_verifier</b> casuale, ne calcola l'hash (<b>code_challenge</b>) e un <b>state</b> casuale.</li>
-      <li>Apre il server di autorizzazione con client_id, redirect_uri, scope, state e code_challenge.</li>
+      <li>Apre il server di autorizzazione con il nome dell'app (client_id), l'indirizzo a cui tornare (redirect_uri), gli scope, lo state e la challenge.</li>
       <li>Anna fa il login lì, non nell'app, e vede quali permessi vengono chiesti.</li>
       <li>Il server rimanda il browser al redirect_uri con un <b>code</b> monouso e lo stesso state.</li>
       <li>L'app controlla che state sia il suo, poi invia code e code_verifier al server.</li>
@@ -207,7 +238,7 @@ SEGRETO = <span class="s">b"cambia-questo-segreto-lungo-e-casuale-0123456789"</s
     </ol>
     <div class="col">
       <div class="def" data-label="state">Valore casuale che l'app ritrova al ritorno: se manca o è diverso, la risposta non l'ha chiesta lei. È la difesa dal CSRF della lezione 2.</div>
-      <div class="def" data-label="PKCE">Proof Key for Code Exchange: chi ruba il code non ha il verifier, quindi non ottiene il token.</div>
+      <div class="def" data-label="PKCE">Proof Key for Code Exchange, «prova della chiave per lo scambio del codice»: chi ruba il code non ha il verifier, quindi non ottiene il token.</div>
       <p class="small"><b>redirect_uri</b> va registrato esatto: altrimenti il code finisce a un sito dell'attaccante.</p>
     </div>
   </div>
@@ -251,9 +282,10 @@ state = secrets.token_urlsafe(16)            <span class="c"># contro il CSRF</s
   <div class="head"><p class="kicker">Le passkey</p><h2>Una passkey è una coppia di chiavi creata per un solo sito: la privata resta nel tuo dispositivo, il sito conserva solo la pubblica</h2></div>
   <div class="g" style="--c:2;grid-template-columns:1fr 1.2fr">
     <div class="col">
-      <div class="def" data-label="Passkey">Credenziale FIDO2/WebAuthn (gli standard delle passkey): una coppia di chiavi legata a un sito. Per usarla sblocchi il dispositivo con impronta, volto o PIN; il dato biometrico non esce mai dal dispositivo.</div>
+      <div class="def" data-label="Passkey">Una coppia di chiavi creata per un solo sito, che sostituisce la password. Per usarla sblocchi il dispositivo con impronta, volto o PIN; il dato biometrico non esce mai dal dispositivo.</div>
       <p class="small"><b>Al login</b> il sito manda una sfida casuale; il dispositivo la firma con la chiave privata; il sito verifica con la pubblica.</p>
       <p class="small"><b>Sincronizzate</b> tra i propri dispositivi dal gestore di password del sistema, oppure su una chiave fisica.</p>
+      <p class="small">Le regole che i browser seguono per le passkey si chiamano <b>WebAuthn</b>.</p>
     </div>
     <table class="data compact">
       <tr><th></th><th>Password</th><th>Passkey</th></tr>
@@ -277,13 +309,13 @@ state = secrets.token_urlsafe(16)            <span class="c"># contro il CSRF</s
   <span class="s">"origin"</span>: <span class="s">"http://localhost:8000"</span>,
   <span class="s">"crossOrigin"</span>: false
 }</pre>
-      <p class="small"><b>Da un altro dominio</b>, la stessa pagina riceve: «SecurityError: The relying party ID is not a registrable domain suffix of, nor equal to the current domain».</p>
+      <p class="small"><b>Da un altro dominio</b> il browser si rifiuta: dà un errore «SecurityError» e la passkey non viene usata. Per questo un sito falso non può farsi firmare la sfida.</p>
     </div>
     <div class="col">
       <ol class="steps small">
         <li><b>Registrazione:</b> <code>navigator.credentials.create()</code> crea la coppia; il server salva la chiave pubblica e un id.</li>
-        <li><b>Login:</b> <code>navigator.credentials.get()</code> con una sfida nuova e l'rpId (il dominio a cui è legata la passkey).</li>
-        <li><b>Il server controlla:</b> type, challenge uguale a quella inviata, origin esatta, hash dell'rpId, flag di verifica dell'utente.</li>
+        <li><b>Login:</b> <code>navigator.credentials.get()</code> con una sfida nuova e il dominio del sito (rpId).</li>
+        <li><b>Il server controlla:</b> che sia un login (type), che la sfida sia quella appena inviata (challenge), che il sito sia quello giusto (origin), che l'utente abbia sbloccato il dispositivo.</li>
         <li><b>Poi la firma</b> sui dati del dispositivo e sul clientDataJSON, con la chiave pubblica salvata.</li>
       </ol>
       <div class="callout small"><b>La sfida</b> è casuale e monouso: una risposta registrata ieri non vale oggi.</div>

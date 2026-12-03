@@ -25,7 +25,7 @@
       </ul>
     </div>
   </div>
-  <aside class="notes">Durata: 5 ore più gli esercizi. Unisce tre argomenti classici: «Le architetture orientate ai servizi», «I web service» e «I web service e il protocollo HTTP». Divisione consigliata: ora 1 slide 2-6 (monolite, SOA, ESB, microservizi), ora 2 slide 7-9 (confronto, esempio svolto, API gateway) e il laboratorio sul gateway, ora 3 slide 10-11 (web service, XML e JSON), ora 4 slide 12-15 (HTTP: messaggio, metodi, codici, header), ora 5 laboratori HTTP con curl, DevTools e il server Java. Prerequisiti: lezione precedente (RPC, idempotenza, timeout), HTTP di base da Sistemi e reti. Riferimento per HTTP: RFC 9110 (semantica di HTTP, 2022). Prossima lezione: Web service SOAP e WSDL in Java.</aside>
+  <aside class="notes">Durata: 5 ore più gli esercizi, 20 slide. Unisce tre argomenti classici: «Le architetture orientate ai servizi», «I web service» e «I web service e il protocollo HTTP». Divisione consigliata: ora 1 slide 2-7 (monolite, SOA, ESB, orchestrazione e coreografia, microservizi), ora 2 slide 8-10 (confronto, esempio svolto, API gateway) e il laboratorio sul gateway, ora 3 slide 11-13 (web service, XML e JSON, ben formato e valido), ora 4 slide 14-18 (HTTP: messaggio, metodi, codici, header, tipi MIME), ora 5 laboratori HTTP con curl, DevTools e il server Java. Prerequisiti: lezione precedente (RPC, idempotenza, timeout), HTTP di base da Sistemi e reti. Riferimento per HTTP: RFC 9110 (semantica di HTTP, 2022). Prossima lezione: Web service SOAP e WSDL in Java.</aside>
 </section>
 
 <section class="slide" data-es="1">
@@ -103,7 +103,7 @@
           <li>niente accessi diretti ai database degli altri team;</li>
           <li>ogni interfaccia va progettata come se dovesse usarla un <b>cliente esterno</b>.</li>
         </ol>
-        <p class="small">Un servizio già pronto per l'esterno si può vendere: nel 2006 nascono Amazon S3 (archivio di file) ed EC2 (server a noleggio), l'inizio di Amazon Web Services.</p>
+        <p class="small">Un servizio già pronto per l'esterno si può vendere: nel 2006 Amazon comincia a noleggiare ad altre aziende spazio per i file e server: è l'inizio del suo cloud.</p>
       </div>
       <p class="small muted">La SOA si diffonde nei primi anni 2000 in banche, assicurazioni e pubblica amministrazione, quasi sempre con web service SOAP.</p>
     </div>
@@ -111,9 +111,20 @@
   <aside class="notes">I principi sono quelli raccolti dall'autore di manuali Thomas Erl («SOA: Principles of Service Design», 2007); nella tabella ne mancano due: assenza di stato (il servizio non ricorda la conversazione, ogni richiesta porta con sé ciò che serve) e scopribilità (un catalogo descrive i servizi e i loro contratti). Accoppiamento debole e astrazione si somigliano: l'astrazione riguarda che cosa il servizio nasconde, l'accoppiamento debole quanto un cambiamento costringe a cambiare gli altri. Esempio di accoppiamento forte: due servizi che leggono e scrivono le stesse tabelle. Fonte del racconto: il «Platform Rant» di Steve Yegge, post interno di Google pubblicato per errore nel 2011. Non esiste un documento ufficiale di Amazon che confermi il testo parola per parola: va presentato come racconto. Il collegamento con AWS è un'interpretazione diffusa e coerente con la storia. Progettare per clienti esterni migliora anche l'uso interno: contratti chiari, documentazione, sicurezza, nessuna scorciatoia.</aside>
 </section>
 
-<section class="slide" data-es="3">
+<section class="slide">
   <div class="head"><p class="kicker">ESB · Enterprise Service Bus</p><h2>Nella SOA classica i servizi si parlano attraverso un bus centrale, l'ESB</h2></div>
-  <div class="g" style="--c:2;grid-template-columns:1fr 1.2fr">
+  <div class="g" style="--c:2;grid-template-columns:1fr 1fr">
+    <div class="col">
+      <div class="esempio">
+        <p class="es-tit">Come un centro di smistamento postale</p>
+        <ol>
+          <li>Nessuna lettera va diretta da una casa all'altra: tutte passano dal centro.</li>
+          <li>Il centro legge l'indirizzo e manda la lettera nella direzione giusta.</li>
+          <li>Se serve, la rimette in una busta nuova, del formato che il destinatario accetta.</li>
+        </ol>
+        <p class="es-ris">i servizi non si conoscono tra loro: conoscono solo il centro</p>
+      </div>
+    </div>
     <div class="col">
       <div class="def" data-label="ESB">Software di mezzo (middleware) a cui si collegano tutti i servizi. Non si chiamano direttamente: ogni messaggio passa dal bus.</div>
       <ul class="points small">
@@ -123,6 +134,18 @@
         <li>Applica la <b>sicurezza</b> e registra il traffico</li>
       </ul>
       <div class="callout hl small"><b>Il rischio:</b> il bus diventa intelligente, enorme e indispensabile. Un nuovo monolite, messo in mezzo a tutti.</div>
+    </div>
+  </div>
+  <aside class="notes">Prodotti ESB storici: IBM WebSphere ESB, Oracle Service Bus, MuleSoft, Apache ServiceMix. La critica dei microservizi all'ESB è riassunta da Lewis e Fowler in «smart endpoints and dumb pipes»: l'intelligenza sta nei servizi, il canale deve solo trasportare. Il paragone postale regge anche sul rischio: se il centro di smistamento si ferma, non arriva più niente a nessuno.</aside>
+</section>
+
+<section class="slide" data-es="3">
+  <div class="head"><p class="kicker">Orchestrazione e coreografia</p><h2>Un processo fatto di più servizi si guida in due modi: con un direttore, o senza</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1fr 1.2fr">
+    <div class="col">
+      <div class="card soft"><p class="tag">Un'orchestra</p><p class="small">Il direttore dà l'attacco a ogni strumento: i violini, poi i fiati, poi le percussioni. Chi suona guarda lui.</p></div>
+      <div class="card soft"><p class="tag">Un balletto</p><p class="small">Nessuno dà ordini: ogni ballerino conosce i suoi passi e si muove quando sente la musica o vede muoversi un compagno.</p></div>
+      <div class="def" data-label="Evento">Un messaggio che annuncia un fatto già successo, per esempio «ordine pagato». Chi è interessato lo ascolta e reagisce.</div>
     </div>
     <div class="col">
       <div class="card soft">
@@ -146,7 +169,7 @@
       </div>
     </div>
   </div>
-  <aside class="notes">Prodotti ESB storici: IBM WebSphere ESB, Oracle Service Bus, MuleSoft, Apache ServiceMix. La critica dei microservizi all'ESB è riassunta da Lewis e Fowler in «smart endpoints and dumb pipes»: l'intelligenza sta nei servizi, il canale deve solo trasportare. La coreografia si realizza con un broker di messaggi (Kafka, RabbitMQ). Aggiungere un servizio Fedeltà che regala punti a ogni «ordine pagato» in coreografia non richiede di toccare nessuno; in orchestrazione va modificato il direttore. Domanda d'esame frequente: disegnare il processo di un ordine nelle due versioni.</aside>
+  <aside class="notes">La coreografia si realizza con un broker di messaggi (Kafka, RabbitMQ). Aggiungere un servizio Fedeltà che regala punti a ogni «ordine pagato» in coreografia non richiede di toccare nessuno; in orchestrazione va modificato il direttore. Domanda d'esame frequente: disegnare il processo di un ordine nelle due versioni.</aside>
 </section>
 
 <section class="slide" data-es="4">
@@ -155,8 +178,8 @@
     <div class="col">
       <div class="def" data-label="Microservizi">Un'applicazione costruita come insieme di <b>piccoli servizi</b>, ognuno nel suo processo, che comunicano con meccanismi leggeri, spesso API HTTP. <span class="small muted">(dall'articolo «Microservices» dei consulenti J. Lewis e M. Fowler, 2014)</span></div>
       <div class="g stretch" style="--c:2">
-        <div class="card soft"><p class="tag">Le regole</p><ul class="points small"><li>ogni servizio ha il <b>suo database</b></li><li>si rilascia da solo, anche più volte al giorno</li><li>lo possiede un team piccolo</li><li>niente bus intelligente: tubi semplici</li></ul></div>
-        <div class="card soft"><p class="tag">Il conto da pagare</p><ul class="points small"><li>tante chiamate di rete: latenza e guasti</li><li>niente transazioni tra servizi diversi</li><li>log e monitoraggio distribuiti</li><li>serve automazione: container, CI/CD (test e rilascio automatici a ogni modifica)</li></ul></div>
+        <div class="card soft"><p class="tag">Le regole</p><ul class="points small"><li>ogni servizio ha il <b>suo database</b></li><li>si rilascia da solo, anche più volte al giorno</li><li>lo possiede un team piccolo</li><li>niente ESB: la rete trasporta i messaggi e basta</li></ul></div>
+        <div class="card soft"><p class="tag">Il conto da pagare</p><ul class="points small"><li>tante chiamate di rete: latenza e guasti</li><li>se un'operazione tocca due servizi e uno fallisce, annullare tutto è difficile</li><li>log e monitoraggio distribuiti</li><li>servono test e rilasci automatici a ogni modifica</li></ul></div>
       </div>
     </div>
     <div class="col">
@@ -168,7 +191,7 @@
       <p class="small">È la <b>legge di Conway</b>: un'azienda con un team per ogni servizio finisce per produrre microservizi.</p>
     </div>
   </div>
-  <aside class="notes">Definizione originale di Lewis e Fowler (martinfowler.com, marzo 2014): «an approach to developing a single application as a suite of small services, each running in its own process and communicating with lightweight mechanisms, often an HTTP resource API». Senza transazioni tra servizi, la coerenza si ottiene con operazioni di compensazione (pattern Saga): se la spedizione fallisce, si rimborsa il pagamento con un'operazione inversa. Citazione: originale «Organizations which design systems (in the broad sense used here) are constrained to produce designs which are copies of the communication structures of these organizations», traduzione nostra abbreviata. Nell'articolo originale («How Do Committees Invent?», sulla rivista Datamation) Conway racconta di otto persone, cinque sul compilatore COBOL e tre su quello ALGOL, due linguaggi di programmazione dell'epoca: il primo venne in cinque fasi, il secondo in tre. Il nome «legge di Conway» lo ha reso famoso Fred Brooks, informatico americano, nel suo libro sulla gestione dei progetti software «The Mythical Man-Month». Molte aziende oggi organizzano i team come vorrebbero l'architettura («manovra di Conway inversa»).</aside>
+  <aside class="notes">Definizione originale di Lewis e Fowler (martinfowler.com, marzo 2014): «an approach to developing a single application as a suite of small services, each running in its own process and communicating with lightweight mechanisms, often an HTTP resource API». Il conto da pagare in termini tecnici: niente transazioni tra servizi, automazione con container e CI/CD. Senza transazioni tra servizi, la coerenza si ottiene con operazioni di compensazione (pattern Saga): se la spedizione fallisce, si rimborsa il pagamento con un'operazione inversa. Citazione: originale «Organizations which design systems (in the broad sense used here) are constrained to produce designs which are copies of the communication structures of these organizations», traduzione nostra abbreviata. Nell'articolo originale («How Do Committees Invent?», sulla rivista Datamation) Conway racconta di otto persone, cinque sul compilatore COBOL e tre su quello ALGOL, due linguaggi di programmazione dell'epoca: il primo venne in cinque fasi, il secondo in tre. Il nome «legge di Conway» lo ha reso famoso Fred Brooks, informatico americano, nel suo libro sulla gestione dei progetti software «The Mythical Man-Month». Molte aziende oggi organizzano i team come vorrebbero l'architettura («manovra di Conway inversa»).</aside>
 </section>
 
 <section class="slide" data-es="5">
@@ -230,8 +253,8 @@
       </div>
       <ul class="points small">
         <li><b>Instradamento</b>: <code>/ordini</code> va al servizio Ordini</li>
-        <li><b>Autenticazione</b> una volta sola: chiavi e token (codici che provano chi sei)</li>
-        <li><b>Limiti</b> di richieste, TLS, log, versioni dell'API</li>
+        <li><b>Autenticazione</b>: controlla chi sei una volta sola, per tutti i servizi</li>
+        <li><b>Limiti</b>: blocca chi fa troppe richieste, e registra ogni chiamata</li>
       </ul>
       <div class="card soft"><p class="tag">I due rischi</p><p class="small">Se il gateway cade, cade tutto: si tengono <b>più copie</b> dietro un bilanciatore. Se ci si mette troppa logica di business, diventa il nuovo ESB.</p></div>
     </div>
@@ -240,14 +263,14 @@
 String path = ex.getRequestURI().getPath();
 <span class="k">int</span> porta = path.startsWith(<span class="s">"/listino"</span>) ? 9001
           : path.startsWith(<span class="s">"/ordini"</span>)  ? 9002 : 0;
-<span class="k">if</span> (!chiaveValida(ex))  rispondi(ex, <span class="hl">401</span>);
-<span class="k">else if</span> (troppe(ex))  rispondi(ex, <span class="hl">429</span>);
-<span class="k">else if</span> (porta == 0)  rispondi(ex, <span class="hl">404</span>);
+<span class="k">if</span> (!chiaveValida(ex))  rispondi(ex, <span class="hl">401</span>); <span class="c">// chi sei?</span>
+<span class="k">else if</span> (troppe(ex))  rispondi(ex, <span class="hl">429</span>); <span class="c">// troppe</span>
+<span class="k">else if</span> (porta == 0)  rispondi(ex, <span class="hl">404</span>); <span class="c">// non c'è</span>
 <span class="k">else</span> inoltra(ex, porta); <span class="c">// servizio giù: 502</span></pre>
       <div class="callout hl small">Il client vede un solo indirizzo e non sa che dietro ci sono le porte 9001 e 9002: è la <b>trasparenza di posizione</b>. Si possono dividere o spostare i servizi senza cambiare le app.</div>
     </div>
   </div>
-  <aside class="notes">Il gateway è un reverse proxy (un server che riceve le richieste al posto dei server veri) specializzato per le API. Esempi: Amazon API Gateway, Azure API Management, Google Apigee, Kong, NGINX. Rischi: diventa un singolo punto di guasto (si replica) e, se ci si mette troppa logica, il nuovo ESB. Pattern collegato: «Backend for Frontend», un gateway diverso per l'app e per il sito. Ordine dei controlli: alcuni gateway applicano un limite grezzo anche prima dell'autenticazione, contro gli attacchi DoS, e un limite per cliente dopo. Le aziende che usano modelli linguistici mettono spesso un gateway davanti alle API dei fornitori di AI: custodisce le chiavi, limita richieste e token per team, registra le chiamate. Il laboratorio 18 costruisce questo gateway con due microservizi finti.</aside>
+  <aside class="notes">Il gateway è un reverse proxy (un server che riceve le richieste al posto dei server veri) specializzato per le API. Esempi: Amazon API Gateway, Azure API Management, Google Apigee, Kong, NGINX. Rischi: diventa un singolo punto di guasto (si replica) e, se ci si mette troppa logica, il nuovo ESB. Pattern collegato: «Backend for Frontend», un gateway diverso per l'app e per il sito. Il gateway gestisce anche TLS e le versioni dell'API. I codici di stato sono nella slide 16. Ordine dei controlli: alcuni gateway applicano un limite grezzo anche prima dell'autenticazione, contro gli attacchi DoS, e un limite per cliente dopo. Le aziende che usano modelli linguistici mettono spesso un gateway davanti alle API dei fornitori di AI: custodisce le chiavi, limita richieste e token per team, registra le chiamate. Il laboratorio 18 costruisce questo gateway con due microservizi finti.</aside>
 </section>
 
 <section class="slide" data-es="7">
@@ -267,17 +290,17 @@ String path = ex.getRequestURI().getPath();
       <table class="data compact">
         <tr><td><b>Formato</b></td><td>XML o JSON: testo che ogni linguaggio sa leggere</td></tr>
         <tr><td><b>Trasporto</b></td><td>HTTP su TCP/IP, porte 80 e 443 che i firewall lasciano passare</td></tr>
-        <tr><td><b>Contratto</b></td><td><b>WSDL</b> (in XML, per SOAP) o <b>OpenAPI</b> (in YAML, testo a righe rientrate, o JSON, per REST)</td></tr>
+        <tr><td><b>Contratto</b></td><td>un documento che elenca operazioni e formati: <b>WSDL</b> per SOAP, <b>OpenAPI</b> per REST</td></tr>
       </table>
-      <p class="small"><b>SOAP</b> è un protocollo con messaggi XML in una busta; <b>REST</b> è uno stile: risorse con un URI (il loro indirizzo), metodi HTTP, quasi sempre JSON. Sono le prossime due lezioni.</p>
+      <p class="small"><b>SOAP</b> e <b>REST</b> sono i due modi più usati di costruire un web service: sono le prossime due lezioni.</p>
     </div>
   </div>
-  <aside class="notes">Definizione originale del W3C (Web Services Architecture, Working Group Note, febbraio 2004): «A Web service is a software system designed to support interoperable machine-to-machine interaction over a network. It has an interface described in a machine-processable format (specifically WSDL)». Oggi il termine comprende anche i servizi REST con JSON. Rispetto a RMI: un web service non lega client e server allo stesso linguaggio e passa i firewall. È la fallacia «la rete è omogenea» risolta con gli standard. Se la banca cambia il formato di una data senza avvisare, si rompono tutti i client: per questo i contratti hanno una versione. OpenAPI nasce come Swagger e cambia nome nel 2016. La scoperta automatica dei primi anni 2000, UDDI (un elenco mondiale dei servizi), non ha funzionato: il registro pubblico di IBM, Microsoft e SAP (azienda tedesca di software gestionali) ha chiuso nel 2006. L'idea torna con gli agenti AI: con MCP il client chiede l'elenco degli strumenti (tools/list) con le loro descrizioni.</aside>
+  <aside class="notes">Definizione originale del W3C (Web Services Architecture, Working Group Note, febbraio 2004): «A Web service is a software system designed to support interoperable machine-to-machine interaction over a network. It has an interface described in a machine-processable format (specifically WSDL)». Oggi il termine comprende anche i servizi REST con JSON. Rispetto a RMI: un web service non lega client e server allo stesso linguaggio e passa i firewall. È la fallacia «la rete è omogenea» risolta con gli standard. Se la banca cambia il formato di una data senza avvisare, si rompono tutti i client: per questo i contratti hanno una versione. WSDL è scritto in XML; OpenAPI in YAML (testo a righe rientrate) o JSON. SOAP è un protocollo con messaggi XML in una busta; REST è uno stile: risorse con un indirizzo, metodi HTTP, quasi sempre JSON. OpenAPI nasce come Swagger e cambia nome nel 2016. La scoperta automatica dei primi anni 2000, UDDI (un elenco mondiale dei servizi), non ha funzionato: il registro pubblico di IBM, Microsoft e SAP (azienda tedesca di software gestionali) ha chiuso nel 2006. L'idea torna con gli agenti AI: con MCP il client chiede l'elenco degli strumenti (tools/list) con le loro descrizioni.</aside>
 </section>
 
-<section class="slide" data-es="8, 9">
+<section class="slide">
   <div class="head"><p class="kicker">XML e JSON</p><h2>XML e JSON scrivono lo stesso dato in due modi: tag e attributi, oppure oggetti e array</h2></div>
-  <div class="g" style="--c:3;grid-template-columns:1.05fr 1fr 1.05fr">
+  <div class="g" style="--c:2">
     <pre class="code" style="font-size:19px;line-height:1.4;padding:14px 18px"><span class="c">&lt;?xml version="1.0" encoding="UTF-8"?&gt;</span>
 <span class="k">&lt;ordine</span> id=<span class="s">"58"</span><span class="k">&gt;</span>
   <span class="k">&lt;classe&gt;</span>5G<span class="k">&lt;/classe&gt;</span>
@@ -298,17 +321,44 @@ String path = ex.getRequestURI().getPath();
   <span class="s">"ritiro"</span>: <span class="s">"2026-12-10T10:50:00+01:00"</span>,
   <span class="s">"pagato"</span>: true
 }</pre>
+  </div>
+  <div class="g" style="--c:2">
+    <div class="card soft"><p class="tag">Come si legge l'XML</p><ul class="points small">
+      <li>Ogni dato sta tra un tag che si apre, <code>&lt;classe&gt;</code>, e uno che si chiude, <code>&lt;/classe&gt;</code>, come nell'HTML.</li>
+      <li>Un tag ne può contenere altri: <code>&lt;prodotti&gt;</code> contiene i due prodotti.</li>
+      <li>Un <b>attributo</b> aggiunge un'informazione dentro il tag: <code>qta="2"</code>.</li>
+    </ul></div>
+    <div class="card soft"><p class="tag">Come si legge il JSON</p><ul class="points small">
+      <li>Le graffe <code>{ }</code> sono un <b>oggetto</b>: coppie «nome»: valore.</li>
+      <li>Le quadre <code>[ ]</code> sono un <b>array</b>, un elenco: qui i due prodotti.</li>
+      <li>Sei tipi di valore: oggetto, array, stringa, numero, <code>true</code>/<code>false</code>, <code>null</code>.</li>
+    </ul></div>
+  </div>
+  <aside class="notes">La versione XML è circa una volta e mezza quella JSON, per via dei tag di chiusura. JSON è più corto e nativo in JavaScript. JSON è stato reso popolare dal programmatore americano Douglas Crockford all'inizio degli anni 2000; oggi è definito dalla RFC 8259 e dallo standard ECMA-404 (ECMA è un ente europeo di standard). XML è una raccomandazione W3C del 1998, figlio di SGML (un linguaggio a tag più antico) come l'HTML. Regole di scrittura ed errori tipici: slide 13.</aside>
+</section>
+
+<section class="slide" data-es="8, 9">
+  <div class="head"><p class="kicker">Ben formato e valido</p><h2>Un documento va prima scritto bene, poi deve contenere i campi giusti</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1fr 1.1fr">
     <div class="col">
+      <div class="esempio">
+        <p class="es-tit">Il modulo per la gita</p>
+        <ol>
+          <li>Il modulo è leggibile e ogni casella è compilata con la penna, non scarabocchiata: è <b>scritto bene</b>.</li>
+          <li>Ma nella casella «data di nascita» c'è scritto «Rossi»: è scritto bene, ma <b>non va bene</b>.</li>
+        </ol>
+        <p class="es-ris">prima si controlla la forma, poi il contenuto</p>
+      </div>
       <div class="def" data-label="Ben formato">Rispetta la sintassi: una sola radice, ogni tag chiuso nell'ordine giusto, attributi tra virgolette. In JSON: virgolette doppie, niente virgola finale.</div>
-      <div class="def" data-label="Valido">Ben formato <b>e</b> conforme a uno schema che dice quali campi, in che ordine, di che tipo: <b>XSD</b> per XML, <b>JSON Schema</b> per JSON.</div>
+      <div class="def" data-label="Valido">Ben formato <b>e</b> conforme a uno <b>schema</b>, il documento che dice quali campi ci sono e di che tipo: <b>XSD</b> per XML, <b>JSON Schema</b> per JSON.</div>
+    </div>
+    <div class="col">
+      <div class="card soft"><p class="tag">Attenzione in XML</p><p class="small">Maiuscole e minuscole contano: <code>&lt;qta&gt;</code> e <code>&lt;/Qta&gt;</code> non si chiudono. Tutto è testo: che <code>true</code> sia un booleano lo dice lo schema. <code>&amp;</code> e <code>&lt;</code> si scrivono <code>&amp;amp;</code> e <code>&amp;lt;</code>.</p></div>
+      <div class="card soft"><p class="tag">Attenzione in JSON</p><p class="small">Virgolette solo doppie, nessuna virgola dopo l'ultimo elemento, niente commenti.</p></div>
+      <div class="card soft"><p class="tag">Le date</p><p class="small">JSON non ha un tipo data: si usa una stringa <b>ISO 8601</b>, anno-mese-giorno e ora con il fuso, come <code>"2026-12-10T10:50:00+01:00"</code>. Si ordina bene e non è ambigua.</p></div>
     </div>
   </div>
-  <div class="g" style="--c:3">
-    <div class="card soft"><p class="tag">XML</p><p class="small">Elementi e attributi; maiuscole e minuscole contano. Tutto è testo: che <code>true</code> sia un booleano lo dice lo schema. <code>&amp;</code> e <code>&lt;</code> si scrivono <code>&amp;amp;</code> e <code>&amp;lt;</code>.</p></div>
-    <div class="card soft"><p class="tag">JSON</p><p class="small">Sei tipi: oggetto, array, stringa, numero, <code>true</code>/<code>false</code>, <code>null</code>. Più corto e nativo in JavaScript. Niente commenti.</p></div>
-    <div class="card soft"><p class="tag">Le date</p><p class="small">JSON non ha un tipo data: si usa una stringa <b>ISO 8601</b>, anno-mese-giorno e ora con il fuso. Si ordina bene e non è ambigua.</p></div>
-  </div>
-  <aside class="notes">La versione XML è circa una volta e mezza quella JSON, per via dei tag di chiusura. Un parser rifiuta sempre un documento mal formato; la validazione rispetto a uno schema è un passo in più. Un XML può essere ben formato ma non valido (per esempio qta="due" quando lo schema vuole un intero). JSON è stato reso popolare dal programmatore americano Douglas Crockford all'inizio degli anni 2000; oggi è definito dalla RFC 8259 e dallo standard ECMA-404 (ECMA è un ente europeo di standard). XML è una raccomandazione W3C del 1998, figlio di SGML (un linguaggio a tag più antico) come l'HTML. Errori tipici di chi viene da HTML (attributi senza virgolette) e da Python (virgolette singole, virgola finale). In Java LocalDate.parse("2026-12-10") e toString() usano ISO 8601. JSON Schema descrive anche gli strumenti che si danno ai modelli AI.</aside>
+  <aside class="notes">Un parser rifiuta sempre un documento mal formato; la validazione rispetto a uno schema è un passo in più. Un XML può essere ben formato ma non valido (per esempio qta="due" quando lo schema vuole un intero). Errori tipici di chi viene da HTML (attributi senza virgolette) e da Python (virgolette singole, virgola finale). In Java LocalDate.parse("2026-12-10") e toString() usano ISO 8601. JSON Schema descrive anche gli strumenti che si danno ai modelli AI.</aside>
 </section>
 
 <section class="slide" data-es="11, 13">
@@ -409,12 +459,12 @@ Content-Length: 52
     </table>
     <div class="callout hl small">Il nome «Unauthorized» del 401 inganna: vuol dire <b>non autenticato</b>. Il 403 è il permesso negato. Il 429 si può riprovare, ma solo dopo il tempo indicato dall'header <code>Retry-After</code>.</div>
   </div>
-  <aside class="notes">La famiglia 1xx (per esempio 101 Switching Protocols, usato per aprire un WebSocket, un canale sempre aperto tra browser e server) si vede raramente. Regola per un client: 2xx procedi, 3xx segui la Location, 4xx correggi la richiesta, 5xx riprova più tardi se l'operazione è idempotente. Il 401 va accompagnato dall'header WWW-Authenticate. Alcuni server rispondono 404 al posto di 403 per non rivelare che la risorsa esiste (GitHub con i repository privati). Collegamento con l'unità sulla sicurezza: autenticazione e autorizzazione sono due controlli diversi. Un JSON corretto ma con un dato impossibile (qta: -3) è 400 oppure 422 (Unprocessable Content), secondo le scelte dell'API. 418 «I'm a teapot» nasce da uno scherzo del primo aprile 1998 (RFC 2324) e non è un codice HTTP standard. Il 502 è quello che restituisce il gateway della slide 9 quando il servizio dietro è spento.</aside>
+  <aside class="notes">La famiglia 1xx (per esempio 101 Switching Protocols, usato per aprire un WebSocket, un canale sempre aperto tra browser e server) si vede raramente. Regola per un client: 2xx procedi, 3xx segui la Location, 4xx correggi la richiesta, 5xx riprova più tardi se l'operazione è idempotente. Il 401 va accompagnato dall'header WWW-Authenticate. Alcuni server rispondono 404 al posto di 403 per non rivelare che la risorsa esiste (GitHub con i repository privati). Collegamento con l'unità sulla sicurezza: autenticazione e autorizzazione sono due controlli diversi. Un JSON corretto ma con un dato impossibile (qta: -3) è 400 oppure 422 (Unprocessable Content), secondo le scelte dell'API. 418 «I'm a teapot» nasce da uno scherzo del primo aprile 1998 (RFC 2324) e non è un codice HTTP standard. Il 502 è quello che restituisce il gateway della slide 10 quando il servizio dietro è spento.</aside>
 </section>
 
-<section class="slide" data-es="16">
-  <div class="head"><p class="kicker">Header e tipi MIME</p><h2>Gli header accompagnano il messaggio; HTTP è senza stato, quindi la memoria viaggia in ogni richiesta</h2></div>
-  <div class="g" style="--c:3;grid-template-columns:1fr 1fr 1.1fr">
+<section class="slide">
+  <div class="head"><p class="kicker">Header</p><h2>Gli header accompagnano il messaggio; HTTP è senza stato, quindi la memoria viaggia in ogni richiesta</h2></div>
+  <div class="g" style="--c:2">
     <table class="data compact">
       <tr><th>Nella richiesta</th><th>Serve a dire</th></tr>
       <tr><td><b>Host</b></td><td>quale sito, sullo stesso server</td></tr>
@@ -431,22 +481,34 @@ Content-Length: 52
       <tr><td><b>Set-Cookie</b></td><td>ricordati questo dato</td></tr>
       <tr><td><b>Retry-After</b></td><td>quando riprovare</td></tr>
     </table>
+  </div>
+  <div class="g" style="--c:2;grid-template-columns:1fr 1.1fr">
+    <div class="card soft"><p class="tag">Come il bidello all'ingresso</p><p class="small">Il bidello non si ricorda le facce: ogni mattina mostri il badge. Al server succede lo stesso: a ogni richiesta devi ripetere chi sei.</p></div>
+    <div class="def" data-label="Stateless">Senza stato: ogni richiesta è indipendente e il server non ricorda le precedenti. Se deve riconoscerti, la memoria viaggia ogni volta in un <b>cookie</b> di sessione o in un <b>token</b>. Così qualunque server dietro un bilanciatore può rispondere.</div>
+  </div>
+  <aside class="notes">I nomi degli header non distinguono maiuscole e minuscole; in HTTP/2 si scrivono sempre in minuscolo (si vede nei DevTools). Content-Type e Content-Length stanno anche nelle richieste con corpo. MIME = Multipurpose Internet Mail Extensions: il nome viene dalla posta elettronica; i tipi sono registrati presso IANA, l'ente che gestisce i registri tecnici di Internet. Senza charset un client può leggere male le lettere accentate. Content-Type è una dichiarazione del server, non una garanzia: un proxy che restituisce una pagina HTML d'errore può sbagliarlo, e il client deve gestire l'errore di parsing. L'assenza di stato è ciò che permette di scalare in orizzontale (lezione precedente) e sarà uno dei vincoli di REST. I tipi MIME sono nella slide 18.</aside>
+</section>
+
+<section class="slide" data-es="16">
+  <div class="head"><p class="kicker">Tipi MIME</p><h2>Il Content-Type dice che cosa c'è nel corpo, con un nome fatto di tipo e sottotipo</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1fr 1fr">
     <div class="col">
-      <table class="data compact">
+    <table class="data compact">
         <tr><th>Tipo MIME</th><th>Contenuto</th></tr>
         <tr><td><code>text/html; charset=utf-8</code></td><td>pagina web</td></tr>
         <tr><td><code>application/json</code></td><td>dati JSON</td></tr>
         <tr><td><code>application/xml</code></td><td>dati XML</td></tr>
         <tr><td><code>multipart/form-data</code></td><td>modulo con file</td></tr>
       </table>
+      <p class="small">Si legge come un'etichetta: <code>application/json</code> vuol dire «dati per un programma, in JSON». Senza etichetta il client dovrebbe indovinare.</p>
+    </div>
+    <div class="col">
       <p class="small"><b>Negoziazione</b>: il client chiede con <code>Accept</code>, il server sceglie e lo dichiara con <code>Content-Type</code>. Formato richiesto impossibile: <b>406</b>. Corpo in un formato che il server non legge: <b>415</b>.</p>
+      <div class="card soft"><p class="tag">Un esempio</p><p class="small">L'app chiede <code>Accept: application/json</code>; il server risponde con <code>Content-Type: application/json</code> e il corpo in JSON. Se sa dare solo XML, risponde 406.</p></div>
+      <p class="nota-ai">Le API dei modelli AI sono web service HTTP con JSON. Il testo che compare un pezzo alla volta arriva su una risposta che resta aperta e manda il testo a pezzi; chi fa troppe richieste riceve <b>429</b> con <code>Retry-After</code>.</p>
     </div>
   </div>
-  <div class="g" style="--c:2;grid-template-columns:1.1fr 1fr">
-    <div class="def" data-label="Stateless">Ogni richiesta è indipendente: il server non ricorda le precedenti. Se deve riconoscerti, la memoria viaggia ogni volta in un <b>cookie</b> di sessione o in un <b>token</b>. Così qualunque server dietro un bilanciatore può rispondere.</div>
-    <p class="nota-ai">Le API dei modelli AI sono web service HTTP con JSON. Il testo che compare un pezzo alla volta arriva spesso con i Server-Sent Events (<code>text/event-stream</code>), una risposta che resta aperta e manda il testo a pezzi; chi supera i limiti riceve <b>429</b> con <code>Retry-After</code>.</p>
-  </div>
-  <aside class="notes">I nomi degli header non distinguono maiuscole e minuscole; in HTTP/2 si scrivono sempre in minuscolo (si vede nei DevTools). Content-Type e Content-Length stanno anche nelle richieste con corpo. MIME = Multipurpose Internet Mail Extensions: il nome viene dalla posta elettronica; i tipi sono registrati presso IANA, l'ente che gestisce i registri tecnici di Internet. Senza charset un client può leggere male le lettere accentate. Content-Type è una dichiarazione del server, non una garanzia: un proxy che restituisce una pagina HTML d'errore può sbagliarlo, e il client deve gestire l'errore di parsing. L'assenza di stato è ciò che permette di scalare in orizzontale (lezione precedente) e sarà uno dei vincoli di REST. SSE: una sola risposta HTTP che resta aperta e manda righe «data: …» separate da righe vuote; nel browser si legge con EventSource. Le API dei modelli si pagano a token di input e di output: un client che riprova senza aspettare spreca soldi e peggiora il blocco.</aside>
+  <aside class="notes">Il formato per il testo a pezzi si chiama Server-Sent Events (text/event-stream). SSE: una sola risposta HTTP che resta aperta e manda righe «data: …» separate da righe vuote; nel browser si legge con EventSource. Le API dei modelli si pagano a token di input e di output: un client che riprova senza aspettare spreca soldi e peggiora il blocco.</aside>
 </section>
 
 <section class="slide" data-es="15">

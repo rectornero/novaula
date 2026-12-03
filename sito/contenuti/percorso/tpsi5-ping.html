@@ -25,7 +25,7 @@
       </ul>
     </div>
   </div>
-  <aside class="notes">Durata: 5 ore più gli esercizi. Unisce gli argomenti classici «L'efficienza della comunicazione: il ping» e «Il controllo della rete: il ping multiplo». Divisione consigliata: ora 1 slide 2-6 (ICMP, output, misure, traceroute) con il laboratorio 16; ora 2 slide 7-9 (statistiche e ping da Java) con il laboratorio 17; ore 3-4 slide 10-14 (ping multiplo, concorrenza, TCP ping) con il laboratorio 18; ora 5 slide 15-17 e le domande da verifica. Software: JDK 21 con IntelliJ IDEA Community o VS Code, nessuna libreria; ping e tracert sono già in Windows. Prima della lezione verificare con il tecnico quali indirizzi del laboratorio si possono controllare (gateway, un server interno, il PC del docente): molte reti scolastiche bloccano ICMP verso Internet, e le prove si fanno solo su localhost e sugli host del laboratorio. Tutto il codice Java delle slide è stato provato con JDK 21. Prossima lezione: Socket e WebSocket, la chat.</aside>
+  <aside class="notes">Durata: 5 ore più gli esercizi, 18 slide. Unisce gli argomenti classici «L'efficienza della comunicazione: il ping» e «Il controllo della rete: il ping multiplo». Divisione consigliata: ora 1 slide 2-6 (ICMP, output, misure, traceroute) con il laboratorio 16; ora 2 slide 7-9 (statistiche e ping da Java) con il laboratorio 17; ore 3-4 slide 10-15 (ping multiplo, concorrenza, TCP ping, virtual thread) con il laboratorio 18; ora 5 slide 16-18 e le domande da verifica. Software: JDK 21 con IntelliJ IDEA Community o VS Code, nessuna libreria; ping e tracert sono già in Windows. Prima della lezione verificare con il tecnico quali indirizzi del laboratorio si possono controllare (gateway, un server interno, il PC del docente): molte reti scolastiche bloccano ICMP verso Internet, e le prove si fanno solo su localhost e sugli host del laboratorio. Tutto il codice Java delle slide è stato provato con JDK 21. Prossima lezione: Socket e WebSocket, la chat.</aside>
 </section>
 
 <section class="slide" data-es="1">
@@ -238,7 +238,7 @@ p.waitFor();</pre>
     </div>
     <div class="col">
       <div class="def" data-label="Compito I/O-bound">Un compito che passa quasi tutto il tempo ad <b>aspettare</b> la rete o il disco, non a calcolare.</div>
-      <p class="small">Mentre un thread aspetta, la CPU è libera: altri thread possono lanciare altri controlli. Per questo il parallelismo accelera il ping multiplo <b>anche su un PC con pochi core</b> (le unità di calcolo della CPU).</p>
+      <p class="small">Mentre un thread aspetta, la CPU è libera: altri thread possono lanciare altri controlli. Per questo il parallelismo accelera il ping multiplo <b>anche su un PC con pochi core</b>.</p>
       <div class="callout small">Al contrario, un compito <b>CPU-bound</b> (calcolare numeri primi) non va più veloce con più thread che core.</div>
     </div>
   </div>
@@ -332,12 +332,12 @@ Tempo: 1015 ms</pre>
       <div class="callout hl small">La soluzione più sicura è <b>non condividere</b>: ogni compito restituisce il suo Esito e il main conta gli host vivi.</div>
     </div>
   </div>
-  <aside class="notes">Numeri misurati con JDK 21 su 4 core: il valore giusto sarebbe 400 000 e cambia a ogni esecuzione. Il programma compila, gira e sbaglia in silenzio: per questo è un errore insidioso. ArrayList e HashMap normali non sono thread-safe: con più thread che scrivono si possono perdere elementi o avere eccezioni. Collegamento con la lezione su REST: nel server BiblioAPI avevamo usato ConcurrentHashMap e AtomicInteger proprio per questo motivo. Domanda per la classe: per ricordare l'ultimo stato SU o GIU di ogni host in un monitor, quale attrezzo serve? ConcurrentHashMap (slide 15).</aside>
+  <aside class="notes">Numeri misurati con JDK 21 su 4 core: il valore giusto sarebbe 400 000 e cambia a ogni esecuzione. Il programma compila, gira e sbaglia in silenzio: per questo è un errore insidioso. ArrayList e HashMap normali non sono thread-safe: con più thread che scrivono si possono perdere elementi o avere eccezioni. Collegamento con la lezione su REST: nel server BiblioAPI avevamo usato ConcurrentHashMap e AtomicInteger proprio per questo motivo. Domanda per la classe: per ricordare l'ultimo stato SU o GIU di ogni host in un monitor, quale attrezzo serve? ConcurrentHashMap (slide 16).</aside>
 </section>
 
 <section class="slide" data-es="15, 18">
   <div class="head"><p class="kicker">Controllare un servizio</p><h2>Il «TCP ping» prova a connettersi a una porta: dice se il servizio risponde, non solo l'host</h2></div>
-  <div class="g" style="--c:2;grid-template-columns:1.2fr 1fr">
+  <div class="g" style="--c:2;grid-template-columns:1fr 1fr">
     <div class="col">
       <pre class="code" style="font-size:19px;line-height:1.45;padding:14px 20px"><span class="k">static boolean</span> aperta(String host, <span class="k">int</span> porta) {
   <span class="k">try</span> (Socket s = <span class="k">new</span> Socket()) {
@@ -347,25 +347,48 @@ Tempo: 1015 ms</pre>
     <span class="k">return false</span>;
   }
 }</pre>
+    </div>
+    <div class="col">
       <table class="data compact">
         <tr><th>Prova (misurata)</th><th>Esito</th><th>Significato</th></tr>
         <tr><td>127.0.0.1:8000</td><td>connessa in 11 ms</td><td>il servizio ascolta</td></tr>
         <tr><td>127.0.0.1:8001</td><td><code>ConnectException</code> in 11 ms</td><td>host acceso, porta <b>chiusa</b></td></tr>
         <tr><td>192.0.2.1:80</td><td><code>SocketTimeoutException</code> in 1020 ms</td><td>host spento o porta <b>filtrata</b></td></tr>
       </table>
+      <p class="small">Il <b>rifiuto</b> arriva subito: qualcuno ha risposto «qui non c'è nessuno». Il <b>timeout</b> invece è silenzio: host spento, o un firewall che scarta senza rispondere.</p>
+      <div class="callout hl small">Si controllano solo il proprio PC e gli host del laboratorio indicati dal docente. Una scansione di reti altrui è la prima fase di un attacco.</div>
+    </div>
+  </div>
+  <aside class="notes">Il TCP ping usa il three-way handshake (i tre messaggi con cui TCP apre una connessione) invece di ICMP: funziona anche dove ICMP è bloccato e senza privilegi, e controlla il servizio vero (443 di un sito, 5432 del database PostgreSQL, 5000 della chat della prossima lezione). La differenza tra refused (subito) e timeout è un'informazione preziosa: chi fa una scansione di porte la sfrutta, ed è per questo che i firewall preferiscono scartare in silenzio. Misure fatte da noi con JDK 21 su Linux, 4 core: su un altro sistema o un'altra versione del JDK i numeri possono cambiare, per questo nel laboratorio si misura. Per la porta 8000 si usa jwebserver, il server web minimo incluso nel JDK da Java 18 (JEP 408). Regole: in Italia l'accesso abusivo a un sistema informatico è punito dall'art. 615-ter del codice penale; una scansione da sola non è un accesso, ma viola il regolamento d'istituto e fa scattare gli allarmi dei sistemi di difesa. Nel lavoro: solo dove si è autorizzati, per iscritto.</aside>
+</section>
+
+<section class="slide" data-es="18">
+  <div class="head"><p class="kicker">Virtual thread</p><h2>Un virtual thread è un thread leggero: mentre aspetta la rete, lascia il posto a un altro</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1fr 1.05fr">
+    <div class="col">
+      <div class="esempio">
+        <p class="es-tit">Quattro camerieri, sessanta tavoli</p>
+        <ol>
+          <li>I camerieri sono i thread veri: pochi, uno per core.</li>
+          <li>I tavoli sono i virtual thread: tanti, costano poco.</li>
+          <li>Mentre un tavolo legge il menù, cioè aspetta, il cameriere va da un altro tavolo.</li>
+          <li>Se invece un cameriere resta fermo a un tavolo ad aspettare, tutti gli altri tavoli aspettano lui.</li>
+        </ol>
+        <p class="es-ris">funziona se chi aspetta lascia libero il cameriere</p>
+      </div>
     </div>
     <div class="col">
+      <div class="def" data-label="Virtual thread">Thread leggerissimo di Java 21, che si crea a migliaia: <code>Executors.newVirtualThreadPerTaskExecutor()</code>. Mentre aspetta un socket, Java lo «parcheggia» e usa il thread vero per altro.</div>
       <table class="data compact">
         <tr><th>64 host muti, timeout 1 s, 4 core</th><th>Tempo</th></tr>
         <tr><td>pool fisso da 64 + isReachable</td><td>1,0 s</td></tr>
         <tr><td>virtual thread + isReachable</td><td><b>16,0 s</b></td></tr>
         <tr><td>virtual thread + <code>connect</code></td><td>1,0 s</td></tr>
       </table>
-      <p class="small"><b>Virtual thread</b> (Java 21): <code>Executors.newVirtualThreadPerTaskExecutor()</code>. Mentre aspetta un socket, la JVM lo «parcheggia» e usa il thread vero per altro. isReachable invece blocca il thread vero: con 4 core, 4 alla volta.</p>
-      <div class="callout hl small">Si controllano solo il proprio PC e gli host del laboratorio indicati dal docente. Una scansione di reti altrui è la prima fase di un attacco.</div>
+      <p class="small"><code>connect</code> lascia libero il thread vero, come il tavolo che legge il menù. <code>isReachable</code> invece lo tiene bloccato: con 4 core, 4 controlli alla volta, 64 ÷ 4 × 1 s = 16 s.</p>
     </div>
   </div>
-  <aside class="notes">Il TCP ping usa il three-way handshake (i tre messaggi con cui TCP apre una connessione) invece di ICMP: funziona anche dove ICMP è bloccato e senza privilegi, e controlla il servizio vero (443 di un sito, 5432 del database PostgreSQL, 5000 della chat della prossima lezione). La differenza tra refused (subito) e timeout è un'informazione preziosa: chi fa una scansione di porte la sfrutta, ed è per questo che i firewall preferiscono scartare in silenzio. Misure fatte da noi con JDK 21 su Linux, 4 core: su un altro sistema o un'altra versione del JDK i numeri possono cambiare, per questo nel laboratorio si misura. I virtual thread sono definitivi da Java 21 (JEP 444). Per la porta 8000 si usa jwebserver, il server web minimo incluso nel JDK da Java 18 (JEP 408). Regole: in Italia l'accesso abusivo a un sistema informatico è punito dall'art. 615-ter del codice penale; una scansione da sola non è un accesso, ma viola il regolamento d'istituto e fa scattare gli allarmi dei sistemi di difesa. Nel lavoro: solo dove si è autorizzati, per iscritto.</aside>
+  <aside class="notes">I virtual thread sono definitivi da Java 21 (JEP 444). Misure fatte da noi con JDK 21 su Linux, 4 core: nel laboratorio 18 si rifanno. Il pool fisso da 64 funziona anche con isReachable perché ha 64 thread veri, ma ogni thread vero costa memoria: con migliaia di controlli i virtual thread sono la scelta giusta, purché il codice usi chiamate che li lasciano parcheggiare (i socket sì, isReachable no). Il monitor della slide 16 li usa.</aside>
 </section>
 
 <section class="slide" data-es="19">
@@ -397,7 +420,7 @@ Tempo: 1015 ms</pre>
 timer.scheduleAtFixedRate(() -&gt; {
   <span class="k">for</span> (String v : voci) pool.submit(() -&gt; controlla(v));
 }, 0, 60, TimeUnit.SECONDS);</pre>
-      <p class="nota-ai">Zabbix, Nagios e Uptime Kuma fanno questi controlli su larga scala; i più recenti usano modelli di AI per segnalare valori anomali. La decisione resta a un tecnico: un falso allarme di notte costa caro.</p>
+      <p class="nota-ai">Esistono programmi di monitoraggio che fanno questi controlli su centinaia di macchine; i più recenti usano l'AI per segnalare valori strani. La decisione resta a un tecnico: un falso allarme di notte costa caro.</p>
     </div>
   </div>
   <aside class="notes">La porta 9100 è quella della stampa diretta su molte stampanti di rete (raw, detta anche JetDirect): verificare con il tecnico quella delle stampanti della scuola. stato.put restituisce il valore precedente, o null al primo giro: per questo al primo controllo non c'è allarme. Il codice completo, con il CSV e lo ScheduledExecutorService, è nel compito di realtà; è stato provato con JDK 21 avviando e fermando jwebserver: «ALLARME 127.0.0.1:8000 torna SU» e poi «va GIU» entro un giro. Citazione utile per l'orale, da non mettere in slide: Leslie Lamport, email del 1987, «un sistema distribuito è un sistema in cui il guasto di un computer di cui non conoscevi nemmeno l'esistenza può rendere inutilizzabile il tuo» (traduzione nostra). Collegamento con Sistemi e reti: SNMP è il protocollo classico per il monitoraggio degli apparati. L'uso dell'AI nel monitoraggio si chiama spesso AIOps: riduce il rumore ma può sbagliare.</aside>
