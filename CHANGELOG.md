@@ -5,17 +5,23 @@ Every change to the app gets a new version here, newest first, and the same numb
 Versions follow MAJOR.MINOR.PATCH: MAJOR when the way students or the teacher use the app changes,
 MINOR for new features, PATCH for fixes. Each entry names any SQL in `aggiornamenti/` it needs.
 
-## 3.7.0 (3 Dec 2026): Nuovo percorso, wave 4 (12 more lessons)
+## 3.7.0 (3 Dec 2026): Nuovo percorso, waves 4 and 5 (24 more lessons)
 Needs `aggiornamenti/2026-12-03e-nuovo-percorso.sql`, applied only AFTER the release that publishes these decks
-(backup first). It is the wave-3 SQL (`2026-12-03d`) plus the 12 new decks (54 in all), additive and idempotent; of
+(backup first). It is the wave-3 SQL (`2026-12-03d`) plus the 24 new decks (66 in all), additive and idempotent; of
 the `2026-12-03x` files, apply only the one with the highest letter.
-- 12 new lessons, each with its separate exercise set and both PDFs, checked with `controlla.js` and slide by slide:
+- 24 new lessons, each with its separate exercise set and both PDFs, checked with `controlla.js` and slide by slide:
   - 1D/1E: Algoritmi e linguaggi, Flow chart e Flowgorithm, Selezione e iterazione con Flowgorithm
   - 3E: Il box model e i layout CSS, Immagini vettoriali e in movimento, Il suono digitale
   - 5F: Il progetto e il project management, Il ciclo di vita e l'avvio del progetto, Officina 3 · WBS, OBS e RACI
   - 5G: Kotlin e la prima app, Layout e interattività (TextView, ImageView, Button, Toast), Intent e nuove Activity
+  - 1D/1E: Scratch: programmi, variabili e input/output, Videogiochi con Scratch e i sensori, App per cellulari con App Inventor
+  - 3E: Multimedia, HTML semantico e accessibilità, Il software e l'ingegneria del software, Ciclo di vita e metodologie
+  - 5F: Il team: leadership, risorse umane, team building, Reticoli PERT e CPM, Il Gantt e ProjectLibre
+  - 5G: Il progetto di un sito, Web design, SEO e accessibilità, Test, pubblicazione e aggiornamento
 - Kotlin console code in the 5G lessons was compiled and run; Android code was compiled against the Android 15
   platform classes (the teacher notes say to try it in Android Studio first).
+- Account-free labs: App Inventor runs as a teacher demo at the LIM (or with school accounts only), Scratch is saved
+  to file without signing in, and site publishing is a teacher demo on GitHub Pages.
 - No classic deck, topic or homework changes.
 
 ## 3.6.0 (3 Dec 2026): Nuovo percorso, wave 3 (12 more lessons)

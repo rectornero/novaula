@@ -1,0 +1,431 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Videogiochi con Scratch e i sensori · Novaula</title>
+<link rel="stylesheet" href="percorso.css">
+</head>
+<body data-accent="viola" data-esercizi="info-scratch-giochi-esercizi.html">
+
+<section class="slide cover">
+  <p class="kicker">Informatica · Dal problema al programma · Lezione 18</p>
+  <h1>Videogiochi con Scratch e i sensori</h1>
+  <div class="g" style="--c:2;gap:40px;max-width:1500px">
+    <p class="lead">Frecce, mouse, contatti, un pizzico di caso e un cronometro: gli ingredienti di ogni videogioco, dal 1958 a oggi. Oggi li mettiamo insieme in un gioco vero, «Acchiappa la mela», con punti, vite e tempo.</p>
+    <div class="card" style="background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.12);color:var(--night-ink)">
+      <p class="tag" style="color:var(--hl)">Alla fine della lezione saprai</p>
+      <ul class="points small">
+        <li>usare per sempre, se … allora e ripeti fino a quando</li>
+        <li>distinguere gli eventi, che fanno partire, dai sensori, che controllano</li>
+        <li>muovere uno sprite con tastiera e mouse e rilevare i contatti</li>
+        <li>usare numeri a caso, messaggi e il cronometro</li>
+        <li>gestire punti, vite e difficoltà con le variabili, e collaudare un gioco</li>
+      </ul>
+    </div>
+  </div>
+  <aside class="notes">Durata: 3 ore più gli esercizi a parte (i laboratori chiedono altre 2 ore). Copre la lezione del programma classico Videogiochi con sensori; le variabili sono già state introdotte nella lezione 17, quindi qui diventano subito punti e vite. Divisione consigliata: ora 1 slide 2-7 (storia, controllo, eventi e sensori, tastiera, mouse); ora 2 slide 8-11 (contatti, caso, messaggi, ciclo di gioco); ora 3 slide 12-17 (punti e vite, bug del punteggio, difficoltà e cronometro, collaudo, errori, riepilogo). Si costruisce un solo gioco in quattro laboratori: salvare sempre lo stesso file acchiappa-mela_cognome.sb3. Scratch nel browser senza accesso o editor offline, nessun account. Prossima lezione: app per cellulari con App Inventor.</aside>
+</section>
+
+<section class="slide">
+  <div class="head"><p class="kicker">Da dove ripartiamo</p><h2>Sprite, coordinate e variabili li sappiamo usare: per un gioco manca il giocatore, cioè l'input mentre il programma gira</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1fr 1.1fr">
+    <div class="col">
+      <div class="card soft">
+        <p class="tag">Dalla lezione 17</p>
+        <ul class="points small">
+          <li>Uno script parte da un evento e va in sequenza.</li>
+          <li>Lo stage è un piano cartesiano: x da −240 a 240, y da −180 a 180.</li>
+          <li>porta sostituisce, cambia aggiunge.</li>
+        </ul>
+      </div>
+      <div class="callout small">Nella lezione 17 l'utente rispondeva a una domanda e poi aspettava. In un gioco l'input arriva <b>di continuo</b>: il programma deve chiedersi decine di volte al secondo che cosa sta facendo il giocatore.</div>
+    </div>
+    <div class="card">
+      <p class="tag">Il gioco di oggi: Acchiappa la mela</p>
+      <ol class="steps small">
+        <li>Un cestino in basso si muove con le frecce.</li>
+        <li>Una mela cade da un punto a caso in alto.</li>
+        <li>Se il cestino la prende: +1 punto e ne cade un'altra.</li>
+        <li>Se tocca il fondo rosso: −1 vita. Con 0 vite, game over.</li>
+        <li>Più punti fai, più la mela è veloce; hai 60 secondi.</li>
+      </ol>
+    </div>
+  </div>
+  <aside class="notes">Prima di programmare far individuare alla classe gli ingredienti: quali sprite (cestino, mela), quali variabili (punti, vite, velocità), quali eventi (bandiera, game over). È l'analisi del problema della lezione 14 applicata a un gioco. Chi non gioca ai videogiochi farà da tester: il collaudo è un ruolo vero.</aside>
+</section>
+
+<section class="slide">
+  <div class="head"><p class="kicker">Un po' di storia</p><h2>I primi videogiochi li hanno fatti degli scienziati, e hanno la stessa struttura del nostro</h2></div>
+  <div class="g" style="--c:3">
+    <div class="card"><p class="tag">1958 · Tennis for Two</p><p class="small">William Higinbotham lo crea su un oscilloscopio per la giornata aperta del Brookhaven National Laboratory, negli Stati Uniti.</p></div>
+    <div class="card"><p class="tag">1962 · Spacewar!</p><p class="small">Steve Russell e altri studenti del MIT fanno duellare due astronavi su un computer PDP-1.</p></div>
+    <div class="card"><p class="tag">1972 · Pong</p><p class="small">Atari porta il ping pong elettronico nei bar: è il primo grande successo commerciale.</p></div>
+  </div>
+  <div class="g" style="--c:2;grid-template-columns:1.2fr 1fr">
+    <table class="data compact">
+      <tr><th>Ogni gioco, a ogni istante</th><th>In Pong</th><th>Nel nostro gioco</th></tr>
+      <tr><td>Legge i comandi</td><td>la manopola</td><td>le frecce</td></tr>
+      <tr><td>Muove gli oggetti</td><td>la pallina</td><td>la mela che cade</td></tr>
+      <tr><td>Controlla i contatti</td><td>pallina e racchetta</td><td>mela e cestino</td></tr>
+      <tr><td>Aggiorna il punteggio</td><td>un punto a chi segna</td><td>punti e vite</td></tr>
+    </table>
+    <div class="callout small">Leggere i comandi, muovere, controllare i contatti, aggiornare, e <b>ricominciare</b>: è il ciclo di gioco che costruiremo oggi.</div>
+  </div>
+  <aside class="notes">Tennis for Two: ottobre 1958, visto di lato con una rete e una pallina che rimbalza. Spacewar!: 1962, Steve Russell con Martin Graetz, Wayne Wiitanen e altri. Pong: Atari, 1972, progettato da Allan Alcorn. Curiosità: nel 1976 Steve Wozniak progettò per Atari l'hardware di Breakout, un discendente di Pong.</aside>
+</section>
+
+<section class="slide" data-es="6">
+  <div class="head"><p class="kicker">Le istruzioni di controllo</p><h2>Tre blocchi a C decidono e ripetono: per sempre, se … allora e ripeti fino a quando</h2></div>
+  <div class="card">
+    <svg viewBox="0 0 1351 242" width="100%" style="max-width:1756px;display:block;margin:0 auto;font-family:var(--body)" role="img" aria-label="I tre blocchi di controllo"><text x="10.0" y="38.0" font-size="19" dominant-baseline="central" style="fill:var(--ink)" font-weight="700">per sempre</text><path d="M16.0,64.0 L382.1,64.0 Q388.1,64.0 388.1,70.0 L388.1,104.0 Q388.1,110.0 382.1,110.0 L32.0,110.0 L32.0,202.0 L199.0,202.0 Q205.0,202.0 205.0,208.0 L205.0,220.0 Q205.0,226.0 199.0,226.0 L16.0,226.0 Q10.0,226.0 10.0,220.0 L10.0,70.0 Q10.0,64.0 16.0,64.0 Z" style="fill:#FFAB19;fill-opacity:.24;stroke:#FFAB19" stroke-width="2"/><text x="24.0" y="87.0" font-size="19" dominant-baseline="central" style="fill:var(--ink)">per sempre</text><rect x="32.0" y="110.0" width="166.6" height="46" rx="6" style="fill:#4C97FF;fill-opacity:.24;stroke:#4C97FF" stroke-width="2"/><text x="46.0" y="133.0" font-size="19" dominant-baseline="central" style="fill:var(--ink)">fai</text><rect x="82.8" y="118.0" width="44.5" height="30" rx="15.0" style="fill:var(--card);stroke:#4C97FF" stroke-width="1.5"/><text x="105.0" y="133.0" font-size="19" text-anchor="middle" dominant-baseline="central" style="fill:var(--ink)">10</text><text x="133.3" y="133.0" font-size="19" dominant-baseline="central" style="fill:var(--ink)">passi</text><rect x="32.0" y="156.0" width="346.1" height="46" rx="6" style="fill:#4C97FF;fill-opacity:.24;stroke:#4C97FF" stroke-width="2"/><text x="46.0" y="179.0" font-size="19" dominant-baseline="central" style="fill:var(--ink)">rimbalza quando tocchi il bordo</text><text x="418.1" y="38.0" font-size="19" dominant-baseline="central" style="fill:var(--ink)" font-weight="700">se … allora</text><path d="M424.1,64.0 L794.8,64.0 Q800.8,64.0 800.8,70.0 L800.8,110.0 Q800.8,116.0 794.8,116.0 L440.1,116.0 L440.1,162.0 L609.4,162.0 Q615.4,162.0 615.4,168.0 L615.4,180.0 Q615.4,186.0 609.4,186.0 L424.1,186.0 Q418.1,186.0 418.1,180.0 L418.1,70.0 Q418.1,64.0 424.1,64.0 Z" style="fill:#FFAB19;fill-opacity:.24;stroke:#FFAB19" stroke-width="2"/><text x="432.1" y="90.0" font-size="19" dominant-baseline="central" style="fill:var(--ink)">se</text><polygon points="458.6,90.0 477.6,71.0 700.3,71.0 719.3,90.0 700.3,109.0 477.6,109.0" style="fill:#5CB1D6;fill-opacity:.24;stroke:#5CB1D6" stroke-width="1.5"/><text x="478.6" y="90.0" font-size="19" dominant-baseline="central" style="fill:var(--ink)">sta toccando</text><rect x="607.7" y="75.0" width="75.3" height="30" rx="15.0" style="fill:var(--card);stroke:#5CB1D6" stroke-width="1.5"/><text x="645.4" y="90.0" font-size="19" text-anchor="middle" dominant-baseline="central" style="fill:var(--ink)">bordo</text><text x="689.0" y="90.0" font-size="19" dominant-baseline="central" style="fill:var(--ink)">?</text><text x="725.3" y="90.0" font-size="19" dominant-baseline="central" style="fill:var(--ink)">allora</text><rect x="440.1" y="116.0" width="294.9" height="46" rx="6" style="fill:#9966FF;fill-opacity:.24;stroke:#9966FF" stroke-width="2"/><text x="454.1" y="139.0" font-size="19" dominant-baseline="central" style="fill:var(--ink)">dire</text><rect x="501.1" y="124.0" width="65.0" height="30" rx="15.0" style="fill:var(--card);stroke:#9966FF" stroke-width="1.5"/><text x="533.6" y="139.0" font-size="19" text-anchor="middle" dominant-baseline="central" style="fill:var(--ink)">Ahi!</text><text x="572.1" y="139.0" font-size="19" dominant-baseline="central" style="fill:var(--ink)">per</text><rect x="608.9" y="124.0" width="34.3" height="30" rx="15.0" style="fill:var(--card);stroke:#9966FF" stroke-width="1.5"/><text x="626.0" y="139.0" font-size="19" text-anchor="middle" dominant-baseline="central" style="fill:var(--ink)">1</text><text x="649.2" y="139.0" font-size="19" dominant-baseline="central" style="fill:var(--ink)">secondi</text><text x="830.8" y="38.0" font-size="19" dominant-baseline="central" style="fill:var(--ink)" font-weight="700">ripeti fino a quando</text><path d="M836.8,64.0 L1335.0,64.0 Q1341.0,64.0 1341.0,70.0 L1341.0,110.0 Q1341.0,116.0 1335.0,116.0 L852.8,116.0 L852.8,208.0 L1085.9,208.0 Q1091.9,208.0 1091.9,214.0 L1091.9,226.0 Q1091.9,232.0 1085.9,232.0 L836.8,232.0 Q830.8,232.0 830.8,226.0 L830.8,70.0 Q830.8,64.0 836.8,64.0 Z" style="fill:#FFAB19;fill-opacity:.24;stroke:#FFAB19" stroke-width="2"/><text x="844.8" y="90.0" font-size="19" dominant-baseline="central" style="fill:var(--ink)">ripeti fino a quando</text><polygon points="1056.0,90.0 1075.0,71.0 1308.0,71.0 1327.0,90.0 1308.0,109.0 1075.0,109.0" style="fill:#5CB1D6;fill-opacity:.24;stroke:#5CB1D6" stroke-width="1.5"/><text x="1076.0" y="90.0" font-size="19" dominant-baseline="central" style="fill:var(--ink)">tasto</text><rect x="1133.3" y="75.0" width="85.6" height="30" rx="15.0" style="fill:var(--card);stroke:#5CB1D6" stroke-width="1.5"/><text x="1176.1" y="90.0" font-size="19" text-anchor="middle" dominant-baseline="central" style="fill:var(--ink)">spazio</text><text x="1224.9" y="90.0" font-size="19" dominant-baseline="central" style="fill:var(--ink)">premuto?</text><rect x="852.8" y="116.0" width="284.5" height="46" rx="6" style="fill:#9966FF;fill-opacity:.24;stroke:#9966FF" stroke-width="2"/><text x="866.8" y="139.0" font-size="19" dominant-baseline="central" style="fill:var(--ink)">passa al costume seguente</text><rect x="852.8" y="162.0" width="238.4" height="46" rx="6" style="fill:#FFAB19;fill-opacity:.24;stroke:#FFAB19" stroke-width="2"/><text x="866.8" y="185.0" font-size="19" dominant-baseline="central" style="fill:var(--ink)">attendi</text><rect x="944.6" y="170.0" width="54.8" height="30" rx="15.0" style="fill:var(--card);stroke:#FFAB19" stroke-width="1.5"/><text x="972.0" y="185.0" font-size="19" text-anchor="middle" dominant-baseline="central" style="fill:var(--ink)">0.2</text><text x="1005.4" y="185.0" font-size="19" dominant-baseline="central" style="fill:var(--ink)">secondi</text></svg>
+  </div>
+  <div class="g" style="--c:2;grid-template-columns:1fr 1.1fr">
+    <ul class="points small">
+      <li><b>per sempre</b> ripete finché non premi lo stop: è il cuore di ogni gioco. Sotto non si può agganciare niente.</li>
+      <li><b>se … allora</b> esegue i blocchi dentro solo se la condizione è vera; c'è anche se … allora … altrimenti.</li>
+      <li><b>ripeti fino a quando</b> si ferma quando la condizione diventa <b>vera</b>: il contrario del While.</li>
+      <li>Le condizioni sono gli <b>esagoni</b>: vero o falso.</li>
+    </ul>
+    <div class="esempio">
+      <p class="es-tit">porta n a 1; ripeti fino a quando n &gt; 50: porta n a n * 2</p>
+      <table class="data compact">
+        <tr><th>Giro</th><td>prima</td><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td><td>6</td></tr>
+        <tr><th>n</th><td>1</td><td>2</td><td>4</td><td>8</td><td>16</td><td>32</td><td class="hl">64</td></tr>
+      </table>
+      <p class="es-ris">dopo 6 giri n = 64: 64 &gt; 50 è vero, il ciclo si ferma</p>
+    </div>
+  </div>
+  <aside class="notes">Far notare le forme: i blocchi a C abbracciano altri blocchi, gli esagoni entrano solo negli spazi a esagono. In Flowgorithm lo stesso ciclo sarebbe un While con la condizione opposta, n &lt;= 50. Domanda con risposta: che differenza c'è tra se e ripeti fino a quando? Il primo controlla una volta, il secondo a ogni giro. Esercizio 6 (quiz).</aside>
+</section>
+
+<section class="slide" data-es="3">
+  <div class="head"><p class="kicker">Eventi e sensori</p><h2>Un evento fa partire uno script quando succede qualcosa; un sensore è una domanda che lo script fa mentre gira</h2></div>
+  <div class="g" style="--c:2">
+    <div class="card">
+      <p class="tag">Eventi · gialli, a cappello</p>
+      <ul class="points small">
+        <li>quando si clicca su bandiera verde</li>
+        <li>quando si preme il tasto …</li>
+        <li>quando si clicca questo sprite</li>
+        <li>quando ricevo un messaggio</li>
+      </ul>
+      <p class="small">Stanno <b>sopra</b> lo script, e lo avviano.</p>
+    </div>
+    <div class="card">
+      <p class="tag">Sensori · azzurri</p>
+      <ul class="points small">
+        <li>tasto … premuto? · pulsante del mouse premuto?</li>
+        <li>sta toccando …? · sta toccando il colore …?</li>
+        <li>x del mouse · distanza da … · cronometro</li>
+      </ul>
+      <p class="small">Stanno <b>dentro</b> lo script: gli esagoni rispondono sì o no, gli ovali danno un numero.</p>
+    </div>
+  </div>
+  <div class="callout small">L'evento è il campanello che ti fa alzare dal divano. Il sensore è guardare dalla finestra ogni tanto: per non perdere niente, la domanda va dentro un <b>per sempre</b>, che in Scratch la ripete circa 30 volte al secondo.</div>
+  <aside class="notes">Il nome della lezione viene da qui: i sensori di Scratch sono le domande che il programma fa al mondo (tastiera, mouse, altri sprite, tempo). Esistono anche volume del microfono e l'estensione Rilevamento video: si possono mostrare come dimostrazione del docente, senza far concedere permessi sui PC del laboratorio. Esercizio 3 (categorie).</aside>
+</section>
+
+<section class="slide" data-es="4, 7, 15, 17">
+  <div class="head"><p class="kicker">La tastiera</p><h2>Con un sensore dentro per sempre il cestino scivola finché tieni premuta la freccia</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:0.95fr 1.05fr">
+    <div class="card">
+      <svg viewBox="0 0 548 454" width="100%" style="max-width:767px;display:block;margin:0 auto;font-family:var(--body);max-height:600px" role="img" aria-label="Il cestino comandato dalle frecce"><path d="M10.0,38.0 Q50.0,12.0 90.0,38.0 L386.8,38.0 L386.8,78.0 Q386.8,84.0 380.8,84.0 L16.0,84.0 Q10.0,84.0 10.0,78.0 Z" style="fill:#FFBF00;fill-opacity:.24;stroke:#FFBF00" stroke-width="2"/><text x="24.0" y="61.0" font-size="19" dominant-baseline="central" style="fill:var(--ink)">quando si clicca su bandiera verde</text><rect x="10.0" y="84.0" width="247.9" height="46" rx="6" style="fill:#4C97FF;fill-opacity:.24;stroke:#4C97FF" stroke-width="2"/><text x="24.0" y="107.0" font-size="19" dominant-baseline="central" style="fill:var(--ink)">vai a x:</text><rect x="112.1" y="92.0" width="34.3" height="30" rx="15.0" style="fill:var(--card);stroke:#4C97FF" stroke-width="1.5"/><text x="129.2" y="107.0" font-size="19" text-anchor="middle" dominant-baseline="central" style="fill:var(--ink)">0</text><text x="152.3" y="107.0" font-size="19" dominant-baseline="central" style="fill:var(--ink)">y:</text><rect x="178.9" y="92.0" width="65.0" height="30" rx="15.0" style="fill:var(--card);stroke:#4C97FF" stroke-width="1.5"/><text x="211.4" y="107.0" font-size="19" text-anchor="middle" dominant-baseline="central" style="fill:var(--ink)">-140</text><path d="M16.0,130.0 L531.6,130.0 Q537.6,130.0 537.6,136.0 L537.6,170.0 Q537.6,176.0 531.6,176.0 L32.0,176.0 L32.0,420.0 L273.8,420.0 Q279.8,420.0 279.8,426.0 L279.8,438.0 Q279.8,444.0 273.8,444.0 L16.0,444.0 Q10.0,444.0 10.0,438.0 L10.0,136.0 Q10.0,130.0 16.0,130.0 Z" style="fill:#FFAB19;fill-opacity:.24;stroke:#FFAB19" stroke-width="2"/><text x="24.0" y="153.0" font-size="19" dominant-baseline="central" style="fill:var(--ink)">per sempre</text><path d="M38.0,176.0 L501.1,176.0 Q507.1,176.0 507.1,182.0 L507.1,222.0 Q507.1,228.0 501.1,228.0 L54.0,228.0 L54.0,274.0 L269.6,274.0 Q275.6,274.0 275.6,280.0 L275.6,292.0 Q275.6,298.0 269.6,298.0 L38.0,298.0 Q32.0,298.0 32.0,292.0 L32.0,182.0 Q32.0,176.0 38.0,176.0 Z" style="fill:#FFAB19;fill-opacity:.24;stroke:#FFAB19" stroke-width="2"/><text x="46.0" y="202.0" font-size="19" dominant-baseline="central" style="fill:var(--ink)">se</text><polygon points="72.5,202.0 91.5,183.0 406.5,183.0 425.5,202.0 406.5,221.0 91.5,221.0" style="fill:#5CB1D6;fill-opacity:.24;stroke:#5CB1D6" stroke-width="1.5"/><text x="92.5" y="202.0" font-size="19" dominant-baseline="central" style="fill:var(--ink)">tasto</text><rect x="149.8" y="187.0" width="167.6" height="30" rx="15.0" style="fill:var(--card);stroke:#5CB1D6" stroke-width="1.5"/><text x="233.6" y="202.0" font-size="19" text-anchor="middle" dominant-baseline="central" style="fill:var(--ink)">freccia destra</text><text x="323.5" y="202.0" font-size="19" dominant-baseline="central" style="fill:var(--ink)">premuto?</text><text x="431.5" y="202.0" font-size="19" dominant-baseline="central" style="fill:var(--ink)">allora</text><rect x="54.0" y="228.0" width="181.1" height="46" rx="6" style="fill:#4C97FF;fill-opacity:.24;stroke:#4C97FF" stroke-width="2"/><text x="68.0" y="251.0" font-size="19" dominant-baseline="central" style="fill:var(--ink)">cambia x di</text><rect x="186.9" y="236.0" width="34.3" height="30" rx="15.0" style="fill:var(--card);stroke:#4C97FF" stroke-width="1.5"/><text x="204.0" y="251.0" font-size="19" text-anchor="middle" dominant-baseline="central" style="fill:var(--ink)">8</text><path d="M38.0,298.0 L521.6,298.0 Q527.6,298.0 527.6,304.0 L527.6,344.0 Q527.6,350.0 521.6,350.0 L54.0,350.0 L54.0,396.0 L279.8,396.0 Q285.8,396.0 285.8,402.0 L285.8,414.0 Q285.8,420.0 279.8,420.0 L38.0,420.0 Q32.0,420.0 32.0,414.0 L32.0,304.0 Q32.0,298.0 38.0,298.0 Z" style="fill:#FFAB19;fill-opacity:.24;stroke:#FFAB19" stroke-width="2"/><text x="46.0" y="324.0" font-size="19" dominant-baseline="central" style="fill:var(--ink)">se</text><polygon points="72.5,324.0 91.5,305.0 427.1,305.0 446.1,324.0 427.1,343.0 91.5,343.0" style="fill:#5CB1D6;fill-opacity:.24;stroke:#5CB1D6" stroke-width="1.5"/><text x="92.5" y="324.0" font-size="19" dominant-baseline="central" style="fill:var(--ink)">tasto</text><rect x="149.8" y="309.0" width="188.2" height="30" rx="15.0" style="fill:var(--card);stroke:#5CB1D6" stroke-width="1.5"/><text x="243.9" y="324.0" font-size="19" text-anchor="middle" dominant-baseline="central" style="fill:var(--ink)">freccia sinistra</text><text x="344.0" y="324.0" font-size="19" dominant-baseline="central" style="fill:var(--ink)">premuto?</text><text x="452.1" y="324.0" font-size="19" dominant-baseline="central" style="fill:var(--ink)">allora</text><rect x="54.0" y="350.0" width="191.4" height="46" rx="6" style="fill:#4C97FF;fill-opacity:.24;stroke:#4C97FF" stroke-width="2"/><text x="68.0" y="373.0" font-size="19" dominant-baseline="central" style="fill:var(--ink)">cambia x di</text><rect x="186.9" y="358.0" width="44.5" height="30" rx="15.0" style="fill:var(--card);stroke:#4C97FF" stroke-width="1.5"/><text x="209.1" y="373.0" font-size="19" text-anchor="middle" dominant-baseline="central" style="fill:var(--ink)">-8</text></svg>
+    </div>
+    <div class="esempio">
+      <p class="es-tit">Tieni premuta la freccia destra per 5 giri</p>
+      <table class="data compact">
+        <tr><th>Giro</th><th>destra?</th><th>sinistra?</th><th>x</th></tr>
+        <tr><td>prima</td><td>–</td><td>–</td><td>0</td></tr>
+        <tr><td>1</td><td>sì</td><td>no</td><td>8</td></tr>
+        <tr><td>2</td><td>sì</td><td>no</td><td>16</td></tr>
+        <tr><td>3-5</td><td>sì</td><td>no</td><td class="hl">24, 32, 40</td></tr>
+        <tr><td>6</td><td>sì</td><td>sì</td><td>40 + 8 − 8 = 40</td></tr>
+      </table>
+      <ol>
+        <li>8 punti per giro, circa 30 giri al secondo: 240 punti al secondo, metà stage.</li>
+        <li>Con tutte e due le frecce il cestino resta fermo.</li>
+        <li>I due se sono separati: ogni freccia si controlla da sola.</li>
+      </ol>
+      <p class="es-ris">velocità costante e movimento fluido, senza scatti</p>
+    </div>
+  </div>
+  <aside class="notes">Con il blocco giallo «quando si preme il tasto» lo sprite fa un passo, si ferma un attimo e poi riparte a scatti, come quando tieni premuto un tasto in un documento: è la ripetizione automatica della tastiera. Per un gioco più lento usare 4 o 5. Per salire e scendere: cambia y di. Esercizi 4 (quiz), 7 (completa), 15 (trova l'errore) e laboratorio 17.</aside>
+</section>
+
+<section class="slide" data-es="8">
+  <div class="head"><p class="kicker">Il mouse</p><h2>Il mouse si usa in due modi: lo sprite salta sul puntatore, oppure lo insegue a piccoli passi</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:0.9fr 1.1fr">
+    <div class="col">
+      <div class="card">
+        <svg viewBox="0 0 418 256" width="100%" style="max-width:585px;display:block;margin:0 auto;font-family:var(--body)" role="img" aria-label="Lo sprite che insegue il mouse"><path d="M10.0,38.0 Q50.0,12.0 90.0,38.0 L386.8,38.0 L386.8,78.0 Q386.8,84.0 380.8,84.0 L16.0,84.0 Q10.0,84.0 10.0,78.0 Z" style="fill:#FFBF00;fill-opacity:.24;stroke:#FFBF00" stroke-width="2"/><text x="24.0" y="61.0" font-size="19" dominant-baseline="central" style="fill:var(--ink)">quando si clicca su bandiera verde</text><path d="M16.0,84.0 L401.8,84.0 Q407.8,84.0 407.8,90.0 L407.8,124.0 Q407.8,130.0 401.8,130.0 L32.0,130.0 L32.0,222.0 L208.9,222.0 Q214.9,222.0 214.9,228.0 L214.9,240.0 Q214.9,246.0 208.9,246.0 L16.0,246.0 Q10.0,246.0 10.0,240.0 L10.0,90.0 Q10.0,84.0 16.0,84.0 Z" style="fill:#FFAB19;fill-opacity:.24;stroke:#FFAB19" stroke-width="2"/><text x="24.0" y="107.0" font-size="19" dominant-baseline="central" style="fill:var(--ink)">per sempre</text><rect x="32.0" y="130.0" width="365.8" height="46" rx="6" style="fill:#4C97FF;fill-opacity:.24;stroke:#4C97FF" stroke-width="2"/><text x="46.0" y="153.0" font-size="19" dominant-baseline="central" style="fill:var(--ink)">punta verso</text><rect x="164.9" y="138.0" width="218.9" height="30" rx="15.0" style="fill:var(--card);stroke:#4C97FF" stroke-width="1.5"/><text x="274.3" y="153.0" font-size="19" text-anchor="middle" dominant-baseline="central" style="fill:var(--ink)">puntatore del mouse</text><rect x="32.0" y="176.0" width="156.3" height="46" rx="6" style="fill:#4C97FF;fill-opacity:.24;stroke:#4C97FF" stroke-width="2"/><text x="46.0" y="199.0" font-size="19" dominant-baseline="central" style="fill:var(--ink)">fai</text><rect x="82.8" y="184.0" width="34.3" height="30" rx="15.0" style="fill:var(--card);stroke:#4C97FF" stroke-width="1.5"/><text x="99.9" y="199.0" font-size="19" text-anchor="middle" dominant-baseline="central" style="fill:var(--ink)">4</text><text x="123.0" y="199.0" font-size="19" dominant-baseline="central" style="fill:var(--ink)">passi</text></svg>
+      </div>
+      <ul class="points small">
+        <li><b>vai a puntatore del mouse</b>: lo segue all'istante, come un mirino.</li>
+        <li><b>punta verso + fai passi</b>: lo insegue lentamente.</li>
+        <li><b>x del mouse</b>, <b>y del mouse</b>: dove si trova il puntatore. Sul tablet il dito fa da mouse.</li>
+      </ul>
+    </div>
+    <div class="esempio">
+      <p class="es-tit">Il puntatore è fermo a 100 punti dallo sprite</p>
+      <table class="data compact">
+        <tr><th>Passi per giro</th><th>Giri per arrivare</th><th>Tempo</th><th>Che cosa si vede</th></tr>
+        <tr><td>4</td><td>100 ÷ 4 = 25</td><td>quasi 1 s</td><td>un inseguimento</td></tr>
+        <tr><td>10</td><td>10</td><td>un terzo di s</td><td>uno scatto</td></tr>
+        <tr><td>15</td><td>circa 7</td><td>un attimo</td><td class="hl">trema</td></tr>
+      </table>
+      <ol>
+        <li>A ogni giro lo sprite si gira verso il mouse e fa i suoi passi.</li>
+        <li>Con 15 passi, vicino al puntatore lo supera, si gira e torna indietro: trema.</li>
+      </ol>
+      <p class="es-ris">pochi passi per giro: inseguimento morbido</p>
+    </div>
+  </div>
+  <aside class="notes">Variante per il cestino: porta x a (x del mouse), così si muove solo in orizzontale seguendo il mouse. Esperimento da fare dal vivo cambiando i passi da 4 a 15 e poi a 1. Esercizio 8 (quiz).</aside>
+</section>
+
+<section class="slide" data-es="2">
+  <div class="head"><p class="kicker">I contatti</p><h2>sta toccando …? sente se lo sprite tocca un altro sprite, il bordo, il puntatore o un colore</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1.05fr 1fr">
+    <div class="col">
+      <div class="card">
+        <svg viewBox="0 0 606 208" width="100%" style="max-width:848px;display:block;margin:0 auto;font-family:var(--body)" role="img" aria-label="Il contatto tra la mela e il cestino"><path d="M16.0,24.0 L589.9,24.0 Q595.9,24.0 595.9,30.0 L595.9,70.0 Q595.9,76.0 589.9,76.0 L32.0,76.0 L32.0,174.0 L302.9,174.0 Q308.9,174.0 308.9,180.0 L308.9,192.0 Q308.9,198.0 302.9,198.0 L16.0,198.0 Q10.0,198.0 10.0,192.0 L10.0,30.0 Q10.0,24.0 16.0,24.0 Z" style="fill:#FFAB19;fill-opacity:.24;stroke:#FFAB19" stroke-width="2"/><text x="24.0" y="50.0" font-size="19" dominant-baseline="central" style="fill:var(--ink)">se</text><polygon points="50.5,50.0 69.5,31.0 312.7,31.0 331.7,50.0 312.7,69.0 69.5,69.0" style="fill:#5CB1D6;fill-opacity:.24;stroke:#5CB1D6" stroke-width="1.5"/><text x="70.5" y="50.0" font-size="19" dominant-baseline="central" style="fill:var(--ink)">sta toccando</text><rect x="199.6" y="35.0" width="95.8" height="30" rx="15.0" style="fill:var(--card);stroke:#5CB1D6" stroke-width="1.5"/><text x="247.6" y="50.0" font-size="19" text-anchor="middle" dominant-baseline="central" style="fill:var(--ink)">Cestino</text><text x="301.5" y="50.0" font-size="19" dominant-baseline="central" style="fill:var(--ink)">?</text><text x="337.7" y="50.0" font-size="19" dominant-baseline="central" style="fill:var(--ink)">allora</text><rect x="32.0" y="76.0" width="335.0" height="46" rx="6" style="fill:#CF63CF;fill-opacity:.24;stroke:#CF63CF" stroke-width="2"/><text x="46.0" y="99.0" font-size="19" dominant-baseline="central" style="fill:var(--ink)">avvia riproduzione suono</text><rect x="298.2" y="84.0" width="54.8" height="30" rx="15.0" style="fill:var(--card);stroke:#CF63CF" stroke-width="1.5"/><text x="325.6" y="99.0" font-size="19" text-anchor="middle" dominant-baseline="central" style="fill:var(--ink)">Pop</text><rect x="32.0" y="122.0" width="553.9" height="52" rx="6" style="fill:#4C97FF;fill-opacity:.24;stroke:#4C97FF" stroke-width="2"/><text x="46.0" y="148.0" font-size="19" dominant-baseline="central" style="fill:var(--ink)">vai a x:</text><rect x="134.1" y="129.0" width="350.5" height="38" rx="19.0" style="fill:#59C059;fill-opacity:.24;stroke:#59C059" stroke-width="1.5"/><text x="148.1" y="148.0" font-size="19" dominant-baseline="central" style="fill:var(--ink)">numero a caso tra</text><rect x="328.5" y="133.0" width="65.0" height="30" rx="15.0" style="fill:var(--card);stroke:#59C059" stroke-width="1.5"/><text x="361.0" y="148.0" font-size="19" text-anchor="middle" dominant-baseline="central" style="fill:var(--ink)">-220</text><text x="399.5" y="148.0" font-size="19" dominant-baseline="central" style="fill:var(--ink)">e</text><rect x="415.8" y="133.0" width="54.8" height="30" rx="15.0" style="fill:var(--card);stroke:#59C059" stroke-width="1.5"/><text x="443.2" y="148.0" font-size="19" text-anchor="middle" dominant-baseline="central" style="fill:var(--ink)">220</text><text x="490.6" y="148.0" font-size="19" dominant-baseline="central" style="fill:var(--ink)">y:</text><rect x="517.1" y="133.0" width="54.8" height="30" rx="15.0" style="fill:var(--card);stroke:#4C97FF" stroke-width="1.5"/><text x="544.5" y="148.0" font-size="19" text-anchor="middle" dominant-baseline="central" style="fill:var(--ink)">170</text></svg>
+      </div>
+      <ul class="points small">
+        <li><b>sta toccando [sprite]?</b>: un altro sprite, il bordo o il puntatore.</li>
+        <li><b>sta toccando il colore …?</b>: un colore preciso, scelto con il contagocce.</li>
+        <li>Scratch controlla i <b>pixel veri</b> del disegno, non un rettangolo intorno.</li>
+      </ul>
+    </div>
+    <div class="esempio">
+      <p class="es-tit">Il labirinto con le pareti blu</p>
+      <ol>
+        <li>Disegna lo sfondo con le pareti di un solo colore, che non compare altrove.</li>
+        <li>Nello script dello sprite, dentro per sempre: <code>se sta toccando il colore blu? allora</code>.</li>
+        <li>Dentro il se: <code>vai a x: -200 y: -150</code>, cioè di nuovo alla partenza.</li>
+        <li>Un secondo se con <code>sta toccando Traguardo?</code> fa dire «Ce l'hai fatta!».</li>
+      </ol>
+      <p class="es-ris">un solo blocco sensore al posto di decine di coordinate da controllare</p>
+    </div>
+  </div>
+  <aside class="notes">Molti motori di gioco professionali usano invece rettangoli o cerchi semplificati intorno agli oggetti (hitbox), più veloci da calcolare. Il controllo sul colore è comodo per labirinti e pavimenti di lava. Esercizio 2 (abbina).</aside>
+</section>
+
+<section class="slide" data-es="9, 10, 18">
+  <div class="head"><p class="kicker">Il caso</p><h2>numero a caso dà un valore nuovo ogni volta che il blocco viene eseguito: è lui che rende il gioco imprevedibile</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1fr 1fr">
+    <div class="col">
+      <div class="card">
+        <svg viewBox="0 0 574 388" width="100%" style="max-width:803px;display:block;margin:0 auto;font-family:var(--body);max-height:520px" role="img" aria-label="La mela che cade, con un errore"><path d="M10.0,38.0 Q50.0,12.0 90.0,38.0 L386.8,38.0 L386.8,78.0 Q386.8,84.0 380.8,84.0 L16.0,84.0 Q10.0,84.0 10.0,78.0 Z" style="fill:#FFBF00;fill-opacity:.24;stroke:#FFBF00" stroke-width="2"/><text x="24.0" y="61.0" font-size="19" dominant-baseline="central" style="fill:var(--ink)">quando si clicca su bandiera verde</text><rect x="10.0" y="84.0" width="553.9" height="52" rx="6" style="fill:#4C97FF;fill-opacity:.24;stroke:#4C97FF" stroke-width="2"/><text x="24.0" y="110.0" font-size="19" dominant-baseline="central" style="fill:var(--ink)">vai a x:</text><rect x="112.1" y="91.0" width="350.5" height="38" rx="19.0" style="fill:#59C059;fill-opacity:.24;stroke:#59C059" stroke-width="1.5"/><text x="126.1" y="110.0" font-size="19" dominant-baseline="central" style="fill:var(--ink)">numero a caso tra</text><rect x="306.5" y="95.0" width="65.0" height="30" rx="15.0" style="fill:var(--card);stroke:#59C059" stroke-width="1.5"/><text x="339.0" y="110.0" font-size="19" text-anchor="middle" dominant-baseline="central" style="fill:var(--ink)">-220</text><text x="377.5" y="110.0" font-size="19" dominant-baseline="central" style="fill:var(--ink)">e</text><rect x="393.8" y="95.0" width="54.8" height="30" rx="15.0" style="fill:var(--card);stroke:#59C059" stroke-width="1.5"/><text x="421.2" y="110.0" font-size="19" text-anchor="middle" dominant-baseline="central" style="fill:var(--ink)">220</text><text x="468.6" y="110.0" font-size="19" dominant-baseline="central" style="fill:var(--ink)">y:</text><rect x="495.1" y="95.0" width="54.8" height="30" rx="15.0" style="fill:var(--card);stroke:#4C97FF" stroke-width="1.5"/><text x="522.5" y="110.0" font-size="19" text-anchor="middle" dominant-baseline="central" style="fill:var(--ink)">170</text><path d="M16.0,136.0 L426.2,136.0 Q432.2,136.0 432.2,142.0 L432.2,176.0 Q432.2,182.0 426.2,182.0 L32.0,182.0 L32.0,354.0 L221.1,354.0 Q227.1,354.0 227.1,360.0 L227.1,372.0 Q227.1,378.0 221.1,378.0 L16.0,378.0 Q10.0,378.0 10.0,372.0 L10.0,142.0 Q10.0,136.0 16.0,136.0 Z" style="fill:#FFAB19;fill-opacity:.24;stroke:#FFAB19" stroke-width="2"/><text x="24.0" y="159.0" font-size="19" dominant-baseline="central" style="fill:var(--ink)">per sempre</text><rect x="32.0" y="182.0" width="191.4" height="46" rx="6" style="fill:#4C97FF;fill-opacity:.24;stroke:#4C97FF" stroke-width="2"/><text x="46.0" y="205.0" font-size="19" dominant-baseline="central" style="fill:var(--ink)">cambia y di</text><rect x="164.9" y="190.0" width="44.5" height="30" rx="15.0" style="fill:var(--card);stroke:#4C97FF" stroke-width="1.5"/><text x="187.1" y="205.0" font-size="19" text-anchor="middle" dominant-baseline="central" style="fill:var(--ink)">-5</text><path d="M38.0,228.0 L416.2,228.0 Q422.2,228.0 422.2,234.0 L422.2,278.0 Q422.2,284.0 416.2,284.0 L54.0,284.0 L54.0,330.0 L227.1,330.0 Q233.1,330.0 233.1,336.0 L233.1,348.0 Q233.1,354.0 227.1,354.0 L38.0,354.0 Q32.0,354.0 32.0,348.0 L32.0,234.0 Q32.0,228.0 38.0,228.0 Z" style="fill:#FFAB19;fill-opacity:.24;stroke:#FFAB19" stroke-width="2"/><text x="46.0" y="256.0" font-size="19" dominant-baseline="central" style="fill:var(--ink)">se</text><polygon points="72.5,256.0 93.5,235.0 319.7,235.0 340.7,256.0 319.7,277.0 93.5,277.0" style="fill:#59C059;fill-opacity:.24;stroke:#59C059" stroke-width="1.5"/><rect x="92.5" y="239.0" width="140.9" height="34" rx="17.0" style="fill:#4C97FF;fill-opacity:.24;stroke:#4C97FF" stroke-width="1.5"/><text x="106.5" y="256.0" font-size="19" dominant-baseline="central" style="fill:var(--ink)">posizione y</text><text x="239.4" y="256.0" font-size="19" dominant-baseline="central" style="fill:var(--ink)">&lt;</text><rect x="255.6" y="241.0" width="65.0" height="30" rx="15.0" style="fill:var(--card);stroke:#59C059" stroke-width="1.5"/><text x="288.2" y="256.0" font-size="19" text-anchor="middle" dominant-baseline="central" style="fill:var(--ink)">-170</text><text x="346.7" y="256.0" font-size="19" dominant-baseline="central" style="fill:var(--ink)">allora</text><rect x="54.0" y="284.0" width="181.1" height="46" rx="6" style="fill:#4C97FF;fill-opacity:.24;stroke:#4C97FF" stroke-width="2"/><text x="68.0" y="307.0" font-size="19" dominant-baseline="central" style="fill:var(--ink)">porta y a</text><rect x="166.3" y="292.0" width="54.8" height="30" rx="15.0" style="fill:var(--card);stroke:#4C97FF" stroke-width="1.5"/><text x="193.7" y="307.0" font-size="19" text-anchor="middle" dominant-baseline="central" style="fill:var(--ink)">170</text></svg>
+      </div>
+      <div class="callout small">Questo script ha un difetto: la prima mela cade da un punto a caso, poi sempre dallo <b>stesso</b>. Il numero a caso si estrae solo all'inizio; porta y a 170 cambia solo l'altezza.</div>
+    </div>
+    <div class="esempio">
+      <p class="es-tit">Quanto dura una caduta?</p>
+      <ol>
+        <li>La mela parte da y = 170 e scende di 5 punti a giro.</li>
+        <li>Dopo k giri: y = 170 − 5 × k.</li>
+        <li>Con k = 68, y = −170: la condizione y &lt; −170 è ancora falsa.</li>
+        <li>Con k = <b>69</b>, y = −175: vera, la mela torna su.</li>
+        <li>69 giri a circa 30 giri al secondo: poco più di <b>2 secondi</b>.</li>
+      </ol>
+      <p class="es-ris">correzione: dentro il se, vai a x: (numero a caso tra −220 e 220) y: 170</p>
+    </div>
+  </div>
+  <aside class="notes">I numeri «a caso» di un computer escono da una formula: sono pseudocasuali. Per un gioco vanno benissimo; per la sicurezza servono numeri davvero imprevedibili, e l'azienda Cloudflare usa anche le immagini di una parete di lampade di lava (il progetto LavaRand, descritto nel blog dell'azienda). Altri blocchi casuali: vai a posizione a caso, scivola verso un punto a caso. Esercizi 9 (quiz), 10 (completa) e laboratorio 18.</aside>
+</section>
+
+<section class="slide" data-es="11">
+  <div class="head"><p class="kicker">I messaggi</p><h2>Con invia a tutti uno sprite avvisa gli altri; chi ha quando ricevo reagisce subito</h2></div>
+  <div class="card">
+    <svg viewBox="0 0 892 226" width="100%" style="max-width:1249px;display:block;margin:0 auto;font-family:var(--body)" role="img" aria-label="Il messaggio game over tra due sprite"><text x="10.0" y="38.0" font-size="19" dominant-baseline="central" style="fill:var(--ink)" font-weight="700">Mela</text><path d="M16.0,64.0 L489.4,64.0 Q495.4,64.0 495.4,70.0 L495.4,110.0 Q495.4,116.0 489.4,116.0 L32.0,116.0 L32.0,162.0 L252.7,162.0 Q258.7,162.0 258.7,168.0 L258.7,180.0 Q258.7,186.0 252.7,186.0 L16.0,186.0 Q10.0,186.0 10.0,180.0 L10.0,70.0 Q10.0,64.0 16.0,64.0 Z" style="fill:#FFAB19;fill-opacity:.24;stroke:#FFAB19" stroke-width="2"/><text x="24.0" y="90.0" font-size="19" dominant-baseline="central" style="fill:var(--ink)">se</text><polygon points="50.5,90.0 69.5,71.0 394.8,71.0 413.8,90.0 394.8,109.0 69.5,109.0" style="fill:#5CB1D6;fill-opacity:.24;stroke:#5CB1D6" stroke-width="1.5"/><text x="70.5" y="90.0" font-size="19" dominant-baseline="central" style="fill:var(--ink)">sta toccando il colore</text><rect x="302.2" y="75.0" width="75.3" height="30" rx="15.0" style="fill:var(--card);stroke:#5CB1D6" stroke-width="1.5"/><text x="339.9" y="90.0" font-size="19" text-anchor="middle" dominant-baseline="central" style="fill:var(--ink)">rosso</text><text x="383.5" y="90.0" font-size="19" dominant-baseline="central" style="fill:var(--ink)">?</text><text x="419.8" y="90.0" font-size="19" dominant-baseline="central" style="fill:var(--ink)">allora</text><rect x="32.0" y="116.0" width="283.7" height="46" rx="6" style="fill:#FFBF00;fill-opacity:.24;stroke:#FFBF00" stroke-width="2"/><text x="46.0" y="139.0" font-size="19" dominant-baseline="central" style="fill:var(--ink)">invia a tutti</text><rect x="185.4" y="124.0" width="116.3" height="30" rx="15.0" style="fill:var(--card);stroke:#FFBF00" stroke-width="1.5"/><text x="243.6" y="139.0" font-size="19" text-anchor="middle" dominant-baseline="central" style="fill:var(--ink)">game over</text><text x="525.4" y="38.0" font-size="19" dominant-baseline="central" style="fill:var(--ink)" font-weight="700">Cestino</text><path d="M525.4,78.0 Q565.4,52.0 605.4,78.0 L809.1,78.0 L809.1,118.0 Q809.1,124.0 803.1,124.0 L531.4,124.0 Q525.4,124.0 525.4,118.0 Z" style="fill:#FFBF00;fill-opacity:.24;stroke:#FFBF00" stroke-width="2"/><text x="539.4" y="101.0" font-size="19" dominant-baseline="central" style="fill:var(--ink)">quando ricevo</text><rect x="678.7" y="86.0" width="116.3" height="30" rx="15.0" style="fill:var(--card);stroke:#FFBF00" stroke-width="1.5"/><text x="736.9" y="101.0" font-size="19" text-anchor="middle" dominant-baseline="central" style="fill:var(--ink)">game over</text><rect x="525.4" y="124.0" width="356.5" height="46" rx="6" style="fill:#9966FF;fill-opacity:.24;stroke:#9966FF" stroke-width="2"/><text x="539.4" y="147.0" font-size="19" dominant-baseline="central" style="fill:var(--ink)">dire</text><rect x="586.4" y="132.0" width="126.6" height="30" rx="15.0" style="fill:var(--card);stroke:#9966FF" stroke-width="1.5"/><text x="649.7" y="147.0" font-size="19" text-anchor="middle" dominant-baseline="central" style="fill:var(--ink)">Game over!</text><text x="719.0" y="147.0" font-size="19" dominant-baseline="central" style="fill:var(--ink)">per</text><rect x="755.8" y="132.0" width="34.3" height="30" rx="15.0" style="fill:var(--card);stroke:#9966FF" stroke-width="1.5"/><text x="772.9" y="147.0" font-size="19" text-anchor="middle" dominant-baseline="central" style="fill:var(--ink)">2</text><text x="796.0" y="147.0" font-size="19" dominant-baseline="central" style="fill:var(--ink)">secondi</text><rect x="525.4" y="170.0" width="160.6" height="46" rx="6" style="fill:#FFAB19;fill-opacity:.24;stroke:#FFAB19" stroke-width="2"/><text x="539.4" y="193.0" font-size="19" dominant-baseline="central" style="fill:var(--ink)">ferma</text><rect x="596.7" y="178.0" width="75.3" height="30" rx="15.0" style="fill:var(--card);stroke:#FFAB19" stroke-width="1.5"/><text x="634.3" y="193.0" font-size="19" text-anchor="middle" dominant-baseline="central" style="fill:var(--ink)">tutto</text></svg>
+  </div>
+  <div class="g" style="--c:2;grid-template-columns:1.1fr 1fr">
+    <div class="esempio">
+      <p class="es-tit">La mela tocca il fondo rosso</p>
+      <ol>
+        <li>La mela vede il rosso e invia «game over» a tutti gli sprite.</li>
+        <li>Il cestino lo riceve e dice «Game over!» per 2 secondi.</li>
+        <li>ferma tutto blocca ogni script, anche il per sempre della mela.</li>
+      </ol>
+      <p class="es-ris">nessuna attesa da calcolare a mano</p>
+    </div>
+    <div class="col">
+      <div class="def" data-label="Messaggio">Un segnale con un nome, creato dal menu del blocco. Chi lo invia non sa chi lo riceve.</div>
+      <div class="callout small">Risolve la scenetta della lezione 17: ogni sprite parla quando riceve il messaggio dell'altro.</div>
+    </div>
+  </div>
+  <aside class="notes">Si crea un messaggio dal menu a tendina del blocco «invia a tutti», voce Nuovo messaggio. Esiste anche «invia a tutti e attendi», che aspetta che tutti abbiano finito. Lo stesso schema (uno chiede, un altro risponde con un evento) tornerà in App Inventor. Esercizio 11 (quiz).</aside>
+</section>
+
+<section class="slide" data-es="5">
+  <div class="head"><p class="kicker">Il ciclo di gioco</p><h2>Ogni videogioco ripete gli stessi passi decine di volte al secondo: il ciclo di gioco</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1fr 1fr">
+    <ol class="steps">
+      <li>Leggi i comandi del giocatore: tasti, mouse.</li>
+      <li>Sposta il personaggio e gli oggetti.</li>
+      <li>Controlla i contatti tra gli oggetti.</li>
+      <li>Aggiorna punti e vite.</li>
+      <li>Disegna la nuova scena sullo schermo.</li>
+      <li>Ricomincia da capo.</li>
+    </ol>
+    <div class="col">
+      <div class="def" data-label="Fotogrammi al secondo">Quante volte al secondo il gioco ridisegna la scena: in Scratch circa 30; i giochi moderni 60 o più.</div>
+      <div class="esempio">
+        <p class="es-tit">Quanto dura un giro?</p>
+        <ol>
+          <li>A 30 giri al secondo: 1000 ms ÷ 30 ≈ <b>33 ms</b> per giro.</li>
+          <li>A 60: circa <b>17 ms</b>. Tutti e cinque i passi devono stare lì dentro.</li>
+        </ol>
+        <p class="es-ris">se un giro dura troppo, il gioco «scatta»</p>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">È il game loop che si trova in quasi tutti i motori di gioco. In Scratch il disegno lo fa l'ambiente da solo alla fine di ogni giro del per sempre. Domanda con risposta: che cosa si vede se il controllo dei contatti viene prima dello spostamento? Per un fotogramma l'oggetto «entra» nell'altro. Esercizio 5 (ordina).</aside>
+</section>
+
+<section class="slide" data-es="12, 19">
+  <div class="head"><p class="kicker">Punti e vite</p><h2>Punti e vite sono variabili per tutti gli sprite: si inizializzano alla bandiera e cambiano a ogni contatto</h2></div>
+  <div class="card">
+    <svg viewBox="0 0 1292 516" width="100%" style="max-width:1808px;display:block;margin:0 auto;font-family:var(--body);max-height:360px" role="img" aria-label="I due script della mela con punti e vite"><text x="10.0" y="38.0" font-size="19" dominant-baseline="central" style="fill:var(--ink)" font-weight="700">Mela, script 1: punti</text><path d="M10.0,78.0 Q50.0,52.0 90.0,78.0 L386.8,78.0 L386.8,118.0 Q386.8,124.0 380.8,124.0 L16.0,124.0 Q10.0,124.0 10.0,118.0 Z" style="fill:#FFBF00;fill-opacity:.24;stroke:#FFBF00" stroke-width="2"/><text x="24.0" y="101.0" font-size="19" dominant-baseline="central" style="fill:var(--ink)">quando si clicca su bandiera verde</text><rect x="10.0" y="124.0" width="217.1" height="46" rx="6" style="fill:#FF8C1A;fill-opacity:.24;stroke:#FF8C1A" stroke-width="2"/><text x="24.0" y="147.0" font-size="19" dominant-baseline="central" style="fill:var(--ink)">porta</text><rect x="81.3" y="132.0" width="75.3" height="30" rx="15.0" style="fill:var(--card);stroke:#FF8C1A" stroke-width="1.5"/><text x="119.0" y="147.0" font-size="19" text-anchor="middle" dominant-baseline="central" style="fill:var(--ink)">punti</text><text x="162.6" y="147.0" font-size="19" dominant-baseline="central" style="fill:var(--ink)">a</text><rect x="178.9" y="132.0" width="34.3" height="30" rx="15.0" style="fill:var(--card);stroke:#FF8C1A" stroke-width="1.5"/><text x="196.0" y="147.0" font-size="19" text-anchor="middle" dominant-baseline="central" style="fill:var(--ink)">0</text><rect x="10.0" y="170.0" width="206.9" height="46" rx="6" style="fill:#FF8C1A;fill-opacity:.24;stroke:#FF8C1A" stroke-width="2"/><text x="24.0" y="193.0" font-size="19" dominant-baseline="central" style="fill:var(--ink)">porta</text><rect x="81.3" y="178.0" width="65.0" height="30" rx="15.0" style="fill:var(--card);stroke:#FF8C1A" stroke-width="1.5"/><text x="113.8" y="193.0" font-size="19" text-anchor="middle" dominant-baseline="central" style="fill:var(--ink)">vite</text><text x="152.3" y="193.0" font-size="19" dominant-baseline="central" style="fill:var(--ink)">a</text><rect x="168.6" y="178.0" width="34.3" height="30" rx="15.0" style="fill:var(--card);stroke:#FF8C1A" stroke-width="1.5"/><text x="185.7" y="193.0" font-size="19" text-anchor="middle" dominant-baseline="central" style="fill:var(--ink)">3</text><path d="M16.0,216.0 L621.9,216.0 Q627.9,216.0 627.9,222.0 L627.9,256.0 Q627.9,262.0 621.9,262.0 L32.0,262.0 L32.0,482.0 L318.9,482.0 Q324.9,482.0 324.9,488.0 L324.9,500.0 Q324.9,506.0 318.9,506.0 L16.0,506.0 Q10.0,506.0 10.0,500.0 L10.0,222.0 Q10.0,216.0 16.0,216.0 Z" style="fill:#FFAB19;fill-opacity:.24;stroke:#FFAB19" stroke-width="2"/><text x="24.0" y="239.0" font-size="19" dominant-baseline="central" style="fill:var(--ink)">per sempre</text><rect x="32.0" y="262.0" width="191.4" height="46" rx="6" style="fill:#4C97FF;fill-opacity:.24;stroke:#4C97FF" stroke-width="2"/><text x="46.0" y="285.0" font-size="19" dominant-baseline="central" style="fill:var(--ink)">cambia y di</text><rect x="164.9" y="270.0" width="44.5" height="30" rx="15.0" style="fill:var(--card);stroke:#4C97FF" stroke-width="1.5"/><text x="187.1" y="285.0" font-size="19" text-anchor="middle" dominant-baseline="central" style="fill:var(--ink)">-5</text><path d="M38.0,308.0 L611.9,308.0 Q617.9,308.0 617.9,314.0 L617.9,354.0 Q617.9,360.0 611.9,360.0 L54.0,360.0 L54.0,458.0 L324.9,458.0 Q330.9,458.0 330.9,464.0 L330.9,476.0 Q330.9,482.0 324.9,482.0 L38.0,482.0 Q32.0,482.0 32.0,476.0 L32.0,314.0 Q32.0,308.0 38.0,308.0 Z" style="fill:#FFAB19;fill-opacity:.24;stroke:#FFAB19" stroke-width="2"/><text x="46.0" y="334.0" font-size="19" dominant-baseline="central" style="fill:var(--ink)">se</text><polygon points="72.5,334.0 91.5,315.0 334.7,315.0 353.7,334.0 334.7,353.0 91.5,353.0" style="fill:#5CB1D6;fill-opacity:.24;stroke:#5CB1D6" stroke-width="1.5"/><text x="92.5" y="334.0" font-size="19" dominant-baseline="central" style="fill:var(--ink)">sta toccando</text><rect x="221.6" y="319.0" width="95.8" height="30" rx="15.0" style="fill:var(--card);stroke:#5CB1D6" stroke-width="1.5"/><text x="269.6" y="334.0" font-size="19" text-anchor="middle" dominant-baseline="central" style="fill:var(--ink)">Cestino</text><text x="323.5" y="334.0" font-size="19" dominant-baseline="central" style="fill:var(--ink)">?</text><text x="359.7" y="334.0" font-size="19" dominant-baseline="central" style="fill:var(--ink)">allora</text><rect x="54.0" y="360.0" width="237.6" height="46" rx="6" style="fill:#FF8C1A;fill-opacity:.24;stroke:#FF8C1A" stroke-width="2"/><text x="68.0" y="383.0" font-size="19" dominant-baseline="central" style="fill:var(--ink)">cambia</text><rect x="135.6" y="368.0" width="75.3" height="30" rx="15.0" style="fill:var(--card);stroke:#FF8C1A" stroke-width="1.5"/><text x="173.2" y="383.0" font-size="19" text-anchor="middle" dominant-baseline="central" style="fill:var(--ink)">punti</text><text x="216.9" y="383.0" font-size="19" dominant-baseline="central" style="fill:var(--ink)">di</text><rect x="243.4" y="368.0" width="34.3" height="30" rx="15.0" style="fill:var(--card);stroke:#FF8C1A" stroke-width="1.5"/><text x="260.5" y="383.0" font-size="19" text-anchor="middle" dominant-baseline="central" style="fill:var(--ink)">1</text><rect x="54.0" y="406.0" width="553.9" height="52" rx="6" style="fill:#4C97FF;fill-opacity:.24;stroke:#4C97FF" stroke-width="2"/><text x="68.0" y="432.0" font-size="19" dominant-baseline="central" style="fill:var(--ink)">vai a x:</text><rect x="156.1" y="413.0" width="350.5" height="38" rx="19.0" style="fill:#59C059;fill-opacity:.24;stroke:#59C059" stroke-width="1.5"/><text x="170.1" y="432.0" font-size="19" dominant-baseline="central" style="fill:var(--ink)">numero a caso tra</text><rect x="350.5" y="417.0" width="65.0" height="30" rx="15.0" style="fill:var(--card);stroke:#59C059" stroke-width="1.5"/><text x="383.0" y="432.0" font-size="19" text-anchor="middle" dominant-baseline="central" style="fill:var(--ink)">-220</text><text x="421.5" y="432.0" font-size="19" dominant-baseline="central" style="fill:var(--ink)">e</text><rect x="437.8" y="417.0" width="54.8" height="30" rx="15.0" style="fill:var(--card);stroke:#59C059" stroke-width="1.5"/><text x="465.2" y="432.0" font-size="19" text-anchor="middle" dominant-baseline="central" style="fill:var(--ink)">220</text><text x="512.6" y="432.0" font-size="19" dominant-baseline="central" style="fill:var(--ink)">y:</text><rect x="539.1" y="417.0" width="54.8" height="30" rx="15.0" style="fill:var(--card);stroke:#4C97FF" stroke-width="1.5"/><text x="566.5" y="432.0" font-size="19" text-anchor="middle" dominant-baseline="central" style="fill:var(--ink)">170</text><text x="663.9" y="38.0" font-size="19" dominant-baseline="central" style="fill:var(--ink)" font-weight="700">Mela, script 2: vite</text><path d="M663.9,78.0 Q703.9,52.0 743.9,78.0 L1040.7,78.0 L1040.7,118.0 Q1040.7,124.0 1034.7,124.0 L669.9,124.0 Q663.9,124.0 663.9,118.0 Z" style="fill:#FFBF00;fill-opacity:.24;stroke:#FFBF00" stroke-width="2"/><text x="677.9" y="101.0" font-size="19" dominant-baseline="central" style="fill:var(--ink)">quando si clicca su bandiera verde</text><path d="M669.9,124.0 L1275.8,124.0 Q1281.8,124.0 1281.8,130.0 L1281.8,164.0 Q1281.8,170.0 1275.8,170.0 L685.9,170.0 L685.9,470.0 L972.8,470.0 Q978.8,470.0 978.8,476.0 L978.8,488.0 Q978.8,494.0 972.8,494.0 L669.9,494.0 Q663.9,494.0 663.9,488.0 L663.9,130.0 Q663.9,124.0 669.9,124.0 Z" style="fill:#FFAB19;fill-opacity:.24;stroke:#FFAB19" stroke-width="2"/><text x="677.9" y="147.0" font-size="19" dominant-baseline="central" style="fill:var(--ink)">per sempre</text><path d="M691.9,170.0 L1265.8,170.0 Q1271.8,170.0 1271.8,176.0 L1271.8,216.0 Q1271.8,222.0 1265.8,222.0 L707.9,222.0 L707.9,446.0 L978.8,446.0 Q984.8,446.0 984.8,452.0 L984.8,464.0 Q984.8,470.0 978.8,470.0 L691.9,470.0 Q685.9,470.0 685.9,464.0 L685.9,176.0 Q685.9,170.0 691.9,170.0 Z" style="fill:#FFAB19;fill-opacity:.24;stroke:#FFAB19" stroke-width="2"/><text x="699.9" y="196.0" font-size="19" dominant-baseline="central" style="fill:var(--ink)">se</text><polygon points="726.4,196.0 745.4,177.0 1070.7,177.0 1089.7,196.0 1070.7,215.0 745.4,215.0" style="fill:#5CB1D6;fill-opacity:.24;stroke:#5CB1D6" stroke-width="1.5"/><text x="746.4" y="196.0" font-size="19" dominant-baseline="central" style="fill:var(--ink)">sta toccando il colore</text><rect x="978.1" y="181.0" width="75.3" height="30" rx="15.0" style="fill:var(--card);stroke:#5CB1D6" stroke-width="1.5"/><text x="1015.8" y="196.0" font-size="19" text-anchor="middle" dominant-baseline="central" style="fill:var(--ink)">rosso</text><text x="1059.4" y="196.0" font-size="19" dominant-baseline="central" style="fill:var(--ink)">?</text><text x="1095.7" y="196.0" font-size="19" dominant-baseline="central" style="fill:var(--ink)">allora</text><rect x="707.9" y="222.0" width="237.6" height="46" rx="6" style="fill:#FF8C1A;fill-opacity:.24;stroke:#FF8C1A" stroke-width="2"/><text x="721.9" y="245.0" font-size="19" dominant-baseline="central" style="fill:var(--ink)">cambia</text><rect x="789.4" y="230.0" width="65.0" height="30" rx="15.0" style="fill:var(--card);stroke:#FF8C1A" stroke-width="1.5"/><text x="822.0" y="245.0" font-size="19" text-anchor="middle" dominant-baseline="central" style="fill:var(--ink)">vite</text><text x="860.5" y="245.0" font-size="19" dominant-baseline="central" style="fill:var(--ink)">di</text><rect x="887.0" y="230.0" width="44.5" height="30" rx="15.0" style="fill:var(--card);stroke:#FF8C1A" stroke-width="1.5"/><text x="909.3" y="245.0" font-size="19" text-anchor="middle" dominant-baseline="central" style="fill:var(--ink)">-1</text><rect x="707.9" y="268.0" width="553.9" height="52" rx="6" style="fill:#4C97FF;fill-opacity:.24;stroke:#4C97FF" stroke-width="2"/><text x="721.9" y="294.0" font-size="19" dominant-baseline="central" style="fill:var(--ink)">vai a x:</text><rect x="810.0" y="275.0" width="350.5" height="38" rx="19.0" style="fill:#59C059;fill-opacity:.24;stroke:#59C059" stroke-width="1.5"/><text x="824.0" y="294.0" font-size="19" dominant-baseline="central" style="fill:var(--ink)">numero a caso tra</text><rect x="1004.4" y="279.0" width="65.0" height="30" rx="15.0" style="fill:var(--card);stroke:#59C059" stroke-width="1.5"/><text x="1036.9" y="294.0" font-size="19" text-anchor="middle" dominant-baseline="central" style="fill:var(--ink)">-220</text><text x="1075.4" y="294.0" font-size="19" dominant-baseline="central" style="fill:var(--ink)">e</text><rect x="1091.7" y="279.0" width="54.8" height="30" rx="15.0" style="fill:var(--card);stroke:#59C059" stroke-width="1.5"/><text x="1119.1" y="294.0" font-size="19" text-anchor="middle" dominant-baseline="central" style="fill:var(--ink)">220</text><text x="1166.5" y="294.0" font-size="19" dominant-baseline="central" style="fill:var(--ink)">y:</text><rect x="1193.0" y="279.0" width="54.8" height="30" rx="15.0" style="fill:var(--card);stroke:#4C97FF" stroke-width="1.5"/><text x="1220.4" y="294.0" font-size="19" text-anchor="middle" dominant-baseline="central" style="fill:var(--ink)">170</text><path d="M713.9,320.0 L1017.6,320.0 Q1023.6,320.0 1023.6,326.0 L1023.6,370.0 Q1023.6,376.0 1017.6,376.0 L729.9,376.0 L729.9,422.0 L865.7,422.0 Q871.7,422.0 871.7,428.0 L871.7,440.0 Q871.7,446.0 865.7,446.0 L713.9,446.0 Q707.9,446.0 707.9,440.0 L707.9,326.0 Q707.9,320.0 713.9,320.0 Z" style="fill:#FFAB19;fill-opacity:.24;stroke:#FFAB19" stroke-width="2"/><text x="721.9" y="348.0" font-size="19" dominant-baseline="central" style="fill:var(--ink)">se</text><polygon points="748.4,348.0 769.4,327.0 893.0,327.0 914.0,348.0 893.0,369.0 769.4,369.0" style="fill:#59C059;fill-opacity:.24;stroke:#59C059" stroke-width="1.5"/><rect x="768.4" y="331.0" width="69.0" height="34" rx="17.0" style="fill:#FF8C1A;fill-opacity:.24;stroke:#FF8C1A" stroke-width="1.5"/><text x="782.4" y="348.0" font-size="19" dominant-baseline="central" style="fill:var(--ink)">vite</text><text x="843.4" y="348.0" font-size="19" dominant-baseline="central" style="fill:var(--ink)">=</text><rect x="859.7" y="333.0" width="34.3" height="30" rx="15.0" style="fill:var(--card);stroke:#59C059" stroke-width="1.5"/><text x="876.8" y="348.0" font-size="19" text-anchor="middle" dominant-baseline="central" style="fill:var(--ink)">0</text><text x="920.0" y="348.0" font-size="19" dominant-baseline="central" style="fill:var(--ink)">allora</text><rect x="729.9" y="376.0" width="283.7" height="46" rx="6" style="fill:#FFBF00;fill-opacity:.24;stroke:#FFBF00" stroke-width="2"/><text x="743.9" y="399.0" font-size="19" dominant-baseline="central" style="fill:var(--ink)">invia a tutti</text><rect x="883.3" y="384.0" width="116.3" height="30" rx="15.0" style="fill:var(--card);stroke:#FFBF00" stroke-width="1.5"/><text x="941.4" y="399.0" font-size="19" text-anchor="middle" dominant-baseline="central" style="fill:var(--ink)">game over</text></svg>
+  </div>
+  <div class="esempio">
+    <p class="es-tit">Una partita: presa, persa, presa, persa, persa</p>
+    <table class="data compact">
+      <tr><th>Evento</th><td>bandiera</td><td>presa</td><td>persa</td><td>presa</td><td>persa</td><td>persa</td></tr>
+      <tr><th>punti</th><td>0</td><td class="hl">1</td><td>1</td><td class="hl">2</td><td>2</td><td>2</td></tr>
+      <tr><th>vite</th><td>3</td><td>3</td><td class="hl">2</td><td>2</td><td class="hl">1</td><td class="hl">0: game over</td></tr>
+    </table>
+    <p class="es-ris">punteggio finale 2; dopo ogni contatto la mela torna in alto, a caso</p>
+  </div>
+  <aside class="notes">I due script partono insieme alla bandiera verde: il primo muove la mela e conta i punti, il secondo controlla il fondo rosso e le vite. Si potrebbe scrivere tutto in un solo per sempre, ma diviso in due si legge meglio. Il controllo vite = 0 sta dentro il se del rosso: si fa solo quando si perde una vita. Il fondo rosso è una striscia disegnata sullo sfondo, alta almeno 15-20 punti, altrimenti la mela, che scende di 5 alla volta, rischia di «saltarla». Senza porta punti a 0 alla bandiera, la partita nuova riparte dal punteggio vecchio. Esercizio 12 (completa) e laboratorio 19.</aside>
+</section>
+<section class="slide" data-es="13">
+  <div class="head"><p class="kicker">Un bug famoso</p><h2>Se la mela resta sul cestino per più giri, il punto viene contato a ogni giro</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1.1fr 1fr">
+    <div class="esempio">
+      <p class="es-tit">Il cestino prende la mela, ma la mela non si sposta</p>
+      <table class="data compact">
+        <tr><th>Giro</th><th>Mela sul cestino?</th><th>punti</th></tr>
+        <tr><td>1</td><td>sì</td><td class="hl">1</td></tr>
+        <tr><td>2</td><td>sì, è scesa solo di 5</td><td class="hl">2</td></tr>
+        <tr><td>3</td><td>sì</td><td class="hl">3</td></tr>
+        <tr><td>…</td><td>…</td><td>…</td></tr>
+        <tr><td>12</td><td>no, è uscita sotto</td><td class="hl">11</td></tr>
+      </table>
+      <p class="es-ris">una mela vale 11 punti invece di 1</p>
+    </div>
+    <div class="col">
+      <div class="def" data-label="Bug">Un errore nel programma: il programma fa una cosa diversa da quella voluta.</div>
+      <ul class="points small">
+        <li>Il per sempre controlla circa 30 volte al secondo.</li>
+        <li>Il cestino è alto: la mela ci passa sopra per molti giri.</li>
+        <li><b>Correzione</b>: subito dopo cambia punti di 1, riportare la mela in alto. Al giro dopo non tocca più.</li>
+      </ul>
+      <div class="callout small">«Per tutti gli sprite» non c'entra: vuol dire solo che tutti possono leggerla. La variabile è una sola.</div>
+    </div>
+  </div>
+  <aside class="notes">È uno degli errori più comuni nei giochi fatti a scuola. Alternativa alla soluzione: dopo il punto, «attendi fino a quando non sta toccando Cestino». Il metodo di indagine è sempre la tabella di traccia, giro per giro. Esercizio 13 (quiz).</aside>
+</section>
+
+<section class="slide" data-es="14, 20">
+  <div class="head"><p class="kicker">Difficoltà e tempo</p><h2>Una variabile velocità rende il gioco più difficile a ogni punto; il sensore cronometro mette un tempo limite</h2></div>
+  <div class="card">
+    <svg viewBox="0 0 878 282" width="100%" style="max-width:1098px;display:block;margin:0 auto;font-family:var(--body)" role="img" aria-label="Cronometro e velocità"><text x="10.0" y="38.0" font-size="19" dominant-baseline="central" style="fill:var(--ink)" font-weight="700">Stage</text><path d="M10.0,78.0 Q50.0,52.0 90.0,78.0 L386.8,78.0 L386.8,118.0 Q386.8,124.0 380.8,124.0 L16.0,124.0 Q10.0,124.0 10.0,118.0 Z" style="fill:#FFBF00;fill-opacity:.24;stroke:#FFBF00" stroke-width="2"/><text x="24.0" y="101.0" font-size="19" dominant-baseline="central" style="fill:var(--ink)">quando si clicca su bandiera verde</text><rect x="10.0" y="124.0" width="202.4" height="46" rx="6" style="fill:#5CB1D6;fill-opacity:.24;stroke:#5CB1D6" stroke-width="2"/><text x="24.0" y="147.0" font-size="19" dominant-baseline="central" style="fill:var(--ink)">azzera cronometro</text><rect x="10.0" y="170.0" width="486.8" height="56" rx="6" style="fill:#FFAB19;fill-opacity:.24;stroke:#FFAB19" stroke-width="2"/><text x="24.0" y="198.0" font-size="19" dominant-baseline="central" style="fill:var(--ink)">attendi fino a quando</text><polygon points="245.5,198.0 266.5,177.0 461.8,177.0 482.8,198.0 461.8,219.0 266.5,219.0" style="fill:#59C059;fill-opacity:.24;stroke:#59C059" stroke-width="1.5"/><rect x="265.5" y="181.0" width="130.6" height="34" rx="17.0" style="fill:#5CB1D6;fill-opacity:.24;stroke:#5CB1D6" stroke-width="1.5"/><text x="279.5" y="198.0" font-size="19" dominant-baseline="central" style="fill:var(--ink)">cronometro</text><text x="402.1" y="198.0" font-size="19" dominant-baseline="central" style="fill:var(--ink)">&gt;</text><rect x="418.3" y="183.0" width="44.5" height="30" rx="15.0" style="fill:var(--card);stroke:#59C059" stroke-width="1.5"/><text x="440.6" y="198.0" font-size="19" text-anchor="middle" dominant-baseline="central" style="fill:var(--ink)">60</text><rect x="10.0" y="226.0" width="283.7" height="46" rx="6" style="fill:#FFBF00;fill-opacity:.24;stroke:#FFBF00" stroke-width="2"/><text x="24.0" y="249.0" font-size="19" dominant-baseline="central" style="fill:var(--ink)">invia a tutti</text><rect x="163.4" y="234.0" width="116.3" height="30" rx="15.0" style="fill:var(--card);stroke:#FFBF00" stroke-width="1.5"/><text x="221.6" y="249.0" font-size="19" text-anchor="middle" dominant-baseline="central" style="fill:var(--ink)">game over</text><text x="526.8" y="38.0" font-size="19" dominant-baseline="central" style="fill:var(--ink)" font-weight="700">Mela, quando la prendi</text><rect x="526.8" y="64.0" width="237.6" height="46" rx="6" style="fill:#FF8C1A;fill-opacity:.24;stroke:#FF8C1A" stroke-width="2"/><text x="540.8" y="87.0" font-size="19" dominant-baseline="central" style="fill:var(--ink)">cambia</text><rect x="608.4" y="72.0" width="75.3" height="30" rx="15.0" style="fill:var(--card);stroke:#FF8C1A" stroke-width="1.5"/><text x="646.1" y="87.0" font-size="19" text-anchor="middle" dominant-baseline="central" style="fill:var(--ink)">punti</text><text x="689.7" y="87.0" font-size="19" dominant-baseline="central" style="fill:var(--ink)">di</text><rect x="716.2" y="72.0" width="34.3" height="30" rx="15.0" style="fill:var(--card);stroke:#FF8C1A" stroke-width="1.5"/><text x="733.4" y="87.0" font-size="19" text-anchor="middle" dominant-baseline="central" style="fill:var(--ink)">1</text><rect x="526.8" y="110.0" width="288.9" height="46" rx="6" style="fill:#FF8C1A;fill-opacity:.24;stroke:#FF8C1A" stroke-width="2"/><text x="540.8" y="133.0" font-size="19" dominant-baseline="central" style="fill:var(--ink)">cambia</text><rect x="608.4" y="118.0" width="106.1" height="30" rx="15.0" style="fill:var(--card);stroke:#FF8C1A" stroke-width="1.5"/><text x="661.4" y="133.0" font-size="19" text-anchor="middle" dominant-baseline="central" style="fill:var(--ink)">velocità</text><text x="720.5" y="133.0" font-size="19" dominant-baseline="central" style="fill:var(--ink)">di</text><rect x="747.0" y="118.0" width="54.8" height="30" rx="15.0" style="fill:var(--card);stroke:#FF8C1A" stroke-width="1.5"/><text x="774.4" y="133.0" font-size="19" text-anchor="middle" dominant-baseline="central" style="fill:var(--ink)">0.5</text><text x="526.8" y="170.0" font-size="19" dominant-baseline="central" style="fill:var(--ink)" font-weight="700">Mela, nel per sempre</text><rect x="526.8" y="196.0" width="341.5" height="56" rx="6" style="fill:#4C97FF;fill-opacity:.24;stroke:#4C97FF" stroke-width="2"/><text x="540.8" y="224.0" font-size="19" dominant-baseline="central" style="fill:var(--ink)">cambia y di</text><rect x="659.7" y="203.0" width="194.6" height="42" rx="21.0" style="fill:#59C059;fill-opacity:.24;stroke:#59C059" stroke-width="1.5"/><rect x="673.7" y="209.0" width="34.3" height="30" rx="15.0" style="fill:var(--card);stroke:#59C059" stroke-width="1.5"/><text x="690.8" y="224.0" font-size="19" text-anchor="middle" dominant-baseline="central" style="fill:var(--ink)">0</text><text x="714.0" y="224.0" font-size="19" dominant-baseline="central" style="fill:var(--ink)">-</text><rect x="730.2" y="207.0" width="110.1" height="34" rx="17.0" style="fill:#FF8C1A;fill-opacity:.24;stroke:#FF8C1A" stroke-width="1.5"/><text x="744.2" y="224.0" font-size="19" dominant-baseline="central" style="fill:var(--ink)">velocità</text></svg>
+  </div>
+  <div class="g" style="--c:2;grid-template-columns:1fr 1.1fr">
+    <ul class="points small">
+      <li><b>cronometro</b> conta i secondi da quando è stato azzerato, con i decimali.</li>
+      <li><b>attendi fino a quando</b> ferma lo script finché la condizione diventa vera.</li>
+      <li>cambia y di (0 − velocità): la mela scende di «velocità» punti a giro.</li>
+    </ul>
+    <div class="esempio">
+      <p class="es-tit">velocità parte da 5 e sale di 0.5 a ogni mela</p>
+      <table class="data compact">
+        <tr><th>Mele prese</th><td>0</td><td>2</td><td>4</td><td>10</td></tr>
+        <tr><th>velocità</th><td>5</td><td>6</td><td>7</td><td class="hl">10</td></tr>
+        <tr><th>Giri per cadere 340 punti</th><td>68</td><td>57</td><td>49</td><td class="hl">34</td></tr>
+      </table>
+      <p class="es-ris">con 10 mele la caduta dura la metà: circa 1 secondo</p>
+    </div>
+  </div>
+  <aside class="notes">Calcoli: 340 punti di caduta (da 170 a −170) diviso la velocità, arrotondato per eccesso: 340 ÷ 6 ≈ 56,7, quindi 57 giri; 340 ÷ 7 ≈ 48,6, quindi 49. velocità va inizializzata a 5 alla bandiera, come punti e vite. Il cronometro si azzera da solo anche alla bandiera verde, ma azzerarlo esplicitamente rende lo script chiaro. Esercizio 14 (esempio da completare) e laboratorio 20.</aside>
+</section>
+
+<section class="slide" data-es="21">
+  <div class="head"><p class="kicker">Progettare e collaudare</p><h2>Un buon gioco è facile da capire e via via più difficile; lo si collauda cercando di romperlo</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1.15fr 1fr">
+    <table class="data compact">
+      <tr><th>Prova</th><th>Che cosa fai</th><th>Che cosa ti aspetti</th></tr>
+      <tr><td>Normale</td><td>prendi una mela</td><td>+1 punto, ne cade un'altra</td></tr>
+      <tr><td>Due frecce</td><td>premi destra e sinistra</td><td>il cestino resta fermo</td></tr>
+      <tr><td>Bordo</td><td>tieni premuta la destra</td><td>il cestino non esce dallo stage</td></tr>
+      <tr><td>Fine vite</td><td>perdi 3 mele</td><td>game over e tutto si ferma</td></tr>
+      <tr><td>Nuova partita</td><td>bandiera verde di nuovo</td><td>punti 0, vite 3, velocità 5</td></tr>
+      <tr><td>Tempo</td><td>gioca 60 secondi</td><td>il gioco finisce da solo</td></tr>
+    </table>
+    <div class="col">
+      <ul class="points small">
+        <li>Regole spiegate in una frase, all'inizio, con un fumetto.</li>
+        <li>Difficoltà che cresce piano: chi impara deve riuscire a migliorare.</li>
+        <li>Ogni prova del collaudo si scrive prima di giocare, poi si confronta.</li>
+      </ul>
+      <p class="nota-ai">Nel 2015 un'AI di DeepMind ha imparato da sola 49 giochi Atari guardando solo i pixel e il punteggio: provava, sbagliava e teneva le mosse che facevano salire i punti. Anche per lei il punteggio era la variabile che guidava tutto.</p>
+    </div>
+  </div>
+  <aside class="notes">L'esperimento è nell'articolo «Human-level control through deep reinforcement learning», Nature, febbraio 2015; si chiama apprendimento per rinforzo. In Breakout l'AI scoprì da sola il trucco di scavare un tunnel nel muro. Il collaudo con la tabella «che cosa mi aspetto» è lo stesso che faremo con le app nella lezione 19. Compito di realtà 21.</aside>
+</section>
+
+<section class="slide">
+  <div class="head"><p class="kicker">Attenzione</p><h2>Gli errori più comuni nei giochi con Scratch</h2></div>
+  <div class="errori">
+    <div class="no">Il sensore tasto premuto? fuori da un per sempre: si controlla una volta sola.</div>
+    <div class="si">Sensori dentro per sempre, controllati a ogni giro.</div>
+    <div class="no">numero a caso solo all'inizio: la mela cade sempre dallo stesso punto.</div>
+    <div class="si">Rimettere il blocco con numero a caso ogni volta che la mela torna su.</div>
+    <div class="no">Dopo il punto la mela resta sul cestino: punti a raffica.</div>
+    <div class="si">Subito dopo cambia punti di 1, riportare la mela in alto.</div>
+    <div class="no">Punti, vite e velocità senza valore iniziale.</div>
+    <div class="si">porta alla bandiera verde, per ogni variabile.</div>
+    <div class="no">invia a tutti senza nessun quando ricevo: non succede niente.</div>
+    <div class="si">Ogni messaggio ha almeno uno script che lo riceve.</div>
+    <div class="no">Striscia rossa troppo sottile: la mela la salta.</div>
+    <div class="si">Striscia alta almeno 15-20 punti, più della velocità di caduta.</div>
+  </div>
+  <aside class="notes">Ripasso prima della verifica: coprire la colonna destra e far correggere riga per riga. L'esercizio 15 «Trova l'errore» ha uno script del cestino con quattro difetti.</aside>
+</section>
+
+<section class="slide dark" data-es="16, 22">
+  <div class="head"><p class="kicker">Riepilogo</p><h2>Che cosa portiamo a casa</h2></div>
+  <div class="g" style="--c:2">
+    <div class="col">
+      <ul class="points">
+        <li>per sempre, se … allora, ripeti fino a quando</li>
+        <li>Gli eventi fanno partire, i sensori controllano</li>
+        <li>Frecce e mouse: sensori dentro un per sempre</li>
+        <li>sta toccando: sprite, bordo, colore</li>
+        <li>numero a caso, ogni volta che lo esegui</li>
+        <li>Messaggi: invia a tutti e quando ricevo</li>
+        <li>Punti, vite, velocità e cronometro; collaudo con le prove</li>
+      </ul>
+      <div class="callout hl small"><b>In verifica:</b> leggi lo script di un gioco e scrivi giro per giro, con una tabella di traccia, come cambiano posizione, punti e vite.</div>
+    </div>
+    <dl class="glossario">
+      <dt>Evento</dt><dd>ciò che fa partire uno script</dd>
+      <dt>Sensore</dt><dd>domanda sul mondo: tasti, mouse, contatti, tempo</dd>
+      <dt>per sempre</dt><dd>ciclo che finisce solo con lo stop</dd>
+      <dt>ripeti fino a quando</dt><dd>ciclo che si ferma quando la condizione è vera</dd>
+      <dt>Contatto</dt><dd>due sprite, o uno sprite e un colore, che si toccano</dd>
+      <dt>Pseudocasuale</dt><dd>numero «a caso» calcolato da una formula</dd>
+      <dt>Messaggio</dt><dd>segnale tra sprite: invia a tutti, quando ricevo</dd>
+      <dt>Ciclo di gioco</dt><dd>leggi, muovi, controlla, aggiorna, disegna</dd>
+      <dt>Bug</dt><dd>errore che fa fare al programma altro</dd>
+      <dt>Collaudo</dt><dd>prove scritte prima, confrontate dopo</dd>
+    </dl>
+  </div>
+  <aside class="notes">Prossima lezione: app per cellulari con App Inventor; sprite, eventi e timer ritornano con nomi nuovi (ImageSprite, Touched, Clock). Gli esercizi sono nel file a parte: ripasso, quiz, puzzle, tracce di movimenti e punteggi, un esempio da completare (la difficoltà), uno script da correggere, domande da verifica, quattro laboratori che costruiscono «Acchiappa la mela» e un compito di realtà (il gioco «Differenzia!»).</aside>
+</section>
+
+<script src="percorso.js"></script>
+</body>
+</html>
