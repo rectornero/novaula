@@ -1,0 +1,442 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Il suono digitale · Novaula</title>
+<link rel="stylesheet" href="percorso.css">
+</head>
+<body data-accent="verde" data-esercizi="tpsi-suono-esercizi.html">
+
+<section class="slide cover">
+  <p class="kicker">TPSI · Codifica delle informazioni · Lezione 9</p>
+  <h1>Il suono<br>digitale</h1>
+  <div class="g" style="--c:2;gap:40px;max-width:1500px">
+    <p class="lead">Un suono è un'onda d'aria, continua. Per metterla in un file la misuriamo decine di migliaia di volte al secondo e scriviamo ogni misura come un numero binario: le stesse idee delle immagini, con il tempo al posto dello spazio.</p>
+    <div class="card" style="background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.12);color:var(--night-ink)">
+      <p class="tag" style="color:var(--hl)">Alla fine della lezione saprai</p>
+      <ul class="points small">
+        <li>descrivere un suono con frequenza e ampiezza</li>
+        <li>spiegare campionamento e quantizzazione</li>
+        <li>scegliere la frequenza di campionamento con il teorema di Nyquist-Shannon</li>
+        <li>calcolare peso e bitrate di un audio, non compresso e compresso</li>
+        <li>distinguere formati senza perdita, con perdita e MIDI</li>
+        <li>leggere l'intestazione di un file WAV in esadecimale</li>
+      </ul>
+    </div>
+  </div>
+  <aside class="notes">Durata: 3 ore di teoria più 2 di laboratorio, oltre agli esercizi a parte. Copre le lezioni del programma classico «I suoni» e «Laboratorio: i file audio» (deck suono-digitale e laboratorio-file-audio). Rispetto al programma classico mancano il sondaggio iniziale e la prova dell'udito collettiva: al loro posto i conti, il foglio di Calc e la lettura dei byte. Divisione consigliata: ora 1 slide 2-6 (onda, campionamento, teorema, aliasing); ora 2 slide 7-10 (bit e livelli, valori reali, peso, esempio del podcast); ora 3 slide 11-16 (compressione, formati, intestazione WAV, effetti, errori, riepilogo); laboratori: esercizi 17 e 18. Strumenti: LibreOffice Calc, audiomass.co e hexed.it nel browser, senza account. Servono cuffie, meglio con microfono.</aside>
+</section>
+
+<section class="slide" data-es="1">
+  <div class="head"><p class="kicker">Da dove ripartiamo</p><h2>Un'immagine è una griglia di numeri; un suono diventa una fila di numeri, con le stesse regole</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr)">
+    <div class="col">
+      <div class="card soft">
+        <p class="tag">Che cosa sappiamo già</p>
+        <ul class="points small">
+          <li>Con <b>n bit</b> si scrivono <b>2ⁿ</b> valori diversi: 8 bit, 256 valori.</li>
+          <li>Un intero a 16 bit in <b>complemento a due</b> va da −32&nbsp;768 a 32&nbsp;767.</li>
+          <li>Un'immagine non compressa pesa <b>L × A × bit ÷ 8</b> byte.</li>
+          <li>Un video è fatto di fotogrammi: il peso si moltiplica per <b>fps × secondi</b>.</li>
+          <li>Si comprime <b>senza perdita</b> (PNG) o <b>con perdita</b> (JPEG, H.264).</li>
+        </ul>
+      </div>
+      <div class="callout small"><b>Il filo della lezione:</b> per un'immagine si misura il colore in tanti punti dello spazio; per un suono si misura la pressione in tanti istanti del tempo.</div>
+    </div>
+    <div class="col">
+      <table class="data compact" style="font-size:24px">
+        <tr><th>Immagine</th><th>Suono</th></tr>
+        <tr><td>pixel</td><td><b>campione</b>: una misura dell'onda</td></tr>
+        <tr><td>risoluzione (pixel per lato)</td><td><b>frequenza di campionamento</b> (misure al secondo)</td></tr>
+        <tr><td>bit per pixel</td><td><b>bit per campione</b></td></tr>
+        <tr><td>canali R, G, B</td><td><b>canali</b>: mono, stereo</td></tr>
+        <tr><td>PNG · JPEG</td><td>FLAC · MP3</td></tr>
+        <tr><td>SVG: forme, non pixel</td><td>MIDI: note, non campioni</td></tr>
+      </table>
+      <p class="small muted">Ogni riga della tabella torna in una slide di oggi: 4, 7, 9, 11 e 12.</p>
+    </div>
+  </div>
+  <aside class="notes">Collegamenti espliciti con tre lezioni precedenti: sistemi di numerazione (2ⁿ e complemento a due, che torna nella slide 7 con il clipping), immagini raster (la formula del peso), immagini in movimento (il bitrate). Chi ricorda bene la lezione sulle immagini ha già metà della lezione di oggi.</aside>
+</section>
+
+<section class="slide" data-es="2, 3">
+  <div class="head"><p class="kicker">Il suono</p><h2>Un suono è un'onda di pressione: la frequenza decide quanto è acuto, l'ampiezza quanto è forte</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr)">
+    <div class="col">
+      <svg viewBox="0 0 620 390" width="100%" role="img" aria-label="Un'onda sonora: l'ampiezza è l'altezza del picco, il periodo la distanza tra due picchi; sotto, un'onda più fitta (più acuta) e una più alta (più forte)" style="background:#fff;border:2px solid var(--line);border-radius:12px">
+  <line x1="50" y1="150" x2="590" y2="150" stroke="#9aa5b1" stroke-width="2"/>
+  <text x="582" y="174" font-family="Verdana, sans-serif" font-size="15" fill="#6b7a72">t</text>
+  <path d="M 50.0 150.0 L 52.2 145.8 L 54.3 141.6 L 56.5 137.5 L 58.7 133.4 L 60.8 129.3 L 63.0 125.3 L 65.2 121.3 L 67.3 117.5 L 69.5 113.7 L 71.7 110.0 L 73.8 106.4 L 76.0 103.0 L 78.2 99.7 L 80.3 96.5 L 82.5 93.4 L 84.7 90.5 L 86.8 87.8 L 89.0 85.3 L 91.2 82.9 L 93.3 80.7 L 95.5 78.7 L 97.7 76.9 L 99.8 75.3 L 102.0 73.9 L 104.2 72.7 L 106.3 71.7 L 108.5 71.0 L 110.7 70.4 L 112.8 70.1 L 115.0 70.0 L 117.2 70.1 L 119.3 70.4 L 121.5 71.0 L 123.7 71.7 L 125.8 72.7 L 128.0 73.9 L 130.2 75.3 L 132.3 76.9 L 134.5 78.7 L 136.7 80.7 L 138.8 82.9 L 141.0 85.3 L 143.2 87.8 L 145.3 90.5 L 147.5 93.4 L 149.7 96.5 L 151.8 99.7 L 154.0 103.0 L 156.2 106.4 L 158.3 110.0 L 160.5 113.7 L 162.7 117.5 L 164.8 121.3 L 167.0 125.3 L 169.2 129.3 L 171.3 133.4 L 173.5 137.5 L 175.7 141.6 L 177.8 145.8 L 180.0 150.0 L 182.2 154.2 L 184.3 158.4 L 186.5 162.5 L 188.7 166.6 L 190.8 170.7 L 193.0 174.7 L 195.2 178.7 L 197.3 182.5 L 199.5 186.3 L 201.7 190.0 L 203.8 193.6 L 206.0 197.0 L 208.2 200.3 L 210.3 203.5 L 212.5 206.6 L 214.7 209.5 L 216.8 212.2 L 219.0 214.7 L 221.2 217.1 L 223.3 219.3 L 225.5 221.3 L 227.7 223.1 L 229.8 224.7 L 232.0 226.1 L 234.2 227.3 L 236.3 228.3 L 238.5 229.0 L 240.7 229.6 L 242.8 229.9 L 245.0 230.0 L 247.2 229.9 L 249.3 229.6 L 251.5 229.0 L 253.7 228.3 L 255.8 227.3 L 258.0 226.1 L 260.2 224.7 L 262.3 223.1 L 264.5 221.3 L 266.7 219.3 L 268.8 217.1 L 271.0 214.7 L 273.2 212.2 L 275.3 209.5 L 277.5 206.6 L 279.7 203.5 L 281.8 200.3 L 284.0 197.0 L 286.2 193.6 L 288.3 190.0 L 290.5 186.3 L 292.7 182.5 L 294.8 178.7 L 297.0 174.7 L 299.2 170.7 L 301.3 166.6 L 303.5 162.5 L 305.7 158.4 L 307.8 154.2 L 310.0 150.0 L 312.2 145.8 L 314.3 141.6 L 316.5 137.5 L 318.7 133.4 L 320.8 129.3 L 323.0 125.3 L 325.2 121.3 L 327.3 117.5 L 329.5 113.7 L 331.7 110.0 L 333.8 106.4 L 336.0 103.0 L 338.2 99.7 L 340.3 96.5 L 342.5 93.4 L 344.7 90.5 L 346.8 87.8 L 349.0 85.3 L 351.2 82.9 L 353.3 80.7 L 355.5 78.7 L 357.7 76.9 L 359.8 75.3 L 362.0 73.9 L 364.2 72.7 L 366.3 71.7 L 368.5 71.0 L 370.7 70.4 L 372.8 70.1 L 375.0 70.0 L 377.2 70.1 L 379.3 70.4 L 381.5 71.0 L 383.7 71.7 L 385.8 72.7 L 388.0 73.9 L 390.2 75.3 L 392.3 76.9 L 394.5 78.7 L 396.7 80.7 L 398.8 82.9 L 401.0 85.3 L 403.2 87.8 L 405.3 90.5 L 407.5 93.4 L 409.7 96.5 L 411.8 99.7 L 414.0 103.0 L 416.2 106.4 L 418.3 110.0 L 420.5 113.7 L 422.7 117.5 L 424.8 121.3 L 427.0 125.3 L 429.2 129.3 L 431.3 133.4 L 433.5 137.5 L 435.7 141.6 L 437.8 145.8 L 440.0 150.0 L 442.2 154.2 L 444.3 158.4 L 446.5 162.5 L 448.7 166.6 L 450.8 170.7 L 453.0 174.7 L 455.2 178.7 L 457.3 182.5 L 459.5 186.3 L 461.7 190.0 L 463.8 193.6 L 466.0 197.0 L 468.2 200.3 L 470.3 203.5 L 472.5 206.6 L 474.7 209.5 L 476.8 212.2 L 479.0 214.7 L 481.2 217.1 L 483.3 219.3 L 485.5 221.3 L 487.7 223.1 L 489.8 224.7 L 492.0 226.1 L 494.2 227.3 L 496.3 228.3 L 498.5 229.0 L 500.7 229.6 L 502.8 229.9 L 505.0 230.0 L 507.2 229.9 L 509.3 229.6 L 511.5 229.0 L 513.7 228.3 L 515.8 227.3 L 518.0 226.1 L 520.2 224.7 L 522.3 223.1 L 524.5 221.3 L 526.7 219.3 L 528.8 217.1 L 531.0 214.7 L 533.2 212.2 L 535.3 209.5 L 537.5 206.6 L 539.7 203.5 L 541.8 200.3 L 544.0 197.0 L 546.2 193.6 L 548.3 190.0 L 550.5 186.3 L 552.7 182.5 L 554.8 178.7 L 557.0 174.7 L 559.2 170.7 L 561.3 166.6 L 563.5 162.5 L 565.7 158.4 L 567.8 154.2 L 570.0 150.0" fill="none" stroke="#11845f" stroke-width="5"/>
+  <line x1="115.0" y1="150" x2="115.0" y2="74" stroke="#d0541f" stroke-width="3"/>
+  <path d="M 108.0 84 L 115.0 72 L 122.0 84" fill="none" stroke="#d0541f" stroke-width="3"/>
+  <text x="125.0" y="128" font-family="Verdana, sans-serif" font-size="18" fill="#d0541f" paint-order="stroke" stroke="#fff" stroke-width="6">ampiezza</text>
+  <path d="M 115.0 54 V 44 H 375.0 V 54" fill="none" stroke="#2f6fde" stroke-width="2.5"/>
+  <text x="245.0" y="38" font-family="Verdana, sans-serif" font-size="17" text-anchor="middle" fill="#2f6fde">un periodo = 1 ÷ f</text>
+  <line x1="40" y1="325" x2="290" y2="325" stroke="#c9d6cf" stroke-width="1.5"/>
+  <path d="M 40.0 325.0 L 41.0 322.4 L 42.1 319.8 L 43.1 317.3 L 44.2 314.8 L 45.2 312.5 L 46.2 310.3 L 47.3 308.3 L 48.3 306.4 L 49.4 304.8 L 50.4 303.3 L 51.5 302.2 L 52.5 301.2 L 53.5 300.5 L 54.6 300.1 L 55.6 300.0 L 56.7 300.1 L 57.7 300.5 L 58.8 301.2 L 59.8 302.2 L 60.8 303.3 L 61.9 304.8 L 62.9 306.4 L 64.0 308.3 L 65.0 310.3 L 66.0 312.5 L 67.1 314.8 L 68.1 317.3 L 69.2 319.8 L 70.2 322.4 L 71.2 325.0 L 72.3 327.6 L 73.3 330.2 L 74.4 332.7 L 75.4 335.2 L 76.5 337.5 L 77.5 339.7 L 78.5 341.7 L 79.6 343.6 L 80.6 345.2 L 81.7 346.7 L 82.7 347.8 L 83.8 348.8 L 84.8 349.5 L 85.8 349.9 L 86.9 350.0 L 87.9 349.9 L 89.0 349.5 L 90.0 348.8 L 91.0 347.8 L 92.1 346.7 L 93.1 345.2 L 94.2 343.6 L 95.2 341.7 L 96.2 339.7 L 97.3 337.5 L 98.3 335.2 L 99.4 332.7 L 100.4 330.2 L 101.5 327.6 L 102.5 325.0 L 103.5 322.4 L 104.6 319.8 L 105.6 317.3 L 106.7 314.8 L 107.7 312.5 L 108.8 310.3 L 109.8 308.3 L 110.8 306.4 L 111.9 304.8 L 112.9 303.3 L 114.0 302.2 L 115.0 301.2 L 116.0 300.5 L 117.1 300.1 L 118.1 300.0 L 119.2 300.1 L 120.2 300.5 L 121.2 301.2 L 122.3 302.2 L 123.3 303.3 L 124.4 304.8 L 125.4 306.4 L 126.5 308.3 L 127.5 310.3 L 128.5 312.5 L 129.6 314.8 L 130.6 317.3 L 131.7 319.8 L 132.7 322.4 L 133.8 325.0 L 134.8 327.6 L 135.8 330.2 L 136.9 332.7 L 137.9 335.2 L 139.0 337.5 L 140.0 339.7 L 141.0 341.7 L 142.1 343.6 L 143.1 345.2 L 144.2 346.7 L 145.2 347.8 L 146.2 348.8 L 147.3 349.5 L 148.3 349.9 L 149.4 350.0 L 150.4 349.9 L 151.5 349.5 L 152.5 348.8 L 153.5 347.8 L 154.6 346.7 L 155.6 345.2 L 156.7 343.6 L 157.7 341.7 L 158.8 339.7 L 159.8 337.5 L 160.8 335.2 L 161.9 332.7 L 162.9 330.2 L 164.0 327.6 L 165.0 325.0 L 166.0 322.4 L 167.1 319.8 L 168.1 317.3 L 169.2 314.8 L 170.2 312.5 L 171.2 310.3 L 172.3 308.3 L 173.3 306.4 L 174.4 304.8 L 175.4 303.3 L 176.5 302.2 L 177.5 301.2 L 178.5 300.5 L 179.6 300.1 L 180.6 300.0 L 181.7 300.1 L 182.7 300.5 L 183.8 301.2 L 184.8 302.2 L 185.8 303.3 L 186.9 304.8 L 187.9 306.4 L 189.0 308.3 L 190.0 310.3 L 191.0 312.5 L 192.1 314.8 L 193.1 317.3 L 194.2 319.8 L 195.2 322.4 L 196.2 325.0 L 197.3 327.6 L 198.3 330.2 L 199.4 332.7 L 200.4 335.2 L 201.5 337.5 L 202.5 339.7 L 203.5 341.7 L 204.6 343.6 L 205.6 345.2 L 206.7 346.7 L 207.7 347.8 L 208.8 348.8 L 209.8 349.5 L 210.8 349.9 L 211.9 350.0 L 212.9 349.9 L 214.0 349.5 L 215.0 348.8 L 216.0 347.8 L 217.1 346.7 L 218.1 345.2 L 219.2 343.6 L 220.2 341.7 L 221.2 339.7 L 222.3 337.5 L 223.3 335.2 L 224.4 332.7 L 225.4 330.2 L 226.5 327.6 L 227.5 325.0 L 228.5 322.4 L 229.6 319.8 L 230.6 317.3 L 231.7 314.8 L 232.7 312.5 L 233.8 310.3 L 234.8 308.3 L 235.8 306.4 L 236.9 304.8 L 237.9 303.3 L 239.0 302.2 L 240.0 301.2 L 241.0 300.5 L 242.1 300.1 L 243.1 300.0 L 244.2 300.1 L 245.2 300.5 L 246.2 301.2 L 247.3 302.2 L 248.3 303.3 L 249.4 304.8 L 250.4 306.4 L 251.5 308.3 L 252.5 310.3 L 253.5 312.5 L 254.6 314.8 L 255.6 317.3 L 256.7 319.8 L 257.7 322.4 L 258.8 325.0 L 259.8 327.6 L 260.8 330.2 L 261.9 332.7 L 262.9 335.2 L 264.0 337.5 L 265.0 339.7 L 266.0 341.7 L 267.1 343.6 L 268.1 345.2 L 269.2 346.7 L 270.2 347.8 L 271.2 348.8 L 272.3 349.5 L 273.3 349.9 L 274.4 350.0 L 275.4 349.9 L 276.5 349.5 L 277.5 348.8 L 278.5 347.8 L 279.6 346.7 L 280.6 345.2 L 281.7 343.6 L 282.7 341.7 L 283.8 339.7 L 284.8 337.5 L 285.8 335.2 L 286.9 332.7 L 287.9 330.2 L 289.0 327.6 L 290.0 325.0" fill="none" stroke="#2f6fde" stroke-width="3.5"/>
+  <text x="40" y="275" font-family="Verdana, sans-serif" font-size="16" fill="#172033">frequenza doppia: più acuto</text>
+  <line x1="330" y1="325" x2="580" y2="325" stroke="#c9d6cf" stroke-width="1.5"/>
+  <path d="M 330.0 325.0 L 331.0 322.9 L 332.1 320.8 L 333.1 318.7 L 334.2 316.7 L 335.2 314.6 L 336.2 312.6 L 337.3 310.7 L 338.3 308.7 L 339.4 306.8 L 340.4 305.0 L 341.5 303.2 L 342.5 301.5 L 343.5 299.8 L 344.6 298.2 L 345.6 296.7 L 346.7 295.3 L 347.7 293.9 L 348.8 292.6 L 349.8 291.5 L 350.8 290.4 L 351.9 289.4 L 352.9 288.5 L 354.0 287.7 L 355.0 287.0 L 356.0 286.4 L 357.1 285.9 L 358.1 285.5 L 359.2 285.2 L 360.2 285.1 L 361.2 285.0 L 362.3 285.1 L 363.3 285.2 L 364.4 285.5 L 365.4 285.9 L 366.5 286.4 L 367.5 287.0 L 368.5 287.7 L 369.6 288.5 L 370.6 289.4 L 371.7 290.4 L 372.7 291.5 L 373.8 292.6 L 374.8 293.9 L 375.8 295.3 L 376.9 296.7 L 377.9 298.2 L 379.0 299.8 L 380.0 301.5 L 381.0 303.2 L 382.1 305.0 L 383.1 306.8 L 384.2 308.7 L 385.2 310.7 L 386.2 312.6 L 387.3 314.6 L 388.3 316.7 L 389.4 318.7 L 390.4 320.8 L 391.5 322.9 L 392.5 325.0 L 393.5 327.1 L 394.6 329.2 L 395.6 331.3 L 396.7 333.3 L 397.7 335.4 L 398.8 337.4 L 399.8 339.3 L 400.8 341.3 L 401.9 343.2 L 402.9 345.0 L 404.0 346.8 L 405.0 348.5 L 406.0 350.2 L 407.1 351.8 L 408.1 353.3 L 409.2 354.7 L 410.2 356.1 L 411.2 357.4 L 412.3 358.5 L 413.3 359.6 L 414.4 360.6 L 415.4 361.5 L 416.5 362.3 L 417.5 363.0 L 418.5 363.6 L 419.6 364.1 L 420.6 364.5 L 421.7 364.8 L 422.7 364.9 L 423.8 365.0 L 424.8 364.9 L 425.8 364.8 L 426.9 364.5 L 427.9 364.1 L 429.0 363.6 L 430.0 363.0 L 431.0 362.3 L 432.1 361.5 L 433.1 360.6 L 434.2 359.6 L 435.2 358.5 L 436.2 357.4 L 437.3 356.1 L 438.3 354.7 L 439.4 353.3 L 440.4 351.8 L 441.5 350.2 L 442.5 348.5 L 443.5 346.8 L 444.6 345.0 L 445.6 343.2 L 446.7 341.3 L 447.7 339.3 L 448.8 337.4 L 449.8 335.4 L 450.8 333.3 L 451.9 331.3 L 452.9 329.2 L 454.0 327.1 L 455.0 325.0 L 456.0 322.9 L 457.1 320.8 L 458.1 318.7 L 459.2 316.7 L 460.2 314.6 L 461.2 312.6 L 462.3 310.7 L 463.3 308.7 L 464.4 306.8 L 465.4 305.0 L 466.5 303.2 L 467.5 301.5 L 468.5 299.8 L 469.6 298.2 L 470.6 296.7 L 471.7 295.3 L 472.7 293.9 L 473.8 292.6 L 474.8 291.5 L 475.8 290.4 L 476.9 289.4 L 477.9 288.5 L 479.0 287.7 L 480.0 287.0 L 481.0 286.4 L 482.1 285.9 L 483.1 285.5 L 484.2 285.2 L 485.2 285.1 L 486.2 285.0 L 487.3 285.1 L 488.3 285.2 L 489.4 285.5 L 490.4 285.9 L 491.5 286.4 L 492.5 287.0 L 493.5 287.7 L 494.6 288.5 L 495.6 289.4 L 496.7 290.4 L 497.7 291.5 L 498.8 292.6 L 499.8 293.9 L 500.8 295.3 L 501.9 296.7 L 502.9 298.2 L 504.0 299.8 L 505.0 301.5 L 506.0 303.2 L 507.1 305.0 L 508.1 306.8 L 509.2 308.7 L 510.2 310.7 L 511.2 312.6 L 512.3 314.6 L 513.3 316.7 L 514.4 318.7 L 515.4 320.8 L 516.5 322.9 L 517.5 325.0 L 518.5 327.1 L 519.6 329.2 L 520.6 331.3 L 521.7 333.3 L 522.7 335.4 L 523.8 337.4 L 524.8 339.3 L 525.8 341.3 L 526.9 343.2 L 527.9 345.0 L 529.0 346.8 L 530.0 348.5 L 531.0 350.2 L 532.1 351.8 L 533.1 353.3 L 534.2 354.7 L 535.2 356.1 L 536.2 357.4 L 537.3 358.5 L 538.3 359.6 L 539.4 360.6 L 540.4 361.5 L 541.5 362.3 L 542.5 363.0 L 543.5 363.6 L 544.6 364.1 L 545.6 364.5 L 546.7 364.8 L 547.7 364.9 L 548.8 365.0 L 549.8 364.9 L 550.8 364.8 L 551.9 364.5 L 552.9 364.1 L 554.0 363.6 L 555.0 363.0 L 556.0 362.3 L 557.1 361.5 L 558.1 360.6 L 559.2 359.6 L 560.2 358.5 L 561.2 357.4 L 562.3 356.1 L 563.3 354.7 L 564.4 353.3 L 565.4 351.8 L 566.5 350.2 L 567.5 348.5 L 568.5 346.8 L 569.6 345.0 L 570.6 343.2 L 571.7 341.3 L 572.7 339.3 L 573.8 337.4 L 574.8 335.4 L 575.8 333.3 L 576.9 331.3 L 577.9 329.2 L 579.0 327.1 L 580.0 325.0" fill="none" stroke="#d0541f" stroke-width="3.5"/>
+  <text x="330" y="275" font-family="Verdana, sans-serif" font-size="16" fill="#172033">ampiezza maggiore: più forte</text>
+</svg>
+    </div>
+    <div class="col">
+      <div class="def" data-label="Frequenza">Quante oscillazioni al secondo, in <b>hertz</b> (Hz). Più è alta, più il suono è <b>acuto</b>. Il La del diapason: 440 Hz.</div>
+      <div class="def" data-label="Ampiezza">Quanto è forte la variazione di pressione. Più è grande, più il suono è <b>forte</b>. Il volume si misura in decibel.</div>
+      <div class="formula" style="font-size:30px"><small>durata di un'oscillazione</small>periodo = 1 ÷ f · 1 ÷ 440 ≈ 2,27 ms</div>
+      <p class="small">L'orecchio umano sente circa da <b>20 Hz</b> a <b>20&nbsp;000 Hz</b>; il limite alto cala con l'età.</p>
+    </div>
+  </div>
+  <aside class="notes">Un suono reale (voce, chitarra) è la somma di molte onde di frequenze diverse: per questo un La di chitarra e un La di pianoforte suonano diversi (timbro). Il microfono trasforma la pressione dell'aria in una tensione elettrica che varia nello stesso modo: un segnale analogico, continuo nel tempo e nei valori. Stessa formula della lezione sui video: là 1 ÷ fps era la durata di un fotogramma, qui 1 ÷ f è la durata di un'oscillazione. Demo facoltativa: un generatore di toni online alla LIM, a volume basso, passando da 220 a 440 a 880 Hz (ogni raddoppio è un'ottava).</aside>
+</section>
+
+<section class="slide" data-es="8, 17">
+  <div class="head"><p class="kicker">Da analogico a digitale</p><h2>Per digitalizzare un suono lo si misura a intervalli regolari e si arrotonda ogni misura a un numero di n bit</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr)">
+    <div class="col">
+      <svg viewBox="0 0 640 300" width="100%" role="img" aria-label="Un periodo di onda misurato 16 volte (i punti) e arrotondato a 8 livelli da 3 bit (gli scalini arancioni)" style="background:#fff;border:2px solid var(--line);border-radius:12px">
+  <line x1="110" y1="262.0" x2="610" y2="262.0" stroke="#e1e9e4" stroke-width="1.5"/>
+  <text x="98" y="268.0" font-family="monospace" font-size="17" text-anchor="end" fill="#6b7a72">000</text>
+  <line x1="110" y1="230.0" x2="610" y2="230.0" stroke="#e1e9e4" stroke-width="1.5"/>
+  <text x="98" y="236.0" font-family="monospace" font-size="17" text-anchor="end" fill="#6b7a72">001</text>
+  <line x1="110" y1="198.0" x2="610" y2="198.0" stroke="#e1e9e4" stroke-width="1.5"/>
+  <text x="98" y="204.0" font-family="monospace" font-size="17" text-anchor="end" fill="#6b7a72">010</text>
+  <line x1="110" y1="166.0" x2="610" y2="166.0" stroke="#e1e9e4" stroke-width="1.5"/>
+  <text x="98" y="172.0" font-family="monospace" font-size="17" text-anchor="end" fill="#6b7a72">011</text>
+  <line x1="110" y1="134.0" x2="610" y2="134.0" stroke="#e1e9e4" stroke-width="1.5"/>
+  <text x="98" y="140.0" font-family="monospace" font-size="17" text-anchor="end" fill="#6b7a72">100</text>
+  <line x1="110" y1="102.0" x2="610" y2="102.0" stroke="#e1e9e4" stroke-width="1.5"/>
+  <text x="98" y="108.0" font-family="monospace" font-size="17" text-anchor="end" fill="#6b7a72">101</text>
+  <line x1="110" y1="70.0" x2="610" y2="70.0" stroke="#e1e9e4" stroke-width="1.5"/>
+  <text x="98" y="76.0" font-family="monospace" font-size="17" text-anchor="end" fill="#6b7a72">110</text>
+  <line x1="110" y1="38.0" x2="610" y2="38.0" stroke="#e1e9e4" stroke-width="1.5"/>
+  <text x="98" y="44.0" font-family="monospace" font-size="17" text-anchor="end" fill="#6b7a72">111</text>
+  <path d="M 110.0 150.0 L 112.1 147.1 L 114.2 144.1 L 116.2 141.2 L 118.3 138.3 L 120.4 135.4 L 122.5 132.5 L 124.6 129.6 L 126.7 126.7 L 128.8 123.9 L 130.8 121.0 L 132.9 118.2 L 135.0 115.4 L 137.1 112.6 L 139.2 109.9 L 141.2 107.1 L 143.3 104.4 L 145.4 101.8 L 147.5 99.2 L 149.6 96.6 L 151.7 94.0 L 153.8 91.5 L 155.8 89.0 L 157.9 86.6 L 160.0 84.2 L 162.1 81.8 L 164.2 79.5 L 166.2 77.3 L 168.3 75.1 L 170.4 72.9 L 172.5 70.8 L 174.6 68.8 L 176.7 66.8 L 178.8 64.8 L 180.8 63.0 L 182.9 61.1 L 185.0 59.4 L 187.1 57.7 L 189.2 56.1 L 191.2 54.5 L 193.3 53.0 L 195.4 51.6 L 197.5 50.2 L 199.6 48.9 L 201.7 47.7 L 203.8 46.5 L 205.8 45.4 L 207.9 44.4 L 210.0 43.5 L 212.1 42.6 L 214.2 41.8 L 216.2 41.1 L 218.3 40.4 L 220.4 39.9 L 222.5 39.4 L 224.6 39.0 L 226.7 38.6 L 228.8 38.3 L 230.8 38.2 L 232.9 38.0 L 235.0 38.0 L 237.1 38.0 L 239.2 38.2 L 241.2 38.3 L 243.3 38.6 L 245.4 39.0 L 247.5 39.4 L 249.6 39.9 L 251.7 40.4 L 253.8 41.1 L 255.8 41.8 L 257.9 42.6 L 260.0 43.5 L 262.1 44.4 L 264.2 45.4 L 266.2 46.5 L 268.3 47.7 L 270.4 48.9 L 272.5 50.2 L 274.6 51.6 L 276.7 53.0 L 278.8 54.5 L 280.8 56.1 L 282.9 57.7 L 285.0 59.4 L 287.1 61.1 L 289.2 63.0 L 291.2 64.8 L 293.3 66.8 L 295.4 68.8 L 297.5 70.8 L 299.6 72.9 L 301.7 75.1 L 303.8 77.3 L 305.8 79.5 L 307.9 81.8 L 310.0 84.2 L 312.1 86.6 L 314.2 89.0 L 316.2 91.5 L 318.3 94.0 L 320.4 96.6 L 322.5 99.2 L 324.6 101.8 L 326.7 104.4 L 328.8 107.1 L 330.8 109.9 L 332.9 112.6 L 335.0 115.4 L 337.1 118.2 L 339.2 121.0 L 341.2 123.9 L 343.3 126.7 L 345.4 129.6 L 347.5 132.5 L 349.6 135.4 L 351.7 138.3 L 353.8 141.2 L 355.8 144.1 L 357.9 147.1 L 360.0 150.0 L 362.1 152.9 L 364.2 155.9 L 366.2 158.8 L 368.3 161.7 L 370.4 164.6 L 372.5 167.5 L 374.6 170.4 L 376.7 173.3 L 378.8 176.1 L 380.8 179.0 L 382.9 181.8 L 385.0 184.6 L 387.1 187.4 L 389.2 190.1 L 391.2 192.9 L 393.3 195.6 L 395.4 198.2 L 397.5 200.8 L 399.6 203.4 L 401.7 206.0 L 403.8 208.5 L 405.8 211.0 L 407.9 213.4 L 410.0 215.8 L 412.1 218.2 L 414.2 220.5 L 416.2 222.7 L 418.3 224.9 L 420.4 227.1 L 422.5 229.2 L 424.6 231.2 L 426.7 233.2 L 428.8 235.2 L 430.8 237.0 L 432.9 238.9 L 435.0 240.6 L 437.1 242.3 L 439.2 243.9 L 441.2 245.5 L 443.3 247.0 L 445.4 248.4 L 447.5 249.8 L 449.6 251.1 L 451.7 252.3 L 453.8 253.5 L 455.8 254.6 L 457.9 255.6 L 460.0 256.5 L 462.1 257.4 L 464.2 258.2 L 466.2 258.9 L 468.3 259.6 L 470.4 260.1 L 472.5 260.6 L 474.6 261.0 L 476.7 261.4 L 478.8 261.7 L 480.8 261.8 L 482.9 262.0 L 485.0 262.0 L 487.1 262.0 L 489.2 261.8 L 491.2 261.7 L 493.3 261.4 L 495.4 261.0 L 497.5 260.6 L 499.6 260.1 L 501.7 259.6 L 503.8 258.9 L 505.8 258.2 L 507.9 257.4 L 510.0 256.5 L 512.1 255.6 L 514.2 254.6 L 516.2 253.5 L 518.3 252.3 L 520.4 251.1 L 522.5 249.8 L 524.6 248.4 L 526.7 247.0 L 528.8 245.5 L 530.8 243.9 L 532.9 242.3 L 535.0 240.6 L 537.1 238.9 L 539.2 237.0 L 541.2 235.2 L 543.3 233.2 L 545.4 231.2 L 547.5 229.2 L 549.6 227.1 L 551.7 224.9 L 553.8 222.7 L 555.8 220.5 L 557.9 218.2 L 560.0 215.8 L 562.1 213.4 L 564.2 211.0 L 566.2 208.5 L 568.3 206.0 L 570.4 203.4 L 572.5 200.8 L 574.6 198.2 L 576.7 195.6 L 578.8 192.9 L 580.8 190.1 L 582.9 187.4 L 585.0 184.6 L 587.1 181.8 L 589.2 179.0 L 591.2 176.1 L 593.3 173.3 L 595.4 170.4 L 597.5 167.5 L 599.6 164.6 L 601.7 161.7 L 603.8 158.8 L 605.8 155.9 L 607.9 152.9 L 610.0 150.0" fill="none" stroke="#9cbcff" stroke-width="4"/>
+  <path d="M 110.0 134.0 L 141.2 134.0 L 141.2 102.0 L 172.5 102.0 L 172.5 70.0 L 203.8 70.0 L 203.8 38.0 L 235.0 38.0 L 235.0 38.0 L 266.2 38.0 L 266.2 38.0 L 297.5 38.0 L 297.5 70.0 L 328.8 70.0 L 328.8 102.0 L 360.0 102.0 L 360.0 134.0 L 391.2 134.0 L 391.2 198.0 L 422.5 198.0 L 422.5 230.0 L 453.8 230.0 L 453.8 262.0 L 485.0 262.0 L 485.0 262.0 L 516.2 262.0 L 516.2 262.0 L 547.5 262.0 L 547.5 230.0 L 578.8 230.0 L 578.8 198.0 L 610.0 198.0" fill="none" stroke="#d0541f" stroke-width="3.5"/>
+  <line x1="110.0" y1="150" x2="110.0" y2="150.0" stroke="#172033" stroke-width="1.2" stroke-dasharray="3 3"/>
+  <circle cx="110.0" cy="150.0" r="5" fill="#172033"/>
+  <line x1="141.2" y1="150" x2="141.2" y2="107.1" stroke="#172033" stroke-width="1.2" stroke-dasharray="3 3"/>
+  <circle cx="141.2" cy="107.1" r="5" fill="#172033"/>
+  <line x1="172.5" y1="150" x2="172.5" y2="70.8" stroke="#172033" stroke-width="1.2" stroke-dasharray="3 3"/>
+  <circle cx="172.5" cy="70.8" r="5" fill="#172033"/>
+  <line x1="203.8" y1="150" x2="203.8" y2="46.5" stroke="#172033" stroke-width="1.2" stroke-dasharray="3 3"/>
+  <circle cx="203.8" cy="46.5" r="5" fill="#172033"/>
+  <line x1="235.0" y1="150" x2="235.0" y2="38.0" stroke="#172033" stroke-width="1.2" stroke-dasharray="3 3"/>
+  <circle cx="235.0" cy="38.0" r="5" fill="#172033"/>
+  <line x1="266.2" y1="150" x2="266.2" y2="46.5" stroke="#172033" stroke-width="1.2" stroke-dasharray="3 3"/>
+  <circle cx="266.2" cy="46.5" r="5" fill="#172033"/>
+  <line x1="297.5" y1="150" x2="297.5" y2="70.8" stroke="#172033" stroke-width="1.2" stroke-dasharray="3 3"/>
+  <circle cx="297.5" cy="70.8" r="5" fill="#172033"/>
+  <line x1="328.8" y1="150" x2="328.8" y2="107.1" stroke="#172033" stroke-width="1.2" stroke-dasharray="3 3"/>
+  <circle cx="328.8" cy="107.1" r="5" fill="#172033"/>
+  <line x1="360.0" y1="150" x2="360.0" y2="150.0" stroke="#172033" stroke-width="1.2" stroke-dasharray="3 3"/>
+  <circle cx="360.0" cy="150.0" r="5" fill="#172033"/>
+  <line x1="391.2" y1="150" x2="391.2" y2="192.9" stroke="#172033" stroke-width="1.2" stroke-dasharray="3 3"/>
+  <circle cx="391.2" cy="192.9" r="5" fill="#172033"/>
+  <line x1="422.5" y1="150" x2="422.5" y2="229.2" stroke="#172033" stroke-width="1.2" stroke-dasharray="3 3"/>
+  <circle cx="422.5" cy="229.2" r="5" fill="#172033"/>
+  <line x1="453.8" y1="150" x2="453.8" y2="253.5" stroke="#172033" stroke-width="1.2" stroke-dasharray="3 3"/>
+  <circle cx="453.8" cy="253.5" r="5" fill="#172033"/>
+  <line x1="485.0" y1="150" x2="485.0" y2="262.0" stroke="#172033" stroke-width="1.2" stroke-dasharray="3 3"/>
+  <circle cx="485.0" cy="262.0" r="5" fill="#172033"/>
+  <line x1="516.2" y1="150" x2="516.2" y2="253.5" stroke="#172033" stroke-width="1.2" stroke-dasharray="3 3"/>
+  <circle cx="516.2" cy="253.5" r="5" fill="#172033"/>
+  <line x1="547.5" y1="150" x2="547.5" y2="229.2" stroke="#172033" stroke-width="1.2" stroke-dasharray="3 3"/>
+  <circle cx="547.5" cy="229.2" r="5" fill="#172033"/>
+  <line x1="578.8" y1="150" x2="578.8" y2="192.9" stroke="#172033" stroke-width="1.2" stroke-dasharray="3 3"/>
+  <circle cx="578.8" cy="192.9" r="5" fill="#172033"/>
+  <line x1="610.0" y1="150" x2="610.0" y2="150.0" stroke="#172033" stroke-width="1.2" stroke-dasharray="3 3"/>
+  <circle cx="610.0" cy="150.0" r="5" fill="#172033"/>
+</svg>
+      <p class="small muted">Un periodo misurato 16 volte (i punti) e arrotondato a 3 bit, cioè 8 livelli (gli scalini arancioni).</p>
+    </div>
+    <div class="col">
+      <div class="def" data-label="Campionamento">Misurare l'onda a intervalli regolari. Le misure al secondo sono la <b>frequenza di campionamento</b>, in Hz: 44&nbsp;100 Hz = 44&nbsp;100 campioni al secondo.</div>
+      <div class="def" data-label="Quantizzazione">Arrotondare ogni misura a uno dei <b>2ⁿ livelli</b>. Con n = 3 bit i livelli sono 8, da 000 a 111: per questo gli scalini sono grossolani.</div>
+      <div class="card soft"><p class="tag">Chi lo fa</p><p class="small">Il <b>convertitore analogico-digitale</b> (ADC) nel telefono o nella scheda audio. Per ascoltare si fa il contrario: il DAC trasforma i numeri in tensione per le cuffie.</p></div>
+    </div>
+  </div>
+  <aside class="notes">La distanza tra l'onda vera e gli scalini si chiama errore (o rumore) di quantizzazione: con più bit gli scalini diventano più fitti e l'errore più piccolo. Il disegno è esattamente il laboratorio dell'esercizio 17 in Calc: =ARROTONDA((SEN(…)+1)/2*7;0) dà i codici da 0 a 7. I codici del disegno, campione per campione: 4, 5, 6, 7, 7, 7, 6, 5, 4, 2, 1, 0, 0, 0, 1, 2. Parallelo con le immagini: frequenza di campionamento ↔ risoluzione, bit per campione ↔ profondità di colore.</aside>
+</section>
+
+<section class="slide" data-es="4">
+  <div class="head"><p class="kicker">Il teorema del campionamento</p><h2>Per non perdere un suono bisogna misurarlo più del doppio delle volte della sua frequenza più alta</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+    <div class="col">
+      <p class="cit">«Se una funzione non contiene frequenze più alte di W cicli al secondo, è completamente determinata dai suoi valori in punti distanti 1/(2W) secondi.» <span>Claude Shannon, «Communication in the Presence of Noise», 1949</span></p>
+      <div class="formula" style="font-size:34px"><small>teorema di Nyquist-Shannon</small>f<sub>campionamento</sub> &gt; 2 × f<sub>massima</sub></div>
+      <div class="callout small"><b>Il conto del CD:</b> l'orecchio arriva a 20&nbsp;000 Hz, quindi servono più di 2 × 20&nbsp;000 = 40&nbsp;000 campioni al secondo. Il CD ne usa <b>44&nbsp;100</b>: copre fino a 22&nbsp;050 Hz, con margine.</div>
+    </div>
+    <div class="col">
+      <div class="def" data-label="Aliasing">Se si campiona troppo lentamente, una frequenza alta si trasforma in una frequenza più bassa che non c'era: una frequenza «fantasma».</div>
+      <div class="card"><p class="tag">Lo hai già visto</p><p class="small">Nei video le ruote delle auto a volte sembrano girare piano o al contrario: 30 fotogrammi al secondo sono troppo pochi per una ruota che gira più in fretta. È lo stesso fenomeno, nel tempo.</p></div>
+      <div class="card soft"><p class="tag">Il rimedio</p><p class="small">Prima dell'ADC un <b>filtro anti-aliasing</b> toglie le frequenze sopra la metà della frequenza di campionamento. Meglio perderle che sentirle trasformate.</p></div>
+    </div>
+  </div>
+  <aside class="notes">Traduzione nostra, leggermente abbreviata (nell'originale «f(t)» e «cps»), dal Teorema 1 dell'articolo di Shannon del 1949. L'idea era già nei lavori di Harry Nyquist (1928); per questo si parla di teorema di Nyquist-Shannon. La metà della frequenza di campionamento si chiama frequenza di Nyquist: 22&nbsp;050 Hz per il CD. Perché 44&nbsp;100 e non 40&nbsp;000: serve margine per i filtri, che non tagliano di netto; il valore preciso viene anche dalle prime registrazioni digitali su videoregistratori. L'audio dei video usa 48&nbsp;000 Hz per lo stesso motivo. Il quiz dell'esercizio 4 chiede proprio il conto del CD.</aside>
+</section>
+
+<section class="slide" data-es="5">
+  <div class="head"><p class="kicker">Esempio svolto</p><h2>Un fischio a 5000&nbsp;Hz in una telefonata campionata a 8000&nbsp;Hz: che cosa arriva dall'altra parte?</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+    <div class="esempio">
+      <p class="es-tit">Il telefono tradizionale campiona a 8000 Hz. Durante la chiamata l'arbitro fischia a 5000 Hz.</p>
+      <ol>
+        <li><b>Limite</b>: con 8000 campioni al secondo si rappresenta fino a 8000 ÷ 2 = <b>4000 Hz</b>.</li>
+        <li><b>Confronto</b>: 5000 &gt; 4000, il fischio è troppo acuto.</li>
+        <li><b>Senza filtro</b>: i campioni sono gli stessi di un'onda a 8000 − 5000 = <b>3000 Hz</b>. Dall'altra parte si sente un fischio più grave che nessuno ha fatto.</li>
+        <li><b>Con il filtro</b>: le frequenze sopra 4000 Hz vengono tolte prima dell'ADC: il fischio sparisce.</li>
+        <li><b>Per sentirlo davvero</b> servono più di 2 × 5000 = 10&nbsp;000 campioni al secondo.</li>
+      </ol>
+      <p class="es-ris">Fantasma a 3000 Hz senza filtro · silenzio con il filtro</p>
+    </div>
+    <div class="col">
+      <svg viewBox="0 0 640 290" width="100%" role="img" aria-label="Un fischio a 5000 Hz misurato 8000 volte al secondo: i punti sono gli stessi di un'onda a 3000 Hz" style="background:#fff;border:2px solid var(--line);border-radius:12px">
+  <line x1="40" y1="140" x2="600" y2="140" stroke="#c9d6cf" stroke-width="1.5"/>
+  <path d="M 40.0 140.0 L 41.4 132.5 L 42.8 125.1 L 44.2 117.8 L 45.6 110.6 L 47.0 103.6 L 48.4 96.9 L 49.8 90.4 L 51.2 84.2 L 52.6 78.3 L 54.0 72.8 L 55.4 67.8 L 56.8 63.1 L 58.2 59.0 L 59.6 55.4 L 61.0 52.2 L 62.4 49.6 L 63.8 47.6 L 65.2 46.2 L 66.6 45.3 L 68.0 45.0 L 69.4 45.3 L 70.8 46.2 L 72.2 47.6 L 73.6 49.6 L 75.0 52.2 L 76.4 55.4 L 77.8 59.0 L 79.2 63.1 L 80.6 67.8 L 82.0 72.8 L 83.4 78.3 L 84.8 84.2 L 86.2 90.4 L 87.6 96.9 L 89.0 103.6 L 90.4 110.6 L 91.8 117.8 L 93.2 125.1 L 94.6 132.5 L 96.0 140.0 L 97.4 147.5 L 98.8 154.9 L 100.2 162.2 L 101.6 169.4 L 103.0 176.4 L 104.4 183.1 L 105.8 189.6 L 107.2 195.8 L 108.6 201.7 L 110.0 207.2 L 111.4 212.2 L 112.8 216.9 L 114.2 221.0 L 115.6 224.6 L 117.0 227.8 L 118.4 230.4 L 119.8 232.4 L 121.2 233.8 L 122.6 234.7 L 124.0 235.0 L 125.4 234.7 L 126.8 233.8 L 128.2 232.4 L 129.6 230.4 L 131.0 227.8 L 132.4 224.6 L 133.8 221.0 L 135.2 216.9 L 136.6 212.2 L 138.0 207.2 L 139.4 201.7 L 140.8 195.8 L 142.2 189.6 L 143.6 183.1 L 145.0 176.4 L 146.4 169.4 L 147.8 162.2 L 149.2 154.9 L 150.6 147.5 L 152.0 140.0 L 153.4 132.5 L 154.8 125.1 L 156.2 117.8 L 157.6 110.6 L 159.0 103.6 L 160.4 96.9 L 161.8 90.4 L 163.2 84.2 L 164.6 78.3 L 166.0 72.8 L 167.4 67.8 L 168.8 63.1 L 170.2 59.0 L 171.6 55.4 L 173.0 52.2 L 174.4 49.6 L 175.8 47.6 L 177.2 46.2 L 178.6 45.3 L 180.0 45.0 L 181.4 45.3 L 182.8 46.2 L 184.2 47.6 L 185.6 49.6 L 187.0 52.2 L 188.4 55.4 L 189.8 59.0 L 191.2 63.1 L 192.6 67.8 L 194.0 72.8 L 195.4 78.3 L 196.8 84.2 L 198.2 90.4 L 199.6 96.9 L 201.0 103.6 L 202.4 110.6 L 203.8 117.8 L 205.2 125.1 L 206.6 132.5 L 208.0 140.0 L 209.4 147.5 L 210.8 154.9 L 212.2 162.2 L 213.6 169.4 L 215.0 176.4 L 216.4 183.1 L 217.8 189.6 L 219.2 195.8 L 220.6 201.7 L 222.0 207.2 L 223.4 212.2 L 224.8 216.9 L 226.2 221.0 L 227.6 224.6 L 229.0 227.8 L 230.4 230.4 L 231.8 232.4 L 233.2 233.8 L 234.6 234.7 L 236.0 235.0 L 237.4 234.7 L 238.8 233.8 L 240.2 232.4 L 241.6 230.4 L 243.0 227.8 L 244.4 224.6 L 245.8 221.0 L 247.2 216.9 L 248.6 212.2 L 250.0 207.2 L 251.4 201.7 L 252.8 195.8 L 254.2 189.6 L 255.6 183.1 L 257.0 176.4 L 258.4 169.4 L 259.8 162.2 L 261.2 154.9 L 262.6 147.5 L 264.0 140.0 L 265.4 132.5 L 266.8 125.1 L 268.2 117.8 L 269.6 110.6 L 271.0 103.6 L 272.4 96.9 L 273.8 90.4 L 275.2 84.2 L 276.6 78.3 L 278.0 72.8 L 279.4 67.8 L 280.8 63.1 L 282.2 59.0 L 283.6 55.4 L 285.0 52.2 L 286.4 49.6 L 287.8 47.6 L 289.2 46.2 L 290.6 45.3 L 292.0 45.0 L 293.4 45.3 L 294.8 46.2 L 296.2 47.6 L 297.6 49.6 L 299.0 52.2 L 300.4 55.4 L 301.8 59.0 L 303.2 63.1 L 304.6 67.8 L 306.0 72.8 L 307.4 78.3 L 308.8 84.2 L 310.2 90.4 L 311.6 96.9 L 313.0 103.6 L 314.4 110.6 L 315.8 117.8 L 317.2 125.1 L 318.6 132.5 L 320.0 140.0 L 321.4 147.5 L 322.8 154.9 L 324.2 162.2 L 325.6 169.4 L 327.0 176.4 L 328.4 183.1 L 329.8 189.6 L 331.2 195.8 L 332.6 201.7 L 334.0 207.2 L 335.4 212.2 L 336.8 216.9 L 338.2 221.0 L 339.6 224.6 L 341.0 227.8 L 342.4 230.4 L 343.8 232.4 L 345.2 233.8 L 346.6 234.7 L 348.0 235.0 L 349.4 234.7 L 350.8 233.8 L 352.2 232.4 L 353.6 230.4 L 355.0 227.8 L 356.4 224.6 L 357.8 221.0 L 359.2 216.9 L 360.6 212.2 L 362.0 207.2 L 363.4 201.7 L 364.8 195.8 L 366.2 189.6 L 367.6 183.1 L 369.0 176.4 L 370.4 169.4 L 371.8 162.2 L 373.2 154.9 L 374.6 147.5 L 376.0 140.0 L 377.4 132.5 L 378.8 125.1 L 380.2 117.8 L 381.6 110.6 L 383.0 103.6 L 384.4 96.9 L 385.8 90.4 L 387.2 84.2 L 388.6 78.3 L 390.0 72.8 L 391.4 67.8 L 392.8 63.1 L 394.2 59.0 L 395.6 55.4 L 397.0 52.2 L 398.4 49.6 L 399.8 47.6 L 401.2 46.2 L 402.6 45.3 L 404.0 45.0 L 405.4 45.3 L 406.8 46.2 L 408.2 47.6 L 409.6 49.6 L 411.0 52.2 L 412.4 55.4 L 413.8 59.0 L 415.2 63.1 L 416.6 67.8 L 418.0 72.8 L 419.4 78.3 L 420.8 84.2 L 422.2 90.4 L 423.6 96.9 L 425.0 103.6 L 426.4 110.6 L 427.8 117.8 L 429.2 125.1 L 430.6 132.5 L 432.0 140.0 L 433.4 147.5 L 434.8 154.9 L 436.2 162.2 L 437.6 169.4 L 439.0 176.4 L 440.4 183.1 L 441.8 189.6 L 443.2 195.8 L 444.6 201.7 L 446.0 207.2 L 447.4 212.2 L 448.8 216.9 L 450.2 221.0 L 451.6 224.6 L 453.0 227.8 L 454.4 230.4 L 455.8 232.4 L 457.2 233.8 L 458.6 234.7 L 460.0 235.0 L 461.4 234.7 L 462.8 233.8 L 464.2 232.4 L 465.6 230.4 L 467.0 227.8 L 468.4 224.6 L 469.8 221.0 L 471.2 216.9 L 472.6 212.2 L 474.0 207.2 L 475.4 201.7 L 476.8 195.8 L 478.2 189.6 L 479.6 183.1 L 481.0 176.4 L 482.4 169.4 L 483.8 162.2 L 485.2 154.9 L 486.6 147.5 L 488.0 140.0 L 489.4 132.5 L 490.8 125.1 L 492.2 117.8 L 493.6 110.6 L 495.0 103.6 L 496.4 96.9 L 497.8 90.4 L 499.2 84.2 L 500.6 78.3 L 502.0 72.8 L 503.4 67.8 L 504.8 63.1 L 506.2 59.0 L 507.6 55.4 L 509.0 52.2 L 510.4 49.6 L 511.8 47.6 L 513.2 46.2 L 514.6 45.3 L 516.0 45.0 L 517.4 45.3 L 518.8 46.2 L 520.2 47.6 L 521.6 49.6 L 523.0 52.2 L 524.4 55.4 L 525.8 59.0 L 527.2 63.1 L 528.6 67.8 L 530.0 72.8 L 531.4 78.3 L 532.8 84.2 L 534.2 90.4 L 535.6 96.9 L 537.0 103.6 L 538.4 110.6 L 539.8 117.8 L 541.2 125.1 L 542.6 132.5 L 544.0 140.0 L 545.4 147.5 L 546.8 154.9 L 548.2 162.2 L 549.6 169.4 L 551.0 176.4 L 552.4 183.1 L 553.8 189.6 L 555.2 195.8 L 556.6 201.7 L 558.0 207.2 L 559.4 212.2 L 560.8 216.9 L 562.2 221.0 L 563.6 224.6 L 565.0 227.8 L 566.4 230.4 L 567.8 232.4 L 569.2 233.8 L 570.6 234.7 L 572.0 235.0 L 573.4 234.7 L 574.8 233.8 L 576.2 232.4 L 577.6 230.4 L 579.0 227.8 L 580.4 224.6 L 581.8 221.0 L 583.2 216.9 L 584.6 212.2 L 586.0 207.2 L 587.4 201.7 L 588.8 195.8 L 590.2 189.6 L 591.6 183.1 L 593.0 176.4 L 594.4 169.4 L 595.8 162.2 L 597.2 154.9 L 598.6 147.5 L 600.0 140.0" fill="none" stroke="#2f6fde" stroke-width="3"/>
+  <path d="M 40.0 140.0 L 41.4 144.5 L 42.8 148.9 L 44.2 153.4 L 45.6 157.8 L 47.0 162.2 L 48.4 166.5 L 49.8 170.8 L 51.2 175.0 L 52.6 179.1 L 54.0 183.1 L 55.4 187.1 L 56.8 190.9 L 58.2 194.6 L 59.6 198.2 L 61.0 201.7 L 62.4 205.0 L 63.8 208.2 L 65.2 211.3 L 66.6 214.1 L 68.0 216.9 L 69.4 219.4 L 70.8 221.8 L 72.2 224.0 L 73.6 226.0 L 75.0 227.8 L 76.4 229.4 L 77.8 230.8 L 79.2 232.0 L 80.6 233.0 L 82.0 233.8 L 83.4 234.4 L 84.8 234.8 L 86.2 235.0 L 87.6 235.0 L 89.0 234.7 L 90.4 234.3 L 91.8 233.6 L 93.2 232.7 L 94.6 231.6 L 96.0 230.4 L 97.4 228.9 L 98.8 227.2 L 100.2 225.3 L 101.6 223.2 L 103.0 221.0 L 104.4 218.6 L 105.8 216.0 L 107.2 213.2 L 108.6 210.3 L 110.0 207.2 L 111.4 203.9 L 112.8 200.6 L 114.2 197.0 L 115.6 193.4 L 117.0 189.6 L 118.4 185.8 L 119.8 181.8 L 121.2 177.7 L 122.6 173.6 L 124.0 169.4 L 125.4 165.1 L 126.8 160.7 L 128.2 156.3 L 129.6 151.9 L 131.0 147.5 L 132.4 143.0 L 133.8 138.5 L 135.2 134.0 L 136.6 129.6 L 138.0 125.1 L 139.4 120.7 L 140.8 116.4 L 142.2 112.1 L 143.6 107.8 L 145.0 103.6 L 146.4 99.6 L 147.8 95.5 L 149.2 91.6 L 150.6 87.8 L 152.0 84.2 L 153.4 80.6 L 154.8 77.2 L 156.2 73.9 L 157.6 70.7 L 159.0 67.8 L 160.4 64.9 L 161.8 62.3 L 163.2 59.8 L 164.6 57.5 L 166.0 55.4 L 167.4 53.4 L 168.8 51.7 L 170.2 50.1 L 171.6 48.8 L 173.0 47.6 L 174.4 46.7 L 175.8 45.9 L 177.2 45.4 L 178.6 45.1 L 180.0 45.0 L 181.4 45.1 L 182.8 45.4 L 184.2 45.9 L 185.6 46.7 L 187.0 47.6 L 188.4 48.8 L 189.8 50.1 L 191.2 51.7 L 192.6 53.4 L 194.0 55.4 L 195.4 57.5 L 196.8 59.8 L 198.2 62.3 L 199.6 64.9 L 201.0 67.8 L 202.4 70.7 L 203.8 73.9 L 205.2 77.2 L 206.6 80.6 L 208.0 84.2 L 209.4 87.8 L 210.8 91.6 L 212.2 95.5 L 213.6 99.6 L 215.0 103.6 L 216.4 107.8 L 217.8 112.1 L 219.2 116.4 L 220.6 120.7 L 222.0 125.1 L 223.4 129.6 L 224.8 134.0 L 226.2 138.5 L 227.6 143.0 L 229.0 147.5 L 230.4 151.9 L 231.8 156.3 L 233.2 160.7 L 234.6 165.1 L 236.0 169.4 L 237.4 173.6 L 238.8 177.7 L 240.2 181.8 L 241.6 185.8 L 243.0 189.6 L 244.4 193.4 L 245.8 197.0 L 247.2 200.6 L 248.6 203.9 L 250.0 207.2 L 251.4 210.3 L 252.8 213.2 L 254.2 216.0 L 255.6 218.6 L 257.0 221.0 L 258.4 223.2 L 259.8 225.3 L 261.2 227.2 L 262.6 228.9 L 264.0 230.4 L 265.4 231.6 L 266.8 232.7 L 268.2 233.6 L 269.6 234.3 L 271.0 234.7 L 272.4 235.0 L 273.8 235.0 L 275.2 234.8 L 276.6 234.4 L 278.0 233.8 L 279.4 233.0 L 280.8 232.0 L 282.2 230.8 L 283.6 229.4 L 285.0 227.8 L 286.4 226.0 L 287.8 224.0 L 289.2 221.8 L 290.6 219.4 L 292.0 216.9 L 293.4 214.1 L 294.8 211.3 L 296.2 208.2 L 297.6 205.0 L 299.0 201.7 L 300.4 198.2 L 301.8 194.6 L 303.2 190.9 L 304.6 187.1 L 306.0 183.1 L 307.4 179.1 L 308.8 175.0 L 310.2 170.8 L 311.6 166.5 L 313.0 162.2 L 314.4 157.8 L 315.8 153.4 L 317.2 148.9 L 318.6 144.5 L 320.0 140.0 L 321.4 135.5 L 322.8 131.1 L 324.2 126.6 L 325.6 122.2 L 327.0 117.8 L 328.4 113.5 L 329.8 109.2 L 331.2 105.0 L 332.6 100.9 L 334.0 96.9 L 335.4 92.9 L 336.8 89.1 L 338.2 85.4 L 339.6 81.8 L 341.0 78.3 L 342.4 75.0 L 343.8 71.8 L 345.2 68.7 L 346.6 65.9 L 348.0 63.1 L 349.4 60.6 L 350.8 58.2 L 352.2 56.0 L 353.6 54.0 L 355.0 52.2 L 356.4 50.6 L 357.8 49.2 L 359.2 48.0 L 360.6 47.0 L 362.0 46.2 L 363.4 45.6 L 364.8 45.2 L 366.2 45.0 L 367.6 45.0 L 369.0 45.3 L 370.4 45.7 L 371.8 46.4 L 373.2 47.3 L 374.6 48.4 L 376.0 49.6 L 377.4 51.1 L 378.8 52.8 L 380.2 54.7 L 381.6 56.8 L 383.0 59.0 L 384.4 61.4 L 385.8 64.0 L 387.2 66.8 L 388.6 69.7 L 390.0 72.8 L 391.4 76.1 L 392.8 79.4 L 394.2 83.0 L 395.6 86.6 L 397.0 90.4 L 398.4 94.2 L 399.8 98.2 L 401.2 102.3 L 402.6 106.4 L 404.0 110.6 L 405.4 114.9 L 406.8 119.3 L 408.2 123.7 L 409.6 128.1 L 411.0 132.5 L 412.4 137.0 L 413.8 141.5 L 415.2 146.0 L 416.6 150.4 L 418.0 154.9 L 419.4 159.3 L 420.8 163.6 L 422.2 167.9 L 423.6 172.2 L 425.0 176.4 L 426.4 180.4 L 427.8 184.5 L 429.2 188.4 L 430.6 192.2 L 432.0 195.8 L 433.4 199.4 L 434.8 202.8 L 436.2 206.1 L 437.6 209.3 L 439.0 212.2 L 440.4 215.1 L 441.8 217.7 L 443.2 220.2 L 444.6 222.5 L 446.0 224.6 L 447.4 226.6 L 448.8 228.3 L 450.2 229.9 L 451.6 231.2 L 453.0 232.4 L 454.4 233.3 L 455.8 234.1 L 457.2 234.6 L 458.6 234.9 L 460.0 235.0 L 461.4 234.9 L 462.8 234.6 L 464.2 234.1 L 465.6 233.3 L 467.0 232.4 L 468.4 231.2 L 469.8 229.9 L 471.2 228.3 L 472.6 226.6 L 474.0 224.6 L 475.4 222.5 L 476.8 220.2 L 478.2 217.7 L 479.6 215.1 L 481.0 212.2 L 482.4 209.3 L 483.8 206.1 L 485.2 202.8 L 486.6 199.4 L 488.0 195.8 L 489.4 192.2 L 490.8 188.4 L 492.2 184.5 L 493.6 180.4 L 495.0 176.4 L 496.4 172.2 L 497.8 167.9 L 499.2 163.6 L 500.6 159.3 L 502.0 154.9 L 503.4 150.4 L 504.8 146.0 L 506.2 141.5 L 507.6 137.0 L 509.0 132.5 L 510.4 128.1 L 511.8 123.7 L 513.2 119.3 L 514.6 114.9 L 516.0 110.6 L 517.4 106.4 L 518.8 102.3 L 520.2 98.2 L 521.6 94.2 L 523.0 90.4 L 524.4 86.6 L 525.8 83.0 L 527.2 79.4 L 528.6 76.1 L 530.0 72.8 L 531.4 69.7 L 532.8 66.8 L 534.2 64.0 L 535.6 61.4 L 537.0 59.0 L 538.4 56.8 L 539.8 54.7 L 541.2 52.8 L 542.6 51.1 L 544.0 49.6 L 545.4 48.4 L 546.8 47.3 L 548.2 46.4 L 549.6 45.7 L 551.0 45.3 L 552.4 45.0 L 553.8 45.0 L 555.2 45.2 L 556.6 45.6 L 558.0 46.2 L 559.4 47.0 L 560.8 48.0 L 562.2 49.2 L 563.6 50.6 L 565.0 52.2 L 566.4 54.0 L 567.8 56.0 L 569.2 58.2 L 570.6 60.6 L 572.0 63.1 L 573.4 65.9 L 574.8 68.7 L 576.2 71.8 L 577.6 75.0 L 579.0 78.3 L 580.4 81.8 L 581.8 85.4 L 583.2 89.1 L 584.6 92.9 L 586.0 96.9 L 587.4 100.9 L 588.8 105.0 L 590.2 109.2 L 591.6 113.5 L 593.0 117.8 L 594.4 122.2 L 595.8 126.6 L 597.2 131.1 L 598.6 135.5 L 600.0 140.0" fill="none" stroke="#d0541f" stroke-width="5" stroke-dasharray="12 7"/>
+  <circle cx="40.0" cy="140.0" r="7" fill="#172033"/>
+  <circle cx="110.0" cy="207.2" r="7" fill="#172033"/>
+  <circle cx="180.0" cy="45.0" r="7" fill="#172033"/>
+  <circle cx="250.0" cy="207.2" r="7" fill="#172033"/>
+  <circle cx="320.0" cy="140.0" r="7" fill="#172033"/>
+  <circle cx="390.0" cy="72.8" r="7" fill="#172033"/>
+  <circle cx="460.0" cy="235.0" r="7" fill="#172033"/>
+  <circle cx="530.0" cy="72.8" r="7" fill="#172033"/>
+  <circle cx="600.0" cy="140.0" r="7" fill="#172033"/>
+  <text x="40" y="270" font-family="Verdana, sans-serif" font-size="17" fill="#2f6fde">— vero: 5000 Hz</text>
+  <text x="250" y="270" font-family="Verdana, sans-serif" font-size="17" fill="#d0541f">- - fantasma: 3000 Hz</text>
+  <text x="600" y="270" font-family="Verdana, sans-serif" font-size="17" text-anchor="end" fill="#172033">● campioni</text>
+  <text x="600" y="26" font-family="Verdana, sans-serif" font-size="15" text-anchor="end" fill="#6b7a72">1 ms</text>
+</svg>
+      <p class="small">I punti neri sono le uniche cose salvate. Passano sia per l'onda vera sia per quella fantasma: dai soli numeri <b>non si può più sapere</b> quale delle due c'era.</p>
+    </div>
+  </div>
+  <aside class="notes">La regola fc − f vale per le frequenze tra la metà di fc e fc: qui 5000 è tra 4000 e 8000. Nel disegno c'è 1 millisecondo: 5 oscillazioni del fischio, 8 campioni, 3 oscillazioni del fantasma. La telefonata tradizionale trasmette in pratica fino a circa 3,4 kHz: per questo al telefono «s» e «f» si confondono e la voce sembra metallica. Le app di messaggi e la voce HD usano campionamenti più alti, di solito 16&nbsp;000 Hz o più. L'esercizio 5 ripete il ragionamento con un fischio a 6000 Hz.</aside>
+</section>
+
+<section class="slide" data-es="6, 7">
+  <div class="head"><p class="kicker">Bit per campione</p><h2>Ogni bit in più raddoppia i livelli: il rumore cala, ma gli acuti restano quelli di prima</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr)">
+    <div class="col">
+      <table class="data compact" style="font-size:24px">
+        <tr><th>Bit</th><th>Livelli</th><th>Valori (complemento a due)</th><th>Dove</th></tr>
+        <tr><td class="mono">8</td><td class="mono">256</td><td class="mono">−128 … 127</td><td>telefonata tradizionale</td></tr>
+        <tr><td class="mono">16</td><td class="mono">65&nbsp;536</td><td class="mono">−32&nbsp;768 … 32&nbsp;767</td><td>CD, la maggior parte dei file</td></tr>
+        <tr><td class="mono">24</td><td class="mono">16&nbsp;777&nbsp;216</td><td class="mono">−8&nbsp;388&nbsp;608 … 8&nbsp;388&nbsp;607</td><td>studio di registrazione</td></tr>
+      </table>
+      <div class="def" data-label="Gamma dinamica">La distanza tra il suono più debole e il più forte che si possono scrivere. Circa <b>6 dB per bit</b>: 16 bit ≈ 96 dB, 24 bit ≈ 144 dB.</div>
+      <p class="small">16&nbsp;777&nbsp;216: lo stesso numero dei colori a 24 bit. Più bit danno più <b>sfumature</b>, non più pixel; nel suono danno più <b>livelli</b>, non più acuti.</p>
+    </div>
+    <div class="col">
+      <div class="card bad"><p class="tag">Clipping</p><p class="small">Un campione a 16 bit che «vorrebbe» valere 40&nbsp;000 viene bloccato a <b>32&nbsp;767</b>: la cima dell'onda è tagliata e si sente un gracchiare. Non si ripara dopo: si registra di nuovo, più piano.</p></div>
+      <div class="card"><p class="tag">E l'overflow?</p><p class="small">In Java uno <code>short</code> che vale 32&nbsp;767, dopo <code>s++</code>, vale −32&nbsp;768: ricomincia dall'altra parte. Un registratore invece <b>satura</b> al massimo, perché un salto dal massimo al minimo sarebbe un rumore fortissimo.</p></div>
+      <div class="callout small">Consiglio pratico: registrare con i picchi a metà o tre quarti dell'altezza della forma d'onda.</div>
+    </div>
+  </div>
+  <aside class="notes">Misconcezione forte: «più bit = più acuti». Gli acuti dipendono dalla frequenza di campionamento (slide 5). Collegamento con la lezione sui sistemi di numerazione: l'intervallo del complemento a due e l'overflow già visti con Java. Nel codice reale degli editor audio, la saturazione si fa con un controllo esplicito: se il valore supera 32&nbsp;767 si scrive 32&nbsp;767. I file WAV a 8 bit, per una scelta storica, usano invece valori senza segno da 0 a 255. I 6 dB per bit vengono da 20 × log₁₀(2) ≈ 6,02: non serve dimostrarlo. Esercizi 6 e 7.</aside>
+</section>
+
+<section class="slide">
+  <div class="head"><p class="kicker">Valori reali</p><h2>Dal telefono allo studio: ogni uso sceglie campionamento, bit e canali in base a quello che deve sentire</h2></div>
+  <table class="data" style="font-size:25px">
+    <tr><th>Uso</th><th>Campionamento</th><th>Bit</th><th>Canali</th><th>Bitrate non compresso</th></tr>
+    <tr><td>Telefonata tradizionale</td><td class="mono">8&nbsp;000 Hz</td><td class="mono">8</td><td>1 (mono)</td><td class="mono">64 kbit/s</td></tr>
+    <tr><td>Voce per un riconoscitore vocale</td><td class="mono">16&nbsp;000 Hz</td><td class="mono">16</td><td>1</td><td class="mono">256 kbit/s</td></tr>
+    <tr><td>CD audio</td><td class="mono">44&nbsp;100 Hz</td><td class="mono">16</td><td>2 (stereo)</td><td class="mono">1411,2 kbit/s</td></tr>
+    <tr><td>Audio dei video</td><td class="mono">48&nbsp;000 Hz</td><td class="mono">16 o 24</td><td>2 o più</td><td class="mono">1536 kbit/s (16 bit, stereo)</td></tr>
+    <tr><td>Studio di registrazione</td><td class="mono">96&nbsp;000 Hz</td><td class="mono">24</td><td>molti</td><td class="mono">4608 kbit/s ogni 2 canali</td></tr>
+  </table>
+  <div class="g" style="--c:3">
+    <div class="card"><p class="tag">Perché la voce al telefono è metallica</p><p class="small">A 8000 Hz passa solo fino a circa 3400 Hz: le «s» e le «f», che stanno più in alto, si confondono.</p></div>
+    <div class="card"><p class="tag">Perché 16&nbsp;000 Hz basta all'AI</p><p class="small">Per capire le parole servono le frequenze fino a 8000 Hz: la musica no, la voce sì.</p></div>
+    <div class="card"><p class="tag">Perché lo studio esagera</p><p class="small">Si lavora con margine: effetti, missaggio e copie si fanno sul file migliore, e si esporta alla fine.</p></div>
+  </div>
+  <aside class="notes">Bitrate non compresso = campionamento × bit × canali: 8000 × 8 = 64&nbsp;000; 16&nbsp;000 × 16 = 256&nbsp;000; 44&nbsp;100 × 16 × 2 = 1&nbsp;411&nbsp;200; 48&nbsp;000 × 16 × 2 = 1&nbsp;536&nbsp;000; 96&nbsp;000 × 24 × 2 = 4&nbsp;608&nbsp;000. Sono i numeri del calcolatore che si costruisce nell'esercizio 9. Il telefono moderno in VoLTE e le app di messaggi usano bande più larghe (voce HD), con codec compressi. Il riconoscitore vocale Whisper ricampiona ogni audio a 16&nbsp;000 Hz (slide 14).</aside>
+</section>
+
+<section class="slide" data-es="9, 15">
+  <div class="head"><p class="kicker">Il peso di un audio</p><h2>Un audio non compresso pesa campioni al secondo × bit × canali × secondi, diviso 8</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr)">
+    <div class="col">
+      <div class="formula" style="font-size:32px"><small>non compresso, in byte</small>byte = f × bit × canali × secondi ÷ 8</div>
+      <table class="data compact" style="font-size:24px">
+        <tr><th>Un minuto di CD</th><th>Conto</th><th>Risultato</th></tr>
+        <tr><td>peso</td><td class="mono">44&nbsp;100 × 16 × 2 × 60 ÷ 8</td><td class="mono">10&nbsp;584&nbsp;000 byte</td></tr>
+        <tr><td>bitrate</td><td class="mono">44&nbsp;100 × 16 × 2</td><td class="mono">1&nbsp;411&nbsp;200 bit/s</td></tr>
+        <tr><td>canzone di 3 min 30 s</td><td class="mono">10&nbsp;584&nbsp;000 × 3,5</td><td class="mono">37&nbsp;044&nbsp;000 byte</td></tr>
+      </table>
+      <div class="formula" style="font-size:32px"><small>compresso: il bitrate è già il risultato</small>byte = bitrate × secondi ÷ 8</div>
+    </div>
+    <div class="col">
+      <div class="card soft"><p class="tag">La stessa canzone in MP3 a 128 kbit/s</p><p class="small">128&nbsp;000 × 210 ÷ 8 = <b>3&nbsp;360&nbsp;000 byte</b>, circa 3,4 MB. Rapporto: 1&nbsp;411&nbsp;200 ÷ 128&nbsp;000 ≈ <b>11 volte</b> più leggera.</p></div>
+      <div class="card"><p class="tag">Audio contro video</p><p class="small">Un minuto di Full HD non compresso: 9&nbsp;331&nbsp;200&nbsp;000 byte. Un minuto di CD: 10&nbsp;584&nbsp;000. L'audio pesa circa <b>880 volte</b> meno: ecco perché nei video quasi tutto il peso sono le immagini.</p></div>
+      <div class="callout small"><b>Due trappole:</b> dimenticare i canali (stereo = × 2) e dimenticare il ÷ 8 (i bit diventano byte).</div>
+    </div>
+  </div>
+  <aside class="notes">Stessa struttura della formula delle immagini: lì L × A × bit, qui f × bit × canali, moltiplicato per il tempo come nei video. Un file WAV reale pesa 44 byte in più per l'intestazione (slide 13). I MB sono in decimale, come nelle lezioni sulle immagini. 9&nbsp;331&nbsp;200&nbsp;000 ÷ 10&nbsp;584&nbsp;000 ≈ 881,6: il numero del minuto Full HD viene dalla lezione precedente. L'esercizio 15 «Trova l'errore» contiene le due trappole.</aside>
+</section>
+
+<section class="slide" data-es="10, 19">
+  <div class="head"><p class="kicker">Esempio svolto</p><h2>Il podcast del torneo: 25 minuti di commento, quanto pesa e in che formato lo pubblichiamo?</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr)">
+    <div class="esempio">
+      <p class="es-tit">Due telecronisti registrano 25 minuti (1500 s) con un registratore impostato a 48 kHz, 24 bit, stereo.</p>
+      <ol>
+        <li><b>Registrazione</b>: 48&nbsp;000 × 24 × 2 × 1500 ÷ 8 = <b>432&nbsp;000&nbsp;000 byte</b>, 432 MB.</li>
+        <li><b>Basta meno?</b> È solo voce: 44,1 kHz, 16 bit, <b>mono</b>: 44&nbsp;100 × 16 × 1 × 1500 ÷ 8 = <b>132&nbsp;300&nbsp;000 byte</b>.</li>
+        <li><b>Da pubblicare</b>: MP3 a 96 kbit/s: 96&nbsp;000 × 1500 ÷ 8 = <b>18&nbsp;000&nbsp;000 byte</b>, 18 MB.</li>
+        <li><b>Rapporto</b>: 432 ÷ 18 = <b>24 volte</b> più leggero della registrazione.</li>
+        <li><b>Cosa si tiene</b>: il WAV originale nell'archivio, l'MP3 sul sito.</li>
+      </ol>
+      <p class="es-ris">432 MB registrati · 18 MB pubblicati · 24 volte meno</p>
+    </div>
+    <div class="col">
+      <div class="card"><p class="tag">Perché mono</p><p class="small">Una voce viene da un punto solo: il secondo canale ripete quasi lo stesso segnale e raddoppia il peso.</p></div>
+      <div class="card soft"><p class="tag">Perché tenere il WAV</p><p class="small">Ogni nuova esportazione con perdita parte dall'originale. Da un MP3 si perderebbe qualità un'altra volta.</p></div>
+      <div class="callout small"><b>Il consenso:</b> per pubblicare la voce di una persona serve il suo permesso; per i minorenni quello dei genitori.</div>
+    </div>
+  </div>
+  <aside class="notes">Esempio nuovo, collegato al sito del torneo, dove il podcast si affianca al video della finale della lezione precedente. Per la voce parlata 96 kbit/s in MP3 è un valore ragionevole; molti podcast usano 64-128 kbit/s. In Opus la stessa qualità si ottiene con meno bit (slide 11). 132&nbsp;300&nbsp;000 ÷ 18&nbsp;000&nbsp;000 ≈ 7,4: anche dal file mono a 16 bit l'MP3 è oltre 7 volte più leggero. Il compito di realtà (esercizio 19) parte da questo esempio. Telecronisti e squadre inventati.</aside>
+</section>
+
+<section class="slide">
+  <div class="head"><p class="kicker">Compressione audio</p><h2>Senza perdita si torna all'originale; con perdita si toglie quello che l'orecchio non sente</h2></div>
+  <div class="g" style="--c:2">
+    <div class="card">
+      <p class="tag">Senza perdita (lossless)</p>
+      <p class="small"><b>FLAC</b>, ALAC. Il file diventa circa la metà del WAV e, decompresso, è <b>identico</b> bit per bit. Si usa per archiviare e per lo streaming «lossless».</p>
+      <table class="data compact" style="font-size:22px"><tr><td>CD non compresso</td><td class="mono">1411 kbit/s</td></tr><tr><td>FLAC, musica tipica</td><td class="mono">circa 600-1000 kbit/s</td></tr></table>
+    </div>
+    <div class="card">
+      <p class="tag">Con perdita (lossy)</p>
+      <p class="small"><b>MP3</b>, <b>AAC</b>, <b>Opus</b>. Un modello dell'udito, la <b>psicoacustica</b>, decide che cosa buttare: i suoni coperti da suoni più forti vicini e le frequenze che quasi non si sentono.</p>
+      <table class="data compact" style="font-size:22px"><tr><td>MP3 o AAC, musica</td><td class="mono">128-320 kbit/s</td></tr><tr><td>Opus, voce in videochiamata</td><td class="mono">16-32 kbit/s</td></tr></table>
+    </div>
+  </div>
+  <div class="g" style="--c:2">
+    <div class="def" data-label="Mascheramento">Un suono forte rende inudibili i suoni deboli di frequenza vicina, nello stesso istante. Il codec li elimina: nessuno se ne accorge.</div>
+    <div class="callout small"><b>Come per le immagini:</b> PNG e FLAC si possono ricomprimere quante volte si vuole; JPEG e MP3 perdono qualità a ogni nuova compressione.</div>
+  </div>
+  <aside class="notes">Il rapporto del FLAC dipende dalla musica: un pianoforte solo si comprime più di un brano rock distorto. Storia: l'MP3 è stato sviluppato soprattutto al Fraunhofer Institut in Germania (Karlheinz Brandenburg), che ha raccontato di aver usato più volte «Tom's Diner» di Suzanne Vega, voce sola, per mettere alla prova l'algoritmo. Opus è uno standard aperto (IETF, 2012), usato da molte app di videochiamata e messaggi vocali: a 16-32 kbit/s, quasi 50 volte meno del CD, la voce resta chiara con pochi millisecondi di ritardo. I valori in tabella sono indicativi.</aside>
+</section>
+
+<section class="slide" data-es="11, 12">
+  <div class="head"><p class="kicker">Formati</p><h2>Ogni formato fa una scelta diversa tra peso, qualità e libertà; il MIDI non salva nemmeno il suono</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr)">
+    <table class="data compact" style="font-size:24px">
+      <tr><th>Formato</th><th>Tipo</th><th>Dove si incontra</th></tr>
+      <tr><td class="mono">.wav</td><td>campioni PCM non compressi</td><td>registrazioni, montaggio</td></tr>
+      <tr><td class="mono">.flac</td><td>senza perdita, aperto</td><td>archivi, streaming lossless</td></tr>
+      <tr><td class="mono">.mp3</td><td>con perdita, anni '90</td><td>ovunque, anche in auto</td></tr>
+      <tr><td class="mono">.m4a</td><td>AAC con perdita, in un contenitore MP4</td><td>telefoni, streaming</td></tr>
+      <tr><td class="mono">.opus</td><td>con perdita, aperto</td><td>videochiamate, note vocali, WebM</td></tr>
+      <tr><td class="mono">.mid</td><td>note, non suoni</td><td>tastiere, videogiochi, didattica</td></tr>
+    </table>
+    <div class="col">
+      <div class="card soft"><p class="tag">Il MIDI è il «vettoriale» dei suoni</p><p class="small">Come l'SVG descrive forme invece di pixel, il MIDI descrive <b>note</b>: quale strumento, quando, quanto forte. Pesa pochi KB, ma il suono lo producono gli strumenti virtuali del dispositivo: su due computer può suonare diverso.</p></div>
+      <div class="card bad"><p class="tag">La trappola dell'MP3 convertito</p><p class="small">Un MP3 a 128 kbit/s convertito in WAV diventa circa <b>11 volte più pesante</b> e suona <b>esattamente come l'MP3</b>: quello che è stato buttato non torna.</p></div>
+    </div>
+  </div>
+  <aside class="notes">Stessa distinzione della lezione sul video tra codec e contenitore: .m4a è un contenitore MP4 con dentro audio AAC; .opus è di solito un contenitore Ogg con dentro Opus. Lo stesso vale per le immagini: un JPEG riconvertito in PNG non recupera i dettagli. Nei siti di musica lossless, un FLAC ricavato da un MP3 è un «falso lossless»: con uno spettrogramma si vede il taglio delle frequenze alte. Esercizi 11 (abbinamento dei formati) e 12 (la trappola).</aside>
+</section>
+
+<section class="slide" data-es="14">
+  <div class="head"><p class="kicker">Dentro il file</p><h2>Un file WAV comincia con 44&nbsp;byte di intestazione: si leggono in esadecimale, al contrario</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr)">
+    <table class="data compact" style="font-size:24px">
+      <tr><th>Indirizzo</th><th>Byte</th><th>Significato</th></tr>
+      <tr><td class="mono">00</td><td class="mono">52 49 46 46</td><td>«RIFF»</td></tr>
+      <tr><td class="mono">08</td><td class="mono">57 41 56 45 66 6D 74 20</td><td>«WAVEfmt »</td></tr>
+      <tr><td class="mono">14</td><td class="mono">01 00</td><td>formato: 1 = PCM intero (3 = virgola mobile)</td></tr>
+      <tr><td class="mono">16</td><td class="mono">01 00</td><td>canali: 1 = mono, 2 = stereo</td></tr>
+      <tr><td class="mono">18</td><td class="mono">44 AC 00 00</td><td>frequenza di campionamento</td></tr>
+      <tr><td class="mono">22</td><td class="mono">10 00</td><td>bit per campione</td></tr>
+      <tr><td class="mono">24</td><td class="mono">64 61 74 61</td><td>«data», poi la lunghezza e i campioni</td></tr>
+    </table>
+    <div class="col">
+      <div class="def" data-label="Little-endian">Il byte meno significativo viene <b>prima</b>. Si leggono i byte da destra a sinistra: 44 AC 00 00 → <span style="font-family:var(--mono)">0000AC44</span>.</div>
+      <div class="formula" style="font-size:24px"><small>da esadecimale a decimale</small>AC44 = 10·4096 + 12·256 + 4·16 + 4 = 44&nbsp;100</div>
+      <p class="small">E <span style="font-family:var(--mono)">10 00</span> → <span style="font-family:var(--mono)">0010</span> = 16 bit. Gli indirizzi sono in esadecimale come in hexed.it: 14 = 20, 18 = 24, 22 = 34.</p>
+    </div>
+  </div>
+  <aside class="notes">Collegamento con la lezione sui sistemi di numerazione: conversione da esadecimale e ordine dei byte; anche il GIF è little-endian. Tra «fmt » e «data» alcuni programmi inseriscono altri blocchi (per esempio LIST con i metadati): allora «data» si trova più avanti. Altri valori da riconoscere: 80 BB 00 00 = 48&nbsp;000 Hz, 40 1F 00 00 = 8000 Hz, 20 00 = 32 bit. L'errore tipico è leggere 44AC come numero: 17&nbsp;580 Hz, che non esiste come frequenza standard. Laboratorio nell'esercizio 18; completamento nell'esercizio 14.</aside>
+</section>
+
+<section class="slide" data-es="13, 18">
+  <div class="head"><p class="kicker">Montare un audio</p><h2>Ogni effetto di un editor audio è un piccolo calcolo ripetuto su migliaia di campioni</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr)">
+    <div class="col">
+      <table class="data compact" style="font-size:24px">
+        <tr><th>Effetto</th><th>Che cosa fa ai campioni</th></tr>
+        <tr><td>Gain 200%</td><td>moltiplica ogni campione per 2 (rischio di clipping)</td></tr>
+        <tr><td>Normalize</td><td>moltiplica tutto finché il picco più alto arriva al massimo scelto</td></tr>
+        <tr><td>Fade in</td><td>moltiplica per un valore che sale da 0 a 1</td></tr>
+        <tr><td>Reverse</td><td>legge i campioni dall'ultimo al primo</td></tr>
+        <tr><td>Taglia</td><td>toglie un tratto di campioni: il file si accorcia</td></tr>
+      </table>
+      <div class="callout small"><b>Volume e peso:</b> un campione forte occupa gli stessi 16 bit di uno debole. Dopo Normalize un WAV pesa <b>uguale</b>; dopo un taglio pesa meno.</div>
+    </div>
+    <div class="col">
+      <div class="card soft"><p class="tag">Un fade di mezzo secondo</p><p class="small">A 44&nbsp;100 Hz agisce su 44&nbsp;100 × 0,5 = <b>22&nbsp;050 campioni</b>, ognuno moltiplicato per un numero diverso.</p></div>
+      <p class="nota-ai">Un riconoscitore vocale come Whisper ricampiona l'audio a 16&nbsp;000 Hz e lo trasforma in uno <b>spettrogramma</b>: una tabella di energia per frequenza e istante, cioè un'immagine di numeri. Gli stessi metodi permettono di imitare una voce da pochi secondi di registrazione: una telefonata «di un parente» che chiede soldi urgenti va verificata richiamando un numero conosciuto.</p>
+    </div>
+  </div>
+  <aside class="notes">Gli effetti hanno i nomi inglesi di AudioMass (audiomass.co), l'editor nel browser del laboratorio dell'esercizio 18. Il Reverse in pseudocodice: per i da n−1 a 0, nuovo[n−1−i] = vecchio[i]; applicato due volte riporta il file identico, a differenza della compressione MP3. Il «clic» a inizio o fine di un taglio nasce da un salto brusco tra due campioni: il fade lo elimina. Whisper (2022) usa uno spettrogramma log-Mel a 80 bande, come descritto nell'articolo che lo presenta. Le truffe con voce clonata sono segnalate dalle forze dell'ordine di diversi paesi: il consiglio pratico è richiamare su un numero noto o concordare una parola d'ordine in famiglia.</aside>
+</section>
+
+<section class="slide">
+  <div class="head"><p class="kicker">Attenzione</p><h2>Gli errori più comuni sul suono digitale</h2></div>
+  <div class="errori">
+    <div class="no">«Più bit per campione, suoni più acuti.»</div>
+    <div class="si">I bit danno più livelli e meno rumore. Gli acuti dipendono dalla frequenza di campionamento.</div>
+    <div class="no">«Per suoni fino a 20&nbsp;000 Hz bastano 20&nbsp;000 campioni al secondo.»</div>
+    <div class="si">Ne servono più del doppio: più di 40&nbsp;000. Per questo il CD usa 44&nbsp;100.</div>
+    <div class="no">«Con il volume più alto il WAV pesa di più.»</div>
+    <div class="si">Il peso dipende solo da campionamento, bit, canali e durata.</div>
+    <div class="no">«Convertendo un MP3 in WAV torna la qualità.»</div>
+    <div class="si">Il file cresce di circa 11 volte, ma quello che l'MP3 ha buttato è perso.</div>
+    <div class="no">Dimenticare i canali o il ÷ 8.</div>
+    <div class="si">Stereo = × 2; bit ÷ 8 = byte. Prima di calcolare si scrivono le quattro grandezze.</div>
+    <div class="no">«Il clipping si sistema abbassando il volume dopo.»</div>
+    <div class="si">Le cime tagliate restano tagliate: si registra di nuovo, più piano.</div>
+    <div class="no">Leggere <span style="font-family:var(--mono)">44 AC 00 00</span> come 44AC.</div>
+    <div class="si">Little-endian: i byte si leggono al contrario, <span style="font-family:var(--mono)">0000AC44</span> = 44&nbsp;100.</div>
+    <div class="no">«Un file MIDI è una registrazione.»</div>
+    <div class="si">Contiene note: il suono lo produce il dispositivo che lo suona.</div>
+  </div>
+  <aside class="notes">Ripasso prima della verifica: coprire la colonna destra e far correggere a voce. L'esercizio 15 «Trova l'errore» contiene i primi due e la trappola dei canali dentro un conto svolto.</aside>
+</section>
+
+<section class="slide dark" data-es="16, 20">
+  <div class="head"><p class="kicker">Riepilogo</p><h2>Che cosa portiamo a casa</h2></div>
+  <div class="g" style="--c:2">
+    <ul class="points">
+      <li>Frequenza = altezza (Hz); ampiezza = volume</li>
+      <li>Campionare: misure al secondo; quantizzare: 2ⁿ livelli</li>
+      <li>Campionare a più del doppio della frequenza massima, o arriva l'aliasing</li>
+      <li>Byte = f × bit × canali × secondi ÷ 8; compresso: bitrate × s ÷ 8</li>
+      <li>WAV non compresso, FLAC senza perdita, MP3, AAC e Opus con perdita; MIDI note</li>
+      <li>WAV: 44 byte di intestazione little-endian, poi i campioni</li>
+    </ul>
+    <div class="col">
+      <div class="callout hl small"><b>In verifica:</b> campionamento e quantizzazione spiegati con un disegno, il teorema applicato a un caso, il peso e il bitrate di un audio non compresso e compresso, la scelta di un formato motivata e la lettura di un valore dell'intestazione WAV.</div>
+      <dl class="glossario">
+        <dt>Campione</dt><dd>una misura dell'onda in un istante</dd>
+        <dt>Frequenza di campionamento</dt><dd>campioni al secondo, in Hz</dd>
+        <dt>Quantizzazione</dt><dd>arrotondare a 2ⁿ livelli</dd>
+        <dt>Aliasing</dt><dd>frequenza fantasma da campionamento lento</dd>
+        <dt>Clipping</dt><dd>campioni tagliati al valore massimo</dd>
+        <dt>PCM</dt><dd>campioni salvati così come sono</dd>
+        <dt>Psicoacustica</dt><dd>modello dell'udito usato per comprimere</dd>
+        <dt>MIDI</dt><dd>note e strumenti, non suoni</dd>
+      </dl>
+    </div>
+  </div>
+  <aside class="notes">Con questa lezione si chiude la codifica dei media: testo (caratteri), numeri, immagini raster e vettoriali, video, suono. Tutto diventa sequenze di bit con un formato che dice come leggerle. Gli esercizi sono nel file a parte: quiz, conti sul periodo e sul peso, l'aliasing da completare, l'intestazione WAV da leggere, un conto da correggere, domande da verifica, due laboratori (la quantizzazione in Calc, il montaggio della voce con AudioMass e la lettura dei byte con hexed.it) e un compito di realtà (l'audioguida della mostra).</aside>
+</section>
+
+<script src="percorso.js"></script>
+</body>
+</html>

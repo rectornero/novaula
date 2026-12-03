@@ -1,0 +1,376 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Intent e nuove Activity · Novaula</title>
+<link rel="stylesheet" href="percorso.css">
+</head>
+<body data-accent="rosa" data-esercizi="tpsi5-android-intent-esercizi.html">
+
+<section class="slide cover">
+  <p class="kicker">TPSI · Applicazioni per sistemi mobili · Lezione 4 di 4</p>
+  <h1>Intent<br>e nuove Activity</h1>
+  <div class="g" style="--c:2;gap:40px;max-width:1560px">
+    <p class="lead">Finito il quiz, QuizTPSI apre una seconda schermata con il risultato e permette di condividerlo. Le Activity non si chiamano direttamente: si mandano messaggi, gli Intent, e il sistema decide che cosa avviare.</p>
+    <div class="card" style="background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.12);color:var(--night-ink)">
+      <p class="tag" style="color:var(--hl)">Alla fine della lezione saprai</p>
+      <ul class="points small">
+        <li>distinguere un Intent esplicito da uno implicito</li>
+        <li>creare una nuova Activity e dichiararla nel manifest</li>
+        <li>passare dati con putExtra e leggerli con getIntExtra e chiavi costanti</li>
+        <li>prevedere il back stack e chiudere una schermata con finish()</li>
+        <li>condividere un testo e aprire un indirizzo con un Intent implicito</li>
+        <li>riconoscere i rischi di un'Activity esportata</li>
+      </ul>
+    </div>
+  </div>
+  <aside class="notes">Durata: 4 ore più gli esercizi. Copre l'argomento classico «Una nuova pagina: Intent e New Activity» e chiude il progetto QuizTPSI. Divisione consigliata: ora 1 slide 2-6 (idea, nuova Activity, Intent esplicito) con i laboratori 15 e 16; ora 2 slide 7-8 (back stack e finish) con il laboratorio 17; ora 3 slide 9-11 (Intent impliciti, caso della gita, sicurezza) con il laboratorio 18; ora 4 slide 12-14, esercizi e avvio del compito di realtà. Si usano le View e i layout XML, come nelle lezioni precedenti; con Jetpack Compose la navigazione tra schermate si fa di solito in una sola Activity con la libreria Navigation, ma gli Intent restano il modo in cui le app parlano tra loro. Il codice Kotlin è stato compilato contro le classi di Android 15 con sostituti delle librerie androidx; i file XML sono stati controllati come XML ben formato; nulla è stato eseguito su un telefono: provare tutto in Android Studio prima della lezione. Sull'emulatore gli Intent impliciti trovano poche app: basta vedere il selettore, nessuno invia messaggi veri. Con questa lezione l'unità sulle applicazioni per sistemi mobili è conclusa.</aside>
+</section>
+
+<section class="slide" data-es="1">
+  <div class="head"><p class="kicker">Da dove ripartiamo</p><h2>Il quiz funziona su una schermata; il risultato in un Toast di tre secondi però non basta</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1fr 1fr">
+    <div class="col">
+      <p class="tag">Che cosa abbiamo già</p>
+      <table class="data compact">
+        <tr><td><b>Layout</b></td><td>titolo, immagine, domanda, Vero, Falso, Avanti</td></tr>
+        <tr><td><b>Logica</b></td><td>data class Domanda, indice e punti</td></tr>
+        <tr><td><b>Stato</b></td><td>salvato in onSaveInstanceState, pulsanti bloccati</td></tr>
+        <tr><td><b>Fine quiz</b></td><td>un Toast «Quiz finito: 3 su 3», che sparisce</td></tr>
+      </table>
+      <p class="small"><b>Che cosa manca:</b> una schermata del risultato che resti, un modo per passarle i punti, un pulsante per rigiocare e uno per condividere.</p>
+    </div>
+    <div class="col">
+      <div class="card soft">
+        <p class="tag">Un caso di tutti i giorni</p>
+        <p class="small">In una chat tocchi un link. Si apre il browser, o l'app del video, o il telefono ti chiede quale app usare. L'app della chat <b>non sa</b> quale app si aprirà: chiede al sistema «chi sa aprire questo indirizzo?».</p>
+      </div>
+      <div class="callout hl small">Oggi due tipi di messaggio: uno verso una schermata <b>precisa</b> della nostra app, uno verso <b>qualunque</b> app che sappia fare una cosa.</div>
+    </div>
+  </div>
+  <aside class="notes">Collegamento con la lezione 3: lo stato del quiz è in MainActivity; ora deve viaggiare verso un'altra Activity. Il caso del link è proprio un Intent implicito: dipende dalle app installate e dalle scelte fatte in passato (e dagli App Link verificati, che associano un dominio a un'app). Lo riprendiamo nella slide 9.</aside>
+</section>
+
+<section class="slide" data-es="2, 3, 14">
+  <div class="head"><p class="kicker">L'idea</p><h2>Le Activity non si chiamano: si mandano un messaggio, l'Intent, e il sistema avvia chi lo deve ricevere</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1.1fr 1fr">
+    <div class="col">
+      <div class="def" data-label="Intent">Un oggetto messaggio che chiede al sistema di avviare un componente. Porta un'azione, eventuali dati e degli <b>extra</b>, cioè valori allegati con una chiave.</div>
+      <table class="data compact">
+        <tr><th></th><th>Esplicito</th><th>Implicito</th></tr>
+        <tr><td><b>Dice</b></td><td>quale Activity aprire</td><td>che cosa fare</td></tr>
+        <tr><td><b>Esempio</b></td><td>RisultatoActivity::class.java</td><td>ACTION_SEND, ACTION_VIEW</td></tr>
+        <tr><td><b>Chi sceglie</b></td><td>chi scrive l'app</td><td>il sistema, o l'utente</td></tr>
+        <tr><td><b>Uso tipico</b></td><td>dentro la propria app</td><td>verso altre app</td></tr>
+      </table>
+    </div>
+    <div class="col">
+      <div class="flow" style="gap:20px;font-size:20px;grid-template-columns:1fr">
+        <div class="card soft"><b>MainActivity</b><span>crea l'Intent e chiama startActivity</span></div>
+        <div class="card soft"><b>Sistema</b><span>controlla il manifest, trova la destinataria</span></div>
+        <div class="card fill"><b>RisultatoActivity</b><span>parte e legge l'Intent ricevuto</span></div>
+      </div>
+      <p class="cit">«Mi dispiace di aver coniato tanto tempo fa il termine "oggetti" […]. La grande idea è lo scambio di messaggi.» <span>Alan Kay, lista Squeak, 1998</span></p>
+    </div>
+  </div>
+  <aside class="notes">Citazione: traduzione nostra da «I'm sorry that I long ago coined the term "objects" for this topic because it gets many people to focus on the lesser idea. The big idea is "messaging".», messaggio di Alan Kay alla mailing list di Squeak, ottobre 1998. Kay è uno dei padri della programmazione a oggetti (Smalltalk). Gli Intent sono un'applicazione concreta di questa idea: la MainActivity non crea l'oggetto RisultatoActivity con un costruttore, consegna un messaggio al sistema (al servizio che gestisce le Activity, via Binder: lezione 1), che decide se e come avviarla. Per questo una Activity non si crea mai con RisultatoActivity(): servirebbe solo a ottenere un oggetto senza ciclo di vita.</aside>
+</section>
+
+<section class="slide" data-es="4, 15">
+  <div class="head"><p class="kicker">Una seconda schermata</p><h2>Una nuova Activity sono tre cose insieme: la classe Kotlin, il suo layout e la riga nel manifest</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1fr 1.05fr">
+    <div class="col">
+      <ol class="steps small">
+        <li>Tasto destro sul package, New, Activity, <b>Empty Views Activity</b>.</li>
+        <li>Nome <b>RisultatoActivity</b>: Android Studio crea RisultatoActivity.kt, activity_risultato.xml e la voce nel manifest.</li>
+        <li>Nel layout: un LinearLayout con id main, <b>tvEsito</b> (28sp) e i pulsanti <b>btnRigioca</b>, <b>btnCondividi</b>, <b>btnApprofondisci</b>.</li>
+        <li>In strings.xml: <code>esito</code> = «Hai totalizzato %1$d punti su %2$d».</li>
+      </ol>
+      <div class="callout hl small">Se crei la classe a mano, con New, Kotlin Class, la riga nel manifest <b>non</b> c'è: il codice compila, ma all'avvio l'app si chiude con <b>ActivityNotFoundException</b>.</div>
+    </div>
+    <div class="col">
+      <pre class="code" style="font-size:20px;line-height:1.45;padding:14px 18px"><span class="c">&lt;!-- AndroidManifest.xml --&gt;</span>
+&lt;activity
+    android:name=<span class="s">".RisultatoActivity"</span>
+    android:exported=<span class="s">"false"</span> /&gt;
+
+&lt;activity
+    android:name=<span class="s">".MainActivity"</span>
+    android:exported=<span class="s">"true"</span>&gt;
+    <span class="c">&lt;!-- intent-filter MAIN e LAUNCHER --&gt;</span>
+&lt;/activity&gt;</pre>
+      <div class="def" data-label="exported=&quot;false&quot;">Solo la nostra app può avviare questa Activity. Il risultato non deve aprirlo nessun'altra app: meno porte aperte, meno attacchi possibili.</div>
+    </div>
+  </div>
+  <aside class="notes">La seconda Activity non ha intent-filter MAIN/LAUNCHER: non deve avere un'icona nel menu delle app. Il messaggio di ActivityNotFoundException in Logcat dice esplicitamente «have you declared this activity in your AndroidManifest.xml?»: un errore che il compilatore non vede perché dipende da una configurazione letta dal sistema all'esecuzione. Se la lista dei modelli di Activity propone per primo un modello Compose, scegliere quello con Views. Anche il nuovo layout ha il contenitore con id main e il codice degli insets: lasciarli. Testi dei pulsanti in strings.xml: «Gioca ancora», «Condividi», «Scopri di più». Il layout e il manifest sono stati controllati come XML ben formato.</aside>
+</section>
+
+<section class="slide" data-es="8, 16">
+  <div class="head"><p class="kicker">Intent esplicito</p><h2>Chi invia allega i punti con putExtra, chi riceve li legge con getIntExtra: le chiavi stanno in costanti</h2></div>
+  <div class="g" style="--c:2">
+    <div class="col">
+      <p class="tag">MainActivity · chi invia</p>
+      <pre class="code" style="font-size:19px;line-height:1.45;padding:14px 18px"><span class="c">// all'ultimo Avanti, al posto del Toast</span>
+<span class="k">private fun</span> vaiAlRisultato() {
+    <span class="k">val</span> intent = Intent(<span class="k">this</span>,
+        RisultatoActivity::<span class="k">class</span>.java)
+    intent.putExtra(
+        RisultatoActivity.EXTRA_PUNTI, punti)
+    intent.putExtra(
+        RisultatoActivity.EXTRA_TOTALE, domande.size)
+    <span class="hl">startActivity(intent)</span>
+    indice = 0    <span class="c">// il quiz riparte da capo</span>
+    punti = 0
+    mostraDomanda()
+}</pre>
+    </div>
+    <div class="col">
+      <p class="tag">RisultatoActivity · chi riceve</p>
+      <pre class="code" style="font-size:19px;line-height:1.45;padding:14px 18px"><span class="k">companion object</span> {
+  <span class="k">const val</span> EXTRA_PUNTI = <span class="s">"it.novaula.quiztpsi.PUNTI"</span>
+  <span class="k">const val</span> EXTRA_TOTALE = <span class="s">"it.novaula.quiztpsi.TOTALE"</span>
+}
+<span class="c">// in onCreate, dopo setContentView</span>
+<span class="k">val</span> punti = intent.getIntExtra(EXTRA_PUNTI, 0)
+<span class="k">val</span> totale = intent.getIntExtra(EXTRA_TOTALE, 0)
+findViewById&lt;TextView&gt;(R.id.tvEsito).text =
+    getString(R.string.esito, punti, totale)</pre>
+      <ul class="points small">
+        <li><b>::class.java</b> è RisultatoActivity.class di Java.</li>
+        <li><b>intent</b>, minuscolo, è l'Intent che ha avviato l'Activity.</li>
+        <li>Lo <b>0</b> di getIntExtra è il default, se la chiave manca.</li>
+      </ul>
+    </div>
+  </div>
+  <aside class="notes">Codice compilato con il compilatore Kotlin contro le classi di Android 15 (con sostituti di androidx), non eseguito su un telefono. Il companion object fa le veci dei campi static di Java; const val è una costante decisa durante la compilazione. Prefissare le chiavi con il nome del pacchetto è la convenzione consigliata. Azzerare indice e punti dopo startActivity funziona perché gli extra hanno già copiato il valore; serve perché la MainActivity non viene distrutta, resta sotto nel back stack (slide 7). Forma più compatta: Intent(this, RisultatoActivity::class.java).apply { putExtra(…); putExtra(…) }. Il plurale «1 punto» richiederebbe una risorsa plurals con getQuantityString: proposta per i più veloci.</aside>
+</section>
+
+<section class="slide" data-es="6, 12">
+  <div class="head"><p class="kicker">Esempio svolto</p><h2>Il punteggio fa il viaggio: 2 su 3 parte da MainActivity e arriva sulla schermata del risultato</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1.1fr 1fr">
+    <div class="esempio">
+      <p class="es-tit">Seguiamo i valori</p>
+      <ol>
+        <li>Risposte Vero, Vero, Falso: la seconda è sbagliata, <code>punti</code> = 2. Ultimo Avanti.</li>
+        <li>L'Intent riceve due extra: PUNTI → 2, TOTALE → 3. startActivity lo consegna al sistema.</li>
+        <li>Il sistema trova RisultatoActivity nel manifest e chiama il suo onCreate.</li>
+        <li><code>getIntExtra(EXTRA_PUNTI, 0)</code> trova la chiave: 2. Lo stesso per il totale: 3.</li>
+        <li><code>getString(R.string.esito, 2, 3)</code> riempie i segnaposto.</li>
+      </ol>
+      <p class="es-ris">tvEsito mostra «Hai totalizzato 2 punti su 3»</p>
+    </div>
+    <div class="col">
+      <div class="card soft"><p class="tag">E se le chiavi non coincidono?</p><p class="small">Chi invia scrive <code>putExtra("punti", 2)</code>, chi riceve legge <code>getIntExtra("PUNTI", 0)</code>. Le chiavi si confrontano carattere per carattere: «punti» e «PUNTI» sono diverse. Nessun crash, nessun errore: compare <b>0 punti su 3</b>.</p></div>
+      <div class="callout hl small">È il bug peggiore: silenzioso. Con le costanti nel companion object la chiave si scrive una volta sola, e un errore di battitura diventa un errore di compilazione.</div>
+    </div>
+  </div>
+  <aside class="notes">La stringa di formato è stata provata con String.format di Java: «Hai totalizzato %1$d punti su %2$d» con 2 e 3 dà «Hai totalizzato 2 punti su 3». Gli extra viaggiano in un Bundle, lo stesso oggetto di onSaveInstanceState: una mappa chiave-valore. Anche un tipo sbagliato dà il default: se chi invia mette un Double e chi riceve legge getIntExtra, arriva 0, con un avviso in Logcat. Gli extra vanno tenuti piccoli: numeri, testi brevi, id; non immagini.</aside>
+</section>
+
+<section class="slide" data-es="5, 13, 17">
+  <div class="head"><p class="kicker">Il back stack</p><h2>Le schermate aperte formano una pila: startActivity ne mette una in cima, Indietro o finish() la toglie</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1fr 1.1fr">
+    <div class="col">
+      <div class="g" style="--c:3;gap:14px;align-items:end">
+        <div class="col"><div class="card fill" style="text-align:center"><b>Main</b></div><p class="tiny" style="text-align:center">all'avvio</p></div>
+        <div class="col"><div class="card fill" style="text-align:center"><b>Risultato</b></div><div class="card soft" style="text-align:center"><b>Main</b></div><p class="tiny" style="text-align:center">dopo startActivity</p></div>
+        <div class="col"><div class="card fill" style="text-align:center"><b>Main</b></div><p class="tiny" style="text-align:center">dopo Indietro o finish()</p></div>
+      </div>
+      <div class="def" data-label="Back stack">La pila delle Activity di un'attività dell'utente (task). L'ultima entrata è la prima a uscire: <b>LIFO</b>.</div>
+    </div>
+    <div class="col">
+      <table class="data compact">
+        <tr><th>Tocchi «Avanti» all'ultima domanda</th><th>Chi riceve la chiamata</th></tr>
+        <tr><td>1 · onPause</td><td>MainActivity, che va in secondo piano</td></tr>
+        <tr><td>2 · onCreate, onStart, onResume</td><td>RisultatoActivity, che diventa visibile</td></tr>
+        <tr><td>3 · onStop</td><td>MainActivity, ora coperta: resta nella pila</td></tr>
+      </table>
+      <div class="callout hl small">La MainActivity sotto <b>non è distrutta</b>: è ferma e conserva il suo stato. Con poca memoria però il sistema può chiudere il processo: onSaveInstanceState resta importante.</div>
+    </div>
+  </div>
+  <aside class="notes">È l'ordine documentato: l'Activity che esce va in pausa, la nuova diventa visibile e interattiva, solo allora la vecchia viene fermata perché non si vede più. Per questo onPause deve essere veloce: finché non termina, la nuova schermata non parte. In tutto 5 chiamate. Verifica sperimentale: i Log.d della lezione 2 in entrambe le Activity. Tornando indietro con Indietro: Risultato onPause, Main onRestart, onStart, onResume, Risultato onStop e onDestroy. Da Android 13-15 c'è il gesto Indietro predittivo, con un'anteprima della schermata sotto; onBackPressed è deprecato e si usa OnBackPressedDispatcher. Collegamento con la pila studiata in informatica: push e pop.</aside>
+</section>
+
+<section class="slide" data-es="7">
+  <div class="head"><p class="kicker">Esempio svolto</p><h2>«Gioca ancora» deve chiudere il risultato con finish(), non riaprire MainActivity</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1.1fr 1fr">
+    <div class="esempio">
+      <p class="es-tit">Tre partite, due modi</p>
+      <ol>
+        <li><b>Con startActivity(Intent(this, MainActivity::class.java)):</b> ogni startActivity crea una MainActivity <b>nuova</b>. Dopo tre partite la pila è Main, Risultato, Main, Risultato, Main, Risultato, Main.</li>
+        <li>Sono <b>7 schermate</b>; Indietro mostra di nuovo un vecchio risultato, e per uscire servono 7 pressioni.</li>
+        <li><b>Con finish():</b> il risultato viene tolto dalla pila e riappare la MainActivity che c'era sotto, già azzerata.</li>
+        <li>Dopo tre partite la pila è solo <b>Main</b>; Indietro porta alla Home del telefono.</li>
+      </ol>
+      <p class="es-ris">btnRigioca.setOnClickListener { finish() }</p>
+    </div>
+    <div class="col">
+      <pre class="code" style="font-size:19px;line-height:1.45;padding:14px 18px"><span class="c">// simulazione in Kotlin (laboratorio 17)</span>
+avvia Main      pila: [Main]
+avvia Risultato pila: [Main, Risultato]
+avvia Main      pila: [Main, Risultato, Main]
+…
+dimensione: 7
+
+<span class="c">// con finish()</span>
+avvia Risultato pila: [Main, Risultato]
+chiude Risultato  pila: [Main]
+…
+dimensione: 1</pre>
+      <div class="callout small">Esistono flag come <b>FLAG_ACTIVITY_CLEAR_TOP</b> per cambiare il comportamento, ma qui la soluzione pulita è finish().</div>
+    </div>
+  </div>
+  <aside class="notes">L'output a destra è quello del programma Kotlin del laboratorio 17, eseguito con Kotlin 2.0 (accorciato). Molti studenti pensano che «aprire MainActivity» riporti a quella esistente: ogni startActivity crea, per default, una nuova istanza. Oltre alla pila lunga c'è memoria sprecata: ogni MainActivity tiene il suo layout e le sue immagini. finish() chiude l'Activity corrente: Risultato riceve onPause, onStop, onDestroy, e la MainActivity sotto torna in primo piano con onRestart, onStart, onResume.</aside>
+</section>
+
+<section class="slide" data-es="9, 18">
+  <div class="head"><p class="kicker">Intent impliciti</p><h2>Un Intent implicito dice che cosa fare: il sistema cerca tra le app installate quelle che lo sanno fare</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1.1fr 1fr">
+    <div class="col">
+      <pre class="code" style="font-size:20px;line-height:1.42;padding:12px 18px"><span class="c">// Condividi il risultato</span>
+<span class="k">val</span> invio = Intent(Intent.<span class="hl">ACTION_SEND</span>).apply {
+    type = <span class="s">"text/plain"</span>
+    putExtra(Intent.EXTRA_TEXT, <span class="s">"QuizTPSI: $esito"</span>)
+}
+startActivity(Intent.createChooser(invio,
+    getString(R.string.condividi_con)))
+
+<span class="c">// Apri una pagina web</span>
+<span class="k">val</span> apri = Intent(Intent.<span class="hl">ACTION_VIEW</span>,
+    Uri.parse(<span class="s">"https://developer.android.com"</span>))
+<span class="k">try</span> {
+    startActivity(apri)
+} <span class="k">catch</span> (e: ActivityNotFoundException) {
+    Toast.makeText(<span class="k">this</span>, R.string.nessun_browser,
+        Toast.LENGTH_SHORT).show()
+}</pre>
+    </div>
+    <div class="col">
+      <div class="def" data-label="intent-filter">Nel manifest di un'app, dichiara quali azioni, tipi MIME e indirizzi le sue Activity sanno gestire. Il sistema li confronta con l'Intent.</div>
+      <ul class="points small">
+        <li><b>type = "text/plain"</b> è un tipo MIME, come il Content-Type di HTTP.</li>
+        <li><b>createChooser</b> mostra sempre il selettore delle app.</li>
+        <li>Se nessuna app sa farlo, startActivity lancia <b>ActivityNotFoundException</b>: va gestita.</li>
+        <li>Da Android 11 un'app non vede le altre app installate, se non le dichiara in <b>&lt;queries&gt;</b>: meglio provare e gestire l'eccezione.</li>
+      </ul>
+    </div>
+  </div>
+  <aside class="notes">Codice compilato contro le classi di Android 15, non eseguito. Il caso della slide 2 (il link nella chat) è un ACTION_VIEW con un indirizzo https: lo possono gestire il browser e, con gli App Link, l'app del sito. Un Intent implicito può mettere l'Activity di un'altra app nella nostra pila: dal browser, Indietro torna al risultato (laboratorio 18). Al posto di Uri.parse si può usare "https://…".toUri() della libreria core-ktx. Per ACTION_SEND non serve nessun permesso: è l'altra app a inviare, dopo la scelta dell'utente. Sull'emulatore il selettore mostra poche app; nessuno deve davvero inviare messaggi.</aside>
+</section>
+
+<section class="slide" data-es="10">
+  <div class="head"><p class="kicker">Esempio svolto su un caso nuovo</p><h2>L'app della gita: mappa del ritrovo, telefonata al docente, mail in segreteria, tutto con Intent impliciti</h2></div>
+  <p class="small">Per la gita di classe serve una schermata con tre pulsanti. L'app non disegna mappe e non telefona: <b>chiede</b> alle app che il telefono ha già.</p>
+  <div class="g" style="--c:2;grid-template-columns:1fr 1.15fr">
+    <div class="esempio">
+      <p class="es-tit">Per ogni pulsante: azione, dati, permessi</p>
+      <ol>
+        <li><b>Mappa:</b> ACTION_VIEW con un indirizzo <code>geo:</code>. Si apre l'app di mappe che c'è.</li>
+        <li><b>Chiama:</b> ACTION_DIAL con <code>tel:</code>. Apre il tastierino già composto: chiama l'utente, quindi <b>nessun permesso</b>.</li>
+        <li><b>Scrivi:</b> ACTION_SENDTO con <code>mailto:</code>. Solo le app di posta rispondono.</li>
+        <li><b>Prova:</b> sull'emulatore senza app di mappe, ActivityNotFoundException: serve il try-catch.</li>
+      </ol>
+      <p class="es-ris">tre Intent impliciti, zero permessi pericolosi</p>
+    </div>
+    <pre class="code" style="font-size:20px;line-height:1.42;padding:14px 18px;align-self:start"><span class="c">// Mappa del punto di ritrovo</span>
+startActivity(Intent(Intent.ACTION_VIEW,
+    Uri.parse(<span class="s">"geo:0,0?q=Stazione+Centrale+Milano"</span>)))
+
+<span class="c">// Tastierino con il numero del docente</span>
+startActivity(Intent(Intent.ACTION_DIAL,
+    Uri.parse(<span class="s">"tel:$NUMERO_DOCENTE"</span>)))
+
+<span class="c">// Mail alla segreteria</span>
+<span class="k">val</span> mail = Intent(Intent.ACTION_SENDTO,
+    Uri.parse(<span class="s">"mailto:"</span>)).apply {
+    putExtra(Intent.EXTRA_SUBJECT, <span class="s">"Gita: orario del ritorno"</span>)
+}
+startActivity(mail)</pre>
+  </div>
+  <aside class="notes">Codice compilato contro le classi di Android 15, non eseguito. NUMERO_DOCENTE è una costante dell'app (nel compito si usa un numero inventato, mai quello vero di una persona). ACTION_CALL invece chiamerebbe subito, e richiede il permesso pericoloso CALL_PHONE: un ottimo esempio di perché si preferisce DIAL. Con mailto: senza indirizzo l'utente sceglie il destinatario; per indicarlo si aggiunge l'extra EXTRA_EMAIL con un array di stringhe. In un'app vera ogni startActivity implicito va nel try-catch, come nella slide 9: qui è omesso per leggibilità. Lo stesso schema è il compito di realtà.</aside>
+</section>
+
+<section class="slide" data-es="11">
+  <div class="head"><p class="kicker">Sicurezza</p><h2>Un Intent è un input che arriva da fuori: un'Activity esportata va difesa come un form web</h2></div>
+  <div class="g" style="--c:3">
+    <div class="card soft"><p class="tag">Activity esportate</p><p class="small">Con <b>exported="true"</b> qualunque app può avviarla, con gli extra che vuole. Se RisultatoActivity fosse esportata, un'altra app potrebbe mostrare «100 punti su 3». Da Android 12 exported va dichiarato in ogni Activity con un intent-filter.</p></div>
+    <div class="card soft"><p class="tag">Intent redirection</p><p class="small">Un'Activity esportata che prende un Intent dagli extra e lo avvia «a occhi chiusi» apre ad altre app anche le schermate <b>non</b> esportate. È una vulnerabilità nota, trovata in app reali.</p></div>
+    <div class="card soft"><p class="tag">PendingIntent</p><p class="small">Un Intent dato a un'altra app, per esempio a una notifica, che lo userà più tardi. Da Android 12 si dichiara se è modificabile: di solito <b>FLAG_IMMUTABLE</b>.</p></div>
+  </div>
+  <div class="g" style="--c:2;grid-template-columns:1.1fr 1fr">
+    <pre class="code" style="font-size:20px;line-height:1.42;padding:12px 18px"><span class="k">val</span> apri = Intent(<span class="k">this</span>, GitaActivity::<span class="k">class</span>.java)
+<span class="k">val</span> pi = PendingIntent.getActivity(<span class="k">this</span>, 0, apri,
+    PendingIntent.<span class="hl">FLAG_IMMUTABLE</span>)</pre>
+    <p class="nota-ai">Con le App Functions di Android un'app dichiara funzioni, come «crea una nota», che un assistente AI può chiamare. È l'idea degli Intent impliciti e dei server MCP: capacità dichiarate, che altri invocano.</p>
+  </div>
+  <aside class="notes">Regole pratiche: exported="false" su tutto ciò che non deve essere aperto da fuori; controllare gli extra ricevuti come qualunque input (tipo, intervallo, presenza); non inoltrare Intent ricevuti senza controlli. Il rischio di intent redirection è descritto nelle linee guida di sicurezza di Android e Google Play lo segnala agli sviluppatori. Un PendingIntent mutabile può essere riempito da chi lo riceve: con FLAG_IMMUTABLE no. Il codice del PendingIntent è stato compilato contro le classi di Android 15. App Functions: introdotte da Google con Android 16 in forma sperimentale; verificarne lo stato attuale prima di approfondire. MCP (Model Context Protocol) è un protocollo con cui un modello AI scopre e chiama strumenti esterni; la somiglianza con gli Intent sta nel dichiarare capacità che altri possono usare. Collegamento con la lezione sui permessi: anche qui il principio è dare il minimo indispensabile.</aside>
+</section>
+
+<section class="slide" data-es="19">
+  <div class="head"><p class="kicker">Il progetto completo</p><h2>Un'app si descrive con un diagramma di navigazione: un riquadro per schermata, una freccia per ogni Intent</h2></div>
+  <div class="flow" style="gap:26px;font-size:20px">
+    <div class="card soft"><b>Launcher</b><span>MAIN + LAUNCHER</span></div>
+    <div class="card fill"><b>MainActivity</b><span>3 domande, Vero, Falso, Avanti</span></div>
+    <div class="card soft"><b>RisultatoActivity</b><span>extra: PUNTI, TOTALE · finish() per rigiocare</span></div>
+    <div class="card soft"><b>Altre app</b><span>ACTION_SEND al selettore · ACTION_VIEW al browser</span></div>
+  </div>
+  <div class="g" style="--c:3">
+    <div class="def" data-label="Sulle frecce">Il tipo di Intent (esplicito o implicito), l'azione, gli extra passati. Le frecce tratteggiate sono i ritorni con Indietro o finish().</div>
+    <div class="def" data-label="Nei riquadri">Il nome dell'Activity, che cosa mostra, se è esportata. Accanto: lo stato da salvare.</div>
+    <div class="callout hl small">In una prova di progetto il diagramma vale più di molte righe di codice: si legge in un colpo d'occhio e mostra le scelte.</div>
+  </div>
+  <figure class="img-slot" data-prompt="Diagramma di navigazione di QuizTPSI: tre riquadri (MainActivity, RisultatoActivity, Altre app) collegati da frecce etichettate con Intent esplicito con extra PUNTI e TOTALE, ACTION_SEND, ACTION_VIEW, e frecce tratteggiate di ritorno con finish e Indietro"><figcaption>Il diagramma di navigazione di QuizTPSI</figcaption></figure>
+  <aside class="notes">È lo schema da usare nella seconda prova quando si progetta un'app: le schermate, i dati che passano tra loro, le app esterne usate. Le quattro lezioni dell'unità in un'immagine: vincoli del telefono e scelta della strada (lezione 1), progetto e ciclo di vita (lezione 2), layout ed eventi (lezione 3), Intent (lezione 4). Con Compose e la libreria Navigation il diagramma resta lo stesso, cambiano solo gli strumenti: le schermate diventano destinazioni in una sola Activity. Il compito di realtà chiede il diagramma dell'app della gita.</aside>
+</section>
+
+<section class="slide" data-es="12">
+  <div class="head"><p class="kicker">Attenzione</p><h2>Gli errori più comuni con Intent e Activity</h2></div>
+  <div class="errori">
+    <div class="no">Activity creata a mano e non dichiarata nel manifest</div>
+    <div class="si">ActivityNotFoundException all'avvio: serve la riga &lt;activity&gt;.</div>
+    <div class="no"><code>putExtra("punti", …)</code> e <code>getIntExtra("PUNTI", 0)</code></div>
+    <div class="si">Arriva 0, senza errori: chiavi in costanti condivise.</div>
+    <div class="no">«Gioca ancora» con startActivity verso MainActivity</div>
+    <div class="si">La pila cresce a ogni partita: si usa finish().</div>
+    <div class="no">startActivity con un Intent implicito, senza try-catch</div>
+    <div class="si">Se nessuna app risponde, crash: si gestisce ActivityNotFoundException.</div>
+    <div class="no">«La MainActivity sotto viene distrutta.»</div>
+    <div class="si">È ferma (onStop) nella pila, e conserva il suo stato.</div>
+    <div class="no">exported="true" su una schermata interna</div>
+    <div class="si">Qualunque app la apre con extra falsi: exported="false".</div>
+  </div>
+  <aside class="notes">Il primo, il secondo e il quarto sono nel «Trova l'errore» dell'esercizio 12. Ripasso prima della verifica: coprire la colonna destra e far correggere a voce.</aside>
+</section>
+
+<section class="slide dark" data-es="20">
+  <div class="head"><p class="kicker">Riepilogo</p><h2>Che cosa portiamo a casa</h2></div>
+  <div class="g" style="--c:2">
+    <div class="col">
+      <ul class="points">
+        <li>Nuova Activity: classe, layout e riga nel manifest</li>
+        <li>Intent esplicito con putExtra; getIntExtra con un default</li>
+        <li>Chiavi in costanti, scritte una volta sola</li>
+        <li>Back stack: startActivity aggiunge, Indietro e finish() tolgono</li>
+        <li>Intent impliciti: ACTION_SEND, ACTION_VIEW, con try-catch</li>
+        <li>exported="false" per ciò che non deve aprirsi da fuori</li>
+      </ul>
+      <div class="callout hl small"><b>In verifica:</b> sai scrivere il codice che apre una schermata passando dati, disegnare la pila dopo una sequenza di tocchi e spiegare quando usare un Intent implicito.</div>
+    </div>
+    <dl class="glossario">
+      <dt>Intent</dt><dd>messaggio per avviare un componente</dd>
+      <dt>Esplicito</dt><dd>indica la classe da aprire</dd>
+      <dt>Implicito</dt><dd>indica un'azione, sceglie il sistema</dd>
+      <dt>Extra</dt><dd>dato allegato con una chiave</dd>
+      <dt>Back stack</dt><dd>pila delle Activity aperte</dd>
+      <dt>finish()</dt><dd>chiude l'Activity corrente</dd>
+      <dt>intent-filter</dt><dd>dichiara gli Intent che un'Activity accetta</dd>
+      <dt>exported</dt><dd>se altre app possono avviarla</dd>
+    </dl>
+  </div>
+  <aside class="notes">Gli esercizi sono nel file a parte: quiz sulle chiavi, sul manifest e sulla pila, puzzle sulle chiamate e sugli Intent impliciti, codice da completare, un'app da correggere, domande da verifica, quattro laboratori (la schermata del risultato, il passaggio dei punti, la pila simulata in Kotlin, condividi e apri) e un compito di realtà sull'app della gita. L'unità sulle applicazioni per sistemi mobili è conclusa: si consiglia una verifica sulle quattro lezioni, con un diagramma di navigazione da disegnare.</aside>
+</section>
+
+<script src="percorso.js"></script>
+</body>
+</html>

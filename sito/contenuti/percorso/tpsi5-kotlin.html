@@ -1,0 +1,513 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kotlin e la prima app · Novaula</title>
+<link rel="stylesheet" href="percorso.css">
+</head>
+<body data-accent="rosa" data-esercizi="tpsi5-kotlin-esercizi.html">
+
+<section class="slide cover">
+  <p class="kicker">TPSI · Applicazioni per sistemi mobili · Lezione 2 di 4</p>
+  <h1>Kotlin<br>e la prima app</h1>
+  <div class="g" style="--c:2;gap:40px;max-width:1560px">
+    <p class="lead">Kotlin è il linguaggio con cui Google consiglia di scrivere le app Android. Chi sa Java lo legge quasi subito: oggi impariamo le poche idee nuove, poi creiamo in Android Studio il progetto QuizTPSI, che crescerà nelle prossime due lezioni.</p>
+    <div class="card" style="background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.12);color:var(--night-ink)">
+      <p class="tag" style="color:var(--hl)">Alla fine della lezione saprai</p>
+      <ul class="points small">
+        <li>usare val e var, i template di stringa e if come espressione</li>
+        <li>scrivere funzioni con parametri di default e scelte con when</li>
+        <li>gestire i valori null con ?, ?. e ?: senza far chiudere l'app</li>
+        <li>filtrare e trasformare liste con le lambda e le data class</li>
+        <li>creare un progetto Empty Views Activity e riconoscerne i file</li>
+        <li>eseguire l'app e leggere il ciclo di vita in Logcat</li>
+      </ul>
+    </div>
+  </div>
+  <aside class="notes">Durata: 5 ore più gli esercizi. Unisce gli argomenti classici «Conoscere Kotlin per sviluppare App Android» e «La prima App in Android Studio». Divisione consigliata: ora 1 slide 2-5 (sintassi di base e funzioni) con l'esercizio 15; ora 2 slide 6-9 (null, lambda, data class) con il laboratorio 16; ora 3 slide 10-13 (Android Studio, progetto, manifest, Gradle) con il laboratorio 17; ora 4 slide 14-15 con il laboratorio 18 in Logcat; ora 5 slide 16-17, esercizi e avvio del compito di realtà. Software gratuito: Kotlin Playground (play.kotlinlang.org, nel browser, senza account) o IntelliJ IDEA Community per la prima parte; Android Studio con un emulatore Google APIs per la seconda. Nessuno studente crea account. Tutti i programmi Kotlin «da console» sono stati eseguiti con il compilatore Kotlin 2.0; il codice Android è stato compilato contro le classi di Android 15 con piccoli sostituti delle librerie androidx, senza un telefono: provare tutto in Android Studio prima della lezione. Prossima lezione: layout e interattività (TextView, ImageView, Button, Toast).</aside>
+</section>
+
+<section class="slide" data-es="1">
+  <div class="head"><p class="kicker">Da dove ripartiamo</p><h2>Sapete già Java e com'è fatto Android: manca il linguaggio delle app di oggi</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1fr 1.05fr">
+    <div class="col">
+      <p class="tag">Che cosa sapete già</p>
+      <table class="data compact">
+        <tr><td><b>Java</b></td><td>classi, record, liste, eccezioni</td></tr>
+        <tr><td><b>Android</b></td><td>ART esegue il bytecode DEX, ogni app ha la sua sandbox</td></tr>
+        <tr><td><b>Activity</b></td><td>una schermata con il suo ciclo di vita: onCreate, onStart, onResume…</td></tr>
+        <tr><td><b>Rotazione</b></td><td>ricrea l'Activity: lo stato si salva in un Bundle</td></tr>
+      </table>
+      <p class="small"><b>Che cosa manca:</b> scrivere da soli il codice Kotlin che avevamo solo letto, e un progetto vero da eseguire.</p>
+      <div class="callout hl small">Oggi due parti: prima il linguaggio, nel browser; poi il progetto <b>QuizTPSI</b> in Android Studio, che useremo fino alla fine dell'unità.</div>
+    </div>
+    <div class="col">
+      <div class="g" style="--c:2;gap:14px">
+        <pre class="code" style="font-size:20px;line-height:1.42;padding:12px 16px"><span class="c">// Java</span>
+<span class="k">public class</span> Main {
+  <span class="k">public static void</span> main(
+      String[] args) {
+    System.out.println(<span class="s">"Ciao"</span>);
+  }
+}</pre>
+        <pre class="code" style="font-size:20px;line-height:1.42;padding:12px 16px"><span class="c">// Kotlin</span>
+<span class="k">fun</span> main() {
+  println(<span class="s">"Ciao"</span>)
+}</pre>
+      </div>
+      <ul class="points small">
+        <li><b>2011</b> JetBrains presenta Kotlin; <b>2016</b> esce la versione 1.0</li>
+        <li><b>2017</b> Google lo supporta ufficialmente per Android</li>
+        <li><b>2019</b> Android diventa «Kotlin-first»; <b>2024</b> Kotlin 2.0</li>
+      </ul>
+      <div class="def" data-label="Interoperabilità">Kotlin compila in bytecode come Java: .kt → .class → classes.dex → ART. Classi Kotlin e Java convivono nello stesso progetto e si usano a vicenda.</div>
+    </div>
+  </div>
+  <aside class="notes">Collegamento con la lezione 1 dell'unità: nell'esempio della rotazione avevamo letto del Kotlin senza scriverlo. Kotlin compila in bytecode JVM, quindi entra nella stessa catena kt, class, dex, ART. È interoperabile con Java: una classe Kotlin può usare una libreria Java e viceversa, nello stesso progetto. JetBrains è l'azienda di IntelliJ IDEA, su cui si basa Android Studio. «Kotlin-first» (Google I/O 2019) vuol dire che le nuove API e la documentazione nascono prima per Kotlin. Kotlin 2.0 (2024) ha introdotto il nuovo compilatore K2. Il nome viene da un'isola vicino a San Pietroburgo, come Java è un'isola indonesiana.</aside>
+</section>
+
+<section class="slide" data-es="2, 3, 14">
+  <div class="head"><p class="kicker">Le basi</p><h2>val non cambia più, var sì: il tipo lo deduce il compilatore, e il punto e virgola non serve</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1.05fr 1fr">
+    <div class="col">
+      <pre class="code" style="font-size:22px;line-height:1.45;padding:14px 18px"><span class="k">val</span> nome = <span class="s">"Sara"</span>       <span class="c">// String, fisso</span>
+<span class="k">var</span> punti = 0          <span class="c">// Int, si può cambiare</span>
+punti += 3
+println(<span class="s">"Ciao <span class="hl">$nome</span>, hai <span class="hl">${punti * 10}</span> punti"</span>)
+
+<span class="k">val</span> esito = <span class="k">if</span> (punti &gt;= 3) <span class="s">"promossa"</span> <span class="k">else</span> <span class="s">"da rivedere"</span>
+println(esito)</pre>
+      <pre class="code" style="font-size:22px;line-height:1.45;padding:10px 18px"><span class="c">// output</span>
+Ciao Sara, hai 30 punti
+promossa</pre>
+    </div>
+    <div class="col">
+      <table class="data compact">
+        <tr><th>Java</th><th>Kotlin</th></tr>
+        <tr><td><code>final String n = "Sara";</code></td><td><code>val n = "Sara"</code></td></tr>
+        <tr><td><code>int punti = 0;</code></td><td><code>var punti = 0</code></td></tr>
+        <tr><td><code>"Ciao " + n</code></td><td><code>"Ciao $n"</code></td></tr>
+        <tr><td><code>c ? a : b</code></td><td><code>if (c) a else b</code></td></tr>
+      </table>
+      <div class="def" data-label="Template di stringa">$nome inserisce un valore nel testo; ${…} inserisce il risultato di un'espressione.</div>
+      <div class="callout hl small">Regola pratica: scrivi sempre <b>val</b>, e passa a var solo se il compilatore ti dice che il valore deve cambiare.</div>
+    </div>
+  </div>
+  <aside class="notes">Il tipo si può anche scrivere: val nome: String = "Sara". Inferenza non vuol dire tipizzazione debole: punti resta un Int, e punti = "tre" non compila. Kotlin non ha l'operatore ternario: if è un'espressione e restituisce un valore. Attenzione a una sottigliezza che torna nell'esercizio 2: val blocca il riferimento, non il contenuto. val lista = mutableListOf(1, 2) permette lista.add(3), ma non lista = altraLista. Provato in Kotlin 2.0: l'output è quello della slide.</aside>
+</section>
+
+<section class="slide" data-es="10">
+  <div class="head"><p class="kicker">Funzioni e scelte</p><h2>Una funzione si dichiara con fun, i parametri possono avere un valore di default e when sostituisce lo switch</h2></div>
+  <div class="g" style="--c:2">
+    <div class="col">
+      <pre class="code" style="font-size:22px;line-height:1.45;padding:14px 18px"><span class="k">fun</span> area(base: Double, altezza: Double = 1.0): Double {
+    <span class="k">return</span> base * altezza
+}
+
+<span class="k">fun</span> doppio(n: Int) = n * 2     <span class="c">// funzione espressione</span>
+
+area(4.0)                       <span class="c">// 4.0: altezza di default</span>
+area(4.0, 2.5)                  <span class="c">// 10.0</span>
+area(altezza = 3.0, base = 2.0) <span class="c">// 6.0: argomenti con nome</span></pre>
+      <p class="small">I parametri si scrivono <b>nome: Tipo</b>, il tipo restituito va dopo i due punti. Una funzione che non restituisce nulla ha tipo <b>Unit</b>, il void di Java, e non serve scriverlo.</p>
+    </div>
+    <div class="col">
+      <pre class="code" style="font-size:22px;line-height:1.45;padding:14px 18px"><span class="k">fun</span> fascia(voto: Int) = <span class="k">when</span> (voto) {
+    <span class="k">in</span> 9..10 -&gt; <span class="s">"A"</span>
+    <span class="k">in</span> 6..8  -&gt; <span class="s">"B"</span>
+    <span class="k">else</span>     -&gt; <span class="s">"C"</span>
+}</pre>
+      <div class="def" data-label="when">Confronta un valore con una serie di casi e restituisce il risultato del primo che corrisponde. Usato come espressione, vuole sempre <b>else</b>.</div>
+      <ul class="points small">
+        <li><b>9..10</b> è un intervallo: comprende sia 9 sia 10.</li>
+        <li>Niente <b>break</b>: un caso non «cade» nel successivo.</li>
+      </ul>
+    </div>
+  </div>
+  <aside class="notes">fascia(10) dà A, fascia(7) B, fascia(3) C: provato. I parametri di default sostituiscono molti overload di Java. Gli argomenti con nome rendono leggibili le chiamate con molti parametri dello stesso tipo, e li useremo spesso nelle API Android. Le funzioni possono stare fuori da una classe (funzioni di primo livello): in Java servirebbe un metodo statico. when può anche non avere argomento: allora ogni ramo è una condizione booleana, come nell'esempio svolto della prossima slide.</aside>
+</section>
+
+<section class="slide" data-es="10, 14">
+  <div class="head"><p class="kicker">Esempio svolto</p><h2>Dal voto al giudizio: una funzione con when, scritta e provata in quattro passi</h2></div>
+  <p class="small"><b>Richiesta:</b> da 9 in su «ottimo», da 6 in su «sufficiente», sotto il 6 «insufficiente». La funzione servirà al registro dei voti del laboratorio 16.</p>
+  <div class="g" style="--c:2;grid-template-columns:1.1fr 1fr">
+    <div class="esempio">
+      <p class="es-tit">Quattro passi</p>
+      <ol>
+        <li><b>Firma:</b> riceve un Int e restituisce una String: <code>fun giudizio(voto: Int): String</code>.</li>
+        <li><b>when senza argomento:</b> ogni ramo è una condizione. Si parte dalla soglia <b>più alta</b>.</li>
+        <li><b>else</b> per tutto il resto: è obbligatorio, perché when restituisce un valore.</li>
+        <li><b>Prova</b> con un valore per ramo e con i confini: 9, 6 e 5.</li>
+      </ol>
+      <p class="es-ris">giudizio(9) = ottimo, giudizio(6) = sufficiente, giudizio(5) = insufficiente</p>
+    </div>
+    <div class="col">
+      <pre class="code" style="font-size:23px;line-height:1.45;padding:14px 18px"><span class="k">fun</span> giudizio(voto: Int): String = <span class="k">when</span> {
+    voto &gt;= 9 -&gt; <span class="s">"ottimo"</span>
+    voto &gt;= 6 -&gt; <span class="s">"sufficiente"</span>
+    <span class="k">else</span>      -&gt; <span class="s">"insufficiente"</span>
+}</pre>
+      <div class="callout hl small"><b>L'ordine conta.</b> Se il ramo <code>voto &gt;= 6</code> viene per primo, anche il 9 diventa «sufficiente»: when si ferma al primo ramo vero.</div>
+    </div>
+  </div>
+  <aside class="notes">Provato in Kotlin 2.0. È lo schema da usare in verifica: firma, casi, caso di riserva, prove sui confini. I valori di confine (9 e 6) sono quelli dove si nascondono gli errori: chi scrive voto &gt; 6 invece di voto &gt;= 6 sbaglia proprio il 6. Domanda per la classe: che cosa restituisce giudizio(11)? «ottimo»: la funzione non controlla che il voto sia tra 1 e 10. Si può aggiungere un primo ramo voto !in 1..10 -&gt; "non valido". Esercizio 10 è la versione da completare.</aside>
+</section>
+
+<section class="slide" data-es="4, 7, 13">
+  <div class="head"><p class="kicker">Null safety</p><h2>In Kotlin un valore può essere null solo se il suo tipo lo dice, con il punto di domanda</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1.1fr 1fr">
+    <div class="col">
+      <pre class="code" style="font-size:22px;line-height:1.45;padding:14px 18px"><span class="k">var</span> classe: String = <span class="s">"5G"</span>
+classe = <span class="k">null</span>                  <span class="c">// ✗ non compila</span>
+
+<span class="k">var</span> nota: String? = <span class="k">null</span>      <span class="c">// ✓ può essere null</span>
+nota?.length                    <span class="c">// null, nessun crash</span>
+nota?.length ?: 0               <span class="c">// 0, valore di riserva</span>
+nota!!.length                   <span class="c">// NullPointerException</span>
+<span class="k">if</span> (nota != <span class="k">null</span>) nota.length  <span class="c">// smart cast: qui è String</span>
+
+<span class="s">"42"</span>.toIntOrNull()              <span class="c">// 42</span>
+<span class="s">"42a"</span>.toIntOrNull()             <span class="c">// null, non un'eccezione</span></pre>
+      <p class="cit">«Lo chiamo il mio errore da un miliardo di dollari: è stata l'invenzione del riferimento nullo, nel 1965.» <span>Tony Hoare, QCon Londra 2009</span></p>
+    </div>
+    <div class="col">
+      <table class="data compact">
+        <tr><th>Simbolo</th><th>Che cosa fa</th></tr>
+        <tr><td><b>String?</b></td><td>il tipo ammette null</td></tr>
+        <tr><td><b>?.</b></td><td>chiamata sicura: se è null, il risultato è null</td></tr>
+        <tr><td><b>?:</b></td><td>operatore Elvis: il valore di riserva se a sinistra c'è null</td></tr>
+        <tr><td><b>!!</b></td><td>«sono sicuro che non è null»: se sbagli, crash</td></tr>
+      </table>
+      <div class="def" data-label="Smart cast">Dopo un controllo <code>!= null</code> il compilatore tratta la variabile come non nulla, senza conversioni.</div>
+      <div class="callout hl small">In Java il NullPointerException si scopre quando l'app si chiude in mano all'utente; in Kotlin quasi sempre <b>prima</b>, quando compili.</div>
+    </div>
+  </div>
+  <aside class="notes">Originale: «I call it my billion-dollar mistake. It was the invention of the null reference in 1965.» Traduzione nostra. Tony Hoare introdusse il riferimento nullo nel linguaggio ALGOL W; è anche l'autore del Quicksort. Il nome Elvis viene dal ciuffo: ?: girato di lato ricorda la pettinatura di Elvis Presley. !! va usato quasi mai: è un modo per rimettere il NullPointerException di Java. In Android lo stato salvato è di tipo Bundle?: null alla prima apertura, per questo nella lezione precedente avevamo scritto savedInstanceState?.getInt("contatore") ?: 0. Le API Java viste da Kotlin hanno tipi «piattaforma», senza garanzie: lì serve attenzione.</aside>
+</section>
+
+<section class="slide" data-es="15">
+  <div class="head"><p class="kicker">Esempio svolto su un caso nuovo</p><h2>I punteggi del torneo di pallavolo, scritti a mano: quali sono validi e qual è la media?</h2></div>
+  <p class="small">Al torneo d'istituto i capitani scrivono i punti del primo set in un modulo online. Qualcuno scrive in lettere, qualcuno lascia vuoto, un campo non arriva proprio (null). Il programma deve tenere solo i numeri, senza fermarsi.</p>
+  <div class="g" style="--c:2;grid-template-columns:1fr 1.1fr">
+    <div class="esempio">
+      <p class="es-tit">Un elemento alla volta</p>
+      <ol>
+        <li><b>"25"</b>: toIntOrNull dà 25. Si tiene.</li>
+        <li><b>"ventuno"</b> e <b>""</b>: non sono numeri, toIntOrNull dà null. Si scartano.</li>
+        <li><b>null</b>: <code>it?.toIntOrNull()</code> non chiama niente e dà null. Si scarta.</li>
+        <li><b>"18"</b> e <b>"23"</b>: si tengono. mapNotNull butta via tutti i null.</li>
+      </ol>
+      <p class="es-ris">validi [25, 18, 23], media (25 + 18 + 23) ÷ 3 = 22.0, scartati 3</p>
+    </div>
+    <div class="col">
+      <pre class="code" style="font-size:22px;line-height:1.45;padding:14px 18px"><span class="k">val</span> scritti = listOf(<span class="s">"25"</span>, <span class="s">"ventuno"</span>, <span class="s">""</span>,
+                      <span class="k">null</span>, <span class="s">"18"</span>, <span class="s">"23"</span>)
+<span class="k">val</span> validi = scritti.<span class="hl">mapNotNull { it?.toIntOrNull() }</span>
+
+println(validi)
+println(<span class="s">"Validi: ${validi.size}, media ${validi.average()}"</span>)</pre>
+      <pre class="code" style="font-size:22px;line-height:1.45;padding:10px 18px"><span class="c">// output</span>
+[25, 18, 23]
+Validi: 3, media 22.0</pre>
+      <div class="callout small">In Java servirebbero un ciclo, un <b>try-catch</b> per NumberFormatException e un controllo sul null. Qui basta una riga.</div>
+    </div>
+  </div>
+  <aside class="notes">Provato in Kotlin 2.0, output identico. La lista ha tipo List&lt;String?&gt;: per questo serve it?. prima di toIntOrNull. it è il nome automatico del parametro di una lambda con un solo parametro (slide 8). average() restituisce un Double anche se i numeri sono interi: per questo 22.0. Un caso che sorprende: " 25" con lo spazio dà null; nel laboratorio 15 si può aggiungere trim(). Lo stesso schema serve in un'app: ogni dato che arriva da un utente o dalla rete può essere vuoto o sbagliato, e l'app non deve chiudersi.</aside>
+</section>
+
+<section class="slide" data-es="11">
+  <div class="head"><p class="kicker">Lambda e collezioni</p><h2>Una lambda è un pezzo di codice passato come valore: con le liste sostituisce quasi tutti i cicli</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1.1fr 1fr">
+    <div class="col">
+      <pre class="code" style="font-size:22px;line-height:1.45;padding:14px 18px"><span class="k">val</span> voti = listOf(7, 4, 9, 6, 8)
+
+voti.filter { it &gt;= 6 }      <span class="c">// [7, 9, 6, 8]</span>
+voti.map { it * 10 }         <span class="c">// [70, 40, 90, 60, 80]</span>
+voti.count { it &lt; 6 }        <span class="c">// 1</span>
+voti.sortedDescending()      <span class="c">// [9, 8, 7, 6, 4]</span>
+voti.average()               <span class="c">// 6.8</span>
+
+<span class="k">val</span> doppio = { n: Int -&gt; n * 2 }
+doppio(21)                   <span class="c">// 42</span></pre>
+      <p class="small"><b>listOf</b> crea una lista che non si modifica; <b>mutableListOf</b> una lista con add e remove.</p>
+    </div>
+    <div class="col">
+      <div class="def" data-label="Lambda">{ parametri -&gt; corpo }. L'ultima espressione è il risultato. Con un solo parametro si può non nominarlo e usare <b>it</b>.</div>
+      <div class="card soft"><p class="tag">Lambda in fondo alla chiamata</p><p class="small">Se l'ultimo parametro di una funzione è una lambda, si scrive <b>fuori</b> dalle parentesi. Per questo in Android vedrai:</p>
+        <pre class="code" style="font-size:21px;line-height:1.4;padding:10px 14px;margin-top:8px">btnVero.setOnClickListener {
+    controlla(<span class="k">true</span>)
+}</pre></div>
+      <p class="small">È il codice che parte quando si tocca il pulsante: lo scriveremo nella prossima lezione.</p>
+    </div>
+  </div>
+  <aside class="notes">Tutti i risultati sono stati provati in Kotlin 2.0. filter tiene gli elementi per cui la lambda dà true; map trasforma ogni elemento; count conta. Si possono concatenare: voti.filter { it &gt;= 6 }.map { it * 10 }. Le stesse idee esistono in Java con gli stream (voti.stream().filter(v -&gt; v &gt;= 6)), ma con più cerimonia. setOnClickListener vuole un oggetto View.OnClickListener, un'interfaccia Java con un solo metodo: Kotlin accetta al suo posto una lambda (conversione SAM). In Java prima di Java 8 serviva una classe anonima di cinque righe.</aside>
+</section>
+
+<section class="slide" data-es="11, 16, 19">
+  <div class="head"><p class="kicker">Data class</p><h2>Una data class descrive un dato in una riga: Kotlin scrive per te toString, equals e copy</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1.15fr 1fr">
+    <div class="col">
+      <pre class="code" style="font-size:22px;line-height:1.45;padding:14px 18px"><span class="k">data class</span> Squadra(<span class="k">val</span> nome: String, <span class="k">val</span> punti: Int)
+
+<span class="k">val</span> classifica = listOf(Squadra(<span class="s">"5G"</span>, 9), Squadra(<span class="s">"4A"</span>, 12),
+                        Squadra(<span class="s">"3E"</span>, 6), Squadra(<span class="s">"5F"</span>, 7))
+
+classifica.sortedByDescending { it.punti }.map { it.nome }
+                                    <span class="c">// [4A, 5G, 5F, 3E]</span>
+classifica.filter { it.punti &gt;= 7 }.size     <span class="c">// 3</span>
+classifica.maxBy { it.punti }    <span class="c">// Squadra(nome=4A, punti=12)</span>
+
+<span class="k">val</span> nuova = classifica[0].copy(punti = 12)
+nuova == Squadra(<span class="s">"5G"</span>, 12)         <span class="c">// true: confronta i valori</span></pre>
+    </div>
+    <div class="col">
+      <div class="def" data-label="data class">Una classe che serve a contenere dati. Dai parametri del costruttore Kotlin genera <b>toString</b>, <b>equals</b> e <b>hashCode</b>, e <b>copy</b>.</div>
+      <table class="data compact">
+        <tr><th>Java</th><th>Kotlin</th></tr>
+        <tr><td>record Squadra(String nome, int punti)</td><td>data class Squadra(val nome: String, val punti: Int)</td></tr>
+        <tr><td><code>a.equals(b)</code></td><td><code>a == b</code></td></tr>
+        <tr><td><code>a == b</code> (stesso oggetto)</td><td><code>a === b</code></td></tr>
+      </table>
+      <div class="callout hl small">Nella prossima lezione una data class <b>Domanda</b> conterrà testo, immagine e risposta di ogni domanda del quiz.</div>
+    </div>
+  </div>
+  <aside class="notes">Provato in Kotlin 2.0, output identico. È il cugino del record di Java 16 usato nel laboratorio sulla batteria della lezione 1. copy crea un oggetto nuovo cambiando solo alcuni campi: l'originale non cambia, perché i campi sono val. Trappola per chi viene da Java: in Kotlin == confronta i contenuti (chiama equals), === confronta i riferimenti. Per controllare: classifica.sumOf { it.punti } dà 34. Le squadre sono identificate dalle classi, senza nomi di persone.</aside>
+</section>
+
+<section class="slide" data-es="6, 8">
+  <div class="head"><p class="kicker">Lo strumento</p><h2>Android Studio è l'IDE gratuito per Android: il nuovo progetto parte dal modello Empty Views Activity</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1fr 1.05fr">
+    <div class="col">
+      <table class="data compact">
+        <tr><th>Parte</th><th>A che cosa serve</th></tr>
+        <tr><td><b>Editor</b></td><td>codice ed editor visuale dei layout, basato su IntelliJ IDEA</td></tr>
+        <tr><td><b>SDK Manager</b></td><td>scarica le versioni di Android e gli strumenti di build</td></tr>
+        <tr><td><b>Gradle</b></td><td>il sistema di build: compila, scarica librerie, crea l'APK</td></tr>
+        <tr><td><b>Device Manager</b></td><td>crea i telefoni virtuali e mostra quelli collegati</td></tr>
+        <tr><td><b>Logcat</b></td><td>il registro del telefono: i tuoi messaggi e gli errori</td></tr>
+      </table>
+      <p class="nota-ai">Android Studio ha un assistente AI, Gemini, che spiega gli errori di build e propone codice. Va trattato come un collega frettoloso: si ascolta, poi si verifica in Logcat.</p>
+    </div>
+    <div class="col">
+      <div class="card soft"><p class="tag">New Project, le scelte</p>
+        <ul class="points small">
+          <li>Modello <b>Empty Views Activity</b>, non «Empty Activity»</li>
+          <li>Name <b>QuizTPSI</b>, package <b>it.novaula.quiztpsi</b></li>
+          <li>Language <b>Kotlin</b>, Minimum SDK <b>API 24</b></li>
+          <li>Build configuration language: <b>Kotlin DSL</b></li>
+        </ul></div>
+      <div class="callout hl small">«Empty Activity» crea un progetto <b>Jetpack Compose</b>: l'interfaccia è scritta in Kotlin e non c'è nessun layout XML. Noi usiamo le <b>View</b> con l'XML.</div>
+    </div>
+  </div>
+  <aside class="notes">Android Studio è prodotto da Google sulla base di IntelliJ IDEA di JetBrains. Il primo avvio scarica gigabyte di componenti: in laboratorio va fatto prima, con il tecnico; la rete deve permettere dl.google.com, maven.google.com, repo.maven.apache.org e plugins.gradle.org. I nomi dei menu cambiano tra le versioni: se un percorso non coincide, Maiusc due volte apre la ricerca. API 24 è Android 7.0: Android Studio mostra la percentuale stimata di telefoni compatibili. Compose è il toolkit moderno raccomandato da Google, e per questo è il modello predefinito: studiamo le View perché le usano il libro e moltissime app esistenti, e perché l'XML separa bene aspetto e logica. Gemini in Android Studio richiede l'accesso con un account Google: nei PC della scuola solo dimostrazione del docente, senza incollare codice o dati riservati.</aside>
+</section>
+
+<section class="slide" data-es="5">
+  <div class="head"><p class="kicker">La struttura del progetto</p><h2>Il codice Kotlin dice che cosa fare, le risorse in res/ dicono come appare: la classe R le collega</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1fr 1.1fr">
+    <pre class="code" style="font-size:22px;line-height:1.42;padding:14px 18px;align-self:start">app/
+├─ manifests/
+│   └─ AndroidManifest.xml
+├─ kotlin+java/
+│   └─ it.novaula.quiztpsi/
+│       └─ MainActivity.kt
+└─ res/
+    ├─ drawable/    <span class="c">immagini</span>
+    ├─ layout/
+    │   └─ activity_main.xml
+    ├─ mipmap/      <span class="c">icona dell'app</span>
+    └─ values/      <span class="c">strings, colors, themes</span>
+Gradle Scripts/
+└─ build.gradle.kts (Module :app)</pre>
+    <div class="col">
+      <div class="def" data-label="Risorsa">Un file che non è codice: testo, colore, immagine, layout. Sta in res/, in una cartella per tipo.</div>
+      <div class="def" data-label="Classe R">Generata dal build: dà un numero intero a ogni risorsa. <code>R.layout.activity_main</code>, <code>R.string.app_name</code>, <code>R.id.main</code>.</div>
+      <ul class="points small">
+        <li>Sul disco i file stanno in <b>app/src/main/</b>: la vista «Android» di Studio li raggruppa per tipo.</li>
+        <li>Il nome dell'app è in <b>res/values/strings.xml</b>, alla voce app_name.</li>
+        <li>Per tradurre l'app in inglese si aggiunge <b>values-en/strings.xml</b>: il codice non cambia.</li>
+      </ul>
+    </div>
+  </div>
+  <aside class="notes">La cartella del codice si chiama «java» nelle versioni meno recenti e «kotlin+java» nelle più recenti. Il file gradle/libs.versions.toml (version catalog) raccoglie le versioni delle librerie. La classe R non si scrive e non si modifica: se il build fallisce per un errore in un file XML, R non viene generata e tutto il codice sembra rotto. In quel caso l'errore vero è nell'XML. Far aprire a ognuno i file della slide e trovare app_name in strings.xml: serve nel laboratorio 17.</aside>
+</section>
+
+<section class="slide" data-es="17">
+  <div class="head"><p class="kicker">Il codice generato</p><h2>MainActivity, riga per riga: setContentView carica il layout, il resto lascia spazio alle barre di sistema</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1.2fr 1fr">
+    <pre class="code" style="font-size:21px;line-height:1.45;padding:14px 18px;align-self:start"><span class="k">class</span> MainActivity : AppCompatActivity() {
+    <span class="k">override fun</span> onCreate(savedInstanceState: Bundle?) {
+        <span class="k">super</span>.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        <span class="hl">setContentView(R.layout.activity_main)</span>
+        ViewCompat.setOnApplyWindowInsetsListener(
+                findViewById(R.id.main)) { v, insets -&gt;
+            <span class="k">val</span> bars = insets.getInsets(
+                WindowInsetsCompat.Type.systemBars())
+            v.setPadding(bars.left, bars.top,
+                bars.right, bars.bottom)
+            insets
+        }
+    }
+}</pre>
+    <div class="col">
+      <table class="data compact">
+        <tr><td><b>: AppCompatActivity()</b></td><td>è l'extends di Java</td></tr>
+        <tr><td><b>override fun onCreate</b></td><td>la prima chiamata del ciclo di vita; override è obbligatorio</td></tr>
+        <tr><td><b>Bundle?</b></td><td>lo stato salvato: null alla prima apertura</td></tr>
+        <tr><td><b>setContentView</b></td><td>trasforma il layout XML in oggetti View e li mostra</td></tr>
+        <tr><td><b>il blocco finale</b></td><td>sposta il contenuto sotto la barra di stato</td></tr>
+      </table>
+      <div class="callout hl small">Il blocco finale cerca la View con id <b>main</b>: se cambi il layout, quell'id deve restare, altrimenti l'app si chiude all'avvio.</div>
+    </div>
+  </div>
+  <aside class="notes">Il codice generato può variare un po' con la versione di Android Studio. enableEdgeToEdge e il listener ci sono perché le app che puntano ad Android 15 (API 35) vengono disegnate da bordo a bordo: senza padding il contenuto finirebbe sotto la barra di stato. Se si toglie l'id main dal layout, findViewById restituisce null e il listener lancia un'eccezione all'avvio. Ripasso di Kotlin: la lambda finale { v, insets -&gt; … } ha due parametri e restituisce l'ultima espressione, insets. Codice compilato con il compilatore Kotlin contro le classi di Android 15, con sostituti delle librerie androidx: provarlo in Android Studio prima della lezione. In un progetto Compose al posto di setContentView c'è setContent { … }.</aside>
+</section>
+
+<section class="slide" data-es="9">
+  <div class="head"><p class="kicker">Manifest e Gradle</p><h2>Il manifest dice quale Activity parte per prima; Gradle dice per quali versioni di Android è fatta l'app</h2></div>
+  <div class="g" style="--c:2">
+    <div class="col">
+      <pre class="code" style="font-size:20px;line-height:1.42;padding:12px 16px"><span class="c">&lt;!-- AndroidManifest.xml --&gt;</span>
+&lt;application android:label=<span class="s">"@string/app_name"</span> …&gt;
+  &lt;activity android:name=<span class="s">".MainActivity"</span>
+      android:exported=<span class="s">"true"</span>&gt;
+    &lt;intent-filter&gt;
+      &lt;action android:name=
+        <span class="s">"android.intent.action.MAIN"</span>/&gt;
+      &lt;category android:name=
+        <span class="s">"android.intent.category.LAUNCHER"</span>/&gt;
+    &lt;/intent-filter&gt;
+  &lt;/activity&gt;
+&lt;/application&gt;</pre>
+      <ul class="points small">
+        <li><b>MAIN + LAUNCHER</b>: è il punto d'ingresso e ha l'icona nel menu.</li>
+        <li><b>exported="true"</b>: il launcher, che è un'altra app, la può avviare. Da Android 12 va scritto.</li>
+      </ul>
+    </div>
+    <div class="col">
+      <pre class="code" style="font-size:20px;line-height:1.42;padding:12px 16px"><span class="c">// build.gradle.kts (Module :app)</span>
+android {
+    namespace = <span class="s">"it.novaula.quiztpsi"</span>
+    compileSdk = 36
+    defaultConfig {
+        applicationId = <span class="s">"it.novaula.quiztpsi"</span>
+        minSdk = 24
+        targetSdk = 36
+        versionCode = 1
+        versionName = <span class="s">"1.0"</span>
+    }
+}</pre>
+      <table class="data compact">
+        <tr><td><b>minSdk</b></td><td>la versione più vecchia su cui l'app si installa</td></tr>
+        <tr><td><b>targetSdk</b></td><td>la versione per cui è stata provata</td></tr>
+        <tr><td><b>compileSdk</b></td><td>le API disponibili quando compili</td></tr>
+        <tr><td><b>applicationId</b></td><td>il nome unico dell'app sul telefono e sullo store</td></tr>
+      </table>
+    </div>
+  </div>
+  <aside class="notes">Ogni Activity dell'app deve comparire nel manifest: lo vedremo nella lezione 4 con la seconda schermata. .MainActivity è relativo al namespace. android:exported esplicito è obbligatorio per le app che puntano ad Android 12 (API 31) o successivi quando il componente ha un intent-filter. I numeri di compileSdk e targetSdk dipendono dalla versione di Android Studio: non importa che coincidano con la slide. versionCode è un intero che deve crescere a ogni pubblicazione; versionName è quello che vede l'utente. Google Play chiede un targetSdk recente (lezione 1). Senza il filtro MAIN/LAUNCHER l'app si installa ma non ha l'icona: esercizio 9.</aside>
+</section>
+
+<section class="slide" data-es="12, 17">
+  <div class="head"><p class="kicker">Eseguire l'app</p><h2>Un clic su Run fa cinque passi: compila, crea l'APK di debug, lo installa e avvia l'Activity di partenza</h2></div>
+  <div class="flow" style="gap:22px;font-size:19px">
+    <div class="card soft"><b>Gradle</b><span>compila Kotlin e risorse, genera R</span></div>
+    <div class="card soft"><b>D8</b><span>crea classes.dex</span></div>
+    <div class="card soft"><b>APK di debug</b><span>firmato con una chiave di prova</span></div>
+    <div class="card soft"><b>adb install</b><span>sul telefono o sull'emulatore</span></div>
+    <div class="card fill"><b>Avvio</b><span>l'Activity MAIN + LAUNCHER, poi onCreate</span></div>
+  </div>
+  <div class="g" style="--c:3">
+    <div class="card soft"><p class="tag">Emulatore</p><p class="small">Un telefono virtuale creato in Device Manager. Vuole un PC con abbastanza RAM e la virtualizzazione attiva nel BIOS.</p></div>
+    <div class="card soft"><p class="tag">Telefono via USB</p><p class="small">Impostazioni, Info sul telefono: 7 tocchi su <b>Numero build</b>, poi Opzioni sviluppatore, <b>Debug USB</b>.</p></div>
+    <div class="card soft"><p class="tag">Debug wireless</p><p class="small">Da Android 11, via Wi-Fi con un codice di abbinamento, sulla stessa rete del PC.</p></div>
+  </div>
+  <div class="def" data-label="adb · Android Debug Bridge">Lo strumento a riga di comando che parla con il dispositivo: installa, avvia, legge i log. Android Studio lo usa dietro le quinte.</div>
+  <aside class="notes">La chiave di debug viene creata da sola sul PC: un APK di debug non si può pubblicare su Google Play. Collegamento con la lezione 1: kt, class, dex, ART. In classe si usa l'emulatore con un'immagine Google APIs, senza Play Store e senza account. Al primo collegamento di un telefono vero compare la richiesta di autorizzare il PC con la sua impronta RSA: accettare solo sui PC di cui ci si fida, e disattivare il debug USB dopo il laboratorio, perché dà al PC un controllo ampio sul telefono. Nessuno studente è obbligato a usare il proprio telefono. Se la rete della scuola isola i dispositivi, il debug wireless non funziona. Errori frequenti: virtualizzazione spenta, disco pieno (ogni immagine occupa alcuni GB), cavo solo di ricarica.</aside>
+</section>
+
+<section class="slide" data-es="18">
+  <div class="head"><p class="kicker">Esempio svolto</p><h2>Il ciclo di vita dal vivo: con Log.d ogni chiamata compare in Logcat, e la rotazione si vede</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1.05fr 1fr">
+    <div class="col">
+      <pre class="code" style="font-size:21px;line-height:1.45;padding:14px 18px"><span class="k">private const val</span> TAG = <span class="s">"QuizTPSI"</span>
+
+<span class="k">class</span> MainActivity : AppCompatActivity() {
+  <span class="k">override fun</span> onCreate(savedInstanceState: Bundle?) {
+    <span class="k">super</span>.onCreate(savedInstanceState)
+    setContentView(R.layout.activity_main)
+    <span class="hl">Log.d(TAG, "onCreate")</span>
+  }
+  <span class="k">override fun</span> onStart() {
+    <span class="k">super</span>.onStart(); Log.d(TAG, <span class="s">"onStart"</span>)
+  }
+  <span class="c">// uguale per onResume, onPause, onStop, onDestroy</span>
+}</pre>
+      <p class="small">In Logcat si scrive il filtro <b>tag:QuizTPSI</b>: restano solo i nostri messaggi.</p>
+    </div>
+    <div class="esempio">
+      <p class="es-tit">Che cosa compare, azione per azione</p>
+      <ol>
+        <li><b>Avvio:</b> onCreate, onStart, onResume.</li>
+        <li><b>Rotazione:</b> onPause, onStop, onDestroy, poi di nuovo onCreate, onStart, onResume. L'Activity è nuova.</li>
+        <li><b>Home:</b> onPause, onStop. Nessun onDestroy: l'app resta in memoria.</li>
+        <li><b>Ritorno:</b> onStart, onResume (e onRestart, se lo registri).</li>
+      </ol>
+      <p class="es-ris">la tabella della lezione 1 diventa vera: 3 + 6 + 2 + 2 righe in Logcat</p>
+    </div>
+  </div>
+  <aside class="notes">Il codice è stato compilato con il compilatore Kotlin contro le classi di Android 15; l'output di Logcat non è stato visto su un dispositivo da chi ha preparato la lezione: provarlo prima sull'emulatore. Log.d scrive al livello debug; Log.e scrive gli errori in rosso. Nell'emulatore la rotazione si fa con i pulsanti della barra laterale; sul telefono serve la rotazione automatica attiva. Se la rotazione non ricrea l'Activity, controllare che nel manifest non ci sia android:configChanges. Ctrl+O in Android Studio genera gli override. Il filtro tag: è la sintassi del Logcat recente; nelle versioni vecchie si scrive il tag nella casella di ricerca. Premendo Indietro sull'Activity principale, da Android 12 l'app di solito va solo in secondo piano: onDestroy non sempre compare.</aside>
+</section>
+
+<section class="slide" data-es="13">
+  <div class="head"><p class="kicker">Attenzione</p><h2>Gli errori più comuni con Kotlin e con il primo progetto</h2></div>
+  <div class="errori">
+    <div class="no"><code>val tentativi = 0</code> e poi <code>tentativi++</code></div>
+    <div class="si">Non compila: un val non si riassegna. Serve var.</div>
+    <div class="no"><code>var nome: String = null</code></div>
+    <div class="si">Non compila: serve il tipo String? e poi ?. oppure ?:.</div>
+    <div class="no"><code>"7 ".toInt()</code> su un dato scritto dall'utente</div>
+    <div class="si">NumberFormatException: meglio <code>trim().toIntOrNull() ?: 0</code>.</div>
+    <div class="no">Usare !! «per far tacere il compilatore»</div>
+    <div class="si">Rimette il crash di Java. Si usa ?. con ?:, o un controllo != null.</div>
+    <div class="no">Modello Empty Activity: compare setContent { … }</div>
+    <div class="si">È Compose. Si ricrea il progetto con Empty Views Activity.</div>
+    <div class="no">Togliere l'id main dal layout generato</div>
+    <div class="si">L'app si chiude all'avvio: il codice generato lo cerca.</div>
+  </div>
+  <aside class="notes">I primi tre sono il «Trova l'errore» dell'esercizio 13, provati con il compilatore: «'val' cannot be reassigned», «Null cannot be a value of a non-null type String», e a runtime NumberFormatException: For input string: "7 ". Ripasso prima della verifica: coprire la colonna destra e far correggere a voce.</aside>
+</section>
+
+<section class="slide dark" data-es="20">
+  <div class="head"><p class="kicker">Riepilogo</p><h2>Che cosa portiamo a casa</h2></div>
+  <div class="g" style="--c:2">
+    <div class="col">
+      <ul class="points">
+        <li>val fisso, var variabile; "$nome" dentro il testo</li>
+        <li>fun con parametri di default; when con else</li>
+        <li>String? ammette null: ?. chiama solo se c'è, ?: dà la riserva</li>
+        <li>filter, map, count con le lambda; data class con copy</li>
+        <li>Empty Views Activity: Kotlin in MainActivity, aspetto in res/</li>
+        <li>Run: Gradle, D8, APK di debug, adb, Activity di avvio</li>
+      </ul>
+      <div class="callout hl small"><b>In verifica:</b> sai tradurre poche righe da Java a Kotlin, gestire un valore che può essere null e spiegare a che cosa servono manifest, res/ e Gradle.</div>
+    </div>
+    <dl class="glossario">
+      <dt>val / var</dt><dd>valore fisso / variabile</dd>
+      <dt>String?</dt><dd>tipo che ammette null</dd>
+      <dt>?: (Elvis)</dt><dd>valore di riserva se c'è null</dd>
+      <dt>Lambda</dt><dd>codice passato come valore</dd>
+      <dt>data class</dt><dd>classe per i dati, con copy</dd>
+      <dt>R</dt><dd>classe generata con gli id delle risorse</dd>
+      <dt>Manifest</dt><dd>dichiara Activity, permessi e avvio</dd>
+      <dt>Logcat</dt><dd>registro dei messaggi del telefono</dd>
+    </dl>
+  </div>
+  <aside class="notes">Gli esercizi sono nel file a parte: quiz su val, null e progetto, puzzle su operatori e file, una funzione da completare, un programma da correggere, domande da verifica, quattro laboratori (voti nel Kotlin Playground, registro con data class, il progetto QuizTPSI, il ciclo di vita in Logcat) e un compito di realtà sul torneo d'istituto. Prossima lezione: layout e interattività, con TextView, ImageView, Button e Toast nel progetto QuizTPSI.</aside>
+</section>
+
+<script src="percorso.js"></script>
+</body>
+</html>

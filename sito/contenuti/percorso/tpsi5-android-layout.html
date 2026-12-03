@@ -1,0 +1,451 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Layout e interattività · Novaula</title>
+<link rel="stylesheet" href="percorso.css">
+</head>
+<body data-accent="rosa" data-esercizi="tpsi5-android-layout-esercizi.html">
+
+<section class="slide cover">
+  <p class="kicker">TPSI · Applicazioni per sistemi mobili · Lezione 3 di 4</p>
+  <h1>Layout<br>e interattività</h1>
+  <div class="g" style="--c:2;gap:40px;max-width:1560px">
+    <p class="lead">QuizTPSI prende forma e impara ad ascoltare: un titolo, un'immagine, una domanda, i pulsanti Vero e Falso e un messaggio che compare e sparisce. Oggi disegniamo la schermata in XML e la facciamo reagire dal codice Kotlin.</p>
+    <div class="card" style="background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.12);color:var(--night-ink)">
+      <p class="tag" style="color:var(--hl)">Alla fine della lezione saprai</p>
+      <ul class="points small">
+        <li>descrivere una schermata come albero di View e ViewGroup</li>
+        <li>scrivere un layout con LinearLayout, dp, sp, padding e margin</li>
+        <li>mettere testi, colori e immagini nelle risorse, con contentDescription</li>
+        <li>trovare le View dal codice e cambiarne testo e immagine</li>
+        <li>reagire a un tocco con setOnClickListener e mostrare un Toast</li>
+        <li>non perdere lo stato del quiz quando il telefono ruota</li>
+      </ul>
+    </div>
+  </div>
+  <aside class="notes">Durata: 5 ore più gli esercizi. Unisce gli argomenti classici «La modifica del layout: TextView e ImageView» e «L'interattività: Button e Toast». Divisione consigliata: ora 1 slide 2-6 (albero di View, contenitori, XML, risorse) con il laboratorio 15; ora 2 slide 7-9 (immagini e codice) con il laboratorio 16; ora 3 slide 10-12 (eventi, Toast, logica) con il laboratorio 17; ora 4 slide 13-14 (segnapunti e rotazione) con il laboratorio 18; ora 5 slide 15-16, esercizi e avvio del compito di realtà. Si riparte dal progetto QuizTPSI della lezione 2: chi non ce l'ha lo ricrea in 5 minuti con Empty Views Activity. Usiamo le View con layout XML, come i materiali classici; Jetpack Compose, il toolkit moderno di Google, è citato nelle note della slide 5. Il codice Kotlin è stato compilato contro le classi di Android 15 con sostituti delle librerie androidx; i file XML sono stati controllati solo come XML ben formato, senza il build di Android: provare tutto in Android Studio prima della lezione. Se gli emulatori sono lenti, l'anteprima Design/Split dell'editor di layout non richiede di eseguire l'app. Prossima lezione: Intent e nuove Activity.</aside>
+</section>
+
+<section class="slide" data-es="1">
+  <div class="head"><p class="kicker">Da dove ripartiamo</p><h2>QuizTPSI si avvia e mostra «Hello World!»: ora serve una schermata vera, che risponda ai tocchi</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1fr 1fr">
+    <div class="col">
+      <p class="tag">Che cosa abbiamo già</p>
+      <table class="data compact">
+        <tr><td><b>Progetto</b></td><td>Empty Views Activity, package it.novaula.quiztpsi</td></tr>
+        <tr><td><b>MainActivity</b></td><td>setContentView(R.layout.activity_main)</td></tr>
+        <tr><td><b>Kotlin</b></td><td>val e var, lambda, data class, null safety</td></tr>
+        <tr><td><b>Logcat</b></td><td>la rotazione ricrea l'Activity: l'abbiamo visto dal vivo</td></tr>
+      </table>
+      <p class="small"><b>Che cosa manca:</b> la schermata della domanda, i pulsanti per rispondere, i punti, e un quiz che non riparta da capo quando giri il telefono.</p>
+    </div>
+    <div class="col">
+      <div class="card soft">
+        <p class="tag">Il quiz di oggi: tre domande Vero/Falso</p>
+        <ol class="steps small">
+          <li>Android usa un kernel Linux. <b>Vero</b></li>
+          <li>ART esegue i file .class come la JVM. <b>Falso</b></li>
+          <li>In Kotlin una variabile val si può riassegnare. <b>Falso</b></li>
+        </ol>
+      </div>
+      <div class="callout hl small">Due parti: prima <b>come appare</b> (layout e risorse, in XML), poi <b>che cosa fa</b> (eventi e logica, in Kotlin).</div>
+    </div>
+  </div>
+  <aside class="notes">Le tre domande ripassano le due lezioni precedenti: il kernel Linux e ART dalla lezione 1, val dalla lezione 2. Gli studenti possono aggiungerne altre nel compito di realtà. La separazione tra aspetto (XML in res/) e comportamento (Kotlin) è la stessa vista sul web tra HTML/CSS e JavaScript.</aside>
+</section>
+
+<section class="slide" data-es="14">
+  <div class="head"><p class="kicker">Com'è fatta una schermata</p><h2>Una schermata è un albero: i ViewGroup contengono e dispongono, le View disegnano</h2></div>
+  <div class="org" style="gap:30px;font-size:26px">
+    <div class="org-box top">LinearLayout verticale · id main</div>
+    <div class="org-row">
+      <div class="org-box">TextView<br><span style="font-weight:400;font-size:21px">tvContatore</span></div>
+      <div class="org-box">TextView<br><span style="font-weight:400;font-size:21px">tvTitolo</span></div>
+      <div class="org-box">ImageView<br><span style="font-weight:400;font-size:21px">ivDomanda</span></div>
+      <div class="org-box">TextView<br><span style="font-weight:400;font-size:21px">tvDomanda</span></div>
+      <div class="org-box acc">LinearLayout orizzontale<br><span style="font-weight:400;font-size:21px">btnVero · btnFalso</span></div>
+      <div class="org-box">Button<br><span style="font-weight:400;font-size:21px">btnAvanti</span></div>
+    </div>
+  </div>
+  <div class="g" style="--c:3">
+    <div class="def" data-label="View">Un elemento che disegna qualcosa e può ricevere tocchi: testo, immagine, pulsante.</div>
+    <div class="def" data-label="ViewGroup">Una View che contiene altre View e decide dove metterle: un contenitore.</div>
+    <p class="cit">«Il design non è solo come una cosa appare e come la senti. Il design è come funziona.» <span>Steve Jobs, NYT Magazine, 2003</span></p>
+  </div>
+  <div class="callout hl small"><b>setContentView</b> legge activity_main.xml e crea un oggetto Kotlin per ogni nodo dell'albero: è lo stesso principio del DOM di una pagina web.</div>
+  <aside class="notes">Il file XML del layout descrive proprio questo albero; setContentView lo «gonfia» (inflate), creando un oggetto Kotlin per ogni nodo. È lo stesso principio del DOM delle pagine web. Il LinearLayout orizzontale dentro quello verticale è un ViewGroup figlio di un altro ViewGroup. Citazione: traduzione nostra da «Design is not just what it looks like and feels like. Design is how it works.», nell'articolo di Rob Walker «The Guts of a New Machine», New York Times Magazine, 30 novembre 2003. È il filo della lezione: prima come appare, poi come funziona.</aside>
+</section>
+
+<section class="slide" data-es="2, 3, 12">
+  <div class="head"><p class="kicker">Contenitori e misure</p><h2>LinearLayout mette i figli in fila; le misure dicono quanto è grande ogni View e quanto spazio la circonda</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1fr 1.1fr">
+    <div class="col">
+      <table class="data compact">
+        <tr><th>Contenitore</th><th>Come dispone i figli</th></tr>
+        <tr><td><b>LinearLayout</b></td><td>in fila, in verticale o in orizzontale: lo usiamo oggi</td></tr>
+        <tr><td><b>ConstraintLayout</b></td><td>con vincoli verso i bordi e le altre View: è quello del modello</td></tr>
+        <tr><td><b>FrameLayout</b></td><td>uno sopra l'altro, come un testo su una foto</td></tr>
+      </table>
+      <div class="def" data-label="layout_weight">In un LinearLayout divide lo spazio libero in proporzione ai pesi. Con larghezza <b>0dp</b> e pesi 1 e 1, due pulsanti sono uguali.</div>
+    </div>
+    <div class="col">
+      <table class="data compact">
+        <tr><th>Attributo</th><th>Che cosa fa</th></tr>
+        <tr><td><b>match_parent</b></td><td>grande quanto il contenitore</td></tr>
+        <tr><td><b>wrap_content</b></td><td>grande quanto il suo contenuto</td></tr>
+        <tr><td><b>padding</b></td><td>spazio <b>dentro</b> il bordo: lo sfondo lo copre</td></tr>
+        <tr><td><b>layout_margin</b></td><td>spazio <b>fuori</b> dal bordo: allontana le altre View</td></tr>
+        <tr><td><b>dp / sp</b></td><td>distanze in dp, caratteri in sp</td></tr>
+      </table>
+      <div class="callout hl small">È il box model del CSS: padding dentro, margin fuori. Lo stesso errore, lo stesso rimedio.</div>
+    </div>
+  </div>
+  <aside class="notes">Gli attributi che iniziano con layout_ (layout_width, layout_margin, layout_weight) sono richieste al contenitore genitore; gli altri riguardano la View stessa. Nel ConstraintLayout 0dp significa «quanto permettono i vincoli». Annidare molti LinearLayout rallenta il disegno: per schermate complesse si preferisce ConstraintLayout. All'esame saper giustificare il contenitore scelto è un buon segno di progettazione. dp e sp sono quelli della lezione 1: chi ingrandisce il testo nelle impostazioni vede crescere solo le misure in sp.</aside>
+</section>
+
+<section class="slide" data-es="9, 15">
+  <div class="head"><p class="kicker">Il layout in XML</p><h2>activity_main.xml descrive l'albero: ogni tag è una View, ogni attributo una sua proprietà</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1.15fr 1fr">
+    <pre class="code" style="font-size:19px;line-height:1.4;padding:14px 18px;align-self:start">&lt;LinearLayout xmlns:android=<span class="s">"…/apk/res/android"</span>
+    android:id=<span class="s">"@+id/main"</span>
+    android:layout_width=<span class="s">"match_parent"</span>
+    android:layout_height=<span class="s">"match_parent"</span>
+    android:orientation=<span class="s">"vertical"</span>
+    android:padding=<span class="s">"24dp"</span>&gt;
+
+    &lt;TextView
+        android:id=<span class="s">"@+id/tvDomanda"</span>
+        android:layout_width=<span class="s">"match_parent"</span>
+        android:layout_height=<span class="s">"wrap_content"</span>
+        android:layout_marginTop=<span class="s">"16dp"</span>
+        android:text=<span class="s">"@string/domanda_1"</span>
+        android:textSize=<span class="s">"20sp"</span> /&gt;
+    <span class="c">&lt;!-- … le altre View dell'albero … --&gt;</span>
+&lt;/LinearLayout&gt;</pre>
+    <div class="col">
+      <ul class="points small">
+        <li><b>@+id/tvDomanda</b> crea un id nuovo nella classe R: dal codice sarà <code>R.id.tvDomanda</code>.</li>
+        <li><b>@string/domanda_1</b> prende il testo da strings.xml; <b>@drawable/…</b> un'immagine.</li>
+        <li>L'id <b>main</b> resta sul contenitore principale: lo usa il codice generato.</li>
+        <li>I pulsanti affiancati stanno in un LinearLayout <b>orizzontale</b>, con larghezza 0dp e peso 1.</li>
+      </ul>
+      <div class="callout hl small">Con la vista <b>Split</b> dell'editor si vede l'anteprima mentre scrivi l'XML, senza eseguire l'app.</div>
+    </div>
+  </div>
+  <aside class="notes">Lo spazio dei nomi completo è xmlns:android="http://schemas.android.com/apk/res/android": Android Studio lo scrive da solo. Il file intero del laboratorio 15 contiene, in ordine, tvContatore (16sp), tvTitolo (28sp, grassetto, colore arancio), ivDomanda (200dp), tvDomanda, la riga orizzontale con btnVero e btnFalso, e btnAvanti; è stato controllato come XML ben formato, non con il build di Android. Sostituendo il ConstraintLayout del modello vanno tolti dai figli gli attributi app:layout_constraint…. In Jetpack Compose lo stesso albero si scrive in Kotlin: Column(Modifier.padding(24.dp)) { Text(…); Image(…) }, senza XML. Compose è il toolkit raccomandato per i progetti nuovi; le View restano in moltissime app esistenti e separano bene aspetto e logica, per questo le studiamo.</aside>
+</section>
+
+<section class="slide" data-es="5, 15">
+  <div class="head"><p class="kicker">Le risorse</p><h2>I testi non si scrivono nel layout: stanno in strings.xml, così l'app si traduce senza toccare il codice</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1.1fr 1fr">
+    <div class="col">
+      <pre class="code" style="font-size:21px;line-height:1.42;padding:14px 18px"><span class="c">&lt;!-- res/values/strings.xml --&gt;</span>
+&lt;resources&gt;
+  &lt;string name=<span class="s">"app_name"</span>&gt;QuizTPSI 5G&lt;/string&gt;
+  &lt;string name=<span class="s">"titolo"</span>&gt;QuizTPSI · Android&lt;/string&gt;
+  &lt;string name=<span class="s">"domanda_1"</span>&gt;Android usa un kernel Linux.&lt;/string&gt;
+  &lt;string name=<span class="s">"contatore"</span>&gt;Domanda <span class="hl">%1$d</span> di <span class="hl">%2$d</span>&lt;/string&gt;
+  &lt;string name=<span class="s">"pronta"</span>&gt;L<span class="hl">\'</span>app è pronta&lt;/string&gt;
+&lt;/resources&gt;</pre>
+      <pre class="code" style="font-size:21px;line-height:1.42;padding:10px 18px"><span class="c">&lt;!-- res/values/colors.xml --&gt;</span>
+&lt;color name=<span class="s">"arancio"</span>&gt;#D0541F&lt;/color&gt;</pre>
+    </div>
+    <div class="col">
+      <div class="def" data-label="Qualificatore">Un suffisso della cartella che dice quando usarla: <b>values-en</b> per l'inglese, <b>values-night</b> per il tema scuro, <b>layout-land</b> per l'orizzontale. Android sceglie da solo.</div>
+      <ul class="points small">
+        <li><b>%1$d</b>, <b>%2$d</b>: segnaposto numerati per interi, come in String.format.</li>
+        <li>L'apostrofo si scrive <b>\'</b>: senza la barra il build fallisce.</li>
+        <li>Nel layout <code>@string/titolo</code>, nel codice <code>getString(R.string.titolo)</code>.</li>
+      </ul>
+      <div class="callout hl small">Un testo scritto nel layout funziona, ma Android Studio lo segna in giallo: <b>Hardcoded string</b>.</div>
+    </div>
+  </div>
+  <aside class="notes">La scelta della cartella giusta in base a lingua, densità, orientamento e tema è lo stesso meccanismo che, nella lezione 1, obbliga a ricreare l'Activity quando si ruota il telefono: la configurazione cambia, e le risorse vanno ricaricate. In italiano l'apostrofo capita di continuo: è l'errore di build più frequente in questa lezione. Scorciatoia: con il cursore su un testo nel layout, Alt+Invio, «Extract string resource». Il Translations Editor (da strings.xml, «Open editor») mostra tutte le lingue in una tabella. Il file strings.xml della slide è stato controllato come XML ben formato e le stringhe di formato con String.format di Java.</aside>
+</section>
+
+<section class="slide" data-es="4, 16">
+  <div class="head"><p class="kicker">Le immagini</p><h2>Un'ImageView mostra un'immagine della cartella drawable, e la descrive a chi non la vede</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1.05fr 1fr">
+    <div class="col">
+      <pre class="code" style="font-size:21px;line-height:1.42;padding:14px 18px">&lt;ImageView
+    android:id=<span class="s">"@+id/ivDomanda"</span>
+    android:layout_width=<span class="s">"match_parent"</span>
+    android:layout_height=<span class="s">"200dp"</span>
+    android:scaleType=<span class="s">"fitCenter"</span>
+    android:src=<span class="s">"@drawable/img_domanda1"</span>
+    android:contentDescription=
+        <span class="s">"@string/desc_domanda1"</span> /&gt;</pre>
+      <p class="nota-ai">Su alcuni telefoni TalkBack descrive con l'AI le immagini senza descrizione. Ma solo chi scrive l'app sa che cosa l'immagine deve comunicare in quella schermata.</p>
+    </div>
+    <div class="col">
+      <div class="def" data-label="contentDescription">Il testo che <b>TalkBack</b>, il lettore di schermo di Android, legge a chi non vede l'immagine.</div>
+      <ul class="points small">
+        <li><b>Formati:</b> PNG, JPG, WebP, oppure vettoriali XML, nitidi a ogni densità.</li>
+        <li><b>fitCenter</b> mostra tutta l'immagine; <b>centerCrop</b> riempie e ritaglia.</li>
+        <li><b>Nomi dei file:</b> minuscole, cifre e trattino basso, e si comincia con una lettera: <code>logo_scuola.png</code> diventa <code>R.drawable.logo_scuola</code>.</li>
+        <li><b>Icone pronte:</b> res, New, Vector Asset, Clip Art.</li>
+      </ul>
+    </div>
+  </div>
+  <aside class="notes">Un'immagine solo decorativa può avere contentDescription="@null", così TalkBack la salta; un'immagine che porta informazione deve avere una descrizione. Le icone vettoriali di Clip Art sono le icone Material, con licenza libera. Le descrizioni delle immagini con Gemini in TalkBack sono state annunciate da Google nel 2024 e funzionano solo su alcuni dispositivi: presentarle come aiuto, non come scusa per non scrivere la descrizione. Per immagini proprie: solo foto fatte dagli studenti o con licenza libera, citando l'autore; mai volti di compagni. Un PNG grande in drawable senza qualificatore viene trattato come mdpi e scalato. L'accessibilità torna nell'unità sul web design.</aside>
+</section>
+
+<section class="slide" data-es="8, 13">
+  <div class="head"><p class="kicker">Dal codice</p><h2>findViewById cerca una View nell'albero già caricato: per questo si chiama dopo setContentView</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1.1fr 1fr">
+    <div class="col">
+      <pre class="code" style="font-size:21px;line-height:1.45;padding:14px 18px"><span class="k">override fun</span> onCreate(savedInstanceState: Bundle?) {
+    <span class="k">super</span>.onCreate(savedInstanceState)
+    <span class="hl">setContentView(R.layout.activity_main)</span>   <span class="c">// prima</span>
+
+    <span class="k">val</span> tvDomanda = findViewById&lt;TextView&gt;(R.id.tvDomanda)
+    <span class="k">val</span> ivDomanda = findViewById&lt;ImageView&gt;(R.id.ivDomanda)
+    tvDomanda.setText(R.string.domanda_1)
+    ivDomanda.setImageResource(R.drawable.img_domanda1)
+}</pre>
+      <p class="small">Se chiami findViewById <b>prima</b> di setContentView, l'albero non c'è ancora: il risultato è null e l'app si chiude con una NullPointerException.</p>
+    </div>
+    <div class="col">
+      <div class="card soft"><p class="tag">L'alternativa: View Binding</p>
+        <pre class="code" style="font-size:17px;line-height:1.4;padding:10px 14px;margin-top:8px"><span class="c">// build.gradle.kts (:app)</span>
+android { buildFeatures { viewBinding = <span class="k">true</span> } }
+
+<span class="k">val</span> b = ActivityMainBinding.inflate(layoutInflater)
+setContentView(b.root)
+b.tvDomanda.setText(R.string.domanda_1)</pre>
+        <p class="small">Una classe generata per ogni layout, con un campo per ogni View che ha un id: niente id sbagliati.</p></div>
+      <div class="callout small">Nei tutorial vecchi trovi <b>kotlin-android-extensions</b>: è stato ritirato, non si usa più.</div>
+    </div>
+  </div>
+  <aside class="notes">Codice compilato con il compilatore Kotlin contro le classi di Android 15 (View Binding no: la classe ActivityMainBinding è generata dal build, segue lo schema della documentazione Android). setText accetta sia una String sia l'id di una risorsa; in Kotlin si può scrivere anche tvDomanda.text = getString(R.string.domanda_1). In Kotlin findViewById ha un tipo «piattaforma», che viene da Java: il null non viene segnalato dal compilatore ed esplode quando si usa il risultato. Nei laboratori usiamo findViewById, come il libro; View Binding è facoltativo per chi vuole. Il plugin kotlin-android-extensions (synthetics) è deprecato da Kotlin 1.4.20 e poi rimosso. In Logcat la riga FATAL EXCEPTION con MainActivity.kt e il numero di riga dice dove guardare.</aside>
+</section>
+
+<section class="slide" data-es="16">
+  <div class="head"><p class="kicker">Esempio svolto</p><h2>«Domanda 1 di 3»: un testo con dei numeri dentro si costruisce dalla risorsa, non incollando pezzi</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1.1fr 1fr">
+    <div class="esempio">
+      <p class="es-tit">Quattro passi</p>
+      <ol>
+        <li><b>Risorsa:</b> in strings.xml <code>Domanda %1$d di %2$d</code>. %1$d è il primo intero, %2$d il secondo.</li>
+        <li><b>Layout:</b> un TextView <code>tvContatore</code> in cima, 16sp, senza testo.</li>
+        <li><b>Codice:</b> dopo setContentView, <code>findViewById&lt;TextView&gt;(R.id.tvContatore)</code>.</li>
+        <li><b>Riempimento:</b> <code>getString(R.string.contatore, indice + 1, domande.size)</code>. Con indice 0 e 3 domande: 1 e 3.</li>
+      </ol>
+      <p class="es-ris">tvContatore mostra «Domanda 1 di 3»; dopo Avanti, con indice 1, «Domanda 2 di 3»</p>
+    </div>
+    <div class="col">
+      <pre class="code" style="font-size:21px;line-height:1.45;padding:14px 18px">tvContatore.text = getString(
+    R.string.contatore,
+    indice + 1,          <span class="c">// %1$d</span>
+    domande.size         <span class="c">// %2$d</span>
+)</pre>
+      <div class="card soft"><p class="tag">Perché non «Domanda " + n + " di 3»?</p><p class="small">In inglese la frase è «Question 1 of 3»; in altre lingue i numeri cambiano posto. Con i segnaposto <b>numerati</b> ogni traduzione li mette dove servono, e il codice resta uguale.</p></div>
+    </div>
+  </div>
+  <aside class="notes">getString con argomenti usa le regole di String.format: provato con Java, «Domanda %1$d di %2$d» con 1 e 3 dà «Domanda 1 di 3». indice parte da 0 perché indica la posizione nella lista; all'utente si mostra indice + 1. Errore tipico: scrivere %d senza numero quando la frase ha più valori; funziona in italiano, ma impedisce di cambiarne l'ordine in una traduzione. Android Studio segnala anche la concatenazione dentro setText («Do not concatenate text displayed with setText»).</aside>
+</section>
+
+<section class="slide" data-es="7">
+  <div class="head"><p class="kicker">Programmazione a eventi</p><h2>Un'app non esegue il codice dall'alto in basso: aspetta un evento e chiama il codice che hai registrato</h2></div>
+  <div class="flow" style="gap:26px;font-size:20px">
+    <div class="card soft"><b>Evento</b><span>il dito tocca e rilascia il pulsante</span></div>
+    <div class="card soft"><b>Coda</b><span>il sistema lo mette in fila per l'app</span></div>
+    <div class="card soft"><b>Main thread</b><span>prende un evento alla volta</span></div>
+    <div class="card soft"><b>Listener</b><span>il tuo codice, registrato prima, viene chiamato</span></div>
+    <div class="card fill"><b>Ridisegno</b><span>lo stesso thread aggiorna lo schermo</span></div>
+  </div>
+  <div class="g" style="--c:2">
+    <div class="def" data-label="Main thread">L'unico thread che riceve gli eventi e disegna l'interfaccia. Si chiama anche UI thread.</div>
+    <div class="def" data-label="ANR · Application Not Responding">Se un listener blocca il main thread per circa 5 secondi, Android mostra «L'app non risponde».</div>
+  </div>
+  <div class="callout hl small">Nei listener solo lavoro breve. La rete e i file grandi vanno in un altro thread: dal main thread, una richiesta di rete lancia <b>NetworkOnMainThreadException</b>.</div>
+  <aside class="notes">Il main thread esegue un ciclo di messaggi (Looper): è lo stesso modello degli event handler di JavaScript nel browser. Il clic scatta al rilascio del dito dentro il pulsante, non alla pressione: si può provare premendo, trascinando fuori e rilasciando. In Kotlin il lavoro lungo si sposta con le coroutine, che non vediamo in questa unità; collegamento con i thread e ExecutorService di Java dell'unità sulle applicazioni di rete. Il tempo di 5 secondi riguarda gli eventi di input; per altri componenti i limiti sono diversi.</aside>
+</section>
+
+<section class="slide" data-es="6">
+  <div class="head"><p class="kicker">Button e Toast</p><h2>Un Button nel layout, un listener nel codice: al tocco un Toast compare per pochi secondi e sparisce</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1.1fr 1fr">
+    <div class="col">
+      <pre class="code" style="font-size:21px;line-height:1.45;padding:14px 18px">&lt;Button
+    android:id=<span class="s">"@+id/btnVero"</span>
+    android:layout_width=<span class="s">"0dp"</span>
+    android:layout_height=<span class="s">"wrap_content"</span>
+    android:layout_weight=<span class="s">"1"</span>
+    android:text=<span class="s">"@string/vero"</span> /&gt;</pre>
+      <pre class="code" style="font-size:21px;line-height:1.45;padding:14px 18px"><span class="k">val</span> btnVero = findViewById&lt;Button&gt;(R.id.btnVero)
+btnVero.setOnClickListener {
+    Toast.makeText(<span class="k">this</span>, R.string.giusto,
+        Toast.LENGTH_SHORT).<span class="hl">show()</span>
+}</pre>
+    </div>
+    <div class="col">
+      <div class="def" data-label="Toast">Un messaggio breve disegnato dal sistema sopra l'app. Non ha pulsanti e non si tocca: solo informazione.</div>
+      <ul class="points small">
+        <li><b>LENGTH_SHORT</b> circa 2 secondi, <b>LENGTH_LONG</b> circa 3,5.</li>
+        <li>Da Android 12 un Toast di testo mostra al massimo <b>due righe</b>, con l'icona dell'app.</li>
+        <li>Per un'azione da annullare si usa una <b>Snackbar</b>; per una scelta obbligata un <b>dialog</b>.</li>
+        <li><b>this</b> è l'Activity: fa da Context, cioè da accesso alle risorse e al sistema.</li>
+      </ul>
+      <div class="callout hl small">Senza <b>.show()</b> il Toast viene creato ma non compare, e non c'è nessun errore.</div>
+    </div>
+  </div>
+  <aside class="notes">Codice compilato contro le classi di Android 15. OnClickListener è un'interfaccia Java con un solo metodo onClick(View v): Kotlin accetta una lambda (conversione SAM), come visto nella lezione 2. Dentro la lambda it è la View toccata. Esiste anche l'attributo XML android:onClick, sconsigliato: il collegamento si vede solo all'esecuzione. Android Studio segnala il Toast senza show con l'avviso «Toast created but not shown»: gli avvisi gialli vanno letti. Toast o Logcat? Il Toast lo vede l'utente; per capire che cosa fa il codice si usa Log.d, perché un Toast «di debug» dimenticato finisce nell'app vera. Le durate corrispondono a circa 2 e 3,5 secondi nel codice della piattaforma. Con i temi Material dei progetti recenti i Button appaiono arrotondati, nel colore principale del tema.</aside>
+</section>
+
+<section class="slide" data-es="10, 17">
+  <div class="head"><p class="kicker">La logica del quiz</p><h2>I dati del quiz stanno in una data class, lo stato in due variabili: indice e punti</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1.25fr 1fr">
+    <pre class="code" style="font-size:18px;line-height:1.4;padding:14px 18px;align-self:start"><span class="k">data class</span> Domanda(<span class="k">@StringRes val</span> testo: Int,
+                   <span class="k">@DrawableRes val</span> immagine: Int,
+                   <span class="k">val</span> risposta: Boolean)
+
+<span class="k">private val</span> domande = listOf(
+    Domanda(R.string.domanda_1, R.drawable.img_domanda1, <span class="k">true</span>),
+    Domanda(R.string.domanda_2, R.drawable.img_domanda2, <span class="k">false</span>),
+    Domanda(R.string.domanda_3, R.drawable.img_domanda3, <span class="k">false</span>))
+<span class="k">private var</span> indice = 0
+<span class="k">private var</span> punti = 0
+
+<span class="k">private fun</span> controlla(scelta: Boolean) {
+    <span class="k">val</span> giusta = scelta == domande[indice].risposta
+    <span class="k">if</span> (giusta) punti++
+    <span class="k">val</span> msg = <span class="k">if</span> (giusta) R.string.giusto <span class="k">else</span> R.string.sbagliato
+    Toast.makeText(<span class="k">this</span>, msg, Toast.LENGTH_SHORT).show()
+}
+
+<span class="k">private fun</span> mostraDomanda() {
+    <span class="k">val</span> d = domande[indice]
+    tvDomanda.setText(d.testo)
+    ivDomanda.setImageResource(d.immagine)
+    tvContatore.text = getString(R.string.contatore, indice + 1, domande.size)
+}</pre>
+    <div class="col">
+      <ul class="points small">
+        <li><b>testo</b> e <b>immagine</b> sono Int: contengono l'id di una risorsa. @StringRes e @DrawableRes fanno controllare a Android Studio che sia l'id giusto.</li>
+        <li><b>Listener:</b> btnVero chiama <code>controlla(true)</code>, btnFalso <code>controlla(false)</code>.</li>
+        <li><b>btnAvanti:</b> se ci sono altre domande, <code>indice++</code> e mostraDomanda(); altrimenti un Toast con i punti.</li>
+      </ul>
+      <div class="def" data-label="lateinit var">Una proprietà che riceve il valore più tardi, non nel costruttore. Serve per le View, trovate in onCreate: <code>private lateinit var tvDomanda: TextView</code>.</div>
+    </div>
+  </div>
+  <aside class="notes">Codice compilato con il compilatore Kotlin contro le classi di Android 15 (con sostituti di androidx per AppCompatActivity e le annotazioni); il programma completo del laboratorio 17 è quello compilato. La data class va dichiarata fuori da MainActivity, nello stesso file o in Domanda.kt. Usare una lateinit var prima di assegnarla lancia UninitializedPropertyAccessException. mostraDomanda() va chiamata alla fine di onCreate. Bug da far scoprire nel laboratorio: toccando Vero tre volte sulla stessa domanda si prendono tre punti. Lo correggiamo nella slide 14.</aside>
+</section>
+
+<section class="slide" data-es="19">
+  <div class="head"><p class="kicker">Esempio svolto su un caso nuovo</p><h2>Il segnapunti della partita di pallavolo: due pulsanti, un testo, un Toast a 25</h2></div>
+  <p class="small">Alla partita di pallavolo della scuola chi segna i punti usa il telefono. Due pulsanti grandi, «+1 Casa» e «+1 Ospiti», un punteggio al centro, e un avviso quando una squadra arriva a 25.</p>
+  <div class="g" style="--c:2;grid-template-columns:1fr 1.1fr">
+    <div class="esempio">
+      <p class="es-tit">Dalla richiesta al codice</p>
+      <ol>
+        <li><b>Stato:</b> due interi, <code>casa</code> e <code>ospiti</code>, che partono da 0.</li>
+        <li><b>Layout:</b> un TextView grande e due Button affiancati, larghezza 0dp e peso 1.</li>
+        <li><b>Eventi:</b> ogni listener aggiorna il suo intero e chiama la stessa funzione <code>aggiorna()</code>.</li>
+        <li><b>Prova:</b> 3 tocchi su Casa, 1 su Ospiti. Il testo mostra «3 – 1», nessun Toast.</li>
+      </ol>
+      <p class="es-ris">una sola funzione aggiorna testo e controlli: i listener restano di una riga</p>
+    </div>
+    <pre class="code" style="font-size:20px;line-height:1.42;padding:14px 18px;align-self:start"><span class="k">private var</span> casa = 0
+<span class="k">private var</span> ospiti = 0
+
+<span class="c">// in onCreate, dopo setContentView</span>
+findViewById&lt;Button&gt;(R.id.btnCasa)
+    .setOnClickListener { casa++; aggiorna() }
+findViewById&lt;Button&gt;(R.id.btnOspiti)
+    .setOnClickListener { ospiti++; aggiorna() }
+
+<span class="k">private fun</span> aggiorna() {
+    tvPunteggio.text = <span class="s">"$casa – $ospiti"</span>
+    <span class="k">if</span> (casa == 25 || ospiti == 25) {
+        Toast.makeText(<span class="k">this</span>, <span class="s">"Fine set!"</span>,
+            Toast.LENGTH_SHORT).show()
+    }
+}</pre>
+  </div>
+  <aside class="notes">Codice compilato contro le classi di Android 15, non provato su un telefono. È lo stesso schema del quiz: stato in variabili, listener brevi, una funzione che ridisegna. Domande per il ragionamento: che cosa succede se si ruota il telefono a metà set? Il punteggio torna 0 – 0, come il quiz: serve onSaveInstanceState (slide successiva). E il regolamento vero? Nella pallavolo il set finisce a 25 solo con due punti di vantaggio: la condizione diventa (casa &gt;= 25 || ospiti &gt;= 25) &amp;&amp; abs(casa - ospiti) &gt;= 2, con kotlin.math.abs. Per un'app tradotta il testo andrebbe in una risorsa con segnaposto, come nella slide 9.</aside>
+</section>
+
+<section class="slide" data-es="11, 18">
+  <div class="head"><p class="kicker">La rotazione</p><h2>Ruotando, il quiz riparte da Domanda 1 con 0 punti: lo stato va salvato e i pulsanti bloccati dopo la risposta</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1fr 1.15fr">
+    <div class="esempio">
+      <p class="es-tit">Che cosa succede, e il rimedio</p>
+      <ol>
+        <li>Hai risposto a due domande: indice 1, punti 2. Ruoti.</li>
+        <li>L'Activity viene distrutta e ricreata: onCreate riparte, <b>indice e punti tornano a 0</b>.</li>
+        <li>Prima di distruggerla il sistema chiama <b>onSaveInstanceState</b>: lì si mettono i valori in un Bundle.</li>
+        <li>onCreate li rilegge, se il Bundle non è null.</li>
+      </ol>
+      <p class="es-ris">dopo la correzione resti su «Domanda 2 di 3» con 2 punti</p>
+    </div>
+    <div class="col">
+      <pre class="code" style="font-size:20px;line-height:1.42;padding:14px 18px"><span class="k">override fun</span> onSaveInstanceState(outState: Bundle) {
+    <span class="k">super</span>.onSaveInstanceState(outState)
+    outState.putInt(<span class="s">"indice"</span>, indice)
+    outState.putInt(<span class="s">"punti"</span>, punti)
+    outState.putBoolean(<span class="s">"risposto"</span>, risposto)
+}
+<span class="c">// in onCreate, prima di mostraDomanda()</span>
+<span class="k">if</span> (savedInstanceState != <span class="k">null</span>) {
+    indice = savedInstanceState.getInt(<span class="s">"indice"</span>)
+    punti = savedInstanceState.getInt(<span class="s">"punti"</span>)
+    risposto = savedInstanceState.getBoolean(<span class="s">"risposto"</span>)
+}</pre>
+      <div class="callout hl small">Contro i punti regalati: dopo una risposta <code>btnVero.isEnabled = false</code> e lo stesso per btnFalso; mostraDomanda li riattiva.</div>
+    </div>
+  </div>
+  <aside class="notes">Codice compilato contro le classi di Android 15. Lo stesso problema nasce cambiando lingua o tema scuro, ridimensionando la finestra su tablet e pieghevoli, e quando il sistema chiude il processo in background. Il Bundle sopravvive anche alla chiusura del processo, ma deve restare piccolo; per stati più grandi si usa un ViewModel di Jetpack, con SavedStateHandle. Le chiavi «indice», «punti» e «risposto» vanno scritte uguali nei due punti: nella prossima lezione le metteremo in costanti. Una storia da raccontare: nel dicembre 1968, sull'Apollo 8, l'astronauta Jim Lovell avviò per errore il programma P01 e cancellò dati di navigazione; Margaret Hamilton, responsabile del software di bordo al MIT, aveva visto lo stesso errore nel simulatore e chiesto più controlli; il gruppo dovette mandare da terra nuovi dati di navigazione. Disattivare un pulsante dopo la risposta è lo stesso principio: prevenire l'errore invece di sperare che non accada.</aside>
+</section>
+
+<section class="slide" data-es="13">
+  <div class="head"><p class="kicker">Attenzione</p><h2>Gli errori più comuni con layout, pulsanti e Toast</h2></div>
+  <div class="errori">
+    <div class="no">«Aumento il padding per allontanare la View dalle altre.»</div>
+    <div class="si">Quello è il margin. Il padding è dentro: lo sfondo si allarga.</div>
+    <div class="no">Testo dei caratteri in dp</div>
+    <div class="si">I caratteri in sp, così seguono la grandezza scelta dall'utente.</div>
+    <div class="no"><code>L'app è pronta</code> in strings.xml</div>
+    <div class="si">L'apostrofo si scrive <code>L\'app</code>, altrimenti il build fallisce.</div>
+    <div class="no">findViewById prima di setContentView</div>
+    <div class="si">L'albero non c'è ancora: null e crash. Prima setContentView.</div>
+    <div class="no"><code>Toast.makeText(this, "Giusto!", Toast.LENGTH_SHORT)</code></div>
+    <div class="si">Manca <code>.show()</code>: non compare niente, senza errori.</div>
+    <div class="no">ImageView senza contentDescription</div>
+    <div class="si">TalkBack non sa che cosa dire: va scritta una descrizione vera.</div>
+  </div>
+  <aside class="notes">Il quarto e il quinto sono nel «Trova l'errore» dell'esercizio 13. Il secondo si vede bene con l'emulatore: Impostazioni, Display, Dimensioni carattere al massimo, poi tornare nell'app. Ripasso prima della verifica: coprire la colonna destra e far correggere a voce.</aside>
+</section>
+
+<section class="slide dark" data-es="20">
+  <div class="head"><p class="kicker">Riepilogo</p><h2>Che cosa portiamo a casa</h2></div>
+  <div class="g" style="--c:2">
+    <div class="col">
+      <ul class="points">
+        <li>Una schermata è un albero di View e ViewGroup</li>
+        <li>LinearLayout, padding dentro e margin fuori; dp e sp</li>
+        <li>Testi in strings.xml, immagini in drawable, con descrizione</li>
+        <li>findViewById dopo setContentView; setText e setImageResource</li>
+        <li>setOnClickListener { … } e Toast.makeText(…).show()</li>
+        <li>Rotazione: onSaveInstanceState e isEnabled</li>
+      </ul>
+      <div class="callout hl small"><b>In verifica:</b> sai scrivere un piccolo layout in XML, collegare un pulsante a un'azione e spiegare come non perdere lo stato.</div>
+    </div>
+    <dl class="glossario">
+      <dt>View</dt><dd>elemento che disegna e riceve tocchi</dd>
+      <dt>ViewGroup</dt><dd>contenitore che dispone le View</dd>
+      <dt>wrap_content</dt><dd>grande quanto il contenuto</dd>
+      <dt>Risorsa</dt><dd>testo, colore o immagine in res/</dd>
+      <dt>contentDescription</dt><dd>descrizione letta da TalkBack</dd>
+      <dt>Listener</dt><dd>codice chiamato quando arriva un evento</dd>
+      <dt>Toast</dt><dd>messaggio breve che sparisce da solo</dd>
+      <dt>Bundle</dt><dd>mappa di valori salvati dal sistema</dd>
+    </dl>
+  </div>
+  <aside class="notes">Gli esercizi sono nel file a parte: quiz su misure, nomi e Toast, puzzle sulle risorse e sugli eventi, un layout e una funzione da completare, un'app da correggere, domande da verifica, quattro laboratori che portano QuizTPSI a un quiz completo e resistente alla rotazione, e un compito di realtà sul quiz per l'open day. Prossima lezione: Intent e nuove Activity, con la schermata del risultato.</aside>
+</section>
+
+<script src="percorso.js"></script>
+</body>
+</html>

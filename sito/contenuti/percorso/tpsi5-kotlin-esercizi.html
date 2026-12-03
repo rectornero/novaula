@@ -1,0 +1,392 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Esercizi · Kotlin e la prima app · Novaula</title>
+<link rel="stylesheet" href="percorso.css">
+</head>
+<body data-accent="rosa" data-lezione="tpsi5-kotlin.html">
+
+<section class="slide dark">
+  <div class="head"><p class="kicker">Esercizi · Kotlin e la prima app</p><h2>Prima ripassa, poi allenati, poi mettiti alla prova</h2></div>
+  <p class="small" style="color:var(--night-muted)">Livelli: <b style="color:#7fe0b0">Base</b> ricordare e riconoscere · <b style="color:#9cbcff">Intermedio</b> applicare a un caso · <b style="color:#ffb98a">Avanzato</b> costruire da soli. Laboratori e compito di realtà si consegnano su Google Classroom.</p>
+  <ol class="indice-es" data-auto></ol>
+  <aside class="notes">Ordine consigliato: 1 a inizio lezione; 2-4, 7, 10 e 13 nelle prime due ore, con la parte su Kotlin; 11 dopo le data class; 5, 6, 8, 9 e 12 nella terza ora, con il progetto; 14 come prova scritta breve; 15 nella prima ora, 16 nella seconda, 17 nella terza, 18 nella quarta; 19 come compito di realtà; 20 a fine lezione. Gli esercizi 1-12 e 20 si correggono da soli. I laboratori 15 e 16 si fanno nel Kotlin Playground (play.kotlinlang.org), che non richiede account; 17 e 18 in Android Studio con l'emulatore.</aside>
+</section>
+
+<section class="slide" data-rif="2">
+  <p class="liv" data-l="1">Base · Ripasso delle lezioni precedenti</p>
+  <h2>Ripasso: Android, ciclo di vita e permessi</h2>
+  <div class="g" style="--c:3">
+    <div class="poll" data-id="tpsi5-kotlin-rip1" data-tipo="quiz" data-risposta="B">
+      <p class="q" style="font-size:26px">Che cosa esegue ART sul telefono?</p>
+      <ol><li>.class</li><li>DEX</li><li>.kt</li><li>JS</li></ol>
+      <p class="why">Nel pacchetto c'è classes.dex: ART lo interpreta e lo compila in codice macchina. Non c'è una JVM.</p>
+    </div>
+    <div class="poll" data-id="tpsi5-kotlin-rip2" data-tipo="quiz" data-risposta="C">
+      <p class="q" style="font-size:26px">Apri l'app e ruoti il telefono una volta. Quante volte viene chiamato onCreate?</p>
+      <ol><li>0</li><li>1</li><li>2</li><li>3</li></ol>
+      <p class="why">Una all'apertura e una dopo la rotazione, che distrugge l'Activity e ne crea una nuova.</p>
+    </div>
+    <div class="poll" data-id="tpsi5-kotlin-rip3" data-tipo="quiz" data-risposta="C">
+      <p class="q" style="font-size:26px">Quanti livelli ha l'architettura di Android, dal kernel alle app?</p>
+      <ol><li>3</li><li>4</li><li>5</li><li>6</li></ol>
+      <p class="why">Kernel Linux, HAL, ART e librerie native, framework, app: cinque.</p>
+    </div>
+  </div>
+  <aside class="notes">Ripasso distanziato della lezione 1 dell'unità. Il secondo quiz prepara il laboratorio 18, dove la rotazione si vede dal vivo in Logcat. Il terzo richiama lo schema a livelli: le nostre app stanno in cima e usano le API del framework.</aside>
+</section>
+
+<section class="slide" data-rif="3">
+  <p class="liv" data-l="1">Base · Quiz a trabocchetto</p>
+  <h2>Questo codice compila? E se sì, che cosa stampa?</h2>
+  <div class="g" style="--c:2;grid-template-columns:1fr 1.3fr">
+    <pre class="code" style="font-size:22px;line-height:1.5;padding:16px 20px;align-self:start"><span class="k">val</span> lista = mutableListOf(1, 2)
+lista.add(3)
+println(lista)</pre>
+    <div class="poll" data-id="tpsi5-kotlin-val-lista" data-tipo="quiz" data-risposta="C">
+      <ol><li>Non compila: lista è un val</li><li>Compila, ma lancia un'eccezione su add</li><li>Compila e stampa [1, 2, 3]</li><li>Compila e stampa [1, 2]</li></ol>
+      <p class="why">val blocca il riferimento, non il contenuto: lista indica sempre la stessa lista, che però è modificabile. Non compilerebbe lista = mutableListOf(9).</p>
+    </div>
+  </div>
+  <aside class="notes">Provato in Kotlin 2.0: stampa [1, 2, 3]. È come final in Java: final List&lt;Integer&gt; lista permette lista.add(3). Con listOf(1, 2) invece add non esiste proprio: la lista non è modificabile e il codice non compila, per un motivo diverso.</aside>
+</section>
+
+<section class="slide" data-rif="6">
+  <p class="liv" data-l="1">Base · Dividi in categorie</p>
+  <h2>Quali righe compilano e quali no?</h2>
+  <div class="puzzle-categorie" data-id="tpsi5-kotlin-compila">
+    <div class="cat"><h4>Compila</h4><ul><li>val s: String? = null</li><li>var n = 5; n = 6</li><li>val l = s?.length ?: 0</li><li>val x = "42".toIntOrNull()</li></ul></div>
+    <div class="cat"><h4>Non compila</h4><ul><li>val n = 5; n = 6</li><li>var s: String = null</li><li>val k: Int = "42"</li><li>s.length con s di tipo String?</li></ul></div>
+  </div>
+  <aside class="notes">Tutte le righe sono state provate con il compilatore. Messaggi: «'val' cannot be reassigned»; «Null cannot be a value of a non-null type String»; «Type mismatch» per la stringa assegnata a un Int; per s.length su String? «Only safe (?.) or non-null asserted (!!.) calls are allowed». x vale 42 ed è di tipo Int?, non Int.</aside>
+</section>
+
+<section class="slide" data-rif="6">
+  <p class="liv" data-l="1">Base · Abbina</p>
+  <h2>Abbina ogni simbolo di Kotlin a ciò che fa</h2>
+  <dl class="puzzle-abbina" data-id="tpsi5-kotlin-simboli">
+    <dt>String?</dt><dd>Un tipo che può contenere anche null</dd>
+    <dt>?.</dt><dd>Chiama il metodo solo se il valore non è null</dd>
+    <dt>?:</dt><dd>Dà un valore di riserva se a sinistra c'è null</dd>
+    <dt>!!</dt><dd>Lancia NullPointerException se il valore è null</dd>
+    <dt>$nome</dt><dd>Inserisce un valore dentro una stringa</dd>
+    <dt>it</dt><dd>Il nome automatico del parametro di una lambda</dd>
+  </dl>
+  <aside class="notes">Domanda di rilancio: quale di questi simboli conviene non usare quasi mai? !!, perché riporta in Kotlin il problema che il sistema dei tipi voleva evitare.</aside>
+</section>
+
+<section class="slide" data-rif="11">
+  <p class="liv" data-l="1">Base · Abbina</p>
+  <h2>Abbina ogni file del progetto QuizTPSI al suo compito</h2>
+  <dl class="puzzle-abbina" data-id="tpsi5-kotlin-file">
+    <dt>AndroidManifest.xml</dt><dd>Dichiara Activity, permessi e l'Activity di avvio</dd>
+    <dt>MainActivity.kt</dt><dd>Il codice Kotlin della prima schermata</dd>
+    <dt>activity_main.xml</dt><dd>Il layout: quali View ci sono e dove</dd>
+    <dt>strings.xml</dt><dd>I testi dell'app, compreso il suo nome</dd>
+    <dt>build.gradle.kts (:app)</dt><dd>minSdk, targetSdk e le librerie da usare</dd>
+    <dt>mipmap/ic_launcher</dt><dd>L'icona che compare nel menu delle app</dd>
+  </dl>
+  <aside class="notes">Verifica aprendo i file in Android Studio. Domanda: per tradurre l'app in inglese quale file si aggiunge? values-en/strings.xml, con le stesse voci tradotte.</aside>
+</section>
+
+<section class="slide" data-rif="10">
+  <p class="liv" data-l="1">Base · Metti in ordine</p>
+  <h2>Metti in ordine i passi per creare il progetto QuizTPSI</h2>
+  <ol class="puzzle-ordina" data-id="tpsi5-kotlin-progetto">
+    <li>In Android Studio scegli New Project</li>
+    <li>Scegli il modello Empty Views Activity</li>
+    <li>Scrivi il nome QuizTPSI e il package it.novaula.quiztpsi</li>
+    <li>Scegli Kotlin, Minimum SDK API 24 e Kotlin DSL</li>
+    <li>Premi Finish e aspetta la sincronizzazione di Gradle</li>
+    <li>Apri MainActivity.kt e cerca setContentView</li>
+  </ol>
+  <aside class="notes">Il controllo finale è importante: se in MainActivity c'è setContentView(R.layout.activity_main) il modello è quello giusto; se c'è setContent { … } è Compose (esercizio 8).</aside>
+</section>
+
+<section class="slide" data-rif="6">
+  <p class="liv" data-l="2">Intermedio · Quiz a trabocchetto</p>
+  <h2>Che cosa stampa <code>println("42a".toIntOrNull() ?: 0)</code>?</h2>
+  <div class="poll" data-id="tpsi5-kotlin-elvis" data-tipo="quiz" data-risposta="B">
+    <ol><li>42, perché prende le cifre iniziali</li><li>0, perché "42a" non è un numero e ?: dà la riserva</li><li>null</li><li>Niente: lancia NumberFormatException</li></ol>
+    <p class="why">toIntOrNull non lancia eccezioni: se il testo non è un numero intero restituisce null, e l'operatore Elvis lo sostituisce con 0.</p>
+  </div>
+  <aside class="notes">Provato in Kotlin 2.0: stampa 0. La D sarebbe giusta con toInt(). La A è il comportamento di parseInt in JavaScript, che legge le cifre iniziali: Kotlin invece rifiuta tutta la stringa.</aside>
+</section>
+
+<section class="slide" data-rif="10">
+  <p class="liv" data-l="2">Intermedio · Quiz a trabocchetto</p>
+  <h2>In MainActivity trovi <code>setContent { Greeting("Android") }</code> e nessun activity_main.xml. Che cosa è successo?</h2>
+  <div class="poll" data-id="tpsi5-kotlin-compose" data-tipo="quiz" data-risposta="D">
+    <ol><li>Gradle non ha finito la sincronizzazione</li><li>Manca l'SDK di Android</li><li>Hai scelto Java invece di Kotlin</li><li>Hai scelto il modello Empty Activity, che usa Compose</li></ol>
+    <p class="why">Con Jetpack Compose l'interfaccia si scrive in funzioni Kotlin con @Composable: non ci sono layout XML. Per seguire la lezione serve Empty Views Activity.</p>
+  </div>
+  <aside class="notes">La A è plausibile perché durante la sincronizzazione mancano davvero dei pezzi, ma i file del modello ci sono subito. Chi ha sbagliato modello non ha perso niente: basta creare un nuovo progetto. Compose non è sbagliato, è il toolkit moderno: oggi studiamo le View, che si trovano ancora in moltissime app.</aside>
+</section>
+
+<section class="slide" data-rif="13">
+  <p class="liv" data-l="2">Intermedio · Quiz a trabocchetto</p>
+  <h2>Togli l'intent-filter MAIN/LAUNCHER dalla MainActivity. Che cosa succede?</h2>
+  <div class="poll" data-id="tpsi5-kotlin-launcher" data-tipo="quiz" data-risposta="B">
+    <ol><li>Il progetto non compila più</li><li>L'app si installa, ma non ha l'icona nel menu delle app</li><li>All'avvio si vede una schermata bianca</li><li>Android sceglie da solo un'altra Activity di avvio</li></ol>
+    <p class="why">Il filtro è una dichiarazione per il launcher: senza, il codice compila e l'app si installa, ma nessuna Activity risulta avviabile dal menu. Android Studio segnala che non trova l'Activity predefinita.</p>
+  </div>
+  <aside class="notes">Molti pensano alla A: il manifest è una descrizione, non codice. Le app senza icona esistono davvero: servizi, tastiere che si aprono dalle Impostazioni. Rimettere subito il filtro, o la configurazione di Run non saprà che cosa avviare.</aside>
+</section>
+
+<section class="slide" data-rif="5">
+  <p class="liv" data-l="2">Intermedio · Esempio da completare</p>
+  <h2>Completa la funzione che trasforma un tempo in secondi in un testo per l'app</h2>
+  <div class="g" style="--c:2;grid-template-columns:1fr 1.35fr">
+    <div class="col">
+      <p class="small">Un'app di allenamento mostra il tempo di una corsa. Meno di 60 secondi: «45 s». Altrimenti minuti e secondi: «2 min 5 s». Un tempo negativo è «non valido».</p>
+      <p class="small">Segui i quattro passi dell'esempio svolto: firma, when senza argomento, else, prova sui confini.</p>
+      <div class="callout hl small">Prove: tempo(45) = «45 s», tempo(125) = «2 min 5 s», tempo(-3) = «non valido».</div>
+    </div>
+    <div class="puzzle-completa">
+      <p><span class="blank" data-risposta="fun" style="--w:4ch"></span> tempo(secondi: Int): <span class="blank" data-risposta="String" style="--w:7ch"></span> = when {</p>
+      <p>&nbsp;&nbsp;secondi &lt; 0 -&gt; "non valido"</p>
+      <p>&nbsp;&nbsp;secondi &lt; <span class="blank" data-risposta="60" style="--w:3ch"></span> -&gt; "<span class="blank" data-risposta="$secondi" style="--w:9ch"></span> s"</p>
+      <p>&nbsp;&nbsp;<span class="blank" data-risposta="else" style="--w:5ch"></span> -&gt; "${secondi / 60} min ${secondi <span class="blank" data-risposta="%" style="--w:2ch"></span> 60} s"</p>
+      <p>}</p>
+      <p>tempo(125) restituisce: <span class="blank" data-risposta="2 min 5 s" style="--w:10ch"></span></p>
+    </div>
+  </div>
+  <aside class="notes">Soluzione provata in Kotlin 2.0: fun tempo(secondi: Int): String = when { secondi &lt; 0 -&gt; "non valido"; secondi &lt; 60 -&gt; "$secondi s"; else -&gt; "${secondi / 60} min ${secondi % 60} s" }. 125 / 60 = 2 con la divisione intera, 125 % 60 = 5. Domanda di rilancio: che cosa succede se si scambiano i primi due rami? tempo(-3) diventa «-3 s»: un numero negativo è anche minore di 60 e vince il primo ramo vero. È lo stesso «l'ordine conta» dell'esempio svolto. Caso di confine: tempo(60) dà «1 min 0 s».</aside>
+</section>
+
+<section class="slide" data-rif="9">
+  <p class="liv" data-l="2">Intermedio · Che cosa stampa</p>
+  <h2>Leggi il programma e completa l'output riga per riga</h2>
+  <div class="g" style="--c:2;grid-template-columns:1.25fr 1fr">
+    <pre class="code" style="font-size:22px;line-height:1.45;padding:14px 18px;align-self:start"><span class="k">data class</span> Libro(<span class="k">val</span> titolo: String, <span class="k">val</span> pagine: Int)
+
+<span class="k">val</span> a = Libro(<span class="s">"Dune"</span>, 600)
+<span class="k">val</span> b = a.copy(titolo = <span class="s">"Neve"</span>)
+<span class="k">val</span> lista = listOf(a, b, Libro(<span class="s">"Kim"</span>, 150))
+
+println(a == Libro(<span class="s">"Dune"</span>, 600))                  <span class="c">// 1</span>
+println(b.pagine)                                <span class="c">// 2</span>
+println(lista.filter { it.pagine &gt; 300 }.size)   <span class="c">// 3</span>
+println(lista.sumOf { it.pagine })               <span class="c">// 4</span>
+println(lista.minBy { it.pagine }.titolo)        <span class="c">// 5</span></pre>
+    <div class="puzzle-completa">
+      <p>Riga 1: <span class="blank" data-risposta="true" style="--w:6ch"></span></p>
+      <p>Riga 2: <span class="blank" data-risposta="600" style="--w:5ch"></span></p>
+      <p>Riga 3: <span class="blank" data-risposta="2" style="--w:3ch"></span></p>
+      <p>Riga 4: <span class="blank" data-risposta="1350" style="--w:6ch"></span></p>
+      <p>Riga 5: <span class="blank" data-risposta="Kim" style="--w:5ch"></span></p>
+    </div>
+  </div>
+  <aside class="notes">Provato in Kotlin 2.0. 1) true: == confronta i valori di una data class. 2) 600: copy cambia solo il titolo. 3) Dune e Neve superano 300 pagine: 2. 4) 600 + 600 + 150 = 1350. 5) Kim ha meno pagine. Domanda di rilancio: che cosa stamperebbe a === Libro("Dune", 600)? false, sono due oggetti diversi.</aside>
+</section>
+
+<section class="slide" data-rif="14">
+  <p class="liv" data-l="2">Intermedio · Metti in ordine</p>
+  <h2>Premi Run: metti in ordine che cosa succede</h2>
+  <ol class="puzzle-ordina" data-id="tpsi5-kotlin-run">
+    <li>Gradle compila il Kotlin e le risorse e genera la classe R</li>
+    <li>D8 traduce il bytecode in classes.dex</li>
+    <li>Gradle crea un APK di debug firmato con una chiave di prova</li>
+    <li>adb installa l'APK sull'emulatore</li>
+    <li>Parte l'Activity con MAIN e LAUNCHER</li>
+    <li>onCreate chiama setContentView e appare il layout</li>
+  </ol>
+  <aside class="notes">Collegamento con la lezione 1 (kt, class, dex, ART) e con la firma dei pacchetti. La chiave di debug viene creata da sola sul PC: un APK di debug non va su Google Play.</aside>
+</section>
+
+<section class="slide" data-rif="6">
+  <p class="liv" data-l="2">Intermedio · Trova l'errore</p>
+  <h2>Questo programma ha tre errori: trovali</h2>
+  <div class="g" style="--c:2;grid-template-columns:1fr 1.1fr">
+    <div class="col">
+      <pre class="code" style="font-size:20px;line-height:1.5;padding:14px 20px"><span class="k">fun</span> main() {
+    <span class="k">val</span> tentativi = 0
+    <span class="k">var</span> nome: String = <span class="k">null</span>
+    <span class="k">val</span> voto = <span class="s">"7 "</span>.toInt()
+    tentativi++
+    println(<span class="s">"$nome: $voto"</span>)
+}</pre>
+      <p class="small">Il voto arriva da un modulo, così come l'ha scritto l'utente, con uno spazio in fondo.</p>
+    </div>
+    <div class="col">
+      <p class="small">Sintomi: due errori di compilazione; corretti quelli, il programma si chiude con NumberFormatException.</p>
+      <details class="soluzione"><summary>Soluzione</summary>1) <code>tentativi</code> è un val e poi viene incrementato: «'val' cannot be reassigned». Serve <code>var tentativi = 0</code>. 2) Un String non può essere null: serve <code>var nome: String? = null</code>, e poi nel testo <code>${nome ?: "anonimo"}</code>. 3) <code>"7 ".toInt()</code> lancia NumberFormatException per lo spazio: si scrive <code>"7 ".trim().toIntOrNull() ?: 0</code>.</details>
+    </div>
+  </div>
+  <aside class="notes">Tutti e tre gli errori sono stati provati con il compilatore Kotlin 2.0 e con l'esecuzione. Il terzo è il più insidioso perché il codice compila: i dati scritti dalle persone hanno spazi, lettere, campi vuoti. In un'app Android un'eccezione non gestita chiude l'app con il messaggio «L'app si è arrestata».</aside>
+</section>
+
+<section class="slide" data-rif="3">
+  <p class="liv" data-l="2">Intermedio · Domande da verifica</p>
+  <h2>Rispondi in 3-4 righe, poi confronta con la soluzione</h2>
+  <div class="g" style="--c:2">
+    <div class="col">
+      <p class="small"><b>1.</b> Che differenza c'è tra val e var? Fai un esempio di ciascuno.</p>
+      <details class="soluzione"><summary>Soluzione</summary>val dichiara un riferimento che non si riassegna (come final in Java), var uno che può cambiare. val classe = "5G"; var punti = 0, poi punti += 3. Con val una lista modificabile resta modificabile.</details>
+      <p class="small"><b>2.</b> Come evita Kotlin i NullPointerException? Cita due operatori.</p>
+      <details class="soluzione"><summary>Soluzione</summary>Nel tipo: String non accetta null, String? sì, e il compilatore controlla. ?. chiama solo se il valore c'è; ?: fornisce un valore di riserva. Dopo un controllo != null c'è lo smart cast.</details>
+      <p class="small"><b>3.</b> Traduci in Kotlin: <code>int doppio(int n) { return n * 2; }</code></p>
+      <details class="soluzione"><summary>Soluzione</summary><code>fun doppio(n: Int): Int { return n * 2 }</code> oppure, come funzione espressione, <code>fun doppio(n: Int) = n * 2</code>.</details>
+    </div>
+    <div class="col">
+      <p class="small"><b>4.</b> Che cos'è una data class e che cosa genera da sola?</p>
+      <details class="soluzione"><summary>Soluzione</summary>Una classe pensata per contenere dati, dichiarata con i campi nel costruttore. Kotlin genera toString, equals e hashCode (quindi == confronta i valori) e copy, che crea una copia cambiando alcuni campi.</details>
+      <p class="small"><b>5.</b> A che cosa servono il manifest, la cartella res/ e il file build.gradle.kts?</p>
+      <details class="soluzione"><summary>Soluzione</summary>Il manifest dichiara Activity, permessi e l'Activity di avvio (MAIN e LAUNCHER). res/ contiene le risorse: layout, testi, colori, immagini, icone. build.gradle.kts configura il build: applicationId, minSdk, targetSdk, versioni e librerie.</details>
+      <p class="small"><b>6.</b> Che cosa sono minSdk e targetSdk?</p>
+      <details class="soluzione"><summary>Soluzione</summary>minSdk è la versione di Android più vecchia su cui l'app si installa; targetSdk è la versione per cui l'app è stata provata, e ne attiva i comportamenti.</details>
+    </div>
+  </div>
+  <aside class="notes">Come prova scritta: 30 minuti, 6 domande da 1,5 punti più 1 punto per il lessico. Alla 3 si accettano entrambe le forme; vale di più chi spiega che il tipo restituito si può dedurre.</aside>
+</section>
+
+<section class="slide lab" data-rif="7">
+  <p class="lab-tag">Al computer <span class="time">· 30 minuti</span></p>
+  <p class="liv" data-l="3">Avanzato · Laboratorio</p>
+  <h2>Media dei voti e dati sporchi, nel Kotlin Playground</h2>
+  <div class="cols-2">
+    <div class="stack">
+      <ol class="steps small">
+        <li>Apri <b>play.kotlinlang.org</b>: non serve nessun account.</li>
+        <li>Scrivi <code>fun esito(media: Double)</code> che restituisce «promosso» da 6 in su, altrimenti «non promosso», con if come espressione.</li>
+        <li>Nel main crea <code>val voti = mutableListOf(7, 8, 6, 9)</code> e stampa media ed esito con un template.</li>
+        <li>Aggiungi un 4 con <code>add</code> e stampa di nuovo.</li>
+        <li>Ora i voti arrivano come testo: <code>listOf("8", "sette", "10", "", "6", null)</code>. Tieni solo i numeri con <code>mapNotNull</code> e stampa quanti sono e la media.</li>
+        <li>Copia codice e output in <b>voti.txt</b>.</li>
+      </ol>
+    </div>
+    <div class="stack">
+      <pre class="code" style="font-size:22px;line-height:1.45;padding:12px 18px">Media: 7.5, promosso
+Media: 6.8, promosso
+Validi: 3, media 8.0</pre>
+      <div class="check"><b>Controllo:</b> le tre righe qui sopra, uguali. Dopo l'aggiunta del 4 la media scende a 6.8 ma resta «promosso». Dei sei dati grezzi ne restano tre: 8, 10, 6.</div>
+    </div>
+  </div>
+  <aside class="notes">Provato in Kotlin 2.0 con questa soluzione: fun esito(media: Double) = if (media &gt;= 6) "promosso" else "non promosso"; println("Media: ${voti.average()}, ${esito(voti.average())}"); val puliti = grezzi.mapNotNull { it?.toIntOrNull() }; println("Validi: ${puliti.size}, media ${puliti.average()}"). Estensione: aggiungere " 7" con lo spazio e far vedere che serve it?.trim()?.toIntOrNull(). Se il Playground non è raggiungibile, si usa IntelliJ IDEA Community o un file Kotlin in Android Studio.</aside>
+</section>
+
+<section class="slide lab" data-rif="9">
+  <p class="lab-tag">Al computer <span class="time">· 30 minuti</span></p>
+  <p class="liv" data-l="3">Avanzato · Laboratorio</p>
+  <h2>Il registro di classe con una data class e le lambda</h2>
+  <div class="cols-2">
+    <div class="stack">
+      <ol class="steps small">
+        <li>Dichiara <code>data class Studente(val nome: String, val voto: Int)</code>.</li>
+        <li>Crea una lista con Sara 9, Luca 6, Marta 8, Omar 5: nomi inventati.</li>
+        <li>Stampa i nomi in ordine di voto, dal più alto, con <code>sortedByDescending</code> e <code>map</code>.</li>
+        <li>Stampa quanti hanno almeno 6 con <code>count</code> e la media della classe.</li>
+        <li>Correggi il voto di Marta in 10 con <code>copy</code> e stampa il nuovo oggetto.</li>
+        <li>Aggiungi la funzione giudizio della slide 5 e stampa ogni nome con il suo giudizio.</li>
+      </ol>
+    </div>
+    <div class="stack">
+      <pre class="code" style="font-size:22px;line-height:1.45;padding:12px 18px">[Sara, Marta, Luca, Omar]
+3
+7.0
+Studente(nome=Marta, voto=10)
+Sara: ottimo
+...</pre>
+      <div class="check"><b>Controllo:</b> l'ordine è Sara, Marta, Luca, Omar; 3 sufficienti; media 7.0; il toString di copy mostra voto=10. Omar risulta «insufficiente».</div>
+    </div>
+  </div>
+  <aside class="notes">Provato in Kotlin 2.0: registro.sortedByDescending { it.voto }.map { it.nome }; registro.count { it.voto &gt;= 6 }; registro.map { it.voto }.average(); registro[2].copy(voto = 10). Per l'ultimo punto: registro.forEach { println("${it.nome}: ${giudizio(it.voto)}") }. La copia non cambia la lista originale: chi stampa di nuovo la lista vede ancora Marta 8. È un buon momento per dire perché: i campi sono val e la lista è di sola lettura. Nomi inventati, nessun dato reale.</aside>
+</section>
+
+<section class="slide lab" data-rif="14">
+  <p class="lab-tag">Al computer <span class="time">· 40 minuti</span></p>
+  <p class="liv" data-l="3">Avanzato · Laboratorio</p>
+  <h2>Crea ed esegui il progetto QuizTPSI</h2>
+  <div class="cols-2">
+    <div class="stack">
+      <ol class="steps small">
+        <li>Crea il progetto con le scelte della slide 10: <b>Empty Views Activity</b>, QuizTPSI, it.novaula.quiztpsi, Kotlin, API 24.</li>
+        <li>Aspetta la fine di Gradle e controlla che MainActivity contenga <code>setContentView</code>.</li>
+        <li>In Device Manager crea un telefono virtuale con un'immagine <b>Google APIs</b>, senza Play Store.</li>
+        <li>Scegli il dispositivo nella barra in alto e premi Run, il triangolo verde.</li>
+        <li>In <b>res/values/strings.xml</b> cambia app_name in <b>QuizTPSI 5G</b> ed esegui di nuovo.</li>
+        <li>Fai uno screenshot dell'app e del menu delle app, e scrivi in <b>progetto.txt</b> minSdk, targetSdk e applicationId.</li>
+      </ol>
+    </div>
+    <div class="stack">
+      <pre class="code" style="font-size:22px;line-height:1.45;padding:12px 18px"><span class="c">&lt;!-- res/values/strings.xml --&gt;</span>
+&lt;resources&gt;
+    &lt;string name=<span class="s">"app_name"</span>&gt;QuizTPSI 5G&lt;/string&gt;
+&lt;/resources&gt;</pre>
+      <div class="check"><b>Controllo:</b> l'app si apre con «Hello World!» al centro e nel menu delle app l'icona si chiama <b>QuizTPSI 5G</b>. In progetto.txt minSdk è 24.</div>
+    </div>
+  </div>
+  <aside class="notes">Non provato nell'ambiente in cui è stata preparata la lezione: provarlo prima in laboratorio con la versione di Android Studio installata. Errori frequenti: virtualizzazione spenta nel BIOS (l'emulatore non parte), disco pieno, prima sincronizzazione lunga o bloccata dal proxy della scuola. Se nessuna postazione regge l'emulatore, il docente esegue alla LIM e gli studenti fanno il punto 5 controllando l'anteprima. Nessuno usa il proprio telefono e nessuno crea account. Il progetto va conservato: lo useremo nelle prossime due lezioni.</aside>
+</section>
+
+<section class="slide lab" data-rif="15">
+  <p class="lab-tag">Al computer <span class="time">· 30 minuti</span></p>
+  <p class="liv" data-l="3">Avanzato · Laboratorio</p>
+  <h2>Il ciclo di vita dal vivo in Logcat</h2>
+  <div class="cols-2">
+    <div class="stack">
+      <ol class="steps small">
+        <li>In MainActivity.kt, fuori dalla classe, scrivi <code>private const val TAG = "QuizTPSI"</code>.</li>
+        <li>In onCreate, dopo setContentView, aggiungi <code>Log.d(TAG, "onCreate")</code> (importa android.util.Log).</li>
+        <li>Aggiungi gli override di onStart, onResume, onPause, onStop, onRestart e onDestroy, ognuno con il suo Log.d. Ctrl+O li genera.</li>
+        <li>Esegui, apri Logcat e scrivi il filtro <b>tag:QuizTPSI</b>.</li>
+        <li>Ruota l'emulatore, poi premi Home e torna nell'app. Copia le righe in <b>ciclo.txt</b>.</li>
+      </ol>
+    </div>
+    <div class="stack">
+      <pre class="code" style="font-size:22px;line-height:1.45;padding:12px 18px">D  onCreate
+D  onStart
+D  onResume
+D  onPause     <span class="c">← rotazione</span>
+...</pre>
+      <div class="check"><b>Controllo:</b> la rotazione stampa onPause, onStop, onDestroy, onCreate, onStart, onResume. Home stampa onPause, onStop; il ritorno onRestart, onStart, onResume. In tutto 14 righe.</div>
+    </div>
+  </div>
+  <aside class="notes">Il codice è stato compilato con il compilatore Kotlin contro le classi di Android 15; le righe di Logcat non sono state viste su un dispositivo da chi ha preparato la lezione: provarlo prima. Conteggio: avvio 3, rotazione 6, Home 2, ritorno 3 (con onRestart) = 14. Le righe vere di Logcat hanno anche data, ora, processo e nome del pacchetto. Nell'emulatore la rotazione si comanda dalla barra laterale. Se la rotazione non ricrea l'Activity, cercare android:configChanges nel manifest. Estensione: salvare un contatore con onSaveInstanceState come nella lezione 1 e controllare in Logcat che sopravviva.</aside>
+</section>
+
+<section class="slide lab" data-rif="9">
+  <p class="lab-tag">Compito di realtà <span class="time">· in gruppo, 4 ore</span></p>
+  <p class="liv" data-l="4">Avanzato · Compito di realtà</p>
+  <h2>La classifica del torneo d'istituto</h2>
+  <p class="small">Il torneo di calcetto tra le classi raccoglie i risultati in righe di testo come «5G-4A 3-1», scritte di fretta da chi arbitra: alcune sono sbagliate o mancano. Fatte le opportune ipotesi, scrivete in Kotlin il programma che calcola la classifica (3 punti a vittoria, 1 al pareggio) senza fermarsi sulle righe sbagliate.</p>
+  <div class="g" style="--c:3">
+    <div class="card soft">
+      <p class="tag">1 · Pratica: fate</p>
+      <p class="small">Un programma con <code>data class Partita</code>, una funzione che trasforma una riga in <code>Partita?</code> (null se è sbagliata), la classifica ordinata e il numero di righe scartate. Almeno sei righe di prova, due sbagliate.</p>
+      <p class="tiny"><b>Rubrica (4 punti):</b> funziona 2 · gestisce le righe sbagliate 1 · codice leggibile 1</p>
+    </div>
+    <div class="card soft">
+      <p class="tag">2 · Scritto: documentate</p>
+      <p class="small">Una pagina: come avete rappresentato i dati, quali righe considerate sbagliate e perché, dove avete usato null, ?. e ?:, le prove fatte con il risultato atteso.</p>
+      <p class="tiny"><b>Rubrica (4 punti):</b> conoscenze 1 · analisi del caso 1 · completezza 1 · argomentazione 1</p>
+    </div>
+    <div class="card soft">
+      <p class="tag">3 · Orale: discutete</p>
+      <p class="small">5 minuti a gruppo: eseguite il programma, poi rispondete a una riga nuova proposta dal docente, per esempio «5G-4A 3 -1» o «5G-5G 2-0».</p>
+      <p class="tiny"><b>Rubrica (2 punti):</b> spiega le scelte 1 · risponde sul caso nuovo 1</p>
+    </div>
+  </div>
+  <aside class="notes">Una soluzione possibile, provata in Kotlin 2.0: fun leggi(riga: String?): Partita? che divide con split(" ") e split("-"), converte i gol con toIntOrNull e restituisce null se manca un pezzo; poi una mutableMapOf&lt;String, Int&gt; per i punti e sortedByDescending sui valori. Con le righe 5G-4A 3-1, 3E-5F 2-2, 4A-3E 0-2, 5F-5G tre-1, null, 5G-3E 1-1 restano 4 partite valide e la classifica è 3E 5, 5G 4, 5F 1, 4A 0. Il caso «5G-5G» è un buon tema per l'orale: la riga è leggibile ma non ha senso. Squadre identificate dalle classi, nessun nome di persona. Lo scritto segue i quattro indicatori della seconda prova dell'Esame di Stato. Livelli: base (6), intermedio (7-8), avanzato (9-10).</aside>
+</section>
+
+<section class="slide" data-rif="17">
+  <p class="liv" data-l="1">Base · Biglietto d'uscita</p>
+  <h2>Trascina le parole prima di uscire</h2>
+  <div class="puzzle-trascina" data-id="tpsi5-kotlin-uscita" data-extra="var|!!|Compose">
+    <p>Un valore che non si riassegna si dichiara con <span class="slot" data-risposta="val"></span>.</p>
+    <p>Il tipo che ammette null si scrive <span class="slot" data-risposta="String?"></span>.</p>
+    <p>Il valore di riserva quando c'è null lo dà l'operatore <span class="slot" data-risposta="?:"></span>.</p>
+    <p>Per usare le View con l'XML il modello è <span class="slot" data-risposta="Empty Views Activity"></span>.</p>
+    <p>Il layout viene caricato da <span class="slot" data-risposta="setContentView"></span>.</p>
+    <p>I messaggi di Log.d si leggono in <span class="slot" data-risposta="Logcat"></span>.</p>
+  </div>
+  <div class="timer" data-min="3"></div>
+  <aside class="notes">Tre minuti. Distrattori: var (si riassegna), !! (lancia un'eccezione invece di dare una riserva), Compose (il modello senza XML).</aside>
+</section>
+
+<script src="percorso.js"></script>
+</body>
+</html>
