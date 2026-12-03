@@ -1,0 +1,461 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Periferiche, protezione e sicurezza dei dati · Novaula</title>
+<link rel="stylesheet" href="percorso.css">
+</head>
+<body data-accent="verde" data-esercizi="tpsi-periferiche-sicurezza-esercizi.html">
+
+<section class="slide cover">
+  <p class="kicker">TPSI · Il sistema operativo · Lezione 8</p>
+  <h1>Periferiche, protezione<br>e sicurezza dei dati</h1>
+  <div class="g" style="--c:2;gap:40px;max-width:1500px">
+    <p class="lead">Tastiera, stampante e SSD hanno velocità lontanissime, e il sistema operativo deve farli lavorare insieme senza perdere un byte. Poi deve decidere <b>chi</b> può usare quali file: utenti, permessi, password e backup. Oggi chiudiamo l'unità con le periferiche e con la difesa dei dati.</p>
+    <div class="card" style="background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.12);color:var(--night-ink)">
+      <p class="tag" style="color:var(--hl)">Alla fine della lezione saprai</p>
+      <ul class="points small">
+        <li>distinguere driver, controller e firmware</li>
+        <li>calcolare quanto lavoro risparmia il DMA; spiegare buffer e spool</li>
+        <li>distinguere autenticazione e autorizzazione, con il minimo privilegio</li>
+        <li>leggere e impostare i permessi rwx, anche in ottale con chmod</li>
+        <li>stimare la resistenza di una password e spiegare la 2FA</li>
+        <li>organizzare un backup 3-2-1 e verificarlo con un hash</li>
+      </ul>
+    </div>
+  </div>
+  <aside class="notes">Durata: 4 ore di teoria più 2 di laboratorio, oltre agli esercizi a parte. Copre le lezioni del programma classico «La gestione delle periferiche» (deck gestione-periferiche) e «La protezione e la sicurezza dei dati» (deck protezione-sicurezza-dati), più i permessi rwx e chmod lasciati fuori dalla lezione sul file system (deck file-system-permessi). Ottava e ultima lezione dell'unità. Divisione consigliata: ora 1 slide 2-6 (periferiche, strati, DMA, buffer e spool); ora 2 slide 7-10 (protezione, utenti, permessi, ottale); ora 3 slide 11-14 (2FA, password, backup, malware); ora 4 slide 15-18 (il giornalino, legge, errori, riepilogo). Laboratori: esercizi 17 e 18. Dopo questa lezione: verifica dell'unità (memoria, file system, periferiche, sicurezza). Tutto il materiale è difensivo: nessuna attività su sistemi o account altrui.</aside>
+</section>
+
+<section class="slide" data-es="1">
+  <div class="head"><p class="kicker">Da dove ripartiamo</p><h2>Sappiamo come una periferica avvisa la CPU e come il disco conserva i file: manca chi traduce per ogni modello e chi decide chi può leggere</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+    <div class="col">
+      <div class="card soft">
+        <p class="tag">Che cosa sappiamo già</p>
+        <ul class="points small">
+          <li>Polling e <b>interrupt</b>: la periferica avvisa quando ha finito (lezione 4).</li>
+          <li>Durante l'input e output il processo è <b>in attesa</b> e la CPU passa a un altro (lezione 3).</li>
+          <li>User mode e kernel mode: i programmi chiedono al kernel con le <b>chiamate di sistema</b> (lezione 1).</li>
+          <li>Il file system tiene nome, dimensione, date e <b>proprietario</b> di ogni file (lezione 7).</li>
+        </ul>
+      </div>
+      <div class="card bad">
+        <p class="tag">Che cosa non sappiamo ancora</p>
+        <p class="small">Chi conosce i comandi di quella stampante? Chi sposta un gigabyte dal disco alla RAM senza fermare la CPU? E chi impedisce a un compagno di aprire i tuoi file?</p>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card">
+        <p class="tag">Che cosa vediamo oggi</p>
+        <table class="data compact">
+          <tr><th>Domanda</th><th>Slide</th></tr>
+          <tr><td>Come lavorano le periferiche?</td><td class="mono">3-6</td></tr>
+          <tr><td>Chi può fare che cosa?</td><td class="mono">7-10</td></tr>
+          <tr><td>Come si dimostra chi sei?</td><td class="mono">11-12</td></tr>
+          <tr><td>Come si salvano i dati da guasti e malware?</td><td class="mono">13-14</td></tr>
+          <tr><td>Come si mette tutto insieme?</td><td class="mono">15</td></tr>
+        </table>
+      </div>
+      <div class="callout"><b>Due compiti del sistema operativo:</b> gestire le risorse (qui le periferiche) e proteggerle (qui i dati). Sono le ultime due voci dell'unità.</div>
+    </div>
+  </div>
+  <aside class="notes">Collegamenti: lezione 1 (chiamate di sistema, user e kernel mode), lezione 3 (stati dei processi), lezione 4 (interrupt, IRQ, Apollo 11), lezione 7 (file system; i permessi erano stati rimandati a oggi). L'esercizio 1 ripassa la lezione 7.</aside>
+</section>
+
+<section class="slide" data-es="2">
+  <div class="head"><p class="kicker">Le periferiche</p><h2>Le periferiche si dividono in due famiglie e hanno velocità lontane nove ordini di grandezza: la CPU non può aspettarle</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr)">
+    <div class="col">
+      <table class="data compact">
+        <tr><th>Dispositivo</th><th>Velocità indicativa</th></tr>
+        <tr><td>Tastiera, chi scrive veloce</td><td class="mono">circa 10 byte/s</td></tr>
+        <tr><td>Stampante laser</td><td class="mono">circa 30 pagine/min</td></tr>
+        <tr><td>Chiavetta USB 2.0</td><td class="mono">fino a 60 MB/s</td></tr>
+        <tr><td>SSD NVMe PCIe 4.0</td><td class="mono">fino a circa 7 GB/s</td></tr>
+        <tr><td>RAM DDR5-5600, un canale</td><td class="mono">circa 45 GB/s</td></tr>
+      </table>
+      <div class="callout small">Dalla tastiera alla RAM il rapporto è di circa <b>4 miliardi</b>. Per questo la CPU non resta ferma ad aspettare: lavora su altro e si fa avvisare.</div>
+    </div>
+    <div class="col">
+      <div class="def" data-label="A blocchi"><b>Leggono e scrivono blocchi interi</b>, in qualunque ordine: dischi, SSD, chiavette.</div>
+      <div class="def" data-label="A caratteri"><b>Un flusso di byte</b>, uno dopo l'altro, senza tornare indietro: tastiera, mouse, porta seriale.</div>
+      <div class="card soft"><p class="tag">E la rete?</p><p class="small">La scheda di rete è un terzo caso: il sistema la usa attraverso i <b>socket</b>, che vedremo con le reti.</p></div>
+    </div>
+  </div>
+  <aside class="notes">Valori indicativi: USB 2.0 è 480 Mbit/s, cioè 60 MB/s teorici; nella pratica una chiavetta USB 2.0 va molto più piano. NVMe PCIe 4.0 arriva a circa 7 GB/s in lettura sequenziale; i PCIe 5.0 vanno anche oltre. DDR5-5600 su un canale: 5600 milioni di trasferimenti al secondo × 8 byte = 44,8 GB/s. 45 GB/s ÷ 10 byte/s = 4,5 miliardi: circa 9 ordini di grandezza. Esercizio 2.</aside>
+</section>
+
+<section class="slide" data-es="3, 4">
+  <div class="head"><p class="kicker">Gli strati</p><h2>Tra il programma e la stampante ci sono il sistema operativo, il driver e il controller: il programma non sa nulla del modello</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr)">
+    <svg viewBox="0 0 820 532" style="width:100%;max-width:820px;height:auto;background:#fff;border:2px solid var(--line);border-radius:16px" role="img" aria-label="Gli strati dell'input e output: programma, sistema operativo, driver, controller e dispositivo, dal user mode all'hardware"><g font-family="Verdana, Arial, sans-serif"><defs><marker id="tpsi-periferiche-sicurezza-fr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="#374151"/></marker></defs><rect x="178" y="14" width="630" height="80" rx="12" fill="#6b3fa0"/><text x="200" y="47" font-size="28" font-weight="700" fill="#fff">Programma</text><text x="200" y="80" font-size="21" fill="#fff">chiede «stampa» con una chiamata di sistema</text><line x1="748" y1="94" x2="748" y2="119" stroke="#374151" stroke-width="4" marker-end="url(#tpsi-periferiche-sicurezza-fr)"/><rect x="178" y="120" width="630" height="80" rx="12" fill="#0b5d8f"/><text x="200" y="153" font-size="28" font-weight="700" fill="#fff">Sistema operativo</text><text x="200" y="186" font-size="21" fill="#fff">sottosistema di I/O: code, buffer, permessi</text><line x1="748" y1="200" x2="748" y2="225" stroke="#374151" stroke-width="4" marker-end="url(#tpsi-periferiche-sicurezza-fr)"/><rect x="178" y="226" width="630" height="80" rx="12" fill="#11845f"/><text x="200" y="259" font-size="28" font-weight="700" fill="#fff">Driver</text><text x="200" y="292" font-size="21" fill="#fff">software del PC: parla con quel modello</text><line x1="748" y1="306" x2="748" y2="331" stroke="#374151" stroke-width="4" marker-end="url(#tpsi-periferiche-sicurezza-fr)"/><rect x="178" y="332" width="630" height="80" rx="12" fill="#9a5b00"/><text x="200" y="365" font-size="28" font-weight="700" fill="#fff">Controller</text><text x="200" y="398" font-size="21" fill="#fff">hardware con i registri e un piccolo buffer</text><line x1="748" y1="412" x2="748" y2="437" stroke="#374151" stroke-width="4" marker-end="url(#tpsi-periferiche-sicurezza-fr)"/><rect x="178" y="438" width="630" height="80" rx="12" fill="#4b5563"/><text x="200" y="471" font-size="28" font-weight="700" fill="#fff">Dispositivo</text><text x="200" y="504" font-size="21" fill="#fff">la parte meccanica o elettronica</text><line x1="158" y1="14" x2="158" y2="94" stroke="#6b3fa0" stroke-width="5"/><text x="144" y="62.0" text-anchor="end" font-size="21" font-weight="700" fill="#6b3fa0">user mode</text><line x1="158" y1="120" x2="158" y2="306" stroke="#0b5d8f" stroke-width="5"/><text x="144" y="221.0" text-anchor="end" font-size="21" font-weight="700" fill="#0b5d8f">kernel mode</text><line x1="158" y1="332" x2="158" y2="518" stroke="#9a5b00" stroke-width="5"/><text x="144" y="433.0" text-anchor="end" font-size="21" font-weight="700" fill="#9a5b00">hardware</text></g></svg>
+    <div class="col">
+      <div class="def" data-label="Controller"><b>Hardware</b> sulla scheda madre o nella periferica, con dei <b>registri</b>: di comando («leggi il blocco 500»), di stato («occupato», «fatto», «errore») e di dati.</div>
+      <div class="def" data-label="Driver"><b>Software del computer</b>, eseguito nel kernel: conosce i registri di quel controller e traduce le richieste generiche in comandi precisi.</div>
+      <div class="card soft"><p class="tag">E il firmware?</p><p class="small">È il programma che gira <b>dentro</b> la periferica, sul suo piccolo processore. Aggiornare la scheda video cambia il driver; aggiornare l'SSD cambia il firmware.</p></div>
+    </div>
+  </div>
+  <aside class="notes">Il programma usa le stesse chiamate per stampare su una laser, su una inkjet o in un PDF: è l'astrazione, uno dei compiti del sistema operativo. Analogia: il controller è lo sportello di un ufficio con i suoi moduli, il driver è l'impiegato che sa compilare proprio quei moduli. In Windows alcuni driver (per esempio parte di quelli delle stampanti) girano in user mode per sicurezza: restano comunque software del computer. Errore più comune: confondere driver e firmware (esercizio 3). Esercizio 4: abbinare le parole della lezione.</aside>
+</section>
+
+<section class="slide" data-es="5, 6">
+  <div class="head"><p class="kicker">Chi muove i dati</p><h2>Con il DMA un controller copia da solo un blocco intero tra periferica e RAM, e disturba la CPU una volta sola, alla fine</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+    <div class="col">
+      <table class="data compact">
+        <tr><th>Metodo</th><th>Chi lavora</th><th>Costo per la CPU</th></tr>
+        <tr><td><b>Polling</b></td><td>la CPU chiede «hai finito?»</td><td>cicli sprecati</td></tr>
+        <tr><td><b>Interrupt</b></td><td>la periferica avvisa</td><td>la CPU copia ogni dato</td></tr>
+        <tr><td><b>DMA</b></td><td>il controller DMA copia</td><td>un interrupt per blocco</td></tr>
+      </table>
+      <div class="def" data-label="DMA"><b>Direct Memory Access</b>: il driver dice al controller indirizzo in RAM, quantità e direzione; il controller copia e alla fine manda un interrupt.</div>
+    </div>
+    <div class="esempio">
+      <p class="es-tit">Copiare 1 GB dal disco: quante volte si disturba la CPU?</p>
+      <ol>
+        <li>1 GB = 2<sup>30</sup> byte = 1 073 741 824 byte.</li>
+        <li>Senza DMA la CPU interviene per ogni byte: <b>più di un miliardo</b> di volte.</li>
+        <li>Con il DMA, un interrupt per blocco da 4 KB: 2<sup>30</sup> ÷ 2<sup>12</sup> = 2<sup>18</sup> = <b>262 144</b>.</li>
+        <li>Rapporto: 2<sup>30</sup> ÷ 2<sup>18</sup> = 2<sup>12</sup> = <b>4096</b>.</li>
+      </ol>
+      <p class="es-ris">La CPU viene disturbata 4096 volte meno</p>
+    </div>
+  </div>
+  <div class="g" style="--c:3;margin-top:18px">
+    <div class="card"><p class="tag">Dove si usa</p><p class="small">Ovunque si spostano molti dati: dischi e SSD, schede di rete, audio e video.</p></div>
+    <div class="card"><p class="tag">Mentre il controller copia</p><p class="small">La CPU esegue altri processi; il processo che aspetta i dati è <b>in attesa</b>.</p></div>
+    <div class="card soft"><p class="tag">Blocchi più grandi</p><p class="small">Con blocchi da 64 KB: 2<sup>30</sup> ÷ 2<sup>16</sup> = <b>16 384</b> interrupt.</p></div>
+  </div>
+  <aside class="notes">Il conto è semplificato (una CPU vera sposta 8 byte per volta, e un solo comando DMA può spostare molti blocchi), ma l'ordine di grandezza è quello. Rilancio: con blocchi da 64 KB, 2<sup>30</sup> ÷ 2<sup>16</sup> = 16 384 interrupt. Il DMA si usa per tutto ciò che sposta molti dati: dischi, SSD, schede di rete, audio e video. Durante la copia la CPU esegue altri processi; il processo che ha chiesto i dati è in attesa e, all'interrupt finale, torna pronto (esercizio 5, da mettere in ordine). Esercizio 6: il calcolo.</aside>
+</section>
+
+<section class="slide" data-es="7">
+  <div class="head"><p class="kicker">Buffer e spool</p><h2>Il buffer è un magazzino in RAM tra chi corre e chi cammina; lo spool è una coda su disco di lavori interi</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+    <div class="col">
+      <div class="def" data-label="Buffer"><b>Una zona di RAM</b> dove i dati aspettano, per compensare velocità diverse: il video che scarica qualche secondo in anticipo, i tasti premuti mentre il PC è occupato.</div>
+      <div class="card bad">
+        <p class="tag">Il prezzo del buffer</p>
+        <p class="small">Se i dati sono ancora nel buffer quando stacchi la chiavetta, <b>non sono sulla chiavetta</b>. «Rimozione sicura» finisce le scritture in sospeso e chiude i file aperti; non serve a proteggere la porta USB.</p>
+      </div>
+    </div>
+    <div class="col">
+      <div class="def" data-label="Spooling"><b>Ogni lavoro di stampa</b> viene salvato su disco in una coda e mandato alla stampante uno alla volta. Il programma ha «finito» subito; la coda si può vedere, sospendere, annullare.</div>
+      <div class="card">
+        <p class="tag">In Linux una periferica è un file</p>
+        <pre class="code" style="font-size:20px;padding:10px 14px"><span class="k">crw-rw-rw-</span>  null
+<span class="k">brw-rw----</span>  vda</pre>
+        <p class="small">In <code>/dev</code> la prima lettera dice il tipo: <b>c</b> a caratteri, <b>b</b> a blocchi. Si usano con open, read e write, come i file.</p>
+      </div>
+    </div>
+  </div>
+  <table class="data compact" style="margin-top:18px">
+    <tr><th></th><th>Dove sta</th><th>Che cosa contiene</th><th>A che cosa serve</th></tr>
+    <tr><td><b>Buffer</b></td><td>RAM</td><td>pezzi di dati di un flusso</td><td>assorbire velocità diverse</td></tr>
+    <tr><td><b>Spool</b></td><td>disco</td><td>lavori interi di processi diversi</td><td>metterli in fila per una periferica condivisa</td></tr>
+  </table>
+  <aside class="notes">Spool viene da Simultaneous Peripheral Operations On-Line: nasce sui mainframe degli anni Sessanta. Differenza: il buffer è in RAM e assorbe velocità diverse; lo spool è su disco e mette in fila lavori interi di processi diversi. In Windows lo fa il servizio Spooler di stampa. Da Windows 10 versione 1809 le chiavette usano per impostazione predefinita la «rimozione rapida», senza cache in scrittura: il rischio è minore, ma un file aperto o una copia in corso si possono comunque rovinare. Il nome vda è quello del disco nella macchina di JSLinux; su altri sistemi è sda o nvme0n1. Esercizio 7.</aside>
+</section>
+
+<section class="slide" data-es="8">
+  <div class="head"><p class="kicker">Protezione e sicurezza</p><h2>La protezione è il meccanismo interno che decide chi usa che cosa; la sicurezza è la difesa da minacce, e chiede anche backup e buone abitudini</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+    <div class="col">
+      <div class="def" data-label="Protezione"><b>Meccanismi del sistema operativo</b>: utenti, permessi, memoria separata tra i processi, kernel mode.</div>
+      <div class="def" data-label="Sicurezza"><b>Difesa da minacce</b> esterne o interne: furto di password, malware, guasti, errori umani. Usa la protezione, più backup, aggiornamenti e persone attente.</div>
+      <p class="cit">«La sicurezza è un processo, non un prodotto.» <span>Bruce Schneier, 2000</span></p>
+    </div>
+    <div class="col">
+      <table class="data compact">
+        <tr><th>Proprietà</th><th>Vuol dire</th><th>Esempio di attacco o guasto</th></tr>
+        <tr><td><b>Riservatezza</b></td><td>solo chi ha diritto legge</td><td>un compagno legge i tuoi messaggi</td></tr>
+        <tr><td><b>Integrità</b></td><td>nessuno modifica di nascosto</td><td>qualcuno cambia un voto nel registro</td></tr>
+        <tr><td><b>Disponibilità</b></td><td>i dati ci sono quando servono</td><td>il disco si rompe la sera prima della consegna</td></tr>
+      </table>
+      <div class="callout small">Ogni misura di questa lezione protegge almeno una delle tre. Il backup, per esempio, protegge la <b>disponibilità</b>.</div>
+    </div>
+  </div>
+  <aside class="notes">Le tre proprietà, in inglese confidentiality, integrity, availability (CIA), sono il riferimento classico della sicurezza informatica. La frase di Schneier («Security is a process, not a product», traduzione nostra) è della sua newsletter Crypto-Gram del maggio 2000 ed è ripresa nel libro «Secrets and Lies» dello stesso anno. Collegamento con l'unità: la protezione della memoria e la distinzione tra user mode e kernel mode sono già protezione. Esercizio 8.</aside>
+</section>
+
+<section class="slide" data-es="17">
+  <div class="head"><p class="kicker">Utenti</p><h2>Prima il sistema controlla chi sei, poi che cosa puoi fare: e ognuno deve avere solo i permessi che gli servono</h2></div>
+  <div class="g" style="--c:3">
+    <div class="card"><p class="tag">1 · Autenticazione</p><p class="small">Dimostri <b>chi sei</b>: password, PIN, impronta, volto.</p></div>
+    <div class="card"><p class="tag">2 · Autorizzazione</p><p class="small">Il sistema controlla <b>che cosa può fare</b> quell'utente su quella risorsa.</p></div>
+    <div class="card"><p class="tag">3 · Accesso</p><p class="small">Leggi, modifichi o esegui <b>solo</b> ciò che ti è concesso.</p></div>
+  </div>
+  <div class="g" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr);margin-top:18px">
+    <div class="def" data-label="Minimo privilegio"><b>Ogni utente e ogni programma</b> ha solo i permessi che gli servono per il suo lavoro, e niente di più.</div>
+    <div class="col">
+      <table class="data compact">
+        <tr><th>Account</th><th>Quando si usa</th></tr>
+        <tr><td><b>Standard</b></td><td>per lavorare tutti i giorni</td></tr>
+        <tr><td><b>Amministratore</b></td><td>solo per installare e configurare</td></tr>
+      </table>
+      <div class="callout small">Un malware aperto per errore ha <b>gli stessi permessi</b> di chi lo apre: da utente standard fa molti meno danni. In Windows, il Controllo dell'account utente chiede conferma prima di un'azione da amministratore.</div>
+    </div>
+  </div>
+  <aside class="notes">Sui PC della scuola gli studenti hanno quasi sempre un account standard: ottimo esempio di minimo privilegio. In Linux l'amministratore è root, e si usa solo quando serve con sudo. A casa conviene fare lo stesso: un account normale per tutti i giorni. Il laboratorio dell'esercizio 17 fa vedere il proprio account con whoami e i permessi di una cartella nella scheda Sicurezza.</aside>
+</section>
+
+<section class="slide" data-es="9, 18">
+  <div class="head"><p class="kicker">Permessi in Linux</p><h2>In Linux ogni file ha tre terne di permessi, per il proprietario, il gruppo e tutti gli altri: lettura, scrittura, esecuzione</h2></div>
+  <pre class="code" style="font-size:30px;padding:14px 22px">-<span class="hl">rwx</span><span class="k">r-x</span><span class="s">---</span>  1  anna  classe3e  512  ott 19 10:15  verifica.sh</pre>
+  <div class="g" style="--c:3;margin-top:16px">
+    <div class="card"><p class="tag">rwx · proprietario</p><p class="small">anna legge, modifica ed esegue.</p></div>
+    <div class="card"><p class="tag">r-x · gruppo</p><p class="small">chi è nel gruppo classe3e legge ed esegue.</p></div>
+    <div class="card"><p class="tag">--- · altri</p><p class="small">tutti gli altri utenti: niente.</p></div>
+  </div>
+  <div class="g" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr);margin-top:16px">
+    <table class="data compact">
+      <tr><th></th><th>Su un file</th><th>Su una cartella</th></tr>
+      <tr><td class="mono">r</td><td>leggere</td><td>vedere l'elenco dei file</td></tr>
+      <tr><td class="mono">w</td><td>modificare</td><td>creare e cancellare file dentro</td></tr>
+      <tr><td class="mono">x</td><td>eseguire</td><td>entrarci con <code>cd</code></td></tr>
+    </table>
+    <div class="callout small">Il primo carattere dice il tipo: <b>-</b> file, <b>d</b> cartella. In Windows NTFS usa invece le <b>ACL</b>: per ogni file un elenco di utenti e gruppi con i loro permessi (scheda Sicurezza).</div>
+  </div>
+  <aside class="notes">Il numero 1 è il conteggio dei collegamenti (hard link), visto con gli i-node. Una conseguenza che sorprende: per cancellare un file serve w sulla cartella che lo contiene, non sul file; un file 444 si può cancellare se la cartella lo permette. Le ACL di NTFS sono più ricche: un permesso si può dare a un singolo utente o gruppo qualsiasi, mentre rwx ha solo proprietario, gruppo e altri. Il nome anna è inventato. Esercizio 9; il laboratorio dell'esercizio 18 prova chmod in JSLinux.</aside>
+</section>
+
+<section class="slide" data-es="10">
+  <div class="head"><p class="kicker">Esempio svolto</p><h2>Ogni terna è un numero binario di tre bit, quindi una cifra ottale: chmod 640 dà rw- al proprietario, r-- al gruppo, niente agli altri</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr)">
+    <div class="col">
+      <div class="formula">r = 4 · w = 2 · x = 1<small>si sommano dentro ogni terna</small></div>
+      <table class="data compact">
+        <tr><th>Lettere</th><th>Bit</th><th>Ottale</th></tr>
+        <tr><td class="mono">rwx</td><td class="mono">111</td><td class="mono">7</td></tr>
+        <tr><td class="mono">rw-</td><td class="mono">110</td><td class="mono">6</td></tr>
+        <tr><td class="mono">r-x</td><td class="mono">101</td><td class="mono">5</td></tr>
+        <tr><td class="mono">r--</td><td class="mono">100</td><td class="mono">4</td></tr>
+        <tr><td class="mono">---</td><td class="mono">000</td><td class="mono">0</td></tr>
+      </table>
+    </div>
+    <div class="col">
+      <div class="esempio">
+        <p class="es-tit">voti.ods: il proprietario legge e scrive, il gruppo legge, gli altri niente</p>
+        <ol>
+          <li>Proprietario: r + w = 4 + 2 = <b>6</b>.</li>
+          <li>Gruppo: solo r = <b>4</b>.</li>
+          <li>Altri: niente = <b>0</b>.</li>
+          <li>Comando: <code>chmod 640 voti.ods</code>; <code>ls -l</code> mostra <b>-rw-r-----</b>.</li>
+        </ol>
+        <p class="es-ris">Le cifre vanno sempre in quest'ordine: proprietario, gruppo, altri</p>
+      </div>
+      <div class="card soft"><p class="tag">Quattro numeri da riconoscere</p><p class="small"><b>644</b> documenti (tutti leggono) · <b>755</b> programmi e cartelle · <b>600</b> file privati · <b>777</b> tutto a tutti: quasi sempre un errore.</p></div>
+    </div>
+  </div>
+  <aside class="notes">Collegamento con la lezione sui sistemi di numerazione: una cifra ottale vale 3 bit, come una esadecimale ne vale 4. I file nuovi nascono di solito con 644, perché la maschera predefinita (umask) è 022. Esiste anche la forma simbolica: chmod u+x saluta.sh, chmod go-r voti.ods. Errore tipico in verifica: leggere la prima cifra come quella del gruppo. Esercizio 10.</aside>
+</section>
+
+<section class="slide" data-es="11">
+  <div class="head"><p class="kicker">Autenticazione</p><h2>Due fattori vogliono dire due prove di categorie diverse: chi ruba la password non entra senza il tuo telefono</h2></div>
+  <div class="g" style="--c:3">
+    <div class="card"><p class="tag">Qualcosa che sai</p><p class="small">password, PIN, risposta segreta</p></div>
+    <div class="card"><p class="tag">Qualcosa che hai</p><p class="small">telefono con un'app di autenticazione, chiavetta di sicurezza, smart card</p></div>
+    <div class="card"><p class="tag">Qualcosa che sei</p><p class="small">impronta, volto, voce</p></div>
+  </div>
+  <div class="g" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr);margin-top:18px">
+    <div class="col">
+      <div class="def" data-label="2FA"><b>Autenticazione a due fattori</b>: due elementi di <b>categorie diverse</b>. Password più codice dall'app è 2FA; password più domanda segreta no: sono due cose che sai.</div>
+      <div class="callout small">Il secondo fattore più debole è l'<b>SMS</b>: esistono truffe con la sostituzione della SIM. Meglio un'app di autenticazione o una passkey.</div>
+    </div>
+    <div class="col">
+      <div class="def" data-label="Passkey"><b>Una chiave crittografica</b> salvata nel telefono o nel PC, sbloccata con impronta, volto o PIN. Non si digita, quindi non si può dare a un sito falso.</div>
+      <p class="nota-ai">Con l'AI generativa un messaggio truffa è scritto senza errori e una voce si imita con pochi secondi di registrazione: se ti chiedono soldi o codici, verifica su un altro canale.</p>
+    </div>
+  </div>
+  <aside class="notes">Esempi vicini agli studenti: SPID con il codice sull'app, la banca che chiede la conferma sull'app, il registro elettronico con la verifica in due passaggi. Un codice ricevuto non si comunica mai a nessuno: nessun servizio serio lo chiede al telefono. Le passkey si basano sugli standard FIDO2 e WebAuthn: il sito conserva solo la chiave pubblica, la chiave privata non lascia il dispositivo, e la passkey è legata al dominio vero del sito, quindi non funziona su un sito imitato. Google, Apple e Microsoft le supportano dal 2022-2023. Sull'AI: niente allarmismo, il punto è che l'errore di grammatica non è più un indizio affidabile di phishing. Esercizio 11.</aside>
+</section>
+
+<section class="slide" data-es="12">
+  <div class="head"><p class="kicker">Esempio svolto</p><h2>Una password casuale resiste tanto più a lungo quanto è lunga: quattro caratteri in più valgono più di un simbolo strano</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr)">
+    <div class="col">
+      <table class="data compact">
+        <tr><th>Password casuale</th><th>Simboli</th><th>Lunghezza</th><th>Combinazioni</th><th>Tempo</th></tr>
+        <tr><td>solo minuscole</td><td class="mono">26</td><td class="mono">8</td><td class="mono">2,1 × 10<sup>11</sup></td><td><b>21 secondi</b></td></tr>
+        <tr><td>solo minuscole</td><td class="mono">26</td><td class="mono">12</td><td class="mono">9,5 × 10<sup>16</sup></td><td>110 giorni</td></tr>
+        <tr><td>tutta la tastiera</td><td class="mono">94</td><td class="mono">8</td><td class="mono">6,1 × 10<sup>15</sup></td><td>7 giorni</td></tr>
+        <tr><td>tutta la tastiera</td><td class="mono">94</td><td class="mono">12</td><td class="mono">4,8 × 10<sup>23</sup></td><td><b>1,5 milioni di anni</b></td></tr>
+        <tr><td>6 parole a caso</td><td class="mono">7776</td><td class="mono">6</td><td class="mono">2,2 × 10<sup>23</sup></td><td>700 000 anni</td></tr>
+      </table>
+      <div class="callout small">Tutto vale solo se la password è <b>casuale</b>. Un nome di squadra con l'anno e un punto esclamativo è nei dizionari degli attaccanti e cade in pochi minuti.</div>
+    </div>
+    <div class="esempio">
+      <p class="es-tit">Otto minuscole, 10 miliardi di prove al secondo</p>
+      <ol>
+        <li>Combinazioni: 26<sup>8</sup> = 208 827 064 576.</li>
+        <li>Tempo: 208 827 064 576 ÷ 10<sup>10</sup> = <b>20,9 secondi</b>.</li>
+        <li>Con 12 minuscole: 26<sup>12</sup> ÷ 10<sup>10</sup> = 9,5 milioni di secondi, circa <b>110 giorni</b>.</li>
+      </ol>
+      <p class="es-ris">Ogni carattere in più moltiplica il tempo per 26</p>
+    </div>
+  </div>
+  <aside class="notes">10<sup>10</sup> prove al secondo è un'ipotesi realistica per un attacco offline con schede video contro un archivio di password protetto male (hash veloce); con hash lenti e moderni si va molto più piano, e online i siti bloccano dopo pochi tentativi. Calcoli verificati con uno script: 94<sup>8</sup> ≈ 6,1 × 10<sup>15</sup> → 6,1 × 10<sup>5</sup> s ≈ 7 giorni; 94<sup>12</sup> ≈ 4,76 × 10<sup>23</sup> → 4,76 × 10<sup>13</sup> s ≈ 1,5 milioni di anni; 7776<sup>6</sup> ≈ 2,21 × 10<sup>23</sup> → circa 700 000 anni. 7776 = 6<sup>5</sup>: è la lista Diceware, in cui ogni parola si sceglie con cinque lanci di dado. Morale: una frase di parole a caso è robusta e facile da ricordare; un gestore di password ricorda tutte le altre. Non si scrivono mai password vere nei fogli di calcolo né nei siti che «misurano» la forza. Esercizio 12.</aside>
+</section>
+
+<section class="slide" data-es="13">
+  <div class="head"><p class="kicker">Backup</p><h2>Un backup serio segue la regola 3-2-1, è almeno in parte scollegato, e si verifica: sincronizzare nel cloud non basta</h2></div>
+  <div class="g" style="--c:3">
+    <div class="card"><p class="tag">3 copie</p><p class="small">l'originale più due copie</p></div>
+    <div class="card"><p class="tag">2 supporti diversi</p><p class="small">per esempio il disco del PC e un disco esterno</p></div>
+    <div class="card"><p class="tag">1 copia lontana</p><p class="small">in un altro luogo o nel cloud, meglio se scollegata</p></div>
+  </div>
+  <div class="g" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr);margin-top:18px">
+    <div class="card bad">
+      <p class="tag">Sincronizzare non è fare il backup</p>
+      <p class="small">Se cancelli o rovini un file, la sincronizzazione copia subito il danno nel cloud. Se un ransomware cifra il PC, si sincronizzano i file cifrati: ti salvano solo la <b>cronologia delle versioni</b> o una copia scollegata.</p>
+    </div>
+    <div class="col">
+      <div class="def" data-label="Hash"><b>Un'impronta di lunghezza fissa</b> calcolata dal contenuto di un file. SHA-256 dà 64 cifre esadecimali; basta un bit diverso e cambia tutta.</div>
+      <pre class="code" style="font-size:20px;padding:10px 14px">certutil -hashfile relazione.txt SHA256</pre>
+    </div>
+  </div>
+  <div class="g" style="--c:2;margin-top:18px">
+    <div class="card soft"><p class="tag">Con che cosa</p><p class="small">In Windows: Cronologia file, oppure una copia su disco esterno. Sul telefono: il backup di Google o di iCloud.</p></div>
+    <div class="callout small"><b>Regola pratica per la scuola:</b> una volta al mese i tuoi lavori su una chiavetta che poi stacchi. Ogni tanto prova a ripristinare un file.</div>
+  </div>
+  <aside class="notes">Il backup protegge soprattutto la disponibilità e l'integrità. Una copia scollegata è l'unica che un ransomware non può raggiungere. Strumenti in Windows: Cronologia file, oppure una copia periodica su disco esterno; sul telefono il backup di Google o di iCloud. Regola pratica per uno studente: una volta al mese i lavori della scuola su una chiavetta che poi si stacca. Un backup mai provato potrebbe non funzionare: l'hash dimostra che la copia è identica all'originale. certutil è incluso in Windows e non richiede l'amministratore; in Linux il comando è sha256sum. 256 bit = 64 cifre esadecimali, ripasso della codifica. Esercizio 13.</aside>
+</section>
+
+<section class="slide" data-es="14">
+  <div class="head"><p class="kicker">Malware</p><h2>Il malware si distingue da come entra e da che cosa fa; quasi sempre entra perché qualcuno apre, clicca o non aggiorna</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr)">
+    <table class="data compact">
+      <tr><th>Tipo</th><th>Che cosa fa</th></tr>
+      <tr><td><b>Virus</b></td><td>si attacca ad altri file e si diffonde quando li apri</td></tr>
+      <tr><td><b>Worm</b></td><td>si copia da solo da un computer all'altro in rete</td></tr>
+      <tr><td><b>Trojan</b></td><td>sembra un programma utile, ma nasconde altro</td></tr>
+      <tr><td><b>Ransomware</b></td><td>cifra i tuoi file e chiede un riscatto</td></tr>
+      <tr><td><b>Spyware</b></td><td>raccoglie di nascosto ciò che fai e lo invia</td></tr>
+      <tr><td><b>Phishing</b></td><td>non è un programma: un messaggio falso che ti fa dare le credenziali</td></tr>
+    </table>
+    <div class="col">
+      <div class="card bad">
+        <p class="tag">Maggio 2017: WannaCry</p>
+        <p class="small">Un ransomware che si diffonde come un worm colpisce centinaia di migliaia di computer in circa 150 Paesi; negli ospedali inglesi saltano visite e interventi. Usava una falla di Windows già <b>corretta due mesi prima</b>.</p>
+      </div>
+      <div class="callout small"><b>La lezione:</b> aggiornare subito, tenere backup scollegati, non pagare il riscatto: niente garantisce che i file tornino.</div>
+    </div>
+  </div>
+  <div class="g" style="--c:3;margin-top:18px">
+    <div class="card"><p class="tag">Da dove entra</p><p class="small">Allegati e link nei messaggi, giochi e programmi craccati, chiavette trovate.</p></div>
+    <div class="card"><p class="tag">Che cosa sfrutta</p><p class="small">Falle non corrette: chi non aggiorna lascia la porta aperta per mesi.</p></div>
+    <div class="card"><p class="tag">Come ci si difende</p><p class="small">Aggiornamenti, utente standard, antivirus aggiornato, 2FA, backup scollegato.</p></div>
+  </div>
+  <aside class="notes">Vie d'ingresso tipiche: allegati, link nei messaggi, programmi e giochi craccati, chiavette trovate, vulnerabilità non aggiornate. WannaCry partì il 12 maggio 2017 e sfruttava una falla del protocollo di condivisione dei file SMBv1 (l'exploit EternalBlue); l'aggiornamento MS17-010 era uscito a marzo 2017. Il servizio sanitario inglese (NHS) fu tra i più colpiti; le stime più citate parlano di oltre 200 000 computer. La diffusione rallentò quando un ricercatore registrò un dominio che faceva da interruttore nel codice. Le autorità, compresa la Polizia Postale, consigliano di non pagare. In Windows l'antivirus integrato è Microsoft Defender: per un uso normale basta, purché aggiornato. Esercizio 14.</aside>
+</section>
+
+<section class="slide" data-es="19">
+  <div class="head"><p class="kicker">Esempio svolto · caso nuovo</p><h2>Il giornalino della scuola su un server Linux: tre permessi in ottale e un piano di backup, partendo da chi deve fare che cosa</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr)">
+    <div class="esempio">
+      <p class="es-tit">Proprietaria: sara, la caporedattrice · gruppo: redazione · altri: tutta la scuola</p>
+      <ol>
+        <li><b>numero12.odt</b>: sara e la redazione leggono e scrivono, la scuola legge → <span class="mono" style="white-space:nowrap">rw- rw- r--</span> = <b>664</b>.</li>
+        <li><b>pubblica.sh</b>: sara lo modifica ed esegue, la redazione lo avvia soltanto, gli altri niente → <span class="mono" style="white-space:nowrap">rwx r-x ---</span> = <b>750</b>.</li>
+        <li><b>bozze/</b>: la redazione entra e crea file, gli altri niente → <span class="mono" style="white-space:nowrap">rwx rwx ---</span> = <b>770</b>.</li>
+        <li>Backup: il server (1), un disco esterno in segreteria (2), una copia settimanale nel cloud della scuola, lontana (3).</li>
+      </ol>
+      <p class="es-ris"><span style="white-space:nowrap">chmod 664 numero12.odt</span> · <span style="white-space:nowrap">chmod 750 pubblica.sh</span> · <span style="white-space:nowrap">chmod 770 bozze</span></p>
+    </div>
+    <div class="col">
+      <div class="card">
+        <p class="tag">Perché non 777 per tutto?</p>
+        <p class="small">Funzionerebbe subito, ma chiunque nella scuola potrebbe cambiare un articolo o sostituire lo script. È il contrario del <b>minimo privilegio</b>.</p>
+      </div>
+      <div class="card soft">
+        <p class="tag">E le tre proprietà?</p>
+        <p class="small">I permessi danno <b>integrità</b> (solo la redazione modifica) e <b>riservatezza</b> (le bozze non escono); il backup dà <b>disponibilità</b>, anche se il server si rompe il giorno dell'uscita.</p>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">Caso inventato, con nomi inventati. Sulla cartella bozze serve x per entrarci e w per creare file: 770. Variante da proporre a voce: la scuola deve poter leggere le bozze ma non vedere i nomi dei file? Non si può fare con rwx in modo pulito: r senza x sulla cartella mostra i nomi ma non fa aprire i file, x senza r fa aprire i file di cui si conosce il nome. Domanda di verifica tipica: scrivere le lettere di 750 (rwxr-x---). Il compito di realtà (esercizio 19) chiede un piano simile per un caso a scelta.</aside>
+</section>
+
+<section class="slide" data-es="16">
+  <div class="head"><p class="kicker">Etica e legge</p><h2>Le competenze di sicurezza si usano solo con il permesso: entrare in un account o in un sistema altrui è un reato, anche per scherzo</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+    <div class="col">
+      <div class="card bad">
+        <p class="tag">Reato</p>
+        <p class="small">Entrare senza autorizzazione in un sistema o in un account altrui: <b>art. 615-ter</b> del codice penale, accesso abusivo.</p>
+        <p class="small">Procurarsi o diffondere password e codici d'accesso altrui: <b>art. 615-quater</b>.</p>
+      </div>
+      <div class="card soft">
+        <p class="tag">Lecito e utile</p>
+        <p class="small">Esercitarsi su ambienti creati apposta (gare Capture The Flag, laboratori didattici), lavorare con un contratto scritto, segnalare una falla al responsabile del sito.</p>
+      </div>
+    </div>
+    <div class="col">
+      <table class="data compact">
+        <tr><th>Si sente dire</th><th>Come stanno le cose</th></tr>
+        <tr><td>«In incognito sono anonimo.»</td><td>Non salva la cronologia sul tuo PC; la rete della scuola e i siti vedono lo stesso.</td></tr>
+        <tr><td>«C'è il lucchetto, il sito è sicuro.»</td><td>HTTPS dice solo che la connessione è cifrata; anche un sito di phishing lo ha.</td></tr>
+        <tr><td>«Ho l'antivirus, sono al sicuro.»</td><td>Non ferma chi ti convince a dare la password. Servono aggiornamenti, 2FA e backup.</td></tr>
+      </table>
+    </div>
+  </div>
+  <aside class="notes">Esempio vicino agli studenti: entrare nel profilo social o nel registro elettronico di un altro con la sua password. In Italia esistono percorsi di formazione etica come le olimpiadi italiane di cybersicurezza per studenti (OliCyber). Per segnalare reati online: Polizia Postale. Le pene dei due articoli sono state aumentate dalla legge 90 del 2024 sulla cybersicurezza: non serve ricordarle, conta sapere che sono reati. Collegamento con Schneier (slide 7): nessun prodotto, da solo, rende sicuri. Le domande da verifica (esercizio 16) chiedono anche questa parte.</aside>
+</section>
+
+<section class="slide" data-es="15">
+  <div class="head"><p class="kicker">Attenzione</p><h2>Gli errori più comuni su periferiche e sicurezza</h2></div>
+  <div class="errori">
+    <div class="no">«Il driver gira dentro la periferica.»</div>
+    <div class="si">È software del PC; dentro gira il firmware.</div>
+    <div class="no">«Con il DMA la CPU non c'entra.»</div>
+    <div class="si">Programma il trasferimento e riceve l'interrupt finale.</div>
+    <div class="no">«La rimozione sicura protegge la porta USB.»</div>
+    <div class="si">Finisce le scritture in sospeso.</div>
+    <div class="no">«Password e domanda segreta sono 2FA.»</div>
+    <div class="si">Sono due cose che sai: un fattore solo.</div>
+    <div class="no">«chmod 640: il gruppo può scrivere.»</div>
+    <div class="si">La seconda cifra è 4: il gruppo legge soltanto.</div>
+    <div class="no">«Un simbolo strano rende sicura la password.»</div>
+    <div class="si">Conta la lunghezza, e che sia casuale.</div>
+    <div class="no">«I file sincronizzati nel cloud sono un backup.»</div>
+    <div class="si">Si sincronizzano anche i danni.</div>
+    <div class="no">«Il phishing è un tipo di virus.»</div>
+    <div class="si">È un inganno: nessun programma da installare.</div>
+  </div>
+  <aside class="notes">Ripasso prima della verifica: coprire la colonna destra e far correggere a voce. L'esercizio 15 riprende alcuni errori nel riassunto di un compagno.</aside>
+</section>
+
+<section class="slide dark" data-es="16, 20">
+  <div class="head"><p class="kicker">Riepilogo</p><h2>Che cosa portiamo a casa</h2></div>
+  <div class="g" style="--c:2">
+    <ul class="points">
+      <li>Periferiche <b>a blocchi</b> e <b>a caratteri</b>, velocità lontanissime</li>
+      <li>Programma → SO → <b>driver</b> → <b>controller</b> → dispositivo</li>
+      <li><b>DMA</b>: un interrupt per blocco; <b>buffer</b> in RAM, <b>spool</b> su disco</li>
+      <li>Riservatezza, integrità, disponibilità</li>
+      <li>Autenticazione, autorizzazione, <b>minimo privilegio</b></li>
+      <li>Permessi <b>rwx</b> e ottale: 640, 755, 644</li>
+      <li><b>2FA</b>, password lunghe e casuali, backup <b>3-2-1</b> verificato con un hash</li>
+    </ul>
+    <div class="col">
+      <div class="callout hl small"><b>In verifica:</b> distinguere driver, controller e firmware; calcolare gli interrupt con il DMA; spiegare buffer e spool; tradurre permessi tra lettere e ottale; dire se un accesso è 2FA; calcolare il tempo di una forza bruta; progettare un backup 3-2-1.</div>
+      <dl class="glossario">
+        <dt>Driver</dt><dd>software che parla con un modello di periferica</dd>
+        <dt>Firmware</dt><dd>programma dentro la periferica</dd>
+        <dt>DMA</dt><dd>copia tra periferica e RAM senza la CPU</dd>
+        <dt>Spooling</dt><dd>coda su disco di lavori interi</dd>
+        <dt>Minimo privilegio</dt><dd>solo i permessi che servono</dd>
+        <dt>2FA</dt><dd>due prove di categorie diverse</dd>
+        <dt>Hash</dt><dd>impronta di lunghezza fissa di un file</dd>
+        <dt>Ransomware</dt><dd>malware che cifra i file e chiede un riscatto</dd>
+      </dl>
+    </div>
+  </div>
+  <aside class="notes">Con questa lezione si chiude l'unità sul sistema operativo: annunciare la verifica (memoria, paginazione, file system, periferiche, sicurezza). Gli esercizi sono nel file a parte: famiglie di periferiche, driver e firmware, DMA, buffer e spool, le tre proprietà, permessi e ottale, 2FA, password, backup, malware, un riassunto da correggere, domande da verifica, due laboratori e un compito di realtà. Prossima lezione del percorso: «Progetto: un sito per l'ambiente».</aside>
+</section>
+
+<script src="percorso.js"></script>
+</body>
+</html>
