@@ -5,11 +5,11 @@ Every change to the app gets a new version here, newest first, and the same numb
 Versions follow MAJOR.MINOR.PATCH: MAJOR when the way students or the teacher use the app changes,
 MINOR for new features, PATCH for fixes. Each entry names any SQL in `aggiornamenti/` it needs.
 
-## 3.7.0 (3 Dec 2026): Nuovo percorso, waves 4 to 10 (82 more lessons)
+## 3.7.0 (3 Dec 2026): Nuovo percorso, waves 4 to 11 (88 more lessons)
 Needs `aggiornamenti/2026-12-03e-nuovo-percorso.sql`, applied only AFTER the release that publishes these decks
-(backup first). It is the wave-3 SQL (`2026-12-03d`) plus the 82 new decks (124 in all), additive and idempotent; of
+(backup first). It is the wave-3 SQL (`2026-12-03d`) plus the 88 new decks (130 in all), additive and idempotent; of
 the `2026-12-03x` files, apply only the one with the highest letter.
-- 82 new lessons, each with its separate exercise set and both PDFs, checked with `controlla.js` and slide by slide:
+- 88 new lessons, each with its separate exercise set and both PDFs, checked with `controlla.js` and slide by slide:
   - 1D/1E: Algoritmi e linguaggi, Flow chart e Flowgorithm, Selezione e iterazione con Flowgorithm
   - 3E: Il box model e i layout CSS, Immagini vettoriali e in movimento, Il suono digitale
   - 5F: Il progetto e il project management, Il ciclo di vita e l'avvio del progetto, Officina 3 · WBS, OBS e RACI
@@ -37,6 +37,8 @@ the `2026-12-03x` files, apply only the one with the highest letter.
   - 1D/1E (course complete): Autenticazione e firma digitale, Diritto d'autore e privacy, I rischi della rete: cyberbullismo e grooming, Sicurezza ed ergonomia
   - 3E (course complete): Periferiche, protezione e sicurezza dei dati, Progetto: un sito per l'ambiente, RAEE e sicurezza sul lavoro
   - 5F: Qualità in produzione e Six Sigma, I documenti tecnici e la loro codifica, Document management e manuali
+  - 5F: Le certificazioni e gli enti, Sistemi di gestione: struttura di alto livello e risk based thinking, La qualità: ISO 9001
+  - 5G (optional extras): Cybersecurity avanzata 5 (OAuth, JWT e passkey), 6 (anatomia di un'e-mail), 7 (Wireshark)
 - The Esame di Stato lessons follow the 2025 reform and tell the teacher to check the yearly decree; the sample
   traccia is invented, its SQL and PHP were run on SQLite.
 - Cybersecurity labs are defensive and legal: CyberChef, MITRE ATT&CK, OverTheWire Bandit and OWASP Juice Shop run
@@ -50,6 +52,9 @@ the `2026-12-03x` files, apply only the one with the highest letter.
   years, the toy RSA, DMA and password figures, e-waste and power-strip figures were recomputed; laws cited (L. 71/2017 as
   amended by L. 70/2024, D.Lgs. 81/2008, GDPR, eIDAS, EU repair and USB-C rules) were checked. The cyberbullying lesson
   uses invented situations only and tells the teacher never to ask for personal episodes.
+- Wave 11 checks: certification costs and dates, risk matrices, supplier scores and NPS were recomputed; ISO texts are
+  paraphrased and cited by clause only. The JWT, PKCE, DKIM and frame-decoding labs were run offline (PKCE against the
+  RFC 7636 test vector); all mail and traffic samples are invented and captures are loopback-only.
 - One wording fix in the notes of Il Gantt e ProjectLibre: 30 €/h is the selling rate (cost, overheads and margin).
 - Kotlin console code in the 5G lessons was compiled and run; Android code was compiled against the Android 15
   platform classes (the teacher notes say to try it in Android Studio first).
