@@ -1,0 +1,501 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Processi e scheduling · Novaula</title>
+<link rel="stylesheet" href="percorso.css">
+</head>
+<body data-accent="verde" data-esercizi="tpsi-processi-esercizi.html">
+
+<section class="slide cover">
+  <p class="kicker">TPSI · Il sistema operativo · Lezione 3</p>
+  <h1>Processi<br>e scheduling</h1>
+  <div class="g" style="--c:2;gap:40px;max-width:1500px">
+    <p class="lead">Un programma è un file fermo sul disco. Quando lo avvii diventa un <b>processo</b>: nasce, aspetta, lavora, si ferma, finisce. Sul tuo PC ce ne sono centinaia e la CPU è una sola, o poche: oggi vediamo come il sistema li tiene in ordine e come lo <b>scheduler</b> decide chi lavora, con quattro algoritmi calcolati sul <b>diagramma di Gantt</b>.</p>
+    <div class="card" style="background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.12);color:var(--night-ink)">
+      <p class="tag" style="color:var(--hl)">Alla fine della lezione saprai</p>
+      <ul class="points small">
+        <li>distinguere programma, processo e thread</li>
+        <li>descrivere i cinque stati di un processo e le transizioni possibili</li>
+        <li>dire che cosa contiene il PCB e che cosa costa un cambio di contesto</li>
+        <li>disegnare il Gantt di FCFS, SJF, priorità e Round Robin</li>
+        <li>calcolare tempi di completamento, attesa e risposta e le loro medie</li>
+        <li>scegliere l'algoritmo adatto a un sistema, motivando con i numeri</li>
+      </ul>
+    </div>
+  </div>
+  <aside class="notes">Durata: 5 ore di teoria più 2-3 di laboratorio, oltre agli esercizi a parte. Copre le lezioni del programma classico «La gestione della CPU: i processi» e «Gli algoritmi di scheduling dei processi» (deck processi-stati-pcb e scheduling-processi). Terza lezione dell'unità, dopo «Tipi di sistemi operativi e prestazioni», da cui riprende tempi di completamento, attesa e risposta. Divisione consigliata: ora 1 slide 2-5 (processo, PCB, stati); ora 2 slide 6-8 (stati veri, cambio di contesto, thread); ora 3 slide 9-12 (scheduler, FCFS, SJF, priorità); ora 4 slide 13-14 (Round Robin ed esempio con arrivi); ora 5 slide 15-17 (confronto, errori, riepilogo). Tutti i numeri delle slide e degli esercizi sono stati verificati con un piccolo simulatore. Laboratori: esercizi 17 e 18, in sola lettura (Gestione attività, tasklist, PowerShell; Linux in un emulatore nel browser). Prossima lezione del percorso: «Gli interrupt».</aside>
+</section>
+
+<section class="slide" data-es="1">
+  <div class="head"><p class="kicker">Da dove ripartiamo</p><h2>Sappiamo misurare attesa e risposta: oggi vediamo chi decide l'ordine dei processi, e come quell'ordine cambia i numeri</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+    <div class="col">
+      <div class="card soft">
+        <p class="tag">Che cosa sappiamo già</p>
+        <ul class="points small">
+          <li>Completamento = fine − arrivo; l'<b>attesa</b> è il tempo in coda senza CPU; la <b>risposta</b> arriva alla prima reazione.</li>
+          <li>Nel <b>time sharing</b> ogni processo riceve un quanto di tempo a turno.</li>
+          <li>Il <b>kernel</b> lavora in kernel mode e decide chi usa le risorse.</li>
+          <li>Il Gantt l'abbiamo già usato nei progetti: barre su una scala dei tempi.</li>
+        </ul>
+      </div>
+      <div class="card bad">
+        <p class="tag">Che cosa non sappiamo ancora</p>
+        <p class="small">Che cosa ricorda il sistema di un processo fermo? Quando un processo perde la CPU, come riparte dal punto giusto? E con gli stessi processi, quanto cambia l'attesa se cambia la regola?</p>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card">
+        <p class="tag">Che cosa vediamo oggi</p>
+        <table class="data compact">
+          <tr><th>Domanda</th><th>Slide</th></tr>
+          <tr><td>Che cos'è un processo, e che cosa contiene?</td><td class="mono">3-4</td></tr>
+          <tr><td>In quali stati può essere?</td><td class="mono">5-6</td></tr>
+          <tr><td>Come si passa la CPU da uno all'altro?</td><td class="mono">7-8</td></tr>
+          <tr><td>Chi sceglie, e con quale regola?</td><td class="mono">9-13</td></tr>
+          <tr><td>Che cosa cambia con arrivi diversi?</td><td class="mono">14</td></tr>
+          <tr><td>Quale algoritmo conviene?</td><td class="mono">15</td></tr>
+        </table>
+      </div>
+      <div class="callout"><b>Il filo della lezione:</b> quattro processi, P1-P4, con le stesse durate per tutti gli algoritmi. Cambia solo la regola, e i numeri ci dicono chi vince.</div>
+    </div>
+  </div>
+  <aside class="notes">Collegamenti: lezione 2 (parametri delle prestazioni, time sharing), lezione 1 (kernel mode, laboratorio con tasklist), lezione sulla gestione dei progetti (il diagramma di Gantt, qui usato per la CPU invece che per le attività). L'esercizio 1 ripassa la lezione 2.</aside>
+</section>
+
+<section class="slide" data-es="2">
+  <div class="head"><p class="kicker">Programma e processo</p><h2>Un programma è un file fermo; un processo è quel programma in esecuzione, con i suoi dati e il punto a cui è arrivato</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+    <div class="col">
+      <div class="def" data-label="Processo"><b>Un programma in esecuzione</b>: le sue istruzioni, i suoi dati in memoria, i file che usa e il punto a cui è arrivato.</div>
+      <table class="data compact">
+        <tr><th>In cucina</th><th>Nel computer</th></tr>
+        <tr><td>la <b>ricetta</b>, scritta e ferma</td><td>il <b>programma</b>, un file sul disco</td></tr>
+        <tr><td>il <b>cuoco</b>, che segue un passo alla volta</td><td>la <b>CPU</b></td></tr>
+        <tr><td>gli <b>ingredienti</b></td><td>i <b>dati</b> in memoria</td></tr>
+        <tr><td>la <b>torta che sta cuocendo</b></td><td>il <b>processo</b></td></tr>
+      </table>
+      <div class="callout small">Con una ricetta si possono cuocere tre torte insieme: con un programma si possono avere tre processi.</div>
+    </div>
+    <div class="col">
+      <div class="card">
+        <p class="tag">Tre finestre del Prompt dei comandi</p>
+        <pre class="code" style="font-size:21px;padding:12px 18px"><span class="c">C:\&gt;</span> <span class="hl">tasklist</span> <span class="k">/fi</span> <span class="s">"imagename eq cmd.exe"</span>
+
+Nome immagine    PID  Nome sessione
+=============== ====  =============
+cmd.exe         <span class="s">7120</span>  Console
+cmd.exe         <span class="s">8804</span>  Console
+cmd.exe         <span class="s">9312</span>  Console</pre>
+        <p class="small"><b>Un programma</b> (il file cmd.exe), <b>tre processi</b>: ognuno con il suo PID, la sua memoria e la sua cartella corrente. Se ne chiudi uno, gli altri continuano.</p>
+      </div>
+      <div class="def" data-label="PID"><b>Process identifier</b>: il numero con cui il sistema distingue un processo da tutti gli altri. Cambia a ogni avvio.</div>
+    </div>
+  </div>
+  <aside class="notes">L'analogia della torta è di Andrew S. Tanenbaum («Modern Operating Systems», capitolo sui processi). Nella versione completa il cuoco viene interrotto dal figlio punto da un'ape: segna il punto della ricetta, prende il manuale di pronto soccorso, poi torna alla torta. È un'anticipazione degli interrupt (lezione 4). Su Windows 11 il Prompt dei comandi può aprirsi dentro Terminale Windows: i processi cmd.exe restano tre. I PID della slide sono d'esempio. Esercizio 2.</aside>
+</section>
+
+<section class="slide" data-es="3">
+  <div class="head"><p class="kicker">Dentro un processo</p><h2>Ogni processo ha la sua memoria divisa in quattro zone, e il sistema tiene di lui una scheda: il PCB</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr)">
+    <div class="col">
+      <p class="tag">La memoria di un processo</p>
+      <div style="display:flex;flex-direction:column;gap:6px;font-size:24px">
+        <div style="background:#0b5d8f;color:#fff;border-radius:10px;padding:10px 16px"><b>Stack</b>: variabili locali e chiamate dei metodi</div>
+        <div style="border:2px dashed var(--line);border-radius:10px;padding:6px 16px;color:var(--muted);text-align:center">↓ spazio libero ↑</div>
+        <div style="background:#6b3fa0;color:#fff;border-radius:10px;padding:10px 16px"><b>Heap</b>: oggetti creati durante l'esecuzione</div>
+        <div style="background:#9a5b00;color:#fff;border-radius:10px;padding:10px 16px"><b>Dati</b>: variabili globali e <code style="background:rgba(255,255,255,.2);color:#fff">static</code></div>
+        <div style="background:#11845f;color:#fff;border-radius:10px;padding:10px 16px"><b>Codice</b>: le istruzioni del programma</div>
+      </div>
+      <p class="small">In Java: <code>new</code> crea un oggetto nello <b>heap</b>; le variabili locali di un metodo stanno nello <b>stack</b>.</p>
+      <p class="cit">«Un'immagine è lo stato attuale di uno pseudo-computer. Un processo è l'esecuzione di un'immagine.» <span>Ritchie e Thompson, «The UNIX Time-Sharing System», 1974</span></p>
+    </div>
+    <div class="col">
+      <div class="def" data-label="PCB"><b>Process Control Block</b>: la scheda in cui il kernel conserva tutto ciò che serve per fermare un processo e farlo ripartire.</div>
+      <table class="data compact">
+        <tr><th>Campo del PCB</th><th>Esempio</th></tr>
+        <tr><td><b>PID</b> e processo padre</td><td>4812, padre 5840</td></tr>
+        <tr><td><b>Stato</b></td><td>pronto</td></tr>
+        <tr><td><b>Program counter</b></td><td>indirizzo della prossima istruzione</td></tr>
+        <tr><td><b>Registri</b> della CPU</td><td>i valori al momento dell'ultima pausa</td></tr>
+        <tr><td><b>Memoria</b> assegnata</td><td>dove sono codice, dati, heap e stack</td></tr>
+        <tr><td><b>File aperti</b></td><td>voti.csv, la tastiera</td></tr>
+        <tr><td><b>Priorità</b> e tempo di CPU usato</td><td>normale, 0,8 s</td></tr>
+      </table>
+      <div class="callout small">Il PCB sta nella memoria del <b>kernel</b>: un processo in user mode non lo può modificare.</div>
+    </div>
+  </div>
+  <aside class="notes">La citazione è nella sezione «Processes and images» dell'articolo di Ritchie e Thompson su Communications of the ACM, luglio 1974: «An image is the current state of a pseudo-computer» e «A process is the execution of an image»; traduzione nostra. Poco prima elencano che cosa contiene l'immagine: la memoria, i valori dei registri, lo stato dei file aperti, la cartella corrente. «Pseudo-computer»: ogni processo crede di avere un computer tutto per sé (la macchina estesa della lezione 1). In Linux il PCB si chiama task_struct. Molti campi si vedono in Gestione attività, scheda Dettagli, aggiungendo colonne. Esercizio 3.</aside>
+</section>
+
+<section class="slide" data-es="4, 5">
+  <div class="head"><p class="kicker">Gli stati</p><h2>Un processo è sempre in uno di cinque stati, e da Attesa non torna mai direttamente in Esecuzione</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr)">
+    <svg viewBox="0 0 960 470" style="width:100%;max-width:960px;background:#fff;border:2px solid var(--line);border-radius:16px" role="img" aria-label="Diagramma dei cinque stati: Nuovo verso Pronto; Pronto verso Esecuzione; Esecuzione verso Pronto, Attesa o Terminato; Attesa verso Pronto">
+      <defs><marker id="tpsi-processi-fr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="#374151"/></marker></defs>
+      <g font-family="Verdana, Arial, sans-serif">
+        <rect x="25" y="30" width="170" height="64" rx="14" fill="#eef0f2" stroke="#8a96a3" stroke-width="2.5"/>
+        <text x="110" y="70" text-anchor="middle" font-size="24" font-weight="700" fill="#374151">Nuovo</text>
+        <rect x="765" y="30" width="170" height="64" rx="14" fill="#eef0f2" stroke="#8a96a3" stroke-width="2.5"/>
+        <text x="850" y="70" text-anchor="middle" font-size="24" font-weight="700" fill="#374151">Terminato</text>
+        <rect x="150" y="200" width="200" height="64" rx="14" fill="#dcefff" stroke="#0b5d8f" stroke-width="3"/>
+        <text x="250" y="240" text-anchor="middle" font-size="25" font-weight="700" fill="#0b5d8f">Pronto</text>
+        <rect x="590" y="200" width="210" height="64" rx="14" fill="#11845f" stroke="#0b5e43" stroke-width="3"/>
+        <text x="695" y="240" text-anchor="middle" font-size="25" font-weight="700" fill="#fff">Esecuzione</text>
+        <rect x="370" y="380" width="200" height="64" rx="14" fill="#fff4e0" stroke="#9a5b00" stroke-width="3"/>
+        <text x="470" y="420" text-anchor="middle" font-size="25" font-weight="700" fill="#9a5b00">Attesa</text>
+        <g stroke="#374151" stroke-width="3" fill="none" marker-end="url(#tpsi-processi-fr)">
+          <path d="M130 96 L215 196"/>
+          <path d="M330 198 C 420 130, 520 130, 610 198"/>
+          <path d="M610 266 C 520 320, 420 320, 330 266"/>
+          <path d="M680 268 L 545 376"/>
+          <path d="M395 376 L 265 268"/>
+          <path d="M760 198 L 835 98"/>
+        </g>
+        <g font-size="20" fill="#374151">
+          <text x="40" y="160">ammesso</text>
+          <text x="470" y="128" text-anchor="middle">scelto dallo scheduler</text>
+          <text x="470" y="338" text-anchor="middle">scade il quanto</text>
+          <text x="640" y="350">chiede I/O</text>
+          <text x="640" y="374">o un evento</text>
+          <text x="300" y="350" text-anchor="end">evento</text>
+          <text x="300" y="374" text-anchor="end">arrivato</text>
+          <text x="815" y="160">fine</text>
+        </g>
+      </g>
+    </svg>
+    <div class="col">
+      <table class="data compact">
+        <tr><th>Stato</th><th>Che cosa vuol dire</th></tr>
+        <tr><td><b>Nuovo</b></td><td>il sistema crea il PCB e carica il programma</td></tr>
+        <tr><td><b>Pronto</b></td><td>ha tutto tranne la CPU: aspetta in coda</td></tr>
+        <tr><td><b>Esecuzione</b></td><td>ha la CPU: uno per core</td></tr>
+        <tr><td><b>Attesa</b></td><td>aspetta un evento: un tasto, il disco, la rete</td></tr>
+        <tr><td><b>Terminato</b></td><td>ha finito: memoria e PCB vengono liberati</td></tr>
+      </table>
+      <div class="callout small"><b>Perché non c'è Attesa → Esecuzione?</b> Quando l'evento arriva il processo torna in coda; a dare la CPU è sempre lo <b>scheduler</b>.</div>
+    </div>
+  </div>
+  <aside class="notes">Spiegare una freccia alla volta. Lo stato di attesa si chiama anche «bloccato». Un processo in attesa non potrebbe lavorare nemmeno con la CPU libera: gli manca il dato. Dall'Esecuzione escono tre frecce: verso Pronto (scade il quanto, o arriva un processo più importante: prelazione), verso Attesa (chiede I/O) e verso Terminato. Errore classico in verifica: mettere in Attesa il processo a cui scade il quanto; non aspetta nulla, solo il suo turno: va in Pronto. Esercizi 4 e 5.</aside>
+</section>
+
+<section class="slide" data-es="6, 18">
+  <div class="head"><p class="kicker">Gli stati in pratica</p><h2>Un processo cambia stato migliaia di volte al secondo: a PC fermo quasi tutti i processi sono in attesa</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr)">
+    <div class="esempio">
+      <p class="es-tit">La vita di Calc in un'ora di lezione</p>
+      <ol>
+        <li>Doppio clic: il sistema crea il PCB e carica il programma (<b>nuovo</b>).</li>
+        <li>Calc è in memoria e aspetta la CPU (<b>pronto</b>); lo scheduler lo sceglie (<b>esecuzione</b>).</li>
+        <li>Apri voti.ods: Calc chiede i dati al disco (<b>attesa</b>).</li>
+        <li>I dati arrivano: Calc torna in coda (<b>pronto</b>), poi riprende la CPU e ricalcola (<b>esecuzione</b>).</li>
+        <li>Aspetti a pensare: Calc aspetta un tasto (<b>attesa</b>), per secondi interi.</li>
+        <li>Chiudi Calc: memoria e PCB vengono liberati (<b>terminato</b>).</li>
+      </ol>
+      <p class="es-ris">Aspettare un tasto è uno stato di attesa: per questo a PC fermo la CPU è quasi a zero</p>
+    </div>
+    <div class="col">
+      <p class="tag">Gli stati che mostra Linux (comando ps)</p>
+      <table class="data compact">
+        <tr><th>Lettera</th><th>Significato</th><th>Nel modello</th></tr>
+        <tr><td class="mono">R</td><td>running: lavora o è in coda</td><td>pronto o esecuzione</td></tr>
+        <tr><td class="mono">S</td><td>sleeping: aspetta un evento</td><td>attesa</td></tr>
+        <tr><td class="mono">D</td><td>attesa che non si può interrompere, tipica del disco</td><td>attesa</td></tr>
+        <tr><td class="mono">T</td><td>fermato a mano</td><td>sospeso</td></tr>
+        <tr><td class="mono">Z</td><td>zombie: ha finito, il padre non ha letto il risultato</td><td>terminato</td></tr>
+      </table>
+      <div class="callout small">Linux usa <b>R</b> sia per pronto sia per esecuzione: chi è davvero sulla CPU lo sa solo lo scheduler, istante per istante.</div>
+    </div>
+  </div>
+  <aside class="notes">Il modello a cinque stati è una semplificazione: i sistemi veri hanno stati in più (sospeso, zombie). Lo zombie è quasi solo un PCB: il processo ha finito, ma il padre non ha ancora letto il suo codice di uscita. In Gestione attività di Windows, scheda Dettagli, la colonna Stato mostra «In esecuzione», «Sospeso» (per le app che Windows congela in secondo piano) o «Non risponde». Il laboratorio dell'esercizio 18 fa vedere gli stati S, R e T su un Linux che gira nel browser. Esercizio 6.</aside>
+</section>
+
+<section class="slide" data-es="7">
+  <div class="head"><p class="kicker">Il cambio di contesto</p><h2>Per passare la CPU da un processo all'altro il kernel salva un PCB e ne carica un altro, e in quel tempo nessuno lavora</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+    <div class="col">
+      <div class="def" data-label="Cambio di contesto"><b>Il passaggio della CPU</b> da un processo a un altro: si salva lo stato del primo nel suo PCB e si carica quello del secondo.</div>
+      <div class="card">
+        <p class="tag">In quattro passi, in kernel mode</p>
+        <ol class="small" style="margin:0;padding-left:28px;display:flex;flex-direction:column;gap:6px">
+          <li><b>Ferma A</b>: scade il quanto, o A chiede I/O.</li>
+          <li><b>Salva</b> registri e program counter nel PCB di A.</li>
+          <li><b>Scegli e carica</b>: lo scheduler sceglie B e ricarica i valori dal PCB di B.</li>
+          <li><b>Riparti</b>: B continua esattamente da dove si era fermato.</li>
+        </ol>
+      </div>
+    </div>
+    <div class="col">
+      <div class="formula" style="font-size:30px"><small>quota di tempo persa: s = durata del cambio, q = quanto</small>spreco = s ÷ (q + s)</div>
+      <table class="data compact">
+        <tr><th>Quanto q</th><th>Cambio s</th><th>Spreco</th></tr>
+        <tr><td class="mono">10 ms</td><td class="mono">5 µs</td><td class="mono">5 ÷ 10 005 ≈ 0,05%</td></tr>
+        <tr><td class="mono">1 ms</td><td class="mono">5 µs</td><td class="mono">5 ÷ 1005 ≈ 0,5%</td></tr>
+        <tr><td class="mono">50 µs</td><td class="mono">5 µs</td><td class="mono">5 ÷ 55 ≈ 9%</td></tr>
+        <tr><td class="mono">5 µs</td><td class="mono">5 µs</td><td class="mono">5 ÷ 10 = 50%</td></tr>
+      </table>
+      <div class="callout small">Con un quanto troppo piccolo la CPU passa metà del tempo a <b>cambiare</b> processo invece di farli lavorare. Attenzione alle unità: 1 ms = 1000 µs.</div>
+    </div>
+  </div>
+  <aside class="notes">I 5 µs sono un ordine di grandezza ragionevole per un cambio di contesto su un PC di oggi (qualche microsecondo, di più se bisogna ricaricare molte informazioni sulla memoria). Il conto ignora altri costi, come le cache della CPU che si «raffreddano» dopo il cambio. Su Windows i cambi di contesto si contano in Monitoraggio prestazioni (perfmon), contatore «Cambi di contesto/sec» del gruppo Sistema: di solito migliaia al secondo. Collegamento: nel Round Robin la scelta del quanto è proprio questo compromesso. Esercizio 7.</aside>
+</section>
+
+<section class="slide" data-es="8, 17">
+  <div class="head"><p class="kicker">Thread e albero dei processi</p><h2>Un processo può avere più thread che ne condividono la memoria, e ogni processo nasce da un altro processo</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+    <div class="col">
+      <div class="def" data-label="Thread"><b>Un filo di esecuzione</b> dentro un processo: ha il suo program counter, i suoi registri e il suo stack, e <b>condivide</b> il resto della memoria con gli altri thread.</div>
+      <table class="data compact">
+        <tr><th></th><th>Processo</th><th>Thread</th></tr>
+        <tr><td>Memoria</td><td>sua, protetta dagli altri</td><td>condivisa nel processo</td></tr>
+        <tr><td>Creazione e cambio</td><td>più costosi</td><td>più leggeri</td></tr>
+        <tr><td>Se va in crash</td><td>gli altri processi continuano</td><td>cade tutto il processo</td></tr>
+      </table>
+      <div class="card soft"><p class="tag">Perché il browser compare tante volte</p><p class="small">Chrome e Edge usano <b>un processo per sito</b>: una pagina che si blocca non fa cadere le altre, e un sito non può leggere la memoria di un altro.</p></div>
+    </div>
+    <div class="col">
+      <div class="card">
+        <p class="tag">L'albero dei processi</p>
+        <pre class="code" style="font-size:21px;padding:12px 18px">explorer.exe       <span class="c">PID 5840</span>
+ └─ cmd.exe        <span class="c">PID 7120, padre 5840</span>
+     └─ java.exe   <span class="c">PID 9344, padre 7120</span></pre>
+        <p class="small">Apri il Prompt dal menu Start: lo crea la shell grafica. Scrivi <code>java Voti</code>: lo crea il Prompt. In Windows lo fa la chiamata di sistema <b>CreateProcess</b>; in Linux due chiamate, <b>fork</b> (copia il processo) ed <b>exec</b> (ci carica un altro programma).</p>
+      </div>
+      <div class="callout small">In Linux il primo processo ha <b>PID 1</b> (init o systemd): tutti gli altri discendono da lui.</div>
+    </div>
+  </div>
+  <aside class="notes">Esempio di thread: in un videogioco un thread disegna, uno gestisce l'audio, uno la rete, tutti sulla stessa memoria. Rischio: due thread che modificano lo stesso dato insieme creano errori difficili da trovare (lo si studia con la programmazione concorrente). Chrome è nato nel 2008 con un processo per scheda; dal 2018, contro attacchi come Spectre, separa in processi diversi anche i siti diversi (Site Isolation). Il padre di un processo si legge con PowerShell: Get-CimInstance Win32_Process -Filter "Name='cmd.exe'" | Select-Object ProcessId, ParentProcessId (esercizio 17). Su Windows 11 il padre di cmd.exe può essere WindowsTerminal.exe, se il Prompt si apre dentro Terminale. Esercizio 8.</aside>
+</section>
+
+<section class="slide" data-es="14">
+  <div class="head"><p class="kicker">Lo scheduler</p><h2>Lo scheduler sceglie quale processo pronto va in esecuzione: con o senza prelazione, misurando sempre gli stessi tempi</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+    <div class="col">
+      <div class="def" data-label="Scheduler"><b>La parte del kernel</b> che sceglie, tra i processi pronti, quale riceve la CPU e per quanto tempo.</div>
+      <div class="g" style="--c:2">
+        <div class="card"><p class="tag">Senza prelazione</p><p class="small">Il processo tiene la CPU finché <b>finisce o si blocca</b> da solo. FCFS, SJF, priorità nella versione base.</p></div>
+        <div class="card"><p class="tag">Con prelazione</p><p class="small">Il sistema può <b>togliere</b> la CPU a un processo, per esempio allo scadere del quanto. Round Robin, Windows, Linux, Android.</p></div>
+      </div>
+      <div class="def" data-label="Burst di CPU"><b>Il tempo di CPU</b> di cui un processo ha bisogno per lavorare senza fermarsi. Lo misuriamo in unità di tempo (per esempio ms).</div>
+    </div>
+    <div class="col">
+      <div class="formula" style="font-size:28px"><small>tempo di completamento</small>fine − arrivo</div>
+      <div class="formula" style="font-size:28px"><small>tempo di attesa (vale anche con la prelazione)</small>completamento − burst</div>
+      <div class="formula" style="font-size:28px"><small>tempo di risposta</small>prima volta in CPU − arrivo</div>
+      <div class="callout small"><b>Con arrivi diversi</b>, senza prelazione: un processo inizia al <b>massimo</b> tra la fine del precedente e il suo arrivo. Se la CPU resta libera, nel Gantt si lascia un buco.</div>
+    </div>
+  </div>
+  <aside class="notes">Un processo che fa tanti calcoli e poco I/O si dice CPU-bound (una compressione, un rendering); uno che fa poco calcolo e tanto I/O si dice I/O-bound (un editor di testo che aspetta i tasti). Gli scheduler dei sistemi interattivi favoriscono gli I/O-bound, che usano la CPU per poco e poi tornano in attesa. Le formule valgono con l'ipotesi della lezione: un solo processore, ogni processo fa un solo burst di CPU senza I/O, cambio di contesto trascurabile; nelle verifiche si scrive «trascurando il cambio di contesto». Esercizio 14: FCFS con arrivi diversi.</aside>
+</section>
+
+<section class="slide" data-es="9">
+  <div class="head"><p class="kicker">FCFS · First Come, First Served</p><h2>Con FCFS chi prima arriva prima è servito: semplice e giusto, ma un processo lungo in testa fa aspettare tutti</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,.75fr) minmax(0,1.25fr)">
+    <div class="col">
+      <p class="tag">L'esempio guida della lezione</p>
+      <table class="data compact">
+        <tr><th>Processo</th><th>Arrivo</th><th>Burst</th><th>Priorità</th></tr>
+        <tr><td class="mono">P1</td><td class="mono">0</td><td class="mono">6</td><td class="mono">2</td></tr>
+        <tr><td class="mono">P2</td><td class="mono">0</td><td class="mono">3</td><td class="mono">1</td></tr>
+        <tr><td class="mono">P3</td><td class="mono">0</td><td class="mono">8</td><td class="mono">4</td></tr>
+        <tr><td class="mono">P4</td><td class="mono">0</td><td class="mono">2</td><td class="mono">3</td></tr>
+      </table>
+      <p class="small">Arrivati insieme, sono in coda nell'ordine P1, P2, P3, P4. Priorità: <b>1 = la più alta</b>.</p>
+      <div class="card bad"><p class="tag">L'effetto convoglio</p><p class="small">Se P1 durasse 24 e P2, P3 durassero 3, l'attesa media sarebbe (0 + 24 + 27) ÷ 3 = <b>17</b>. Mettendo prima i corti: (0 + 3 + 6) ÷ 3 = <b>3</b>.</p></div>
+    </div>
+    <div class="col">
+      <svg viewBox="0 0 1000 112" style="width:100%;max-width:1000px;height:auto" role="img" aria-label="Gantt FCFS: P1 da 0 a 6, P2 da 6 a 9, P3 da 9 a 17, P4 da 17 a 19"><rect x="21.0" y="8" width="301.2" height="64" rx="6" style="fill:#11845f"/><text x="171.6" y="49.0" text-anchor="middle" style="font:700 24px var(--body);fill:#fff">P1</text><rect x="324.2" y="8" width="149.6" height="64" rx="6" style="fill:#0b5d8f"/><text x="398.9" y="49.0" text-anchor="middle" style="font:700 24px var(--body);fill:#fff">P2</text><rect x="475.7" y="8" width="402.2" height="64" rx="6" style="fill:#9a5b00"/><text x="676.8" y="49.0" text-anchor="middle" style="font:700 24px var(--body);fill:#fff">P3</text><rect x="879.9" y="8" width="99.1" height="64" rx="6" style="fill:#6b3fa0"/><text x="929.5" y="49.0" text-anchor="middle" style="font:700 24px var(--body);fill:#fff">P4</text><line x1="20.0" y1="4" x2="20.0" y2="80" style="stroke:var(--ink);stroke-width:2"/><text x="20.0" y="104" text-anchor="middle" style="font:22px var(--body);fill:var(--ink)">0</text><line x1="323.2" y1="4" x2="323.2" y2="80" style="stroke:var(--ink);stroke-width:2"/><text x="323.2" y="104" text-anchor="middle" style="font:22px var(--body);fill:var(--ink)">6</text><line x1="474.7" y1="4" x2="474.7" y2="80" style="stroke:var(--ink);stroke-width:2"/><text x="474.7" y="104" text-anchor="middle" style="font:22px var(--body);fill:var(--ink)">9</text><line x1="878.9" y1="4" x2="878.9" y2="80" style="stroke:var(--ink);stroke-width:2"/><text x="878.9" y="104" text-anchor="middle" style="font:22px var(--body);fill:var(--ink)">17</text><line x1="980.0" y1="4" x2="980.0" y2="80" style="stroke:var(--ink);stroke-width:2"/><text x="980.0" y="104" text-anchor="middle" style="font:22px var(--body);fill:var(--ink)">19</text></svg>
+      <table class="data compact">
+        <tr><th></th><th>P1</th><th>P2</th><th>P3</th><th>P4</th><th>Media</th></tr>
+        <tr><td>Completamento (fine − arrivo)</td><td class="mono">6</td><td class="mono">9</td><td class="mono">17</td><td class="mono">19</td><td class="mono"><b>12,75</b></td></tr>
+        <tr><td>Attesa (completamento − burst)</td><td class="mono">0</td><td class="mono">6</td><td class="mono">9</td><td class="mono">17</td><td class="mono"><b>8</b></td></tr>
+      </table>
+      <div class="callout small">Attese: 0 + 6 + 9 + 17 = 32, diviso 4 = <b>8</b>. P4 dura 2 ma aspetta 17: è in fondo alla fila.</div>
+    </div>
+  </div>
+  <aside class="notes">Il diagramma di Gantt mette il tempo in orizzontale: ogni rettangolo è un processo che usa la CPU; i numeri sotto sono gli istanti di inizio e fine. Completamenti: 6 + 9 + 17 + 19 = 51, diviso 4 = 12,75. Pro: semplicissimo, nessuno resta escluso per sempre. Contro: il risultato dipende dal caso, cioè dall'ordine di arrivo. L'esempio del convoglio con 24, 3 e 3 è classico dei manuali di sistemi operativi. Esercizio 9.</aside>
+</section>
+
+<section class="slide" data-es="10">
+  <div class="head"><p class="kicker">SJF · Shortest Job First</p><h2>Con SJF va prima il lavoro più corto: l'attesa media è la più bassa possibile, ma bisogna conoscere le durate</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,.75fr) minmax(0,1.25fr)">
+    <div class="col">
+      <div class="def" data-label="SJF"><b>Tra i processi già arrivati</b>, la CPU va a quello con il burst più corto.</div>
+      <div class="card"><p class="tag">Il pregio</p><p class="small">Tra gli algoritmi senza prelazione dà l'<b>attesa media minima</b>: ogni corto spostato davanti a un lungo fa risparmiare più di quanto costa.</p></div>
+      <div class="card bad"><p class="tag">I due problemi</p><p class="small">Il sistema <b>non conosce</b> il burst in anticipo: lo stima dai burst precedenti. E un processo lungo può aspettare per sempre se arrivano sempre processi corti: <b>starvation</b>.</p></div>
+    </div>
+    <div class="col">
+      <svg viewBox="0 0 1000 112" style="width:100%;max-width:1000px;height:auto" role="img" aria-label="Gantt SJF: P4 da 0 a 2, P2 da 2 a 5, P1 da 5 a 11, P3 da 11 a 19"><rect x="21.0" y="8" width="99.1" height="64" rx="6" style="fill:#6b3fa0"/><text x="70.5" y="49.0" text-anchor="middle" style="font:700 24px var(--body);fill:#fff">P4</text><rect x="122.1" y="8" width="149.6" height="64" rx="6" style="fill:#0b5d8f"/><text x="196.8" y="49.0" text-anchor="middle" style="font:700 24px var(--body);fill:#fff">P2</text><rect x="273.6" y="8" width="301.2" height="64" rx="6" style="fill:#11845f"/><text x="424.2" y="49.0" text-anchor="middle" style="font:700 24px var(--body);fill:#fff">P1</text><rect x="576.8" y="8" width="402.2" height="64" rx="6" style="fill:#9a5b00"/><text x="777.9" y="49.0" text-anchor="middle" style="font:700 24px var(--body);fill:#fff">P3</text><line x1="20.0" y1="4" x2="20.0" y2="80" style="stroke:var(--ink);stroke-width:2"/><text x="20.0" y="104" text-anchor="middle" style="font:22px var(--body);fill:var(--ink)">0</text><line x1="121.1" y1="4" x2="121.1" y2="80" style="stroke:var(--ink);stroke-width:2"/><text x="121.1" y="104" text-anchor="middle" style="font:22px var(--body);fill:var(--ink)">2</text><line x1="272.6" y1="4" x2="272.6" y2="80" style="stroke:var(--ink);stroke-width:2"/><text x="272.6" y="104" text-anchor="middle" style="font:22px var(--body);fill:var(--ink)">5</text><line x1="575.8" y1="4" x2="575.8" y2="80" style="stroke:var(--ink);stroke-width:2"/><text x="575.8" y="104" text-anchor="middle" style="font:22px var(--body);fill:var(--ink)">11</text><line x1="980.0" y1="4" x2="980.0" y2="80" style="stroke:var(--ink);stroke-width:2"/><text x="980.0" y="104" text-anchor="middle" style="font:22px var(--body);fill:var(--ink)">19</text></svg>
+      <table class="data compact">
+        <tr><th></th><th>P1</th><th>P2</th><th>P3</th><th>P4</th><th>Media</th></tr>
+        <tr><td>Completamento</td><td class="mono">11</td><td class="mono">5</td><td class="mono">19</td><td class="mono">2</td><td class="mono"><b>9,25</b></td></tr>
+        <tr><td>Attesa</td><td class="mono">5</td><td class="mono">2</td><td class="mono">11</td><td class="mono">0</td><td class="mono"><b>4,5</b></td></tr>
+      </table>
+      <div class="callout small">Attese: 5 + 2 + 11 + 0 = 18, diviso 4 = <b>4,5</b>, contro 8 di FCFS. La versione con prelazione si chiama <b>SRTF</b>: se arriva un processo più corto del tempo che resta, prende la CPU.</div>
+    </div>
+  </div>
+  <aside class="notes">Ordine: P4 (2), P2 (3), P1 (6), P3 (8). Completamenti 11 + 5 + 19 + 2 = 37, diviso 4 = 9,25. Stima del burst: di solito una media esponenziale dei burst precedenti, τ(n+1) = α·t(n) + (1 − α)·τ(n), con α tra 0 e 1; con α = 0,5 si dà lo stesso peso all'ultimo burst e alla stima precedente. Con arrivi diversi attenzione: SJF sceglie solo tra i processi già arrivati (lo vediamo nella slide 14 e nell'esercizio 14). SRTF = Shortest Remaining Time First. Esercizio 10.</aside>
+</section>
+
+<section class="slide" data-es="11">
+  <div class="head"><p class="kicker">Scheduling a priorità</p><h2>Con la priorità va prima il processo più importante; per non lasciare indietro gli altri, chi aspetta guadagna priorità</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,.75fr) minmax(0,1.25fr)">
+    <div class="col">
+      <div class="def" data-label="Priorità"><b>Un numero</b> assegnato a ogni processo: la CPU va al processo pronto con la priorità più alta. Qui 1 = la più alta.</div>
+      <div class="card bad"><p class="tag">Il rischio: starvation</p><p class="small">Se arrivano sempre processi più importanti, quello meno importante non parte mai: «muore di fame».</p></div>
+      <div class="card"><p class="tag">La cura: aging</p><p class="small">Più un processo aspetta, più la sua priorità <b>sale</b> (invecchiamento): prima o poi tocca anche a lui.</p></div>
+    </div>
+    <div class="col">
+      <svg viewBox="0 0 1000 112" style="width:100%;max-width:1000px;height:auto" role="img" aria-label="Gantt a priorità: P2 da 0 a 3, P1 da 3 a 9, P4 da 9 a 11, P3 da 11 a 19"><rect x="21.0" y="8" width="149.6" height="64" rx="6" style="fill:#0b5d8f"/><text x="95.8" y="49.0" text-anchor="middle" style="font:700 24px var(--body);fill:#fff">P2</text><rect x="172.6" y="8" width="301.2" height="64" rx="6" style="fill:#11845f"/><text x="323.2" y="49.0" text-anchor="middle" style="font:700 24px var(--body);fill:#fff">P1</text><rect x="475.7" y="8" width="99.1" height="64" rx="6" style="fill:#6b3fa0"/><text x="525.3" y="49.0" text-anchor="middle" style="font:700 24px var(--body);fill:#fff">P4</text><rect x="576.8" y="8" width="402.2" height="64" rx="6" style="fill:#9a5b00"/><text x="777.9" y="49.0" text-anchor="middle" style="font:700 24px var(--body);fill:#fff">P3</text><line x1="20.0" y1="4" x2="20.0" y2="80" style="stroke:var(--ink);stroke-width:2"/><text x="20.0" y="104" text-anchor="middle" style="font:22px var(--body);fill:var(--ink)">0</text><line x1="171.6" y1="4" x2="171.6" y2="80" style="stroke:var(--ink);stroke-width:2"/><text x="171.6" y="104" text-anchor="middle" style="font:22px var(--body);fill:var(--ink)">3</text><line x1="474.7" y1="4" x2="474.7" y2="80" style="stroke:var(--ink);stroke-width:2"/><text x="474.7" y="104" text-anchor="middle" style="font:22px var(--body);fill:var(--ink)">9</text><line x1="575.8" y1="4" x2="575.8" y2="80" style="stroke:var(--ink);stroke-width:2"/><text x="575.8" y="104" text-anchor="middle" style="font:22px var(--body);fill:var(--ink)">11</text><line x1="980.0" y1="4" x2="980.0" y2="80" style="stroke:var(--ink);stroke-width:2"/><text x="980.0" y="104" text-anchor="middle" style="font:22px var(--body);fill:var(--ink)">19</text></svg>
+      <table class="data compact">
+        <tr><th></th><th>P1</th><th>P2</th><th>P3</th><th>P4</th><th>Media</th></tr>
+        <tr><td>Completamento</td><td class="mono">9</td><td class="mono">3</td><td class="mono">19</td><td class="mono">11</td><td class="mono"><b>10,5</b></td></tr>
+        <tr><td>Attesa</td><td class="mono">3</td><td class="mono">0</td><td class="mono">11</td><td class="mono">9</td><td class="mono"><b>5,75</b></td></tr>
+      </table>
+      <div class="callout small"><b>Dichiarare sempre la convenzione.</b> In Linux il valore <i>nice</i> va da −20 a 19 e un numero più basso è più importante; in Windows le priorità vanno da 0 a 31 e un numero più alto è più importante.</div>
+    </div>
+  </div>
+  <aside class="notes">Ordine: P2 (1), P1 (2), P4 (3), P3 (4). Attese 3 + 0 + 11 + 9 = 23, diviso 4 = 5,75; completamenti 9 + 3 + 19 + 11 = 42, diviso 4 = 10,5. SJF è un caso particolare della priorità: la priorità è il burst. Aneddoto che i manuali raccontano come voce non verificata: quando nel 1973 al MIT spensero un vecchio IBM 7094, vi avrebbero trovato un processo a bassa priorità inviato nel 1967 e mai eseguito; va presentato così, come «si racconta». In Windows i livelli da 16 a 31 sono detti «tempo reale» e non vanno usati per programmi normali. Esercizio 11.</aside>
+</section>
+
+<section class="slide" data-es="12, 13">
+  <div class="head"><p class="kicker">Round Robin</p><h2>Con il Round Robin ognuno usa la CPU per un quanto e poi torna in fondo alla coda: l'attesa media non è la migliore, la risposta sì</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr)">
+    <div class="esempio">
+      <p class="es-tit">L'esempio guida con quanto q = 3</p>
+      <ol>
+        <li>0-3 <b>P1</b> (restano 3). Coda: P2 P3 P4 P1.</li>
+        <li>3-6 <b>P2</b>, finisce. Coda: P3 P4 P1.</li>
+        <li>6-9 <b>P3</b> (restano 5). Coda: P4 P1 P3.</li>
+        <li>9-11 <b>P4</b>, finisce: usa solo 2 dei 3. Coda: P1 P3.</li>
+        <li>11-14 <b>P1</b>, finisce. Poi <b>P3</b> da 14 a 19, da solo.</li>
+      </ol>
+      <p class="es-ris">Risposta media 4,5 contro 8 di FCFS</p>
+    </div>
+    <div class="col">
+      <svg viewBox="0 0 1000 112" style="width:100%;max-width:1000px;height:auto" role="img" aria-label="Gantt Round Robin con quanto 3: P1, P2, P3, P4, P1, P3 fino a 19"><rect x="21.0" y="8" width="149.6" height="64" rx="6" style="fill:#11845f"/><text x="95.8" y="49.0" text-anchor="middle" style="font:700 24px var(--body);fill:#fff">P1</text><rect x="172.6" y="8" width="149.6" height="64" rx="6" style="fill:#0b5d8f"/><text x="247.4" y="49.0" text-anchor="middle" style="font:700 24px var(--body);fill:#fff">P2</text><rect x="324.2" y="8" width="149.6" height="64" rx="6" style="fill:#9a5b00"/><text x="398.9" y="49.0" text-anchor="middle" style="font:700 24px var(--body);fill:#fff">P3</text><rect x="475.7" y="8" width="99.1" height="64" rx="6" style="fill:#6b3fa0"/><text x="525.3" y="49.0" text-anchor="middle" style="font:700 24px var(--body);fill:#fff">P4</text><rect x="576.8" y="8" width="149.6" height="64" rx="6" style="fill:#11845f"/><text x="651.6" y="49.0" text-anchor="middle" style="font:700 24px var(--body);fill:#fff">P1</text><rect x="728.4" y="8" width="250.6" height="64" rx="6" style="fill:#9a5b00"/><text x="853.7" y="49.0" text-anchor="middle" style="font:700 24px var(--body);fill:#fff">P3</text><line x1="20.0" y1="4" x2="20.0" y2="80" style="stroke:var(--ink);stroke-width:2"/><text x="20.0" y="104" text-anchor="middle" style="font:22px var(--body);fill:var(--ink)">0</text><line x1="171.6" y1="4" x2="171.6" y2="80" style="stroke:var(--ink);stroke-width:2"/><text x="171.6" y="104" text-anchor="middle" style="font:22px var(--body);fill:var(--ink)">3</text><line x1="323.2" y1="4" x2="323.2" y2="80" style="stroke:var(--ink);stroke-width:2"/><text x="323.2" y="104" text-anchor="middle" style="font:22px var(--body);fill:var(--ink)">6</text><line x1="474.7" y1="4" x2="474.7" y2="80" style="stroke:var(--ink);stroke-width:2"/><text x="474.7" y="104" text-anchor="middle" style="font:22px var(--body);fill:var(--ink)">9</text><line x1="575.8" y1="4" x2="575.8" y2="80" style="stroke:var(--ink);stroke-width:2"/><text x="575.8" y="104" text-anchor="middle" style="font:22px var(--body);fill:var(--ink)">11</text><line x1="727.4" y1="4" x2="727.4" y2="80" style="stroke:var(--ink);stroke-width:2"/><text x="727.4" y="104" text-anchor="middle" style="font:22px var(--body);fill:var(--ink)">14</text><line x1="980.0" y1="4" x2="980.0" y2="80" style="stroke:var(--ink);stroke-width:2"/><text x="980.0" y="104" text-anchor="middle" style="font:22px var(--body);fill:var(--ink)">19</text></svg>
+      <table class="data compact">
+        <tr><th></th><th>P1</th><th>P2</th><th>P3</th><th>P4</th><th>Media</th></tr>
+        <tr><td>Completamento</td><td class="mono">14</td><td class="mono">6</td><td class="mono">19</td><td class="mono">11</td><td class="mono"><b>12,5</b></td></tr>
+        <tr><td>Attesa</td><td class="mono">8</td><td class="mono">3</td><td class="mono">11</td><td class="mono">9</td><td class="mono"><b>7,75</b></td></tr>
+        <tr><td>Risposta</td><td class="mono">0</td><td class="mono">3</td><td class="mono">6</td><td class="mono">9</td><td class="mono"><b>4,5</b></td></tr>
+      </table>
+      <div class="callout small"><b>La scelta del quanto:</b> se è più lungo di tutti i burst, il Round Robin diventa FCFS; se è troppo corto, i cambi di contesto mangiano la CPU (slide 7).</div>
+    </div>
+  </div>
+  <aside class="notes">Nel Gantt, a 14 e a 17 P3 è solo in coda e continua senza cambio di contesto: per questo il simulatore disegna un'unica barra da 14 a 19. Cambi tra processi diversi: 5 (contro 3 di FCFS). Attesa = completamento − burst anche qui: P1 14 − 6 = 8 (aspetta da 3 a 11). Il Round Robin non vince sull'attesa media ma sul tempo di risposta: tutti partono entro 9 unità senza dover conoscere i burst. È l'algoritmo del time sharing di CTSS. Per chi finisce prima: con q = 2 si ottiene attesa media 8,5 e risposta media 3. Esercizi 12 e 13.</aside>
+</section>
+
+<section class="slide" data-es="15, 19">
+  <div class="head"><p class="kicker">Esempio svolto · caso nuovo</p><h2>Il correttore automatico del laboratorio riceve quattro consegne in momenti diversi: Round Robin con q = 2, coda alla mano</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr)">
+    <div class="esempio">
+      <p class="es-tit">Consegne A 0/5, B 1/3, C 2/6, D 4/2 (arrivo/burst)</p>
+      <ol>
+        <li>0-2 <b>A</b>: è l'unico arrivato. A 2 entrano B e C, <b>poi</b> A torna in coda: B C A.</li>
+        <li>2-4 <b>B</b>. A 4 arriva D, poi B torna in coda: C A D B.</li>
+        <li>4-6 <b>C</b>; 6-8 <b>A</b>; 8-10 <b>D</b>, che finisce. Coda: B C A.</li>
+        <li>10-11 <b>B</b>, finisce; 11-13 <b>C</b>; 13-14 <b>A</b>, finisce; 14-16 <b>C</b>, finisce.</li>
+        <li>Attese: A 14 − 0 − 5 = 9, B 11 − 1 − 3 = 7, C 8, D 4: media <b>7</b>.</li>
+      </ol>
+      <p class="es-ris">Risposta media 1,75: ogni studente vede partire la correzione quasi subito</p>
+    </div>
+    <div class="col">
+      <svg viewBox="0 0 1000 144" style="width:100%;max-width:1000px;height:auto" role="img" aria-label="Gantt Round Robin con quanto 2 e arrivi diversi: A, B, C, A, D, B, C, A, C fino a 16"><rect x="21.0" y="40" width="118.0" height="64" rx="6" style="fill:#11845f"/><text x="80.0" y="81.0" text-anchor="middle" style="font:700 24px var(--body);fill:#fff">A</text><rect x="141.0" y="40" width="118.0" height="64" rx="6" style="fill:#0b5d8f"/><text x="200.0" y="81.0" text-anchor="middle" style="font:700 24px var(--body);fill:#fff">B</text><rect x="261.0" y="40" width="118.0" height="64" rx="6" style="fill:#9a5b00"/><text x="320.0" y="81.0" text-anchor="middle" style="font:700 24px var(--body);fill:#fff">C</text><rect x="381.0" y="40" width="118.0" height="64" rx="6" style="fill:#11845f"/><text x="440.0" y="81.0" text-anchor="middle" style="font:700 24px var(--body);fill:#fff">A</text><rect x="501.0" y="40" width="118.0" height="64" rx="6" style="fill:#6b3fa0"/><text x="560.0" y="81.0" text-anchor="middle" style="font:700 24px var(--body);fill:#fff">D</text><rect x="621.0" y="40" width="58.0" height="64" rx="6" style="fill:#0b5d8f"/><text x="650.0" y="81.0" text-anchor="middle" style="font:700 24px var(--body);fill:#fff">B</text><rect x="681.0" y="40" width="118.0" height="64" rx="6" style="fill:#9a5b00"/><text x="740.0" y="81.0" text-anchor="middle" style="font:700 24px var(--body);fill:#fff">C</text><rect x="801.0" y="40" width="58.0" height="64" rx="6" style="fill:#11845f"/><text x="830.0" y="81.0" text-anchor="middle" style="font:700 24px var(--body);fill:#fff">A</text><rect x="861.0" y="40" width="118.0" height="64" rx="6" style="fill:#9a5b00"/><text x="920.0" y="81.0" text-anchor="middle" style="font:700 24px var(--body);fill:#fff">C</text><line x1="20.0" y1="36" x2="20.0" y2="112" style="stroke:var(--ink);stroke-width:2"/><text x="20.0" y="136" text-anchor="middle" style="font:22px var(--body);fill:var(--ink)">0</text><line x1="140.0" y1="36" x2="140.0" y2="112" style="stroke:var(--ink);stroke-width:2"/><text x="140.0" y="136" text-anchor="middle" style="font:22px var(--body);fill:var(--ink)">2</text><line x1="260.0" y1="36" x2="260.0" y2="112" style="stroke:var(--ink);stroke-width:2"/><text x="260.0" y="136" text-anchor="middle" style="font:22px var(--body);fill:var(--ink)">4</text><line x1="380.0" y1="36" x2="380.0" y2="112" style="stroke:var(--ink);stroke-width:2"/><text x="380.0" y="136" text-anchor="middle" style="font:22px var(--body);fill:var(--ink)">6</text><line x1="500.0" y1="36" x2="500.0" y2="112" style="stroke:var(--ink);stroke-width:2"/><text x="500.0" y="136" text-anchor="middle" style="font:22px var(--body);fill:var(--ink)">8</text><line x1="620.0" y1="36" x2="620.0" y2="112" style="stroke:var(--ink);stroke-width:2"/><text x="620.0" y="136" text-anchor="middle" style="font:22px var(--body);fill:var(--ink)">10</text><line x1="680.0" y1="36" x2="680.0" y2="112" style="stroke:var(--ink);stroke-width:2"/><text x="680.0" y="136" text-anchor="middle" style="font:22px var(--body);fill:var(--ink)">11</text><line x1="800.0" y1="36" x2="800.0" y2="112" style="stroke:var(--ink);stroke-width:2"/><text x="800.0" y="136" text-anchor="middle" style="font:22px var(--body);fill:var(--ink)">13</text><line x1="860.0" y1="36" x2="860.0" y2="112" style="stroke:var(--ink);stroke-width:2"/><text x="860.0" y="136" text-anchor="middle" style="font:22px var(--body);fill:var(--ink)">14</text><line x1="980.0" y1="36" x2="980.0" y2="112" style="stroke:var(--ink);stroke-width:2"/><text x="980.0" y="136" text-anchor="middle" style="font:22px var(--body);fill:var(--ink)">16</text><path d="M12.0 14 L28.0 14 L20.0 30 Z" style="fill:#11845f"/><text x="32.0" y="26" style="font:700 18px var(--body);fill:#11845f">A</text><path d="M72.0 14 L88.0 14 L80.0 30 Z" style="fill:#0b5d8f"/><text x="92.0" y="26" style="font:700 18px var(--body);fill:#0b5d8f">B</text><path d="M132.0 14 L148.0 14 L140.0 30 Z" style="fill:#9a5b00"/><text x="152.0" y="26" style="font:700 18px var(--body);fill:#9a5b00">C</text><path d="M252.0 14 L268.0 14 L260.0 30 Z" style="fill:#6b3fa0"/><text x="272.0" y="26" style="font:700 18px var(--body);fill:#6b3fa0">D</text></svg>
+      <table class="data compact">
+        <tr><th>Stessi arrivi</th><th>Attesa media</th><th>Risposta media</th><th>Completamento medio</th></tr>
+        <tr><td>FCFS</td><td class="mono">5</td><td class="mono">5</td><td class="mono">9</td></tr>
+        <tr><td>SJF</td><td class="mono">3,75</td><td class="mono">3,75</td><td class="mono">7,75</td></tr>
+        <tr><td>Round Robin q = 2</td><td class="mono">7</td><td class="mono"><b>1,75</b></td><td class="mono">11</td></tr>
+      </table>
+      <div class="callout small"><b>Convenzione dichiarata:</b> chi arriva nello stesso istante in cui scade un quanto entra in coda <b>prima</b> del processo interrotto. Con arrivi diversi, SJF sceglie solo tra chi è già arrivato: a 0 c'è solo A, che parte anche se è lungo.</div>
+    </div>
+  </div>
+  <aside class="notes">Caso inventato: un programma che compila e prova i programmi Java consegnati, uno per volta sulla stessa CPU; i tempi sono in secondi di CPU. Le frecce sopra il Gantt segnano gli arrivi. Risposte: A 0, B 2 − 1 = 1, C 4 − 2 = 2, D 8 − 4 = 4, media 7/4 = 1,75. Completamenti: A 14, B 10, C 14, D 6, media 11. SJF con gli stessi arrivi: A 0-5, poi D (2) 5-7, B 7-10, C 10-16: attesa media 3,75. Alcuni libri usano la convenzione opposta (il processo interrotto prima dei nuovi arrivi): in verifica va bene l'una o l'altra, purché dichiarata e applicata sempre. Esercizio 15 (trova l'errore su un caso simile) e compito di realtà (esercizio 19).</aside>
+</section>
+
+<section class="slide" data-es="16">
+  <div class="head"><p class="kicker">Il confronto</p><h2>Nessun algoritmo vince in tutto: i sistemi veri li combinano, con più code di priorità e Round Robin dentro ogni coda</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr)">
+    <div class="col">
+      <table class="data compact">
+        <tr><th>Esempio guida</th><th>Attesa media</th><th>Completamento medio</th><th>Risposta media</th><th>Cambi</th><th>Rischio</th></tr>
+        <tr><td><b>FCFS</b></td><td class="mono">8</td><td class="mono">12,75</td><td class="mono">8</td><td class="mono">3</td><td>effetto convoglio</td></tr>
+        <tr><td><b>SJF</b></td><td class="mono">4,5</td><td class="mono">9,25</td><td class="mono">4,5</td><td class="mono">3</td><td>starvation dei lunghi</td></tr>
+        <tr><td><b>Priorità</b></td><td class="mono">5,75</td><td class="mono">10,5</td><td class="mono">5,75</td><td class="mono">3</td><td>starvation dei meno importanti</td></tr>
+        <tr><td><b>Round Robin</b> q = 3</td><td class="mono">7,75</td><td class="mono">12,5</td><td class="mono">4,5</td><td class="mono">5</td><td>troppi cambi se q è piccolo</td></tr>
+      </table>
+      <div class="callout small">Senza prelazione la risposta coincide con l'attesa: quando un processo parte, va fino in fondo.</div>
+      <p class="nota-ai">I server dei chatbot mettono in coda migliaia di richieste e le raggruppano sulle GPU: gruppi più grandi aumentano il throughput, ma allungano l'attesa di ognuno. È lo stesso compromesso di questa tabella.</p>
+    </div>
+    <div class="col">
+      <div class="card">
+        <p class="tag">Che cosa fanno i sistemi veri</p>
+        <ul class="points small">
+          <li><b>Windows</b>: 32 livelli di priorità, con prelazione; tra processi dello stesso livello, a turno come nel Round Robin.</li>
+          <li><b>Linux</b>: dal 2023 (versione 6.6) usa l'algoritmo <b>EEVDF</b>, che divide la CPU in modo equo e favorisce chi ha bisogno di risposte rapide.</li>
+          <li><b>Core grandi e piccoli</b>: nei telefoni e in molti PC lo scheduler sceglie anche <b>quale</b> core: il gioco su quelli veloci, la posta su quelli che consumano poco.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">Il modello a più code con retroazione (multilevel feedback queue) è quello da cui derivano gli scheduler di Windows e dei vecchi Unix: un processo che consuma tutto il quanto scende di livello, uno che si blocca spesso sull'I/O resta in alto. EEVDF (Earliest Eligible Virtual Deadline First) ha sostituito CFS (Completely Fair Scheduler, del 2007) nel kernel 6.6, uscito a fine ottobre 2023. Core ibridi: ARM big.LITTLE nei telefoni, core Performance ed Efficient nei processori Intel dalla 12ª generazione. Esercizio 16: domande da verifica, con un problema completo.</aside>
+</section>
+
+<section class="slide" data-es="15">
+  <div class="head"><p class="kicker">Attenzione</p><h2>Gli errori più comuni su processi e scheduling</h2></div>
+  <div class="errori">
+    <div class="no">«Il file è arrivato: il processo torna in esecuzione.»</div>
+    <div class="si">Torna pronto; la CPU la dà lo scheduler.</div>
+    <div class="no">«Scade il quanto: il processo va in attesa.»</div>
+    <div class="si">Va in pronto: non aspetta nessun evento.</div>
+    <div class="no">«Tre finestre di cmd sono tre programmi.»</div>
+    <div class="si">Un programma, tre processi con PID diversi.</div>
+    <div class="no">«Ogni thread ha la sua memoria.»</div>
+    <div class="si">La condividono; hanno solo registri e stack propri.</div>
+    <div class="no">«Completamento = istante di fine.»</div>
+    <div class="si">Fine − arrivo: coincidono solo se l'arrivo è 0.</div>
+    <div class="no">«Nel Round Robin attesa = inizio − arrivo.»</div>
+    <div class="si">Con prelazione: completamento − burst.</div>
+    <div class="no">«SJF con arrivi: parte il più corto di tutti.»</div>
+    <div class="si">Il più corto tra quelli già arrivati.</div>
+    <div class="no">«Round Robin: finito il quanto, il processo continua.»</div>
+    <div class="si">Torna in fondo alla coda, se non ha finito.</div>
+  </div>
+  <aside class="notes">Ripasso prima della verifica: coprire la colonna destra e far correggere a voce. Altri errori frequenti nei Gantt: barre di lunghezza sbagliata, istanti scritti al centro invece che ai bordi, buchi dimenticati quando la CPU resta libera. L'esercizio 15 «Trova l'errore» ne riprende alcuni.</aside>
+</section>
+
+<section class="slide dark" data-es="16, 20">
+  <div class="head"><p class="kicker">Riepilogo</p><h2>Che cosa portiamo a casa</h2></div>
+  <div class="g" style="--c:2">
+    <ul class="points">
+      <li>Programma = file fermo; <b>processo</b> = programma in esecuzione; <b>thread</b> = filo dentro un processo</li>
+      <li>Stati: nuovo, <b>pronto</b>, <b>esecuzione</b>, <b>attesa</b>, terminato</li>
+      <li>Il <b>PCB</b> conserva PID, stato, registri, memoria, file</li>
+      <li><b>Cambio di contesto</b>: salva un PCB, carica l'altro; spreco = s ÷ (q + s)</li>
+      <li>FCFS, SJF, priorità, <b>Round Robin</b>: stesso lavoro, tempi diversi</li>
+      <li>Completamento = fine − arrivo; attesa = completamento − burst</li>
+      <li>Starvation si cura con l'<b>aging</b>; il quanto è un compromesso</li>
+    </ul>
+    <div class="col">
+      <div class="callout hl small"><b>In verifica:</b> disegnare il diagramma degli stati e spiegare le transizioni; dire che cosa contiene il PCB; disegnare il Gantt di FCFS, SJF, priorità e Round Robin, anche con arrivi diversi; calcolare completamento, attesa e risposta medie; scegliere un algoritmo per un sistema e motivarlo con i dati.</div>
+      <dl class="glossario">
+        <dt>Processo</dt><dd>programma in esecuzione</dd>
+        <dt>PCB</dt><dd>scheda del processo nel kernel</dd>
+        <dt>Cambio di contesto</dt><dd>passaggio della CPU tra processi</dd>
+        <dt>Scheduler</dt><dd>sceglie chi usa la CPU</dd>
+        <dt>Prelazione</dt><dd>togliere la CPU a un processo</dd>
+        <dt>Burst</dt><dd>tempo di CPU senza interruzioni</dd>
+        <dt>Starvation</dt><dd>un processo che non parte mai</dd>
+        <dt>Aging</dt><dd>aumentare la priorità a chi aspetta</dd>
+      </dl>
+    </div>
+  </div>
+  <aside class="notes">Prossima lezione del percorso: «Gli interrupt»: come fa il kernel a riprendersi la CPU allo scadere del quanto, e come un processo in attesa viene svegliato quando il dato arriva. Gli esercizi sono nel file a parte: stati e PCB, calcoli di cambio di contesto, Gantt e medie per i quattro algoritmi, un esempio da completare con arrivi diversi, un caso da correggere, domande da verifica, due laboratori in sola lettura e un compito di realtà: lo scheduler costruito in Calc.</aside>
+</section>
+
+<script src="percorso.js"></script>
+</body>
+</html>

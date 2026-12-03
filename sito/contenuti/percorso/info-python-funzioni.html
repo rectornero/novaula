@@ -1,0 +1,531 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Python: funzioni e liste · Novaula</title>
+<link rel="stylesheet" href="percorso.css">
+</head>
+<body data-accent="viola" data-esercizi="info-python-funzioni-esercizi.html">
+
+<section class="slide cover">
+  <p class="kicker">Informatica · Programmare in Python · Lezione 28</p>
+  <h1>Python: funzioni e liste</h1>
+  <div class="g" style="--c:2;gap:40px;max-width:1500px">
+    <p class="lead">Le funzioni danno un nome a un pezzo di programma; le liste tengono tanti dati sotto un solo nome. Sono le funzioni e i vettori delle lezioni 24 e 25, scritti in Python: niente tipi, niente dimensione fissa.</p>
+    <div class="card" style="background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.12);color:var(--night-ink)">
+      <p class="tag" style="color:var(--hl)">Alla fine della lezione saprai</p>
+      <ul class="points small">
+        <li>usare le funzioni predefinite e quelle di una libreria</li>
+        <li>definire funzioni con def, parametri e return, e distinguere return da print</li>
+        <li>dire che cosa è locale e che cosa è globale</li>
+        <li>creare liste e usare indici, len, append, in, sum, max e min</li>
+        <li>scorrere una lista e scrivere funzioni che lavorano su liste</li>
+      </ul>
+    </div>
+  </div>
+  <aside class="notes">Durata: 3 ore più gli esercizi a parte (i laboratori chiedono altre 2 ore). Copre due lezioni del programma classico: «Python: le funzioni» (predefinite, def, parametri, return e print, None, locali e globali, main e __name__, librerie) e «Python: le liste» (indici positivi e negativi, len, append, in, sum, max, min, modifica, scorrere per elemento e per indice, copia, liste parallele, liste e AI). Divisione consigliata: ora 1 slide 2-8 (funzioni); ora 2 slide 9-13 (liste); ora 3 slide 14-18 (funzioni con le liste, liste parallele, errori). Strumenti: IDLE, o Thonny se già installato, oppure OnlineGDB con «Python 3» senza account. Non installare nulla e non cambiare impostazioni di sistema o di rete. Ogni esempio è stato eseguito con python3 (3.13); i frammenti in C con gcc. Con questa lezione si chiude la parte di programmazione del primo anno: preparare la verifica.</aside>
+</section>
+
+<section class="slide">
+  <div class="head"><p class="kicker">Da dove ripartiamo</p><h2>Funzioni e vettori li abbiamo scritti in C: in Python le idee restano, la scrittura si accorcia</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1.35fr 1fr">
+    <table class="data compact">
+      <tr><th>In C (lezioni 24 e 25)</th><th>In Python</th></tr>
+      <tr><td><code>int quadrato(int n) { … }</code></td><td><code>def quadrato(n):</code></td></tr>
+      <tr><td><code>return n * n;</code></td><td><code>return n * n</code></td></tr>
+      <tr><td><code>void stampa(…)</code></td><td>una funzione senza return</td></tr>
+      <tr><td><code>int voti[5] = {7, 5, 8, 6, 9};</code></td><td><code>voti = [7, 5, 8, 6, 9]</code></td></tr>
+      <tr><td><code>#define N 5</code></td><td><code>len(voti)</code></td></tr>
+      <tr><td><code>for (i = 0; i &lt; N; i++)</code></td><td><code>for v in voti:</code></td></tr>
+    </table>
+    <div class="col">
+      <div class="card soft">
+        <p class="tag">Dalle lezioni 24-27</p>
+        <ul class="points small">
+          <li>Una funzione riceve parametri e restituisce un valore.</li>
+          <li>Il vettore ha indici da 0 a N − 1.</li>
+          <li>Il for di Python scorre un range o una stringa.</li>
+        </ul>
+      </div>
+      <div class="callout small">Nella lezione 26 abbiamo copiato tre volte le righe per leggere tre voti. Oggi un nome e una lista bastano per trenta.</div>
+    </div>
+  </div>
+  <aside class="notes">La tabella è la mappa della lezione. Il progetto top-down della lezione 24 (dividere un problema in sottoproblemi) vale identico in Python. Una lista Python è più comoda del vettore del C: cresce, si accorcia e conosce la propria lunghezza.</aside>
+</section>
+
+<section class="slide" data-es="2">
+  <div class="head"><p class="kicker">Funzioni predefinite</p><h2>Molte funzioni le usiamo già: hanno un nome, gli argomenti tra parentesi e spesso un valore restituito</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1.25fr 1fr">
+    <table class="data compact">
+      <tr><th>Chiamata</th><th>Che cosa fa</th><th>Risultato</th></tr>
+      <tr><td><code>len("ciao")</code></td><td>conta i caratteri</td><td class="mono">4</td></tr>
+      <tr><td><code>abs(-7)</code></td><td>valore assoluto</td><td class="mono">7</td></tr>
+      <tr><td><code>max(3, 9, 2)</code></td><td>il più grande</td><td class="mono">9</td></tr>
+      <tr><td><code>round(3.14159, 2)</code></td><td>arrotonda a 2 decimali</td><td class="mono">3.14</td></tr>
+      <tr><td><code>int("42")</code></td><td>da testo a numero</td><td class="mono">42</td></tr>
+      <tr><td><code>str(42)</code></td><td>da numero a testo</td><td class="mono">"42"</td></tr>
+    </table>
+    <div class="col">
+      <div class="def" data-label="Funzione">Un pezzo di programma con un nome: riceve dati (gli argomenti) e restituisce un risultato.</div>
+      <p class="small">Anche <b>print</b>, <b>input</b>, <b>float</b> e <b>range</b> sono funzioni: le usiamo dalla lezione 26.</p>
+      <div class="callout small">42 e "42" sembrano uguali, ma il primo è un numero e il secondo un testo: int("42") + 1 fa 43, str(42) + "1" fa "421".</div>
+    </div>
+  </div>
+  <aside class="notes">Tutti i risultati verificati con python3, anche int("42") + 1 = 43 e str(42) + "1" = "421". È lo stesso tranello di "7" + "3" = "73" della lezione 26. Sono le funzioni di libreria del C (lezione 24), ma in Python molte sono già disponibili senza import. Esercizio 2 (abbina).</aside>
+</section>
+
+<section class="slide" data-es="4">
+  <div class="head"><p class="kicker">Definire una funzione</p><h2>Con def si crea una funzione: nome, parametri tra parentesi, due punti e corpo rientrato</h2></div>
+  <div class="g" style="--c:3;grid-template-columns:1fr 0.95fr 1fr">
+    <div class="col">
+      <p class="tag">In C</p>
+      <pre class="code" style="font-size:23px;padding:14px 18px"><span class="k">int</span> quadrato(<span class="k">int</span> n) {
+    <span class="k">return</span> n * n;
+}
+printf(<span class="s">"%d\n"</span>, quadrato(<span class="s">7</span>));</pre>
+      <p class="tag">In Python</p>
+      <pre class="code" style="font-size:23px;padding:14px 18px"><span class="k">def</span> quadrato(n):
+    <span class="k">return</span> n * n
+
+print(quadrato(<span class="s">7</span>))</pre>
+    </div>
+    <div class="col">
+      <pre class="code" style="font-size:23px;padding:14px 18px"><span class="k">def</span> saluta(nome):
+    print(<span class="s">"Ciao"</span>, nome + <span class="s">"!"</span>)
+
+saluta(<span class="s">"Ada"</span>)
+saluta(<span class="s">"Alan"</span>)</pre>
+      <div class="card soft"><p class="tag">Console</p><p class="mono" style="font-size:23px;margin:4px 0;white-space:pre">Ciao Ada!
+Ciao Alan!</p></div>
+    </div>
+    <div class="col">
+      <div class="def" data-label="Parametro">Il nome tra parentesi nella definizione: n, nome.</div>
+      <div class="def" data-label="Argomento">Il valore passato nella chiamata: 7, "Ada".</div>
+      <div class="def" data-label="Chiamata">quadrato(7): esegue il corpo con n = 7.</div>
+      <div class="callout small">Definire non esegue: il corpo parte solo quando la funzione viene chiamata, e il def deve venire prima della chiamata.</div>
+    </div>
+  </div>
+  <aside class="notes">Verificati: gcc e python3 stampano 49; saluta stampa Ciao Ada! e Ciao Alan!. In Python niente tipi né per i parametri né per il valore restituito. saluta è una procedura (lezione 24): non ha return. Se si chiama una funzione prima del suo def, Python dà NameError, perché legge il file dall'alto. I nomi delle funzioni si scrivono in minuscolo con il trattino basso: area_rettangolo.</aside>
+</section>
+
+<section class="slide" data-es="3, 4, 14">
+  <div class="head"><p class="kicker">return o print?</p><h2>return consegna il risultato a chi ha chiamato; print lo mostra soltanto, e il programma non può più usarlo</h2></div>
+  <div class="g" style="--c:2">
+    <div class="col">
+      <pre class="code" style="font-size:24px;padding:14px 20px"><span class="k">def</span> area_rettangolo(base, altezza):
+    <span class="k">return</span> base * altezza
+
+a = area_rettangolo(<span class="s">3</span>, <span class="s">4</span>)
+print(a)                          <span class="c"># 12</span>
+print(area_rettangolo(<span class="s">5</span>, <span class="s">2</span>) + <span class="s">1</span>)  <span class="c"># 11</span></pre>
+      <p class="small">La chiamata area_rettangolo(5, 2) viene <b>sostituita</b> dal suo valore, 10: per questo + 1 dà 11. return esce anche subito dalla funzione.</p>
+    </div>
+    <div class="esempio">
+      <p class="es-tit">Già svolto: una funzione che stampa invece di restituire</p>
+      <pre class="code" style="font-size:22px;padding:12px 18px"><span class="k">def</span> doppio(x):
+    print(x * <span class="s">2</span>)
+
+y = doppio(<span class="s">5</span>)
+print(y)</pre>
+      <ol>
+        <li>doppio(5) stampa 10.</li>
+        <li>Non c'è return: la funzione restituisce <b>None</b>, «nessun valore».</li>
+        <li>y vale None, e print(y) lo mostra.</li>
+      </ol>
+      <p class="es-ris">compare 10 e poi None</p>
+    </div>
+  </div>
+  <aside class="notes">Verificati con python3: 12 e 11; 10 e None. Regola pratica: le funzioni che calcolano restituiscono con return; a stampare ci pensa il programma principale. Correzione di doppio: return x * 2, e allora compare un solo 10. È la differenza funzione e procedura della lezione 24: in Python la «procedura» restituisce None. Esercizi 3 (quiz) e 4 (ordina), lucchetto 14.</aside>
+</section>
+
+<section class="slide" data-es="16">
+  <div class="head"><p class="kicker">Funzioni che rispondono</p><h2>Una funzione può restituire True o False, e anche due valori insieme: in Python non servono i puntatori</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1fr 1fr">
+    <div class="col">
+      <pre class="code" style="font-size:23px;padding:14px 20px"><span class="k">def</span> e_pari(n):
+    <span class="k">return</span> n % <span class="s">2</span> == <span class="s">0</span>
+
+<span class="k">def</span> ordina2(a, b):
+    <span class="k">if</span> a &gt; b:
+        <span class="k">return</span> b, a
+    <span class="k">return</span> a, b
+
+print(e_pari(<span class="s">7</span>), e_pari(<span class="s">10</span>))
+x, y = ordina2(<span class="s">9</span>, <span class="s">4</span>)
+print(x, y)</pre>
+      <div class="card soft"><p class="tag">Console</p><p class="mono" style="font-size:23px;margin:4px 0;white-space:pre">False True
+4 9</p></div>
+    </div>
+    <div class="col">
+      <div class="def" data-label="e_pari">n % 2 == 0 è già True o False: si restituisce direttamente, senza if.</div>
+      <div class="def" data-label="ordina2">return b, a restituisce una coppia; x, y = … la separa, come lo scambio a, b = b, a.</div>
+      <div class="callout small">In C per cambiare due variabili servivano gli indirizzi: void ordina2(int *a, int *b) (lezione 24). In Python la funzione restituisce i due valori nuovi.</div>
+      <p class="small">Con due return vale il primo che si incontra: se a &gt; b si esce subito con b, a.</p>
+    </div>
+  </div>
+  <aside class="notes">Verificato con python3: e_pari(7) False, e_pari(10) True; ordina2(9, 4) → 4 9; ordina2(3, 8) → 3 8. È il laboratorio 19 della lezione 24, senza puntatori. Chi scrive if n % 2 == 0: return True else: return False fa la cosa giusta in modo più lungo. Laboratorio 16.</aside>
+</section>
+
+<section class="slide" data-es="5, 6">
+  <div class="head"><p class="kicker">Locali e globali</p><h2>Le variabili create in una funzione, parametri compresi, sono locali: esistono solo lì dentro</h2></div>
+  <div class="g" style="--c:2">
+    <div class="col">
+      <pre class="code" style="font-size:23px;padding:14px 20px"><span class="k">def</span> prova():
+    x = <span class="s">5</span>             <span class="c"># x locale</span>
+    print(<span class="s">"dentro:"</span>, x)
+
+x = <span class="s">1</span>                 <span class="c"># x globale</span>
+prova()
+print(<span class="s">"fuori:"</span>, x)</pre>
+      <div class="card soft"><p class="tag">Console</p><p class="mono" style="font-size:23px;margin:4px 0;white-space:pre">dentro: 5
+fuori: 1</p></div>
+      <p class="small">Le due x sono variabili diverse con lo stesso nome: come due studenti di nome Luca in due classi.</p>
+    </div>
+    <div class="esempio">
+      <p class="es-tit">Già svolto: il parametro è una copia</p>
+      <pre class="code" style="font-size:22px;padding:12px 18px"><span class="k">def</span> aggiungi(n):
+    n = n + <span class="s">1</span>
+    <span class="k">return</span> n
+
+a = <span class="s">5</span>
+aggiungi(a)
+print(a)        <span class="c"># 5</span>
+a = aggiungi(a)
+print(a)        <span class="c"># 6</span></pre>
+      <ol>
+        <li>aggiungi(a) lavora su n, una copia: a resta 5.</li>
+        <li>Il 6 restituito non viene salvato.</li>
+        <li>Con a = aggiungi(a) il risultato si salva.</li>
+      </ol>
+      <p class="es-ris">stampa 5 e poi 6</p>
+    </div>
+  </div>
+  <aside class="notes">Verificati con python3: dentro: 5, fuori: 1; poi 5 e 6. È il passaggio per valore della lezione 24 (con numeri e stringhe la funzione non cambia l'originale). Esiste la parola global per cambiare una globale da dentro una funzione, ma va evitata: meglio passare i dati con i parametri e riceverli con return. Esercizi 5 e 6 (quiz).</aside>
+</section>
+
+<section class="slide" data-es="19">
+  <div class="head"><p class="kicker">Ordine e librerie</p><h2>Prima le funzioni, poi un main che le chiama; e con import si usano le funzioni scritte da altri</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1fr 1.05fr">
+    <div class="col">
+      <pre class="code" style="font-size:23px;padding:14px 20px"><span class="k">def</span> saluta(nome):
+    print(<span class="s">"Ciao"</span>, nome)
+
+<span class="k">def</span> main():
+    nome = input(<span class="s">"Nome? "</span>)
+    saluta(nome)
+
+<span class="k">if</span> __name__ == <span class="s">"__main__"</span>:
+    main()</pre>
+      <p class="small">Come in C il programma parte da main(). <b>__name__</b> vale "__main__" quando esegui il file con F5; se un altro programma lo importa, main() non parte e restano solo le funzioni.</p>
+    </div>
+    <div class="col">
+      <pre class="code" style="font-size:23px;padding:14px 20px"><span class="k">import</span> math
+<span class="k">import</span> random
+
+print(math.sqrt(<span class="s">16</span>))         <span class="c"># 4.0</span>
+print(random.randint(<span class="s">1</span>, <span class="s">6</span>))  <span class="c"># un dado</span></pre>
+      <p class="small">Prima <b>import</b>, poi <b>modulo.funzione(…)</b>. Python ne include centinaia: math, random, time, turtle…</p>
+      <p class="cit">«Il codice viene letto molto più spesso di quanto venga scritto.» <span>Un'idea di Guido van Rossum, riportata nella PEP 8, la guida di stile di Python (traduzione)</span></p>
+    </div>
+  </div>
+  <aside class="notes">Verificati con python3: con Ada stampa Ciao Ada; un secondo file con import saluta_main e saluta_main.saluta("Alan") stampa solo Ciao Alan, senza chiedere il nome. math.sqrt(16) dà 4.0 (un float); il dado cambia a ogni esecuzione. Abbiamo già usato random (lezione 27), time e turtle. Citazione: dalla PEP 8, «One of Guido's key insights is that code is read much more often than it is written»: per questo nomi chiari come area_rettangolo e non f(a, b). Compito di realtà 19.</aside>
+</section>
+
+<section class="slide" data-es="7, 8, 14">
+  <div class="head"><p class="kicker">Le liste</p><h2>Una lista tiene tanti valori sotto un solo nome: parentesi quadre, indici da 0, e -1 è l'ultimo</h2></div>
+  <div class="card"><svg viewBox="0 0 500 170" width="100%" style="max-width:600px;display:block;margin:0 auto;font-family:var(--body)" role="img" aria-label="Il vettore voti con le sue celle e gli indici"><rect x="10" y="10" width="96" height="76" style="fill:var(--card);stroke:var(--ink)" stroke-width="2.5"/><text x="58.0" y="48.0" font-size="30" text-anchor="middle" dominant-baseline="central" style="fill:var(--ink)" font-weight="800">7</text><text x="58.0" y="112" font-size="17" text-anchor="middle" dominant-baseline="central" style="fill:var(--muted)" font-weight="700">voti[0]</text><text x="58.0" y="144" font-size="16" text-anchor="middle" dominant-baseline="central" style="fill:var(--accent)" font-weight="700">-5</text><rect x="106" y="10" width="96" height="76" style="fill:var(--card);stroke:var(--ink)" stroke-width="2.5"/><text x="154.0" y="48.0" font-size="30" text-anchor="middle" dominant-baseline="central" style="fill:var(--ink)" font-weight="800">5</text><text x="154.0" y="112" font-size="17" text-anchor="middle" dominant-baseline="central" style="fill:var(--muted)" font-weight="700">voti[1]</text><text x="154.0" y="144" font-size="16" text-anchor="middle" dominant-baseline="central" style="fill:var(--accent)" font-weight="700">-4</text><rect x="202" y="10" width="96" height="76" style="fill:var(--card);stroke:var(--ink)" stroke-width="2.5"/><text x="250.0" y="48.0" font-size="30" text-anchor="middle" dominant-baseline="central" style="fill:var(--ink)" font-weight="800">8</text><text x="250.0" y="112" font-size="17" text-anchor="middle" dominant-baseline="central" style="fill:var(--muted)" font-weight="700">voti[2]</text><text x="250.0" y="144" font-size="16" text-anchor="middle" dominant-baseline="central" style="fill:var(--accent)" font-weight="700">-3</text><rect x="298" y="10" width="96" height="76" style="fill:var(--card);stroke:var(--ink)" stroke-width="2.5"/><text x="346.0" y="48.0" font-size="30" text-anchor="middle" dominant-baseline="central" style="fill:var(--ink)" font-weight="800">6</text><text x="346.0" y="112" font-size="17" text-anchor="middle" dominant-baseline="central" style="fill:var(--muted)" font-weight="700">voti[3]</text><text x="346.0" y="144" font-size="16" text-anchor="middle" dominant-baseline="central" style="fill:var(--accent)" font-weight="700">-2</text><rect x="394" y="10" width="96" height="76" style="fill:var(--card);stroke:var(--ink)" stroke-width="2.5"/><text x="442.0" y="48.0" font-size="30" text-anchor="middle" dominant-baseline="central" style="fill:var(--ink)" font-weight="800">9</text><text x="442.0" y="112" font-size="17" text-anchor="middle" dominant-baseline="central" style="fill:var(--muted)" font-weight="700">voti[4]</text><text x="442.0" y="144" font-size="16" text-anchor="middle" dominant-baseline="central" style="fill:var(--accent)" font-weight="700">-1</text></svg></div>
+  <div class="g" style="--c:3;grid-template-columns:1fr 1fr 1fr">
+    <div class="col">
+      <p class="tag">In C</p>
+      <pre class="code" style="font-size:22px;padding:12px 18px"><span class="k">int</span> voti[<span class="s">5</span>] = {<span class="s">7</span>, <span class="s">5</span>, <span class="s">8</span>, <span class="s">6</span>, <span class="s">9</span>};
+printf(<span class="s">"%d\n"</span>, voti[<span class="s">0</span>]);</pre>
+    </div>
+    <div class="col">
+      <p class="tag">In Python</p>
+      <pre class="code" style="font-size:22px;padding:12px 18px">voti = [<span class="s">7</span>, <span class="s">5</span>, <span class="s">8</span>, <span class="s">6</span>, <span class="s">9</span>]
+print(voti[<span class="s">0</span>])    <span class="c"># 7, il primo</span>
+print(voti[-<span class="s">1</span>])   <span class="c"># 9, l'ultimo</span>
+print(len(voti))  <span class="c"># 5</span></pre>
+    </div>
+    <div class="col">
+      <div class="callout small">Niente dimensione fissa: la lista cresce e si accorcia. voti[5] dà <b>IndexError</b>: list index out of range.</div>
+      <p class="small">Gli indici negativi contano da destra: voti[-1] è sempre l'ultimo, voti[-2] il penultimo.</p>
+    </div>
+  </div>
+  <aside class="notes">Verificati con python3: 7, 9, 5; voti[5] → IndexError: list index out of range. In C scrivere fuori dal vettore non dava errore (lezione 25): Python invece si ferma e lo dice. Una lista può contenere anche tipi diversi, ["Ada", 14, 1.62], ma di solito si tengono dati dello stesso tipo. Esercizi 7 (quiz) e 8 (abbina).</aside>
+</section>
+
+<section class="slide" data-es="8, 9, 11, 17">
+  <div class="head"><p class="kicker">Lavorare con le liste</p><h2>Poche operazioni bastano per quasi tutto: contare, aggiungere, cambiare, cercare, sommare</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1.35fr 1fr">
+    <table class="data compact">
+      <tr><th>Scrivo</th><th>Che cosa fa</th><th>Con v = [7, 5, 8]</th></tr>
+      <tr><td><code>len(v)</code></td><td>quanti elementi</td><td class="mono">3</td></tr>
+      <tr><td><code>v.append(6)</code></td><td>aggiunge in fondo</td><td class="mono">[7, 5, 8, 6]</td></tr>
+      <tr><td><code>v[1] = 10</code></td><td>cambia un elemento</td><td class="mono">[7, 10, 8]</td></tr>
+      <tr><td><code>8 in v</code></td><td>c'è oppure no?</td><td class="mono">True</td></tr>
+      <tr><td><code>sum(v) max(v) min(v)</code></td><td>somma, massimo, minimo</td><td class="mono">20  8  5</td></tr>
+      <tr><td><code>v.remove(5)</code></td><td>toglie il primo 5</td><td class="mono">[7, 8]</td></tr>
+      <tr><td><code>v.sort()</code></td><td>mette in ordine</td><td class="mono">[5, 7, 8]</td></tr>
+    </table>
+    <div class="col">
+      <div class="def" data-label="Metodo">Una funzione che appartiene alla lista e si scrive dopo un punto: v.append(6), v.sort().</div>
+      <p class="small">Ogni riga parte dalla lista originale [7, 5, 8].</p>
+      <div class="callout small">v.sort() fa in un colpo l'ordinamento della lezione 25. Saperlo scrivere a mano serve a capire che cosa fa, e quanto lavora.</div>
+    </div>
+  </div>
+  <aside class="notes">Tutti i risultati verificati con python3, ogni riga partendo da [7, 5, 8]. Altri da citare se chiedono: v.insert(0, 3) inserisce in posizione 0 ([3, 7, 5, 8]); v.index(8) dà la posizione (2); v.count(5) conta. Non serve impararli tutti: si cercano nella documentazione. Esercizi 9 (completa) e 11 (categorie), laboratorio 17.</aside>
+</section>
+
+<section class="slide" data-es="18">
+  <div class="head"><p class="kicker">Scorrere una lista</p><h2>Il for scorre una lista in due modi: per elemento, se serve solo il valore; per indice, se serve anche la posizione</h2></div>
+  <div class="g" style="--c:2">
+    <div class="col">
+      <p class="tag">Per elemento</p>
+      <pre class="code" style="font-size:24px;padding:14px 20px">voti = [<span class="s">7</span>, <span class="s">5</span>, <span class="s">8</span>, <span class="s">6</span>, <span class="s">9</span>]
+somma = <span class="s">0</span>
+<span class="k">for</span> v <span class="k">in</span> voti:
+    somma += v
+print(somma / len(voti))</pre>
+      <p class="small">Stampa <b>7.0</b>. A ogni giro v prende un voto. La scorciatoia sum(voti) / len(voti) dà lo stesso risultato.</p>
+    </div>
+    <div class="col">
+      <p class="tag">Per indice</p>
+      <pre class="code" style="font-size:24px;padding:14px 20px">voti = [<span class="s">7</span>, <span class="s">5</span>, <span class="s">8</span>, <span class="s">6</span>, <span class="s">9</span>]
+<span class="k">for</span> i <span class="k">in</span> range(len(voti)):
+    print(i, voti[i])</pre>
+      <p class="small">range(len(voti)) produce 0, 1, 2, 3, 4: proprio gli indici validi. Stampa 0 7, 1 5, 2 8, 3 6, 4 9.</p>
+      <div class="callout small">È il for (i = 0; i &lt; N; i++) del C, con len al posto di N.</div>
+    </div>
+  </div>
+  <aside class="notes">Verificati con python3. Il for per elemento è il più comodo; quello per indice serve per cambiare gli elementi (lista[i] = 0) e per le liste parallele (slide 15). Saper scrivere il ciclo serve quando la funzione pronta non c'è. Laboratorio 18.</aside>
+</section>
+
+<section class="slide" data-es="19">
+  <div class="head"><p class="kicker">Un esempio completo</p><h2>Le statistiche della pagella: con un solo for si calcolano somma, massimo, minimo e insufficienze</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1fr 1.1fr">
+    <pre class="code" style="font-size:22px;padding:14px 20px">voti = [<span class="s">7</span>, <span class="s">5</span>, <span class="s">8</span>, <span class="s">6</span>, <span class="s">4</span>, <span class="s">9</span>]
+somma = <span class="s">0</span>
+massimo = voti[<span class="s">0</span>]
+minimo = voti[<span class="s">0</span>]
+insufficienze = <span class="s">0</span>
+<span class="k">for</span> v <span class="k">in</span> voti:
+    somma += v
+    <span class="k">if</span> v &gt; massimo:
+        massimo = v
+    <span class="k">if</span> v &lt; minimo:
+        minimo = v
+    <span class="k">if</span> v &lt; <span class="s">6</span>:
+        insufficienze += <span class="s">1</span>
+print(somma / len(voti), massimo, minimo, insufficienze)</pre>
+    <div class="esempio">
+      <p class="es-tit">Con i voti 7, 5, 8, 6, 4, 9</p>
+      <ol>
+        <li>Massimo e minimo partono da voti[0], cioè 7.</li>
+        <li>somma: 7 + 5 + 8 + 6 + 4 + 9 = 39.</li>
+        <li>39 / 6 = 6.5.</li>
+        <li>Il massimo sale a 8 e poi a 9; il minimo scende a 5 e poi a 4.</li>
+        <li>Sotto il 6: il 5 e il 4.</li>
+      </ol>
+      <p class="es-ris">6.5 9 4 2</p>
+    </div>
+  </div>
+  <aside class="notes">Verificato con python3: 6.5 9 4 2; controllo con sum, max e min: 39, 9, 4. Partire da voti[0] e non da 0 funziona anche con i numeri negativi (lezione 25). Compito di realtà 19.</aside>
+</section>
+
+<section class="slide" data-es="10, 11">
+  <div class="head"><p class="kicker">Attenzione alle copie</p><h2>b = a non copia la lista: le dà un secondo nome. E una funzione che riceve una lista la può cambiare</h2></div>
+  <div class="g" style="--c:2">
+    <div class="esempio">
+      <p class="es-tit">Già svolto: che cosa stampa?</p>
+      <pre class="code" style="font-size:23px;padding:12px 18px">a = [<span class="s">1</span>, <span class="s">2</span>, <span class="s">3</span>]
+b = a
+b.append(<span class="s">4</span>)
+print(a)</pre>
+      <ol>
+        <li>b = a: a e b sono la stessa lista.</li>
+        <li>b.append(4) la cambia per tutti e due i nomi.</li>
+        <li>Per una copia vera: b = a.copy().</li>
+      </ol>
+      <p class="es-ris">[1, 2, 3, 4]</p>
+    </div>
+    <div class="col">
+      <pre class="code" style="font-size:23px;padding:14px 20px"><span class="k">def</span> azzera(lista):
+    <span class="k">for</span> i <span class="k">in</span> range(len(lista)):
+        lista[i] = <span class="s">0</span>
+
+v = [<span class="s">4</span>, <span class="s">5</span>, <span class="s">6</span>]
+azzera(v)
+print(v)</pre>
+      <div class="card soft"><p class="tag">Console</p><p class="mono" style="font-size:23px;margin:4px 0">[0, 0, 0]</p></div>
+      <div class="callout small">Come i vettori del C (lezione 25): la funzione lavora sulla lista originale, non su una copia. Con un numero invece no (slide 7).</div>
+    </div>
+  </div>
+  <aside class="notes">Verificati con python3: [1, 2, 3, 4]; con b = a.copy() a resta [1, 2, 3]; azzera stampa [0, 0, 0]. Analogia: una playlist condivisa con un amico; se lui aggiunge una canzone la vedi anche tu. Con i numeri (x = 5; y = x; y = y + 1) la x non cambia, perché y + 1 crea un valore nuovo. Esercizi 10 (quiz) e 11 (categorie).</aside>
+</section>
+
+<section class="slide" data-es="12, 13">
+  <div class="head"><p class="kicker">Funzioni con le liste</p><h2>La ricerca e il conteggio della lezione 25 diventano funzioni che ricevono una lista</h2></div>
+  <div class="g" style="--c:2">
+    <div class="col">
+      <pre class="code" style="font-size:22px;padding:14px 20px"><span class="k">def</span> cerca(lista, x):
+    <span class="k">for</span> i <span class="k">in</span> range(len(lista)):
+        <span class="k">if</span> lista[i] == x:
+            <span class="k">return</span> i
+    <span class="k">return</span> -<span class="s">1</span>
+
+q = [<span class="s">4</span>, <span class="s">7</span>, <span class="s">1</span>, <span class="s">9</span>, <span class="s">3</span>, <span class="s">8</span>]
+print(cerca(q, <span class="s">9</span>), cerca(q, <span class="s">5</span>))</pre>
+      <p class="small">Stampa <b>3 -1</b>: il 9 è in posizione 3, il 5 non c'è. Il return -1 sta <b>dopo</b> il for, come in C.</p>
+    </div>
+    <div class="col">
+      <pre class="code" style="font-size:22px;padding:14px 20px"><span class="k">def</span> conta(lista, x):
+    c = <span class="s">0</span>
+    <span class="k">for</span> v <span class="k">in</span> lista:
+        <span class="k">if</span> v == x:
+            c += <span class="s">1</span>
+    <span class="k">return</span> c
+
+print(conta([<span class="s">6</span>, <span class="s">10</span>, <span class="s">7</span>, <span class="s">10</span>, <span class="s">5</span>], <span class="s">10</span>))</pre>
+      <p class="small">Stampa <b>2</b>: per contare si scorre tutta la lista.</p>
+      <table class="data compact">
+        <tr><th>Scritta a mano</th><th>Già pronta in Python</th></tr>
+        <tr><td><code>cerca(q, 9) != -1</code></td><td><code>9 in q</code></td></tr>
+        <tr><td><code>cerca(q, 9)</code></td><td><code>q.index(9)</code></td></tr>
+        <tr><td><code>conta(v, 10)</code></td><td><code>v.count(10)</code></td></tr>
+      </table>
+    </div>
+  </div>
+  <aside class="notes">Verificati con python3: 3 -1; 2; 9 in q True; q.index(9) = 3; [6, 10, 7, 10, 5].count(10) = 2. Attenzione: q.index(5) con un valore che non c'è dà ValueError, non -1. In verifica si chiede di scriverle a mano. Esercizi 12 (esempio da completare) e 13 (trova l'errore).</aside>
+</section>
+
+<section class="slide" data-es="18">
+  <div class="head"><p class="kicker">Liste parallele</p><h2>Due liste lunghe uguali: lo stesso indice indica la stessa persona</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1.15fr 1fr">
+    <pre class="code" style="font-size:20px;padding:14px 18px"><span class="k">def</span> vincitore(tempi):
+    v = <span class="s">0</span>
+    <span class="k">for</span> i <span class="k">in</span> range(len(tempi)):
+        <span class="k">if</span> tempi[i] &lt; tempi[v]:
+            v = i
+    <span class="k">return</span> v
+
+<span class="k">def</span> sotto(tempi, limite):
+    c = <span class="s">0</span>
+    <span class="k">for</span> t <span class="k">in</span> tempi:
+        <span class="k">if</span> t &lt; limite:
+            c = c + <span class="s">1</span>
+    <span class="k">return</span> c
+
+nomi = [<span class="s">"Luca"</span>, <span class="s">"Sara"</span>, <span class="s">"Omar"</span>, <span class="s">"Giulia"</span>, <span class="s">"Marco"</span>]
+tempi = [<span class="s">12.4</span>, <span class="s">11.8</span>, <span class="s">12.9</span>, <span class="s">11.5</span>, <span class="s">13.1</span>]
+<span class="k">for</span> i <span class="k">in</span> range(len(nomi)):
+    print(nomi[i], tempi[i])
+v = vincitore(tempi)
+print(<span class="s">"Vince"</span>, nomi[v], <span class="s">"con"</span>, tempi[v])
+print(<span class="s">"Tempo medio:"</span>, round(sum(tempi) / len(tempi), <span class="s">2</span>))
+print(<span class="s">"Sotto i 12 secondi:"</span>, sotto(tempi, <span class="s">12</span>))</pre>
+    <div class="col">
+      <table class="data compact">
+        <tr><th>Indice</th><th>nomi</th><th>tempi</th></tr>
+        <tr><td>0</td><td>Luca</td><td>12.4</td></tr>
+        <tr><td>1</td><td>Sara</td><td>11.8</td></tr>
+        <tr><td>2</td><td>Omar</td><td>12.9</td></tr>
+        <tr><td class="hl">3</td><td>Giulia</td><td>11.5</td></tr>
+        <tr><td>4</td><td>Marco</td><td>13.1</td></tr>
+      </table>
+      <div class="esempio">
+        <p class="es-tit">La gara dei 100 metri</p>
+        <ol>
+          <li>vincitore restituisce l'indice, non il tempo: 3.</li>
+          <li>Con l'indice si legge il nome: nomi[3].</li>
+        </ol>
+        <p class="es-ris">Vince Giulia con 11.5; media 12.34; sotto i 12 secondi: 2</p>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">Verificato con python3: Vince Giulia con 11.5, Tempo medio: 12.34, Sotto i 12 secondi: 2. Nomi e tempi inventati. È lo schema del massimo con indice della selezione (lezione 25). Rischio tipico: aggiungere un nome con append e dimenticare il tempo, così gli indici non corrispondono più. Anche in un foglio di Calc ogni colonna è una lista parallela. Laboratorio 18.</aside>
+</section>
+
+<section class="slide">
+  <div class="head"><p class="kicker">Liste e AI</p><h2>Una canzone si può descrivere con una lista di numeri: liste vicine vogliono dire canzoni simili</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1.1fr 1fr">
+    <pre class="code" style="font-size:22px;padding:14px 20px"><span class="k">def</span> distanza(x, y):
+    d = <span class="s">0</span>
+    <span class="k">for</span> i <span class="k">in</span> range(len(x)):
+        d += abs(x[i] - y[i])
+    <span class="k">return</span> d
+
+<span class="c"># energia, ballabilità, malinconia</span>
+a = [<span class="s">9</span>, <span class="s">8</span>, <span class="s">1</span>]
+b = [<span class="s">8</span>, <span class="s">9</span>, <span class="s">2</span>]
+c = [<span class="s">2</span>, <span class="s">1</span>, <span class="s">9</span>]
+print(distanza(a, b))   <span class="c"># 3</span>
+print(distanza(a, c))   <span class="c"># 22</span></pre>
+    <div class="col">
+      <div class="esempio">
+        <p class="es-tit">Distanza tra a e b</p>
+        <ol>
+          <li>|9 − 8| + |8 − 9| + |1 − 2|</li>
+          <li>= 1 + 1 + 1</li>
+        </ol>
+        <p class="es-ris">3: a e b si somigliano; a e c distano 22</p>
+      </div>
+      <p class="small">Se ti piace a, un sistema di consigli ti propone b, non c. La funzione usa tutto: def, for per indice, liste parallele, accumulatore, abs.</p>
+      <p class="nota-ai">Molti sistemi di consigli e i modelli linguistici trasformano canzoni, foto e parole in liste di centinaia di numeri, calcolate da un'AI: si chiamano embedding.</p>
+    </div>
+  </div>
+  <aside class="notes">Verificato con python3: distanza(a, b) = 3, distanza(a, c) = 22 (e b, c = 21). I numeri dell'esempio sono inventati e sono solo 3; nei sistemi veri sono centinaia per ogni elemento, imparati dai dati e non scelti da una persona, e le misure di distanza sono un po' diverse. Wirth intitolò un suo libro del 1976 «Algorithms + Data Structures = Programs»: la lista è la prima struttura dati di Python.</aside>
+</section>
+
+<section class="slide">
+  <div class="head"><p class="kicker">Attenzione</p><h2>Gli errori più comuni con funzioni e liste in Python</h2></div>
+  <div class="errori">
+    <div class="no">print al posto di return: chi chiama riceve None.</div>
+    <div class="si">return risultato; stampa il programma principale.</div>
+    <div class="no">aggiungi(a) e poi aspettarsi a cambiato.</div>
+    <div class="si">a = aggiungi(a): il valore restituito va salvato.</div>
+    <div class="no">media(6, 8, 7) a una funzione con un parametro: TypeError.</div>
+    <div class="si">media([6, 8, 7]): una lista, un argomento.</div>
+    <div class="no">voti[len(voti)] per l'ultimo: IndexError.</div>
+    <div class="si">voti[-1] oppure voti[len(voti) - 1].</div>
+    <div class="no">for i in range(1, len(v)): salta il primo.</div>
+    <div class="si">for i in range(len(v)), oppure for x in v.</div>
+    <div class="no">b = a per fare una copia.</div>
+    <div class="si">b = a.copy().</div>
+  </div>
+  <aside class="notes">Tutti verificati con python3: TypeError «media() takes 1 positional argument but 3 were given»; IndexError «list index out of range». L'esercizio 13 «Trova l'errore» ne contiene tre. Ripasso prima della verifica: coprire la colonna destra e far correggere.</aside>
+</section>
+
+<section class="slide dark" data-es="15, 20">
+  <div class="head"><p class="kicker">Riepilogo</p><h2>Che cosa portiamo a casa</h2></div>
+  <div class="g" style="--c:2">
+    <div class="col">
+      <ul class="points">
+        <li>def nome(parametri): e corpo rientrato</li>
+        <li>return restituisce, print mostra; senza return si ottiene None</li>
+        <li>Locali dentro la funzione, globali fuori</li>
+        <li>main() e import per programmi ordinati</li>
+        <li>Liste: [ ], indici da 0, -1 è l'ultimo</li>
+        <li>len, append, in, sum, max, min; b = a non copia</li>
+        <li>Per elemento o per indice; liste parallele</li>
+      </ul>
+      <div class="callout hl small"><b>In verifica:</b> scrivi che cosa restituisce una funzione, completa una funzione su una lista e trova gli indici sbagliati.</div>
+    </div>
+    <dl class="glossario">
+      <dt>Parametro</dt><dd>il nome nella definizione</dd>
+      <dt>Argomento</dt><dd>il valore nella chiamata</dd>
+      <dt>return</dt><dd>consegna il risultato ed esce</dd>
+      <dt>None</dt><dd>nessun valore</dd>
+      <dt>Locale</dt><dd>esiste solo nella funzione</dd>
+      <dt>Lista</dt><dd>valori in fila sotto un nome</dd>
+      <dt>Metodo</dt><dd>funzione dopo il punto: v.append()</dd>
+      <dt>Liste parallele</dt><dd>stesso indice, stessa persona</dd>
+    </dl>
+  </div>
+  <aside class="notes">Con questa lezione si chiude la programmazione del primo anno: C e Python, le stesse idee in due scritture. Gli esercizi sono nel file a parte: ripasso, quiz, puzzle, un esempio da completare (la funzione conta), un programma da correggere, il lucchetto, domande da verifica, tre laboratori in IDLE o su OnlineGDB senza account e un compito di realtà (la pagella digitale).</aside>
+</section>
+
+<script src="percorso.js"></script>
+</body>
+</html>

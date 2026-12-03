@@ -1,0 +1,329 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Industrial IoT, cloud, big data e robotica · Novaula</title>
+<link rel="stylesheet" href="percorso.css">
+</head>
+<body data-accent="arancio" data-esercizi="gpoi-iiot-esercizi.html">
+
+<section class="slide cover">
+  <p class="kicker">GPOI · Industria 4.0 · Lezione 2 di 2</p>
+  <h1>Industrial IoT, cloud,<br>big data e robotica</h1>
+  <div class="g" style="--c:2;gap:40px;max-width:1500px">
+    <p class="lead">Un sensore da pochi euro sul mandrino di una macchina può evitare un fermo da migliaia di euro. Ma solo se il dato arriva nel posto giusto, qualcuno lo sa leggere e la decisione resta a una persona.</p>
+    <div class="card" style="background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.12);color:var(--night-ink)">
+      <p class="tag" style="color:var(--hl)">Alla fine della lezione saprai</p>
+      <ul class="points small">
+        <li>descrivere l'architettura dell'IoT industriale, dal sensore al cloud, e il ruolo di MQTT</li>
+        <li>decidere che cosa elaborare in edge e che cosa nel cloud, con il calcolo dei dati</li>
+        <li>calcolare l'OEE di una macchina e riconoscere le sue tre perdite</li>
+        <li>distinguere manutenzione reattiva, preventiva e predittiva e valutarne la convenienza</li>
+        <li>riconoscere i tipi di robot e valutare quando conviene un cobot</li>
+      </ul>
+    </div>
+  </div>
+  <aside class="notes">Seconda lezione dell'unità Industria 4.0, circa 4 ore. Argomenti del programma classico: Industrial IoT, Cloud e big data, La robotica. Divisione consigliata: ora 1 slide 2-5 (IIoT, architettura, volumi di dati); ora 2 slide 6-7 e 10 (OEE, manutenzione, esempio) con il laboratorio 16; ora 3 slide 8-9 (cloud, edge, big data) con il laboratorio 17; ora 4 slide 11-14 (robot, cobot, rischi e persone). Caso guida: MetalVento, la stessa impresa inventata della lezione precedente. Tutti i numeri sono di esempio. Prossima lezione: Lo sviluppo del prodotto: ciclo, pianificazione, concept.</aside>
+</section>
+
+<section class="slide" data-es="1">
+  <div class="head"><p class="kicker">Da dove ripartiamo</p><h2>MetalVento ha collegato i sistemi e simulato la linea; ora le servono i dati che le macchine non mandano ancora</h2></div>
+  <div class="g" style="--c:3">
+    <div class="card soft"><p class="tag">Che cosa sappiamo</p><ul class="points small"><li>sistema <b>cyber-fisico</b>: oggetto fisico con calcolo e rete</li><li>la piramide: sensori, PLC, SCADA, MES, ERP</li><li>un gemello digitale senza dati veri resta un disegno</li><li>cloud: IaaS, PaaS, SaaS</li></ul></div>
+    <div class="card"><p class="tag">MetalVento, oggi</p><ul class="points small"><li>un fermo macchina si scopre a fine turno</li><li>la CNC si guasta circa 3 volte l'anno, sempre al mandrino</li><li>nessuno sa quanto rende davvero la CNC</li><li>un operatore passa 1&nbsp;600 ore l'anno a caricare pezzi</li></ul></div>
+    <div class="card soft"><p class="tag">Le domande di oggi</p><ul class="points small"><li>come arriva un dato dal sensore allo schermo?</li><li>quanto rende una macchina, in un numero?</li><li>si può prevedere un guasto?</li><li>quando conviene un robot accanto a una persona?</li></ul></div>
+  </div>
+  <div class="callout small">Stesso metodo della lezione scorsa: per ogni problema un numero, per ogni tecnologia un costo e un <b>tempo di recupero</b>.</div>
+  <aside class="notes">Ripasso lampo con domanda e risposta: che differenza c'è tra ombra e gemello digitale? (nel gemello anche le istruzioni tornano da sole all'oggetto); a che livello sta il MES? (3, tra ERP e SCADA); se le stazioni durano 3, 5 e 4 minuti, quanti pezzi in 480 minuti? (96: comanda la più lenta). Le ultime tre righe della tabella dei problemi di MetalVento della lezione scorsa sono i temi di oggi.</aside>
+</section>
+
+<section class="slide" data-es="2">
+  <div class="head"><p class="kicker">Industrial IoT</p><h2>L'IoT industriale usa sensori e macchine in rete per misurare e governare la produzione, con esigenze più dure di quello di casa</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1.2fr .8fr">
+    <table class="data compact">
+      <tr><th></th><th>IoT di consumo</th><th>IoT industriale (IIoT)</th></tr>
+      <tr><td><b>esempio</b></td><td>termostato, orologio, lampadina</td><td>sensore di vibrazione su una CNC</td></tr>
+      <tr><td><b>obiettivo</b></td><td>comodità</td><td>produttività, qualità, sicurezza</td></tr>
+      <tr><td><b>se si guasta</b></td><td>un fastidio</td><td>linea ferma, pezzi da buttare, infortuni</td></tr>
+      <tr><td><b>ambiente</b></td><td>casa, ufficio</td><td>polvere, vibrazioni, calore, disturbi elettrici</td></tr>
+      <tr><td><b>durata</b></td><td>pochi anni</td><td>10-20 anni, come la macchina</td></tr>
+      <tr><td><b>rete</b></td><td>Wi-Fi di casa</td><td>reti industriali, cavo, 5G privato</td></tr>
+    </table>
+    <div class="col">
+      <div class="def"><b>IIoT</b> (Industrial Internet of Things): rete di sensori, attuatori e macchine che raccolgono e scambiano dati per controllare e migliorare i processi produttivi.</div>
+      <div class="card soft"><p class="tag">Retrofit</p><p class="small">Le macchine vecchie non si buttano: si aggiungono sensori esterni e un piccolo gateway. Per una PMI è spesso il primo passo, e costa poco.</p></div>
+    </div>
+  </div>
+  <aside class="notes">Molte macchine nuove hanno già sensori e un'interfaccia di rete (spesso OPC UA); per quelle vecchie si usa il retrofit: un sensore di corrente sul cavo di alimentazione basta già a sapere se la macchina lavora, è ferma o è spenta. Il 5G privato è una rete mobile dedicata a uno stabilimento: utile per oggetti che si muovono (carrelli, robot mobili). Collegamento con TPSI e sistemi: la casa intelligente è IoT di consumo.</aside>
+</section>
+
+<section class="slide" data-es="3">
+  <div class="head"><p class="kicker">L'architettura</p><h2>Un dato fa quattro passi: il sensore lo misura, l'edge lo riduce, la rete lo porta, il cloud lo conserva e lo confronta</h2></div>
+  <div class="flow" style="font-size:22px;gap:26px">
+    <div class="card soft"><b>Sensori</b><span>vibrazione, corrente, temperatura</span></div>
+    <div class="card soft"><b>Gateway, edge</b><span>legge, filtra, calcola</span></div>
+    <div class="card soft"><b>Rete</b><span>cavo, Wi-Fi, 5G</span></div>
+    <div class="card fill"><b>Cloud</b><span>archivio, analisi, modelli</span></div>
+    <div class="card soft"><b>Applicazioni</b><span>cruscotti, MES, ERP</span></div>
+  </div>
+  <div class="g" style="--c:2;grid-template-columns:1fr 1fr">
+    <div class="def"><b>Edge computing</b>: elaborare i dati vicino a dove nascono, su un dispositivo in fabbrica, invece di mandarli tutti a un data center lontano.</div>
+    <div class="card soft"><p class="tag">MQTT: pubblica e iscriviti</p><p class="small">Il sensore <b>pubblica</b> i messaggi su un argomento (topic), per esempio <b>metalvento/cnc1/vibrazione</b>. Un server, il <b>broker</b>, li inoltra a tutti gli <b>iscritti</b> a quel topic: il cruscotto, il MES, l'archivio. Chi pubblica non sa chi legge.</p></div>
+  </div>
+  <aside class="notes">MQTT (nato nel 1999, oggi standard OASIS) è leggero: messaggi piccoli, adatto a reti lente e a dispositivi con poca memoria. Il modello pubblica e iscriviti disaccoppia chi produce il dato da chi lo usa: per aggiungere un nuovo cruscotto basta iscriverlo, senza toccare i sensori. OPC UA, visto nella lezione scorsa, descrive i dati della macchina con un modello comune; i due standard si usano spesso insieme. Il gateway traduce i protocolli delle macchine (per esempio dal PLC) in messaggi di rete.</aside>
+</section>
+
+<section class="slide" data-es="5">
+  <div class="head"><p class="kicker">Esempio svolto · quanti dati?</p><h2>Un solo sensore di vibrazione produce 173 MB al giorno; calcolando in edge se ne mandano 23 kB</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1.1fr .9fr">
+    <div class="esempio">
+      <p class="es-tit">Il mandrino della CNC, misurato 1&nbsp;000 volte al secondo</p>
+      <table class="data compact">
+        <tr><th>Calcolo</th><th>Risultato</th></tr>
+        <tr><td>1&nbsp;000 misure al secondo × 2 byte</td><td class="mono">2&nbsp;000&nbsp;B/s</td></tr>
+        <tr><td>× 86&nbsp;400 secondi in un giorno</td><td class="mono">172,8&nbsp;MB</td></tr>
+        <tr><td>30 sensori in fabbrica</td><td class="mono">5,18&nbsp;GB al giorno</td></tr>
+        <tr><td>in un mese di 30 giorni</td><td class="mono">155,5&nbsp;GB</td></tr>
+      </table>
+      <p class="es-ris">in edge: 4 valori da 4 byte al minuto = 23&nbsp;040 B al giorno, 7&nbsp;500 volte meno</p>
+    </div>
+    <div class="col">
+      <div class="card soft"><p class="tag">Che cosa calcola l'edge, ogni minuto</p><ul class="points small"><li>media e valore massimo della vibrazione</li><li>valore efficace (RMS), che misura l'energia</li><li>frequenza del picco, che dice quale pezzo vibra</li></ul></div>
+      <div class="callout hl small">Il dato grezzo non si butta: l'edge lo tiene per qualche ora e lo manda <b>solo se scatta un'anomalia</b>, per l'analisi.</div>
+    </div>
+  </div>
+  <aside class="notes">Conti: 1&nbsp;000 × 2 = 2&nbsp;000 B/s; × 86&nbsp;400 = 172&nbsp;800&nbsp;000 B = 172,8 MB; × 30 = 5,184 GB; × 30 giorni = 155,52 GB. Edge: 4 × 4 = 16 B al minuto; × 1&nbsp;440 minuti = 23&nbsp;040 B; 172&nbsp;800&nbsp;000 / 23&nbsp;040 = 7&nbsp;500. Qui 1 MB = 1&nbsp;000&nbsp;000 byte e 1 GB = 1&nbsp;000 MB, come nei listini dei servizi cloud. Mille misure al secondo servono per vedere le vibrazioni di un cuscinetto; una temperatura basta misurarla una volta al secondo. Mandare tutto nel cloud costa in rete e in archivio, e non serve: chi guarda il cruscotto vuole un numero al minuto.</aside>
+</section>
+
+<section class="slide" data-es="6">
+  <div class="head"><p class="kicker">Quanto rende una macchina</p><h2>L'OEE dice in un numero quanta parte del tempo pianificato diventa pezzi buoni, e dove si perde il resto</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1fr 1fr">
+    <div class="col">
+      <div class="formula" style="font-size:28px"><small>Overall Equipment Effectiveness</small>OEE = disponibilità × prestazioni × qualità</div>
+      <table class="data compact">
+        <tr><th>Fattore</th><th>Che cosa misura</th><th>Perdita tipica</th></tr>
+        <tr><td><b>disponibilità</b></td><td>tempo in funzione ÷ tempo pianificato</td><td>guasti, cambi di attrezzo</td></tr>
+        <tr><td><b>prestazioni</b></td><td>pezzi × ciclo ideale ÷ tempo in funzione</td><td>rallentamenti, microfermate</td></tr>
+        <tr><td><b>qualità</b></td><td>pezzi buoni ÷ pezzi prodotti</td><td>scarti, rilavorazioni</td></tr>
+      </table>
+    </div>
+    <div class="esempio">
+      <p class="es-tit">La CNC in un turno di 480 minuti</p>
+      <ul class="points small">
+        <li>fermi 60 min: disponibilità 420 ÷ 480 = <b>87,5%</b></li>
+        <li>ciclo ideale 3 min, 126 pezzi: 126 × 3 ÷ 420 = <b>90%</b></li>
+        <li>120 pezzi buoni: 120 ÷ 126 = <b>95,2%</b></li>
+      </ul>
+      <p class="es-ris">OEE = 0,875 × 0,90 × 0,952 = 75%</p>
+      <p class="small">Controllo: 120 pezzi buoni × 3 min ÷ 480 = 360 ÷ 480 = 75%.</p>
+    </div>
+  </div>
+  <aside class="notes">L'OEE nasce nel Total Productive Maintenance giapponese (Seiichi Nakajima, anni Ottanta). Il controllo nell'esempio è la scorciatoia: OEE = tempo «buono» (pezzi buoni per ciclo ideale) diviso il tempo pianificato. Serve per verificare, ma non dice dove si perde: per questo si calcolano i tre fattori. Un valore attorno all'85% è spesso citato come obiettivo di eccellenza; il numero conta meno del suo andamento. Senza IoT questi dati si raccolgono a mano, in ritardo e con errori; con un sensore di corrente e un contapezzi arrivano da soli al MES.</aside>
+</section>
+
+<section class="slide" data-es="8">
+  <div class="head"><p class="kicker">La manutenzione</p><h2>La manutenzione predittiva cambia un pezzo quando i dati dicono che sta per rompersi, non prima e non dopo</h2></div>
+  <table class="data compact">
+    <tr><th>Tipo</th><th>Quando si interviene</th><th>Pro</th><th>Contro</th></tr>
+    <tr><td><b>reattiva</b> (a guasto)</td><td>quando si rompe</td><td>nessun costo prima</td><td>fermo improvviso, danni ad altri pezzi, ordini in ritardo</td></tr>
+    <tr><td><b>preventiva</b> (programmata)</td><td>a intervalli fissi: ore di lavoro o calendario</td><td>fermi pianificati</td><td>si cambiano pezzi ancora buoni; i guasti tra un intervento e l'altro restano</td></tr>
+    <tr><td><b>predittiva</b></td><td>quando i dati dello stato indicano un guasto vicino</td><td>pochi fermi, pezzi usati fino in fondo</td><td>sensori, dati storici e competenze</td></tr>
+  </table>
+  <div class="g" style="--c:2">
+    <div class="card soft"><p class="tag">Come funziona la predittiva</p><p class="small">Si misura lo stato (vibrazione, temperatura, corrente), si impara com'è la macchina «sana» e si dà l'allarme quando il valore si allontana, con anticipo sufficiente per pianificare.</p></div>
+    <div class="callout small">Non sempre conviene: per una lampadina basta cambiarla quando si spegne. La predittiva serve dove un guasto <b>costa molto</b> e <b>si annuncia</b> con dei segnali.</div>
+  </div>
+  <aside class="notes">Molte fabbriche usano tutti e tre i tipi, su macchine diverse. La manutenzione «su condizione» (condition based) è il passo intermedio: si interviene quando una misura supera una soglia fissa; la predittiva stima anche quanto tempo resta prima del guasto. Un cuscinetto che si consuma vibra di più settimane prima di rompersi: è il caso ideale. Un fusibile che salta all'improvviso no.</aside>
+</section>
+
+<section class="slide" data-es="9">
+  <div class="head"><p class="kicker">Cloud ed edge</p><h2>Nel cloud vanno i dati da conservare e confrontare; ciò che deve decidere in millisecondi resta in fabbrica</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1.1fr .9fr">
+    <table class="data compact">
+      <tr><th>Criterio</th><th>Edge, in fabbrica</th><th>Cloud</th></tr>
+      <tr><td><b>tempo di risposta</b></td><td>millisecondi: fermare il robot</td><td>secondi o più: un cruscotto</td></tr>
+      <tr><td><b>connessione</b></td><td>lavora anche se internet cade</td><td>serve la rete</td></tr>
+      <tr><td><b>quantità di dati</b></td><td>riduce i dati grezzi</td><td>conserva anni di storia</td></tr>
+      <tr><td><b>calcolo</b></td><td>limitato</td><td>grande, a consumo</td></tr>
+      <tr><td><b>confronto</b></td><td>una macchina</td><td>tutte le macchine, più stabilimenti</td></tr>
+    </table>
+    <div class="col">
+      <div class="card soft"><p class="tag">Già visto: i modelli cloud</p><ul class="points small"><li><b>IaaS</b>: server virtuali per un proprio software</li><li><b>PaaS</b>: piattaforme IoT pronte, con broker e database</li><li><b>SaaS</b>: un cruscotto OEE in abbonamento</li></ul></div>
+      <div class="callout small">Le due cose insieme: l'edge reagisce subito e riassume, il cloud ricorda e impara. Nel cloud si <b>addestrano</b> i modelli, in edge si <b>usano</b>.</div>
+    </div>
+  </div>
+  <aside class="notes">Collegamento con la lezione su ICT e lean, dove abbiamo visto IaaS, PaaS e SaaS e la scelta tra fare e comprare. Una PMI come MetalVento di solito compra una piattaforma IoT come servizio (PaaS o SaaS) invece di costruirla. Le funzioni di sicurezza delle macchine (arresto di emergenza, barriere) non dipendono mai dal cloud né dalla rete: sono cablate o gestite da controllori di sicurezza locali. A volte si parla di fog computing per un livello intermedio tra edge e cloud.</aside>
+</section>
+
+<section class="slide" data-es="10">
+  <div class="head"><p class="kicker">Big data e analisi</p><h2>I big data servono quando i dati sono troppi, troppo veloci o troppo diversi per un foglio di calcolo, e solo se portano a una decisione</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:.9fr 1.1fr">
+    <div class="col">
+      <p class="tag">Le 5 V</p>
+      <ul class="points small">
+        <li><b>Volume</b>: 155 GB al mese da 30 sensori</li>
+        <li><b>Velocità</b>: mille misure al secondo</li>
+        <li><b>Varietà</b>: numeri, immagini, testi dei rapporti di intervento</li>
+        <li><b>Veridicità</b>: un sensore staccato manda zeri</li>
+        <li><b>Valore</b>: il dato vale se cambia una decisione</li>
+      </ul>
+    </div>
+    <table class="data compact">
+      <tr><th>Analisi</th><th>Domanda</th><th>A MetalVento</th></tr>
+      <tr><td><b>descrittiva</b></td><td>che cosa è successo?</td><td>OEE di ieri: 75%</td></tr>
+      <tr><td><b>diagnostica</b></td><td>perché?</td><td>i fermi più lunghi sono i cambi di attrezzo</td></tr>
+      <tr><td><b>predittiva</b></td><td>che cosa succederà?</td><td>il mandrino si guasterà tra 2-3 settimane</td></tr>
+      <tr><td><b>prescrittiva</b></td><td>che cosa conviene fare?</td><td>cambiarlo sabato, a linea ferma</td></tr>
+    </table>
+  </div>
+  <aside class="notes">Le prime 3 V (volume, velocità, varietà) sono la definizione classica dei primi anni Duemila; veridicità e valore si sono aggiunte dopo, e alcuni autori ne elencano ancora altre. Le quattro analisi vanno dalla più semplice e diffusa alla più rara: quasi tutte le imprese fanno analisi descrittiva, poche prescrittiva. La veridicità è il problema più sottovalutato: un sensore guasto produce dati sbagliati con grande precisione. Collegamento con la BI della lezione sui sistemi informativi.</aside>
+</section>
+
+<section class="slide" data-es="11">
+  <div class="head"><p class="kicker">Esempio svolto · la manutenzione predittiva</p><h2>Un sensore sul mandrino della CNC costa 3&nbsp;000&nbsp;€ e si ripaga in circa 5 mesi</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1.1fr .9fr">
+    <div class="esempio">
+      <p class="es-tit">Tre guasti l'anno, prima e dopo</p>
+      <table class="data compact">
+        <tr><th>Voce, per guasto</th><th>Guasto improvviso</th><th>Cambio pianificato</th></tr>
+        <tr><td>fermo della CNC</td><td class="mono">8&nbsp;h × 400&nbsp;€</td><td class="mono">1&nbsp;h × 400&nbsp;€</td></tr>
+        <tr><td>ricambio e intervento</td><td class="mono">1&nbsp;500&nbsp;€</td><td class="mono">1&nbsp;500&nbsp;€</td></tr>
+        <tr><td><b>totale</b></td><td class="mono"><b>4&nbsp;700&nbsp;€</b></td><td class="mono"><b>1&nbsp;900&nbsp;€</b></td></tr>
+      </table>
+      <p class="small">Risparmio: 3 × 2&nbsp;800 = 8&nbsp;400&nbsp;€ l'anno; meno l'abbonamento alla piattaforma, 1&nbsp;200&nbsp;€: <b>7&nbsp;200&nbsp;€ netti</b>.</p>
+      <p class="es-ris">recupero: 3&nbsp;000 ÷ 7&nbsp;200 = 0,42 anni, circa 5 mesi</p>
+    </div>
+    <div class="col">
+      <div class="formula" style="font-size:26px"><small>tempo di recupero</small>investimento ÷ risparmio netto annuo</div>
+      <ul class="points small">
+        <li>il fermo costa 400&nbsp;€ l'ora: margine perso e persone ferme</li>
+        <li>il cambio pianificato si fa a fine turno o di sabato</li>
+        <li>il numero più incerto: quanti guasti il sensore vede in tempo</li>
+        <li>se ne prevede uno solo su tre, il risparmio netto scende a 1&nbsp;600&nbsp;€: recupero quasi 2 anni</li>
+      </ul>
+    </div>
+  </div>
+  <aside class="notes">Conti: 8 × 400 + 1&nbsp;500 = 4&nbsp;700; 400 + 1&nbsp;500 = 1&nbsp;900; 4&nbsp;700 − 1&nbsp;900 = 2&nbsp;800 per guasto; × 3 = 8&nbsp;400; − 1&nbsp;200 = 7&nbsp;200; 3&nbsp;000 / 7&nbsp;200 = 0,417 anni = 5 mesi. Caso pessimista: 2&nbsp;800 − 1&nbsp;200 = 1&nbsp;600; 3&nbsp;000 / 1&nbsp;600 = 1,9 anni. I 3&nbsp;000&nbsp;€ comprendono sensore, gateway e configurazione. Il guasto improvviso spesso costa anche di più: un mandrino che si blocca può rovinare il pezzo e l'utensile, e l'ordine arriva in ritardo. Stesso schema dell'integrazione degli ordini della lezione scorsa.</aside>
+</section>
+
+<section class="slide" data-es="12">
+  <div class="head"><p class="kicker">La robotica</p><h2>Un robot industriale è un manipolatore programmabile su più assi; la forma dipende dal lavoro che deve fare</h2></div>
+  <div class="def"><b>Robot industriale</b>: manipolatore controllato automaticamente, riprogrammabile, multiuso, programmabile su tre o più assi (norma ISO 8373). Ogni asse è un <b>grado di libertà</b>; ne servono 6 per mettere un utensile in qualunque posizione e orientamento.</div>
+  <div class="g" style="--c:4;gap:14px">
+    <div class="card fill"><b>Articolato</b><span class="small">6 assi rotanti, come un braccio: saldatura, verniciatura</span></div>
+    <div class="card soft"><b>SCARA</b><span class="small">4 assi, veloce su un piano: montaggio di componenti</span></div>
+    <div class="card soft"><b>Cartesiano</b><span class="small">assi lineari x, y, z: carico di pezzi grandi, preciso</span></div>
+    <div class="card soft"><b>Delta</b><span class="small">tre bracci paralleli, velocissimo: confezionamento</span></div>
+  </div>
+  <div class="g" style="--c:2">
+    <div class="card soft"><p class="tag">L'utensile in fondo al braccio</p><p class="small">Si chiama <b>end effector</b>: pinza, ventosa, torcia di saldatura, pistola di verniciatura. Spesso costa quanto il robot.</p></div>
+    <div class="callout small">Il robot di saldatura di MetalVento è un <b>articolato</b> a 6 assi, chiuso in una cella con protezioni: è un robot industriale «classico».</div>
+  </div>
+  <aside class="notes">ISO 8373 è la norma del vocabolario della robotica; la definizione della slide è semplificata. Il nome SCARA viene da Selective Compliance Assembly Robot Arm: rigido in verticale, cedevole sul piano, ottimo per inserire componenti. I robot delta sono quelli che si vedono nei video mentre mettono biscotti o cioccolatini nelle confezioni. La programmazione si fa con una consolle portatile (teach pendant), in un software di simulazione offline (si collega al gemello digitale della lezione scorsa) o, per i cobot, guidando il braccio a mano. Gli aspetti sociali della robotica si vedono anche nella lezione di TPSI sul lavoro digitale.</aside>
+</section>
+
+<section class="slide" data-es="13">
+  <div class="head"><p class="kicker">Cobot e robot mobili</p><h2>Un cobot lavora accanto alle persone senza gabbia, ma è sicura l'applicazione, non il robot da solo</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1.1fr .9fr">
+    <div class="col">
+      <table class="data compact">
+        <tr><th></th><th>Robot industriale</th><th>Cobot</th></tr>
+        <tr><td><b>velocità e carico</b></td><td>alti, anche centinaia di kg</td><td>bassi, di solito pochi kg</td></tr>
+        <tr><td><b>protezioni</b></td><td>gabbia, barriere</td><td>limita forza e velocità, si ferma al contatto</td></tr>
+        <tr><td><b>programmazione</b></td><td>tecnico specializzato</td><td>anche guidando il braccio a mano</td></tr>
+        <tr><td><b>uso tipico</b></td><td>grandi volumi, sempre uguali</td><td>piccoli lotti, compiti che cambiano</td></tr>
+      </table>
+      <p class="small muted">Norme: ISO 10218 per la sicurezza dei robot industriali; ISO/TS 15066 per i limiti di forza e pressione nel lavoro collaborativo.</p>
+    </div>
+    <div class="col">
+      <div class="card soft"><p class="tag">AGV e AMR</p><ul class="points small"><li><b>AGV</b>: carrello a guida automatica, segue un percorso fisso (nastro, magneti, codici a terra)</li><li><b>AMR</b>: robot mobile autonomo, si costruisce una mappa, cambia percorso, evita le persone</li></ul></div>
+      <div class="callout hl small">Un cobot con un coltello in mano non è sicuro. Si valuta il rischio di <b>tutta l'applicazione</b>: robot, utensile, pezzo, posizione delle persone.</div>
+    </div>
+  </div>
+  <aside class="notes">Le modalità di collaborazione descritte dalle norme sono quattro: arresto monitorato (il robot si ferma quando la persona entra nell'area), guida manuale, controllo di velocità e distanza (rallenta quando la persona si avvicina), limitazione di potenza e forza (il contatto è tollerabile). La norma ISO 10218 è stata aggiornata di recente e parla soprattutto di «applicazioni collaborative»: è il robot con il suo compito a essere collaborativo, non il robot in sé. Un AMR a MetalVento potrebbe portare i telai dalla saldatura alla verniciatura.</aside>
+</section>
+
+<section class="slide" data-es="14">
+  <div class="head"><p class="kicker">Esempio svolto · conviene un cobot?</p><h2>Un cobot che carica la CNC costa 40&nbsp;000&nbsp;€ e si ripaga in un anno e mezzo, e l'operatore passa al controllo qualità</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1fr 1fr">
+    <div class="esempio">
+      <p class="es-tit">Carico e scarico dei pezzi sulla CNC</p>
+      <table class="data compact">
+        <tr><th>Voce</th><th>Valore</th></tr>
+        <tr><td>ore di lavoro ripetitivo all'anno</td><td class="mono">1&nbsp;600&nbsp;h</td></tr>
+        <tr><td>costo orario</td><td class="mono">18&nbsp;€</td></tr>
+        <tr><td>ore liberate: 1&nbsp;600 × 18</td><td class="mono">28&nbsp;800&nbsp;€</td></tr>
+        <tr><td>manutenzione e programmazione all'anno</td><td class="mono">−2&nbsp;400&nbsp;€</td></tr>
+        <tr><td><b>risparmio netto annuo</b></td><td class="mono"><b>26&nbsp;400&nbsp;€</b></td></tr>
+      </table>
+      <p class="es-ris">recupero: 40&nbsp;000 ÷ 26&nbsp;400 = 1,5 anni</p>
+    </div>
+    <div class="col">
+      <div class="card soft"><p class="tag">Che cosa comprano i 40&nbsp;000&nbsp;€</p><ul class="points small"><li>cobot, pinza e sensore di visione</li><li>installazione e valutazione del rischio</li><li>formazione di due operatori</li></ul></div>
+      <div class="card soft"><p class="tag">Le persone</p><p class="small">Le 1&nbsp;600 ore liberate diventano controllo qualità e programmazione del cobot: un lavoro meno ripetitivo e più qualificato, se l'impresa investe nella formazione.</p></div>
+    </div>
+  </div>
+  <aside class="notes">Conti: 1&nbsp;600 × 18 = 28&nbsp;800; 28&nbsp;800 − 2&nbsp;400 = 26&nbsp;400; 40&nbsp;000 / 26&nbsp;400 = 1,52 anni. Il costo orario di 18&nbsp;€ è un valore di esempio. Il risparmio è «vero» solo se le ore liberate servono davvero ad altro: se l'operatore resta a guardare il cobot, il risparmio è zero. Rilancio: e se il cobot lavorasse anche nel secondo turno? Le ore raddoppiano e il recupero scende sotto l'anno, ma serve qualcuno che porti i pezzi grezzi.</aside>
+</section>
+
+<section class="slide" data-es="18">
+  <div class="head"><p class="kicker">Rischi e persone</p><h2>Ogni sensore in rete è una porta in più, e i dati delle macchine possono parlare anche delle persone</h2></div>
+  <div class="g" style="--c:3">
+    <div class="card soft"><p class="tag">Sicurezza informatica</p><ul class="points small"><li>molti dispositivi IoT escono con password di fabbrica</li><li>nel 2016 la botnet Mirai infettò centinaia di migliaia di dispositivi IoT, soprattutto telecamere e router</li><li>rete dei sensori separata, aggiornamenti, inventario dei dispositivi</li></ul></div>
+    <div class="card soft"><p class="tag">I dati delle persone</p><ul class="points small"><li>un contapezzi misura anche il ritmo di chi lavora</li><li>il controllo a distanza dei lavoratori ha regole precise (Statuto dei lavoratori, art. 4)</li><li>dati personali: vale il GDPR</li></ul></div>
+    <div class="card soft"><p class="tag">Il lavoro</p><ul class="points small"><li>i compiti ripetitivi e pesanti diminuiscono</li><li>crescono manutenzione, analisi dei dati, programmazione</li><li>senza formazione, chi lavora resta indietro</li></ul></div>
+  </div>
+  <p class="nota-ai">Per la manutenzione si usano assistenti AI che cercano nei manuali e nei rapporti di intervento. Accelerano la ricerca, ma possono inventare un valore: la coppia di serraggio si controlla sul manuale, e la decisione di fermare una macchina resta al tecnico.</p>
+  <aside class="notes">Mirai (2016) sfruttava proprio le password di fabbrica mai cambiate di dispositivi IoT di consumo; lo stesso rischio vale per i dispositivi industriali, con conseguenze più gravi. L'articolo 4 dello Statuto dei lavoratori (legge 300/1970, modificato nel 2015) regola gli strumenti da cui può derivare un controllo a distanza dell'attività: servono un accordo sindacale o un'autorizzazione, e i lavoratori devono essere informati. Il tema è trattato anche nella lezione di TPSI sul lavoro digitale. Nel compito di realtà ogni gruppo deve dire quali dati raccoglie e se riguardano persone.</aside>
+</section>
+
+<section class="slide">
+  <div class="head"><p class="kicker">Attenzione</p><h2>Gli errori più comuni su IoT industriale, dati e robot</h2></div>
+  <div class="errori">
+    <div class="no">Mandare tutti i dati grezzi nel cloud, per sicurezza.</div>
+    <div class="si">L'edge riassume; i dati grezzi partono solo se serve un'analisi.</div>
+    <div class="no">OEE al 75%: la macchina è ferma un quarto del tempo.</div>
+    <div class="si">Le perdite sono tre: fermi, lentezza, scarti. Si calcolano separate.</div>
+    <div class="no">Manutenzione predittiva su tutte le macchine.</div>
+    <div class="si">Dove un guasto costa molto e si annuncia con dei segnali.</div>
+    <div class="no">Affidare al cloud l'arresto di un robot.</div>
+    <div class="si">Ciò che decide in millisecondi, e la sicurezza, restano in fabbrica.</div>
+    <div class="no">«È un cobot, quindi è sicuro».</div>
+    <div class="si">Si valuta il rischio di tutta l'applicazione, utensile compreso.</div>
+    <div class="no">Credere a ogni dato perché viene da un sensore.</div>
+    <div class="si">Veridicità: un sensore staccato o starato manda numeri sbagliati.</div>
+  </div>
+  <aside class="notes">Usare come lista di controllo prima della verifica. Il secondo errore è il più frequente negli esercizi: far calcolare i tre fattori di un OEE del 75% e vedere che la disponibilità è all'87,5%, non al 75%.</aside>
+</section>
+
+<section class="slide dark" data-es="15">
+  <div class="head"><p class="kicker">Riepilogo</p><h2>Che cosa portiamo a casa</h2></div>
+  <div class="g" style="--c:2">
+    <div class="col">
+      <ul class="points">
+        <li>IIoT: sensori, edge, rete, cloud, applicazioni</li>
+        <li>MQTT: si pubblica su un topic, il broker inoltra agli iscritti</li>
+        <li>Edge per reagire e ridurre i dati, cloud per conservare e confrontare</li>
+        <li>OEE = disponibilità × prestazioni × qualità</li>
+        <li>Manutenzione reattiva, preventiva, predittiva: dipende da costo e segnali</li>
+        <li>Robot articolati, SCARA, cartesiani, delta; cobot, AGV e AMR</li>
+      </ul>
+      <div class="callout hl small"><b>In verifica:</b> calcolare il volume di dati di un sensore e la riduzione in edge, calcolare l'OEE con i tre fattori, scegliere il tipo di manutenzione, calcolare un tempo di recupero, riconoscere i tipi di robot.</div>
+    </div>
+    <dl class="glossario">
+      <dt>Gateway</dt><dd>dispositivo che legge le macchine e manda i dati in rete</dd>
+      <dt>Edge computing</dt><dd>calcolo vicino a dove nasce il dato</dd>
+      <dt>Broker</dt><dd>server MQTT che inoltra i messaggi</dd>
+      <dt>OEE</dt><dd>quota del tempo che diventa pezzi buoni</dd>
+      <dt>Manutenzione predittiva</dt><dd>si interviene quando i dati prevedono il guasto</dd>
+      <dt>End effector</dt><dd>l'utensile in fondo al braccio</dd>
+      <dt>Cobot</dt><dd>robot per lavorare accanto alle persone</dd>
+    </dl>
+  </div>
+  <aside class="notes">Fine dell'unità Industria 4.0. Prossima lezione: Lo sviluppo del prodotto: ciclo, pianificazione, concept. Il compito di realtà di questa lezione si consegna insieme a quello della lezione precedente, se i gruppi hanno scelto la stessa impresa.</aside>
+</section>
+
+<script src="percorso.js"></script>
+</body>
+</html>
