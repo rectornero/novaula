@@ -1,0 +1,471 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sistemi distribuiti e RPC · Novaula</title>
+<link rel="stylesheet" href="percorso.css">
+</head>
+<body data-accent="rosa" data-esercizi="tpsi5-rpc-esercizi.html">
+
+<section class="slide cover">
+  <p class="kicker">TPSI · Progettare e utilizzare web service · Lezione 1 di 5</p>
+  <h1>Sistemi distribuiti<br>e RPC</h1>
+  <div class="g" style="--c:2;gap:40px;max-width:1560px">
+    <p class="lead">Tanti computer indipendenti che devono sembrare uno solo, collegati da una rete che perde, ritarda e si spezza. Come sono organizzati, che cosa non si può nascondere, e come si chiama un metodo che vive su un altro computer.</p>
+    <div class="card" style="background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.12);color:var(--night-ink)">
+      <p class="tag" style="color:var(--hl)">Alla fine della lezione saprai</p>
+      <ul class="points small">
+        <li>definire un sistema distribuito, con vantaggi e problemi</li>
+        <li>distinguere client-server, peer-to-peer e architetture a livelli, e il ruolo del middleware</li>
+        <li>spiegare le fallacie della rete e il teorema CAP con un esempio</li>
+        <li>descrivere una RPC: stub, skeleton, marshalling, IDL</li>
+        <li>scegliere la semantica di invocazione e riconoscere le operazioni idempotenti</li>
+        <li>scrivere un servizio Java RMI e leggere un .proto e un messaggio JSON-RPC</li>
+      </ul>
+    </div>
+  </div>
+  <aside class="notes">Durata: 4 ore più gli esercizi. Unisce gli argomenti classici «I sistemi distribuiti» e «La comunicazione con RPC». Divisione consigliata: ora 1 slide 2-6 (definizione, vantaggi, trasparenze, modelli), ora 2 slide 7-9 (middleware, fallacie, CAP) e un laboratorio, ora 3 slide 10-14 (RPC, marshalling, timeout, idempotenza, sincrono e asincrono), ora 4 slide 15-18 (RMI, gRPC, JSON-RPC, errori, riepilogo) e il laboratorio RMI. Prerequisiti: TCP/IP, porte, DNS e HTTP di base (Sistemi e reti), interfacce ed eccezioni in Java. Apre l'unità sui web service, utile anche per l'Esame di Stato: le tracce di Informatica e di Sistemi e reti chiedono spesso di disegnare e giustificare l'architettura di un sistema. Prossima lezione: Architetture SOA, web service e HTTP.</aside>
+</section>
+
+<section class="slide" data-es="1">
+  <div class="head"><p class="kicker">Da dove ripartiamo</p><h2>Sapete far parlare due computer con TCP/IP: ora devono lavorare come un sistema solo</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1fr 1.1fr">
+    <div class="col">
+      <p class="tag">Che cosa sapete già</p>
+      <table class="data compact">
+        <tr><td><b>Sistemi e reti</b></td><td>indirizzi IP, porte, TCP e UDP, DNS, HTTP di base</td></tr>
+        <tr><td><b>Java</b></td><td>interfacce, eccezioni, thread</td></tr>
+        <tr><td><b>Claude Code</b></td><td>l'agente chiede uno strumento, un altro programma lo esegue e gli rimanda il risultato</td></tr>
+        <tr><td><b>Big data</b></td><td>dati troppo grandi per un computer solo</td></tr>
+      </table>
+      <p class="small"><b>Che cosa manca:</b> come si organizzano tanti computer, che cosa succede quando uno si rompe, e come un programma chiama una funzione che sta su un'altra macchina senza scrivere ogni volta socket e byte.</p>
+    </div>
+    <div class="col">
+      <div class="esempio">
+        <p class="es-tit">Un caso reale · 20 ottobre 2025</p>
+        <ol>
+          <li>Nella regione us-east-1 di Amazon Web Services, in Virginia, un errore nella gestione automatica dei record DNS rende irraggiungibile il database DynamoDB.</li>
+          <li>Gli altri servizi di AWS che lo usano si bloccano a catena.</li>
+          <li>Per ore non funzionano app e siti in tutto il mondo, anche di aziende che non sapevano di dipendere da quella regione.</li>
+        </ol>
+        <p class="es-ris">un guasto in un computer lontano ferma il tuo telefono</p>
+      </div>
+      <p class="cit">«Un sistema distribuito è un sistema in cui il guasto di un computer di cui non conoscevi nemmeno l'esistenza può rendere inutilizzabile il tuo computer.» <span>Leslie Lamport, e-mail del 28 maggio 1987</span></p>
+    </div>
+  </div>
+  <aside class="notes">Fonte del caso: il resoconto pubblico di Amazon sul disservizio del 19-20 ottobre 2025 (gestione automatica del DNS dell'endpoint di DynamoDB in us-east-1, con effetti a catena). Non dare numeri di utenti colpiti che non si possono verificare. Citazione: originale inglese pubblicato da Lamport sul suo sito (e-mail alla mailing list del DEC SRC), traduzione nostra. Lamport ha ricevuto il Turing Award 2013 per i suoi lavori sui sistemi distribuiti (orologi logici, Paxos); ha creato anche LaTeX.</aside>
+</section>
+
+<section class="slide" data-es="14">
+  <div class="head"><p class="kicker">La definizione</p><h2>Un sistema distribuito è fatto di computer indipendenti che agli utenti appaiono come un sistema solo</h2></div>
+  <div class="def"><b>Sistema distribuito</b>: insieme di computer indipendenti che appare ai suoi utenti come un unico sistema coerente. <span class="small muted">(A. Tanenbaum, M. van Steen, Distributed Systems)</span></div>
+  <div class="g" style="--c:3">
+    <div class="card soft"><p class="num">1</p><h3>Niente memoria comune</h3><p class="small">Ogni nodo ha CPU, memoria e orologio suoi. I nodi comunicano <b>solo scambiandosi messaggi</b> in rete.</p></div>
+    <div class="card soft"><p class="num">2</p><h3>Guasto parziale</h3><p class="small">Un nodo può rompersi mentre gli altri continuano. Su un PC solo, se qualcosa si rompe si ferma tutto; qui una parte si rompe <b>in silenzio</b>.</p></div>
+    <div class="card soft"><p class="num">3</p><h3>Nessun orologio comune</h3><p class="small">Gli orologi dei nodi non sono mai perfettamente uguali: anche pochi millisecondi di scarto cambiano l'ordine degli eventi.</p></div>
+  </div>
+  <div class="g" style="--c:2;grid-template-columns:1fr 1.2fr">
+    <div class="col">
+      <p class="tag">Esempi che usate ogni giorno</p>
+      <p class="chips"><span class="chip">Web e motori di ricerca</span><span class="chip">WhatsApp, Spotify</span><span class="chip">circuito dei bancomat</span><span class="chip">giochi online</span><span class="chip">DNS</span><span class="chip">cloud</span></p>
+    </div>
+    <div class="card"><p class="tag">Il DNS è un sistema distribuito?</p><p class="small">Sì: milioni di server organizzati in gerarchia, nessuno conosce tutti i nomi, eppure ogni nome si risolve come se ci fosse un unico elenco.</p></div>
+  </div>
+  <aside class="notes">Definizione dal manuale di Tanenbaum e van Steen, traduzione nostra («a collection of independent computers that appears to its users as a single coherent system»). Il guasto parziale è il concetto chiave: le altre parti devono accorgersene e reagire. Sugli orologi: Lamport (1978, «Time, Clocks, and the Ordering of Events in a Distributed System») mostra come ordinare gli eventi senza un orologio comune, con gli orologi logici. Altro esempio dal mondo AI: Meta ha addestrato Llama 3 su circa 16 000 GPU e in 54 giorni ha contato 419 interruzioni impreviste (articolo «The Llama 3 Herd of Models», 2024): a quella scala il guasto è la normalità.</aside>
+</section>
+
+<section class="slide" data-es="2">
+  <div class="head"><p class="kicker">Perché distribuire</p><h2>Distribuire dà quattro vantaggi, e ognuno porta con sé un problema nuovo</h2></div>
+  <table class="data compact">
+    <tr><th>Vantaggio</th><th>Esempio</th><th>Il prezzo da pagare</th></tr>
+    <tr><td><b>Scalabilità</b></td><td>aggiungo server quando crescono gli utenti</td><td>coordinare tanti nodi</td></tr>
+    <tr><td><b>Affidabilità</b></td><td>i dati sono copiati in tre data center</td><td>tenere le copie coerenti</td></tr>
+    <tr><td><b>Condivisione</b></td><td>una stampante, un database, una GPU per molti</td><td>accessi concorrenti, sicurezza</td></tr>
+    <tr><td><b>Vicinanza</b></td><td>una CDN serve i video da Milano, non dalla California</td><td>latenza variabile, rete inaffidabile</td></tr>
+  </table>
+  <div class="g" style="--c:2">
+    <div class="def" data-label="Scalare in verticale">Un server <b>più potente</b>: più CPU, più RAM. Semplice, ma ha un limite fisico ed economico e resta un <b>singolo punto di guasto</b>.</div>
+    <div class="def" data-label="Scalare in orizzontale">Più server <b>uguali</b> dietro un <b>bilanciatore di carico</b>. Nessun limite teorico, e se uno si rompe gli altri continuano; ma il software va progettato per questo.</div>
+  </div>
+  <div class="callout small">Il sito delle iscrizioni crolla il primo giorno: un server quattro volte più potente regge il carico, ma se si rompe il sito è giù. <b>Quattro server dietro un bilanciatore</b> reggono il carico e anche il guasto di uno di loro.</div>
+  <aside class="notes">Far notare la simmetria: ogni vantaggio porta un problema che in un programma locale non esiste. Con quattro server il bilanciatore stesso diventa un punto critico: nei cloud è a sua volta replicato. Domanda d'esame tipica: «giustifica la scelta di un'architettura scalabile». L'esercizio 2 riprende il caso delle iscrizioni.</aside>
+</section>
+
+<section class="slide" data-es="3">
+  <div class="head"><p class="kicker">Le trasparenze</p><h2>Un buon sistema distribuito nasconde all'utente dove sono le cose e che cosa si rompe</h2></div>
+  <div class="g" style="--c:3">
+    <div class="card soft"><h3>Accesso</h3><p class="small">Leggi un file locale o remoto con le stesse operazioni.</p></div>
+    <div class="card soft"><h3>Posizione</h3><p class="small">Non sai in quale data center sta la tua foto.</p></div>
+    <div class="card soft"><h3>Migrazione</h3><p class="small">Il servizio cambia server mentre lo usi.</p></div>
+    <div class="card soft"><h3>Replicazione</h3><p class="small">Ci sono tre copie del dato, ma ne vedi una.</p></div>
+    <div class="card soft"><h3>Guasto</h3><p class="small">Un nodo cade e tu non te ne accorgi.</p></div>
+    <div class="card soft"><h3>Concorrenza</h3><p class="small">Mille utenti insieme, ma ti sembra di essere l'unico.</p></div>
+  </div>
+  <div class="callout hl"><b>Ma non tutto si può nascondere.</b> Una chiamata in rete può fallire e impiega millisecondi invece di nanosecondi. Un programmatore che la tratta come una chiamata locale scrive codice fragile: lo vedremo con le RPC.</div>
+  <aside class="notes">Classificazione delle trasparenze dallo standard ISO RM-ODP, ripresa da Tanenbaum. La trasparenza totale è impossibile e a volte pericolosa: è la tesi del saggio «A Note on Distributed Computing» (Waldo, Wyant, Wollrath, Kendall, Sun Microsystems, 1994), che torna alla slide 12. Ordine di grandezza da far ricordare: una chiamata di metodo locale costa nanosecondi, una chiamata in rete millisecondi, cioè circa un milione di volte di più.</aside>
+</section>
+
+<section class="slide" data-es="4">
+  <div class="head"><p class="kicker">I modelli architetturali</p><h2>Tre modelli: chi chiede e chi risponde, tutti alla pari, oppure a livelli</h2></div>
+  <div class="g stretch" style="--c:3">
+    <div class="card"><p class="tag">Client-server</p><p class="small">Il client chiede, il server risponde. Il server è centrale: facile da gestire, proteggere e aggiornare, ma va dimensionato bene.</p><p class="chips"><span class="chip">Web</span><span class="chip">posta</span><span class="chip">home banking</span></p></div>
+    <div class="card"><p class="tag">Peer-to-peer</p><p class="small">Ogni nodo è insieme client e server. Più nodi ci sono, più risorse ci sono; ma è difficile far rispettare una regola a tutti.</p><p class="chips"><span class="chip">BitTorrent</span><span class="chip">blockchain</span></p></div>
+    <div class="card"><p class="tag">A livelli (multi-tier)</p><p class="small">Il lato server si divide in presentazione, logica e dati. Ogni livello può stare su macchine diverse e scalare da solo.</p><p class="chips"><span class="chip">browser</span><span class="chip">server applicativo</span><span class="chip">database</span></p></div>
+  </div>
+  <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:56px;font-size:24px" class="flow">
+    <div class="card soft"><b>Presentazione</b><span>browser, app Android</span></div>
+    <div class="card soft"><b>Logica</b><span>server applicativo Java, due istanze</span></div>
+    <div class="card fill"><b>Dati</b><span>database, con una replica</span></div>
+  </div>
+  <p class="small muted">Molti sistemi reali sono ibridi: una videochiamata usa un server per mettere in contatto i due browser, poi, quando la rete lo permette, un flusso diretto tra i due.</p>
+  <aside class="notes">Il modello a tre livelli è quello che gli studenti useranno di più all'esame (pagina web, server applicativo Java o PHP, database). Sulle videochiamate: WebRTC usa un server di segnalazione, poi un flusso diretto; quando non è possibile passa da un server di inoltro (TURN), e nelle chiamate di gruppo grandi usa server che smistano i flussi. Nel client-server è più facile far rispettare una regola a tutti, perché c'è un punto di controllo.</aside>
+</section>
+
+<section class="slide">
+  <div class="head"><p class="kicker">Il middleware</p><h2>Il middleware è lo strato di software che nasconde la rete al programmatore</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1.1fr 1fr">
+    <div class="col" style="gap:12px">
+      <div class="org-box" style="font-size:26px;padding:16px 22px;text-align:center">Applicazioni distribuite<br><span class="small muted">registro elettronico, e-commerce, gioco online</span></div>
+      <div class="org-box acc" style="font-size:26px;padding:16px 22px;text-align:center">Middleware<br><span class="small">RPC e Java RMI · web service SOAP e REST · gRPC · broker di messaggi</span></div>
+      <div class="org-box" style="font-size:26px;padding:16px 22px;text-align:center">Sistema operativo e rete<br><span class="small muted">Windows, Linux, Android · TCP/IP · socket</span></div>
+    </div>
+    <div class="col">
+      <div class="def" data-label="Middleware">Software che sta tra il sistema operativo e l'applicazione e offre servizi comuni: <b>comunicazione</b> tra nodi, <b>conversione</b> dei dati, <b>nomi</b> e ricerca dei servizi, <b>sicurezza</b> e transazioni.</div>
+      <table class="data compact">
+        <tr><th>Famiglia</th><th>Come lavora</th><th>Esempi</th></tr>
+        <tr><td><b>A chiamate</b></td><td>chiedo e aspetto la risposta</td><td>RPC, RMI, gRPC, web service</td></tr>
+        <tr><td><b>A messaggi</b></td><td>mando e vado avanti; il messaggio aspetta in una coda</td><td>RabbitMQ, Kafka</td></tr>
+      </table>
+    </div>
+  </div>
+  <div class="callout small">Senza middleware ogni programmatore dovrebbe aprire socket, inventare un formato per i byte, gestire timeout e ritrasmissioni. Tutta questa unità è un viaggio tra diversi tipi di middleware.</div>
+  <aside class="notes">Il nome dice tutto: sta «in mezzo». Le socket si studiano in dettaglio più avanti (chat in Java): sono il livello sotto il middleware. Il middleware a messaggi (MOM) torna nella prossima lezione con la coreografia dei servizi.</aside>
+</section>
+
+<section class="slide" data-es="5, 15">
+  <div class="head"><p class="kicker">Le fallacie</p><h2>Otto cose sulla rete che i programmatori danno per vere, sbagliando</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1fr 1fr">
+    <table class="data compact">
+      <tr><th>Si crede che…</th><th>Invece</th></tr>
+      <tr><td>1 · la rete sia affidabile</td><td>il Wi-Fi cade in treno</td></tr>
+      <tr><td>2 · la latenza sia zero</td><td>Milano-New York: almeno 65 ms andata e ritorno</td></tr>
+      <tr><td>3 · la banda sia infinita</td><td>30 video 4K nella stessa aula</td></tr>
+      <tr><td>4 · la rete sia sicura</td><td>il Wi-Fi pubblico del bar</td></tr>
+      <tr><td>5 · la topologia non cambi</td><td>il cloud sposta le macchine</td></tr>
+      <tr><td>6 · ci sia un solo amministratore</td><td>rete di casa, provider, cloud</td></tr>
+      <tr><td>7 · il trasporto costi zero</td><td>serializzare costa CPU; il traffico si paga</td></tr>
+      <tr><td>8 · la rete sia omogenea</td><td>app Kotlin, server Java su Linux</td></tr>
+    </table>
+    <div class="col">
+      <pre class="code" style="font-size:19px;line-height:1.4;padding:16px 20px"><span class="c">// 1 · la rete non è affidabile: riprova</span>
+<span class="k">long</span> attesa = 500;
+<span class="k">for</span> (<span class="k">int</span> t = 1; t &lt;= 4; t++) {
+  <span class="k">try</span> {
+    <span class="k">var</span> r = client.send(req, BodyHandlers.ofString());
+    System.out.println(<span class="s">"HTTP "</span> + r.statusCode());
+    <span class="k">return</span>;
+  } <span class="k">catch</span> (IOException e) {
+    System.out.println(<span class="s">"Tentativo "</span> + t + <span class="s">" fallito"</span>);
+    Thread.sleep(attesa);
+    attesa *= 2;   <span class="c">// backoff esponenziale</span>
+  }
+}
+System.out.println(<span class="s">"Irraggiungibile: uso la cache"</span>);</pre>
+      <p class="small">Si raddoppia l'attesa perché, se mille client riprovano tutti subito, il server appena ripartito crolla di nuovo.</p>
+    </div>
+  </div>
+  <aside class="notes">Le «fallacie del calcolo distribuito» nascono in Sun Microsystems negli anni '90: elenco reso famoso da L. Peter Deutsch; l'ottava, «la rete è omogenea», è attribuita a James Gosling, il padre di Java. Calcolo della latenza: nella fibra la luce fa circa 200 000 km/s; 6 500 km / 200 000 km/s = 32,5 ms solo andata, circa 65 ms andata e ritorno, senza contare router e code. Nei sistemi reali si aggiunge un'attesa casuale (jitter). Attenzione: riprovare va bene se l'operazione è idempotente (leggere), è pericoloso se è un pagamento (slide 12-13). Laboratorio: esercizio 15.</aside>
+</section>
+
+<section class="slide" data-es="6, 19">
+  <div class="head"><p class="kicker">Il teorema CAP</p><h2>Quando la rete si spezza, un sistema distribuito deve scegliere tra coerenza e disponibilità</h2></div>
+  <div class="g" style="--c:3">
+    <div class="card soft"><h3>C · Consistency</h3><p class="small">Coerenza: tutti i nodi vedono lo stesso dato nello stesso momento.</p></div>
+    <div class="card soft"><h3>A · Availability</h3><p class="small">Disponibilità: ogni richiesta riceve una risposta, anche se un nodo è irraggiungibile.</p></div>
+    <div class="card soft"><h3>P · Partition tolerance</h3><p class="small">Il sistema continua a funzionare anche se la rete si divide in parti che non si parlano.</p></div>
+  </div>
+  <div class="g" style="--c:2;grid-template-columns:1.15fr 1fr">
+    <div class="esempio">
+      <p class="es-tit">Due bancomat, il cavo verso la banca si interrompe</p>
+      <ol>
+        <li>La partizione non si sceglie: è successa.</li>
+        <li>Se il bancomat continua a dare soldi (A), lo stesso conto può essere svuotato due volte.</li>
+        <li>Se si blocca finché non è sicuro del saldo (C), i clienti restano senza contanti.</li>
+        <li>Molte banche, per importi piccoli, scelgono A con un limite di prelievo e sistemano i conti dopo.</li>
+      </ol>
+      <p class="es-ris">durante la partizione si garantisce C oppure A, non tutte e due</p>
+    </div>
+    <div class="col">
+      <div class="def" data-label="Teorema CAP">Se la rete si divide (P), un sistema distribuito non può garantire insieme coerenza (C) e disponibilità (A).</div>
+      <p class="small">Un social network sceglie A: meglio un «mi piace» in ritardo che una pagina d'errore. La prenotazione di un posto in aereo, al pagamento, sceglie C.</p>
+      <p class="small muted">Congettura di Eric Brewer (2000), dimostrata da Seth Gilbert e Nancy Lynch (2002).</p>
+    </div>
+  </div>
+  <aside class="notes">L'errore classico è il «due su tre a scelta» (pick two): in un sistema distribuito la partizione prima o poi capita, quindi la scelta vera è tra C e A, e solo mentre la partizione dura. Un sistema «CA» esiste solo su un nodo solo, cioè quando non è distribuito. Brewer stesso nel 2012 («CAP twelve years later») ha precisato che la formula «due su tre» è fuorviante. Il compito di realtà (esercizio 19) chiede di scegliere tra C e A per le prenotazioni dei laboratori.</aside>
+</section>
+
+<section class="slide" data-es="7">
+  <div class="head"><p class="kicker">Remote Procedure Call</p><h2>Con una RPC il client chiama un metodo remoto come se fosse locale: due sostituti fanno il resto</h2></div>
+  <div class="flow" style="gap:40px;font-size:22px">
+    <div class="card soft"><b>Client</b><span>chiama <code>somma(2, 3)</code> come un metodo qualunque</span></div>
+    <div class="card soft"><b>Stub</b><span>impacchetta nome e parametri in byte</span></div>
+    <div class="card fill"><b>Rete</b><span>il messaggio viaggia su TCP o UDP</span></div>
+    <div class="card soft"><b>Skeleton</b><span>spacchetta e chiama il metodo vero</span></div>
+    <div class="card soft"><b>Server</b><span>esegue e restituisce 5</span></div>
+  </div>
+  <div class="g" style="--c:3">
+    <div class="def" data-label="Stub (proxy)">Oggetto sul client con la <b>stessa interfaccia</b> del servizio remoto. Per il client è indistinguibile dall'oggetto vero.</div>
+    <div class="def" data-label="Skeleton">Componente sul server che riceve i messaggi, li decodifica e chiama l'implementazione vera.</div>
+    <div class="def" data-label="IDL">Interface Definition Language: la descrizione del servizio da cui si <b>generano</b> stub e skeleton.</div>
+  </div>
+  <div class="g" style="--c:2;grid-template-columns:1.2fr 1fr">
+    <p class="small">La risposta fa il percorso al contrario. Il client non vede né socket né byte. In una chiamata <b>sincrona</b> resta bloccato dal momento della chiamata fino alla risposta.</p>
+    <table class="data compact">
+      <tr><th>Tecnologia</th><th>IDL</th></tr>
+      <tr><td>Sun RPC</td><td>file <span class="mono">.x</span></td></tr>
+      <tr><td>Java RMI</td><td>interfaccia Java</td></tr>
+      <tr><td>gRPC · SOAP</td><td><span class="mono">.proto</span> · WSDL</td></tr>
+    </table>
+  </div>
+  <aside class="notes">L'idea viene da Andrew Birrell e Bruce Nelson, Xerox PARC, «Implementing Remote Procedure Calls» (ACM Transactions on Computer Systems, 1984). L'articolo comincia dicendo che l'idea è piuttosto semplice, e poi dedica decine di pagine a spiegare perché realizzarla bene non lo è: guasti, nomi, prestazioni. Negli stessi anni nasce Sun RPC (ONC RPC), usata ancora oggi dal file system di rete NFS. All'esame lo schema si disegna come diagramma di sequenza, con una colonna per client, stub, rete, skeleton e server: è un esercizio classico.</aside>
+</section>
+
+<section class="slide" data-es="8, 16">
+  <div class="head"><p class="kicker">Marshalling · esempio svolto</p><h2>Il marshalling trasforma nome e parametri in byte; dall'altra parte si leggono nello stesso ordine</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1fr 1fr">
+    <div class="col">
+      <pre class="code" style="font-size:21px;line-height:1.4;padding:16px 22px"><span class="k">var</span> buf = <span class="k">new</span> ByteArrayOutputStream();
+<span class="k">var</span> out = <span class="k">new</span> DataOutputStream(buf);
+out.writeUTF(<span class="s">"somma"</span>);   <span class="c">// nome del metodo</span>
+out.writeInt(2);         <span class="c">// primo parametro</span>
+out.writeInt(300);       <span class="c">// secondo parametro</span>
+<span class="k">for</span> (<span class="k">byte</span> b : buf.toByteArray())
+    System.out.printf(<span class="s">"%02X "</span>, b);</pre>
+      <pre class="code" style="font-size:24px;padding:14px 22px"><span class="hl">00 05</span> 73 6F 6D 6D 61 <span class="s">00 00 00 02</span> <span class="k">00 00 01 2C</span></pre>
+      <div class="def" data-label="Marshalling">Trasformare i dati di una chiamata in una sequenza di byte da spedire (detto anche <b>serializzazione</b>). L'operazione inversa è l'<b>unmarshalling</b>.</div>
+    </div>
+    <div class="col">
+      <div class="esempio">
+        <p class="es-tit">Leggere i 15 byte</p>
+        <ol>
+          <li><code>00 05</code>: <code>writeUTF</code> scrive prima la lunghezza della stringa su 2 byte: 5.</li>
+          <li><code>73 6F 6D 6D 61</code>: le lettere s, o, m, m, a in ASCII.</li>
+          <li><code>00 00 00 02</code>: l'int 2 su 4 byte, prima il byte più significativo (<b>big-endian</b>).</li>
+          <li><code>00 00 01 2C</code>: 300 = 0x12C = 256 + 44.</li>
+        </ol>
+        <p class="es-ris">2 + 5 + 4 + 4 = 15 byte; lo skeleton legge readUTF, readInt, readInt</p>
+      </div>
+      <ul class="points small">
+        <li>Le CPU Intel e ARM lavorano in little-endian; in rete si usa per tradizione il big-endian.</li>
+        <li>Un riferimento non ha senso su un'altra macchina: il server riceve una <b>copia</b> del dato, e le sue modifiche non tornano al client.</li>
+      </ul>
+    </div>
+  </div>
+  <aside class="notes">Il termine viene dall'idea di «schierare in ordine» i dati per il trasporto. Java scrive sempre in big-endian con DataOutputStream, qualunque sia la CPU (network byte order). Se un server C su un PC Intel legge i 4 byte dell'int 2 così come sono, ottiene 33 554 432. Se il lettore cambia l'ordine delle letture ottiene numeri senza senso o un'eccezione. Formati binari (compatti) o testuali (XML, JSON: leggibili, più grandi). Laboratorio: esercizio 16.</aside>
+</section>
+
+<section class="slide" data-es="9">
+  <div class="head"><p class="kicker">Quando qualcosa va storto</p><h2>Dopo un timeout il client non sa se il server ha eseguito la chiamata oppure no</h2></div>
+  <div class="g stretch" style="--c:3">
+    <div class="card"><p class="tag">Caso 1</p><h3>La richiesta si perde</h3><p class="small">Il server non l'ha mai ricevuta: <b>non</b> ha eseguito.</p></div>
+    <div class="card"><p class="tag">Caso 2</p><h3>Il server è lento o cade</h3><p class="small">Forse ha eseguito a metà, forse finirà tra un minuto.</p></div>
+    <div class="card"><p class="tag">Caso 3</p><h3>La risposta si perde</h3><p class="small">Il server <b>ha eseguito</b>, ma il client non lo sa.</p></div>
+  </div>
+  <div class="g" style="--c:2;grid-template-columns:1.3fr 1fr">
+    <table class="data compact">
+      <tr><th>Semantica</th><th>Come si ottiene</th><th>Rischio</th></tr>
+      <tr><td><b>Almeno una volta</b></td><td>il client ritrasmette finché riceve risposta</td><td>esecuzioni doppie</td></tr>
+      <tr><td><b>Al più una volta</b></td><td>il server ricorda gli ID già visti e scarta i duplicati</td><td>può non essere mai eseguita</td></tr>
+      <tr><td><b>Esattamente una volta</b></td><td>ritrasmissione + ID + memoria persistente sul server</td><td>costosa, difficile da garantire</td></tr>
+    </table>
+    <div class="callout hl small">Da fuori i tre casi sono <b>identici</b>: il client non riceve niente. Per questo una chiamata remota non sarà mai uguale a una locale, e bisogna decidere in anticipo che cosa fare quando si riprova.</div>
+  </div>
+  <aside class="notes">È il cuore della lezione. Gli studenti tendono a pensare che il timeout significhi «non fatto», o che l'eccezione dica la causa: in realtà il client sa solo che non ha ricevuto risposta in tempo. Collegamento con «A Note on Distributed Computing» (Waldo e colleghi, Sun, 1994): latenza, memoria, guasto parziale e concorrenza rendono impossibile trattare allo stesso modo oggetti locali e remoti. Ann Wollrath, tra gli autori, è anche tra i progettisti di Java RMI. Java RMI offre la semantica «al più una volta»: in caso di errore di rete il client riceve una RemoteException e decide lui.</aside>
+</section>
+
+<section class="slide" data-es="10">
+  <div class="head"><p class="kicker">Idempotenza · esempio svolto su un caso nuovo</p><h2>Un'operazione idempotente si può ripetere senza danni; le altre si proteggono con un ID di richiesta</h2></div>
+  <div class="g" style="--c:2">
+    <div class="def" data-label="Idempotente">Eseguita due volte ha lo stesso effetto che eseguita una volta: <code>leggiSaldo()</code>, <code>impostaEmail(x)</code>. Si può riprovare senza paura.</div>
+    <div class="def" data-label="Non idempotente">Eseguita due volte fa due volte l'effetto: <code>ricarica(10)</code> ripetuta ricarica 20 €. Va protetta.</div>
+  </div>
+  <div class="g" style="--c:2;grid-template-columns:1.05fr 1fr">
+    <div class="esempio">
+      <p class="es-tit">La ricarica del borsellino della mensa</p>
+      <ol>
+        <li>Dall'app ricarichi 10 €; il client genera un ID unico, <code>r-7f3a</code>.</li>
+        <li>Il server esegue: saldo da 2 € a 12 €, e ricorda <code>r-7f3a</code>.</li>
+        <li>La risposta si perde: dopo 5 secondi scatta il timeout.</li>
+        <li>Il client riprova con lo <b>stesso</b> ID.</li>
+        <li>Il server riconosce l'ID: non ricarica di nuovo, risponde «saldo 12 €».</li>
+      </ol>
+      <p class="es-ris">due richieste, una sola ricarica: l'effetto è «esattamente una volta»</p>
+    </div>
+    <pre class="code" style="font-size:20px;line-height:1.4;padding:16px 22px"><span class="c">// sul server</span>
+<span class="k">int</span> ricarica(String idRichiesta,
+             String tessera, <span class="k">int</span> centesimi) {
+  <span class="k">if</span> (eseguite.containsKey(idRichiesta))
+    <span class="k">return</span> eseguite.get(idRichiesta); <span class="c">// duplicato</span>
+  <span class="k">int</span> nuovo = saldi.merge(tessera,
+                centesimi, Integer::sum);
+  eseguite.put(idRichiesta, nuovo);
+  <span class="k">return</span> nuovo;
+}
+<span class="c">// sul client: un ID per ricarica, uguale nei tentativi</span>
+String id = UUID.randomUUID().toString();</pre>
+  </div>
+  <aside class="notes">Il caso è inventato e senza dati personali: tessere e importi di prova. In un sistema vero la mappa eseguite deve stare su memoria persistente (database), insieme al saldo e nella stessa transazione, altrimenti un riavvio del server fa dimenticare gli ID. Esempio reale: molte API di pagamento accettano un header Idempotency-Key con lo stesso scopo. Con HTTP (prossima lezione): GET, PUT e DELETE sono idempotenti per specifica, POST no. Per rendere idempotente aggiungiPunti(utente, 10): o un ID di operazione, o impostaPunti(utente, totale).</aside>
+</section>
+
+<section class="slide" data-es="11">
+  <div class="head"><p class="kicker">Aspettare o no</p><h2>Una chiamata sincrona blocca il client fino alla risposta; una asincrona lo lascia lavorare</h2></div>
+  <div class="g stretch" style="--c:3">
+    <div class="card"><p class="tag">Sincrona</p><p class="small">Il client si blocca finché arriva la risposta. Semplice da scrivere, ma un server lento blocca anche il client.</p><p class="small muted">Java RMI, una chiamata HTTP con send</p></div>
+    <div class="card"><p class="tag">Asincrona</p><p class="small">Il client riceve subito un <b>future</b> (una promessa di risultato) o registra una <b>callback</b>, e continua a lavorare.</p><p class="small muted">sendAsync di HttpClient, stub asincroni di gRPC</p></div>
+    <div class="card"><p class="tag">Senza risposta (one-way)</p><p class="small">Il client invia e non aspetta nulla. Utile per log e notifiche, ma non sa mai se il messaggio è arrivato.</p><p class="small muted">invio di eventi, code di messaggi</p></div>
+  </div>
+  <pre class="code" style="font-size:22px;line-height:1.45"><span class="k">var</span> futuro = client.sendAsync(req, BodyHandlers.ofString());  <span class="c">// non si blocca</span>
+<span class="c">// … intanto il programma aggiorna l'interfaccia …</span>
+futuro.thenAccept(r -&gt; System.out.println(r.body()));       <span class="c">// callback a risposta arrivata</span></pre>
+  <div class="callout small">Le app con interfaccia grafica, Android compreso, non fanno chiamate di rete sincrone sul thread principale: l'interfaccia si bloccherebbe. Su Android una chiamata di rete sul thread principale lancia <code>NetworkOnMainThreadException</code>.</div>
+  <aside class="notes">sendAsync restituisce un CompletableFuture&lt;HttpResponse&lt;String&gt;&gt;. In un main di prova bisogna aspettare la fine con futuro.join(), altrimenti il programma termina prima della risposta. In un'app di chat l'invio di un messaggio è asincrono, con un segno «inviato» che compare quando arriva la conferma.</aside>
+</section>
+
+<section class="slide" data-es="12, 17">
+  <div class="head"><p class="kicker">Java RMI</p><h2>Java RMI è una RPC a oggetti già dentro il JDK: interfaccia remota, server, registro, client</h2></div>
+  <div class="g" style="--c:3;grid-template-columns:.85fr 1.25fr 1fr;gap:16px">
+    <pre class="code" style="font-size:18px;line-height:1.4;padding:14px 18px"><span class="c">// Calcolatrice.java</span>
+<span class="k">import</span> java.rmi.*;
+<span class="k">public interface</span> Calcolatrice
+    <span class="k">extends</span> <span class="hl">Remote</span> {
+  <span class="k">int</span> somma(<span class="k">int</span> a, <span class="k">int</span> b)
+    <span class="k">throws</span> <span class="hl">RemoteException</span>;
+}</pre>
+    <pre class="code" style="font-size:18px;line-height:1.4;padding:14px 18px"><span class="c">// ServerRmi.java</span>
+<span class="k">public class</span> ServerRmi <span class="k">implements</span> Calcolatrice {
+  <span class="k">static</span> Registry registro;
+  <span class="k">public int</span> somma(<span class="k">int</span> a, <span class="k">int</span> b) { <span class="k">return</span> a + b; }
+  <span class="k">public static void</span> main(String[] x)
+      <span class="k">throws</span> Exception {
+    Calcolatrice stub = (Calcolatrice)
+      UnicastRemoteObject.exportObject(
+        <span class="k">new</span> ServerRmi(), 0);
+    registro = LocateRegistry.createRegistry(<span class="hl">1099</span>);
+    registro.rebind(<span class="s">"calc"</span>, stub);
+  }
+}</pre>
+    <pre class="code" style="font-size:18px;line-height:1.4;padding:14px 18px"><span class="c">// ClientRmi.java</span>
+Registry r = LocateRegistry
+  .getRegistry(<span class="s">"localhost"</span>, 1099);
+Calcolatrice c = (Calcolatrice)
+  r.<span class="hl">lookup</span>(<span class="s">"calc"</span>);
+System.out.println(
+  c.getClass().getName());
+<span class="c">// $Proxy…: è lo stub!</span>
+System.out.println(c.somma(2, 3));</pre>
+  </div>
+  <div class="g" style="--c:2">
+    <ol class="steps small">
+      <li>L'interfaccia estende <code>Remote</code>; ogni metodo dichiara <code>throws RemoteException</code>.</li>
+      <li>Il server <b>esporta</b> l'oggetto: Java crea lo stub e apre una porta.</li>
+      <li>Il <b>registro</b> RMI (porta 1099) associa un nome allo stub: è il servizio di nomi.</li>
+      <li>Il client fa <code>lookup("calc")</code>, riceve lo stub e chiama i metodi.</li>
+    </ol>
+    <div class="col">
+      <p class="small">Parametri e risultati devono essere tipi primitivi, <code>Serializable</code> o a loro volta remoti.</p>
+      <p class="small"><b>Pregi:</b> nessuna libreria esterna, tipi Java veri, eccezioni. <b>Limiti:</b> solo Java con Java; passa male i firewall (porte dinamiche, protocollo proprio). Per questo sul Web hanno vinto i web service.</p>
+    </div>
+  </div>
+  <aside class="notes">Import del server: java.rmi.registry.* e java.rmi.server.UnicastRemoteObject; del client: java.rmi.registry.*. RMI è nel JDK dalla versione 1.1 (1997) ed è ancora presente (modulo java.rmi); nel JDK 17 è stata rimossa solo la parte di «attivazione». La RemoteException obbligatoria è una scelta voluta: costringe a ricordare che la chiamata è remota e può fallire. exportObject con porta 0 lascia scegliere al sistema una porta libera; il campo statico registro evita che il registro venga raccolto dal garbage collector. Il nome stampato dal client (per esempio jdk.proxy1.$Proxy0) dimostra che il client ha in mano un proxy generato dal JDK. A server spento il client riceve ConnectException (dentro una RemoteException): la trasparenza si rompe. Laboratorio: esercizio 17.</aside>
+</section>
+
+<section class="slide" data-es="13, 18">
+  <div class="head"><p class="kicker">Le RPC di oggi</p><h2>gRPC e JSON-RPC: un contratto, tanti linguaggi, e il formato con cui un'AI chiama i suoi strumenti</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1fr 1.1fr">
+    <div class="col">
+      <pre class="code" style="font-size:20px;line-height:1.4;padding:16px 22px"><span class="c">// calcolatrice.proto</span>
+syntax = <span class="s">"proto3"</span>;
+<span class="k">service</span> Calcolatrice {
+  <span class="k">rpc</span> Somma (Operandi) <span class="k">returns</span> (Risultato);
+}
+<span class="k">message</span> Operandi { int32 a = 1; int32 b = 2; }
+<span class="k">message</span> Risultato { int32 valore = 1; }</pre>
+      <ul class="points small">
+        <li><b>gRPC</b>: creato da Google, open source dal 2015.</li>
+        <li>Il file <code>.proto</code> è l'IDL: si generano stub per Java, Python, Go, Kotlin…</li>
+        <li>Dati in <b>Protocol Buffers</b>, binario: <code>Operandi{a=2, b=300}</code> occupa 5 byte, <code>08 02 10 AC 02</code>.</li>
+        <li>Viaggia su <b>HTTP/2</b>: più chiamate sulla stessa connessione, streaming nei due sensi.</li>
+      </ul>
+    </div>
+    <div class="col">
+      <pre class="code" style="font-size:20px;line-height:1.4;padding:16px 22px"><span class="c">// richiesta JSON-RPC 2.0</span>
+{ <span class="s">"jsonrpc"</span>: <span class="s">"2.0"</span>, <span class="s">"id"</span>: 1,
+  <span class="s">"method"</span>: <span class="s">"somma"</span>, <span class="s">"params"</span>: [2, 40] }
+<span class="c">// risposta</span>
+{ <span class="s">"jsonrpc"</span>: <span class="s">"2.0"</span>, <span class="s">"id"</span>: 1, <span class="s">"result"</span>: 42 }
+<span class="c">// errore: metodo che non esiste</span>
+{ <span class="s">"jsonrpc"</span>: <span class="s">"2.0"</span>, <span class="s">"id"</span>: 2, <span class="s">"error"</span>:
+  { <span class="s">"code"</span>: -32601, <span class="s">"message"</span>: <span class="s">"Method not found"</span> } }</pre>
+      <p class="small"><b>JSON-RPC 2.0</b>: una specifica di poche pagine. La richiesta ha <code>method</code>, <code>params</code> e <code>id</code>; la risposta ha <code>result</code> oppure <code>error</code>, con lo stesso <code>id</code>.</p>
+      <p class="nota-ai">Il Model Context Protocol (MCP), presentato da Anthropic nel 2024, collega gli agenti AI agli strumenti con messaggi JSON-RPC 2.0: <code>tools/list</code> per scoprirli, <code>tools/call</code> per chiamarli. Timeout, ripetizioni e idempotenza valgono anche qui.</p>
+    </div>
+  </div>
+  <aside class="notes">Codifica Protocol Buffers: 08 = campo 1 di tipo varint, 02 = valore 2; 10 = campo 2 varint; AC 02 = 300 in varint (7 bit per byte, il bit alto dice «continua»). Con DataOutputStream gli stessi due int occupavano 8 byte. I numeri dopo l'uguale nel .proto sono numeri di campo, non valori: non vanno mai cambiati quando si aggiorna il servizio. gRPC è molto usato tra microservizi e nell'infrastruttura del cloud (Kubernetes); nel browser non si usa direttamente, uno dei motivi per cui le API pubbliche restano spesso REST con JSON. In MCP il modello sceglie lo strumento, ma la chiamata vera la fa il programma client, come uno stub. SOAP, anch'esso nato come RPC in XML, è l'argomento della lezione 3 dell'unità.</aside>
+</section>
+
+<section class="slide" data-es="14">
+  <div class="head"><p class="kicker">Attenzione</p><h2>Gli errori più comuni nelle verifiche su sistemi distribuiti e RPC</h2></div>
+  <div class="errori">
+    <div class="no">«CAP: si scelgono liberamente due proprietà su tre.»</div>
+    <div class="si">La partizione prima o poi capita: quando succede si sceglie tra coerenza e disponibilità.</div>
+    <div class="no">«Un server più potente rende il sito anche più affidabile.»</div>
+    <div class="si">Scala in verticale ma resta un singolo punto di guasto; l'affidabilità viene da più server.</div>
+    <div class="no">«Dopo il timeout so che il server non ha eseguito.»</div>
+    <div class="si">Non lo sai: la richiesta o la risposta possono essersi perse, o il server è lento.</div>
+    <div class="no">«Se la risposta si perde, riprovo e basta.»</div>
+    <div class="si">Solo se l'operazione è idempotente; altrimenti serve un ID di richiesta.</div>
+    <div class="no">Mettere l'esecuzione prima dell'unmarshalling, o dimenticare il marshalling della risposta.</div>
+    <div class="si">Stub, rete, skeleton (unmarshalling), esecuzione, poi il percorso inverso con un nuovo marshalling.</div>
+    <div class="no">«Lo stub sta sul server.»</div>
+    <div class="si">Lo stub (proxy) sta sul client; sul server c'è lo skeleton.</div>
+    <div class="no">«Il server RMI modifica l'oggetto che gli passo e io vedo la modifica.»</div>
+    <div class="si">Il server riceve una copia: la modifica torna solo se è nel valore di ritorno.</div>
+  </div>
+  <aside class="notes">Ripasso prima della verifica: coprire la colonna destra e far correggere ad alta voce. Gli errori 3 e 4 sono quelli che costano di più nei progetti veri (pagamenti doppi, ordini doppi).</aside>
+</section>
+
+<section class="slide dark">
+  <div class="head"><p class="kicker">Riepilogo</p><h2>Che cosa portiamo a casa</h2></div>
+  <div class="g" style="--c:2">
+    <div class="col">
+      <ul class="points">
+        <li>Computer indipendenti che sembrano <b>uno solo</b>: solo messaggi, guasti parziali</li>
+        <li>Scalare in orizzontale regge carico e guasti; il middleware nasconde la rete</li>
+        <li>Client-server, peer-to-peer, a livelli; la rete <b>non</b> è affidabile né istantanea</li>
+        <li>CAP: con una partizione, coerenza <b>oppure</b> disponibilità</li>
+        <li>RPC: stub e skeleton, marshalling, IDL; il timeout non dice che cosa è successo</li>
+        <li>Idempotenza e ID di richiesta per riprovare senza danni</li>
+        <li>RMI solo Java; gRPC con .proto e HTTP/2; JSON-RPC 2.0 anche per MCP</li>
+      </ul>
+      <div class="callout hl small"><b>In verifica:</b> il diagramma di una RPC ha cinque colonne (client, stub, rete, skeleton, server) e la risposta fa il percorso inverso. Per ogni scelta, scrivi anche il perché.</div>
+    </div>
+    <dl class="glossario">
+      <dt>Guasto parziale</dt><dd>una parte si rompe, le altre continuano</dd>
+      <dt>Scalabilità orizzontale</dt><dd>più server uguali dietro un bilanciatore</dd>
+      <dt>Middleware</dt><dd>software tra sistema operativo e applicazione</dd>
+      <dt>CAP</dt><dd>coerenza, disponibilità, tolleranza alle partizioni</dd>
+      <dt>Stub · skeleton</dt><dd>sostituto sul client · sul server</dd>
+      <dt>Marshalling</dt><dd>dati della chiamata trasformati in byte</dd>
+      <dt>IDL</dt><dd>linguaggio che descrive l'interfaccia del servizio</dd>
+      <dt>Idempotente</dt><dd>ripetuta, ha lo stesso effetto di una volta</dd>
+      <dt>Big-endian</dt><dd>prima il byte più significativo</dd>
+      <dt>JSON-RPC</dt><dd>RPC con messaggi JSON: method, params, id</dd>
+    </dl>
+  </div>
+  <aside class="notes">Prossima lezione: Architetture SOA, web service e HTTP, cioè che cosa succede quando i servizi remoti diventano decine e devono parlarsi tra aziende e linguaggi diversi. Gli esercizi sono nel file a parte: quiz, puzzle, marshalling a mano, domande da verifica, quattro laboratori (retry, byte, RMI, JSON-RPC) e un compito di realtà sulle prenotazioni dei laboratori.</aside>
+</section>
+
+<script src="percorso.js"></script>
+</body>
+</html>

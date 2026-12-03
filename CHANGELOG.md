@@ -5,6 +5,18 @@ Every change to the app gets a new version here, newest first, and the same numb
 Versions follow MAJOR.MINOR.PATCH: MAJOR when the way students or the teacher use the app changes,
 MINOR for new features, PATCH for fixes. Each entry names any SQL in `aggiornamenti/` it needs.
 
+## 3.4.0 (3 Dec 2026): Nuovo percorso, wave 1 of the parallel writers (12 new lessons)
+Needs `aggiornamenti/2026-12-03-nuovo-percorso.sql`, applied only AFTER the release that publishes these decks
+(backup first). It is the same additive, idempotent SQL as `2026-12-02-nuovo-percorso.sql` plus the new decks, so it
+also works if the 12-02 file was already applied: the new lessons switch from the classic materials to their deck.
+- 12 new lessons, each with its separate exercise set and both PDFs, written from the shared brief (Nero's WBS
+  lesson as the quality bar) and checked with `controlla.js` and slide by slide:
+  - 1D/1E: I sistemi di numerazione, La logica, Il sistema operativo
+  - 3E: HTML, CSS, La codifica dei caratteri
+  - 5F: Officina 1 · Business Model Canvas, Il prodotto, le startup e le PMI, Economia e mercato
+  - 5G: Claude Code, Sistemi distribuiti e RPC, Architetture SOA, web service e HTTP
+- No classic deck, topic or homework changes.
+
 ## 3.3.4 (3 Dec 2026): no "alza la mano" in the Nuovo percorso
 No SQL.
 - Nero (3 Dec): "Remove all the 'alza la mano' slides: it's cheap engagement." The opinion poll on slide 2 of the

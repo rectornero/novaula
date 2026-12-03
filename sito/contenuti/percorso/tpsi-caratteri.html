@@ -1,0 +1,428 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>La codifica dei caratteri · Novaula</title>
+<link rel="stylesheet" href="percorso.css">
+</head>
+<body data-accent="verde" data-esercizi="tpsi-caratteri-esercizi.html">
+
+<section class="slide cover">
+  <p class="kicker">TPSI · Codifica delle informazioni · Lezione 3</p>
+  <h1>La codifica<br>dei caratteri</h1>
+  <div class="g" style="--c:2;gap:40px;max-width:1500px">
+    <p class="lead">Quando scrivi «Però costa 5 €» il computer salva solo numeri. Quali numeri, chi li ha decisi e quanti byte servono? Dalla tabella <b>ASCII</b> a <b>Unicode</b> e <b>UTF-8</b>, fino alle emoji e a quel «caffÃ¨» che ogni tanto compare sulle pagine web.</p>
+    <div class="card" style="background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.12);color:var(--night-ink)">
+      <p class="tag" style="color:var(--hl)">Alla fine della lezione saprai</p>
+      <ul class="points small">
+        <li>spiegare che cos'è una codifica e calcolare quanti bit servono per N simboli</li>
+        <li>usare la tabella ASCII per codificare e decodificare un testo, in decimale e in esadecimale</li>
+        <li>distinguere Unicode (il numero del carattere) da UTF-8 (i byte che lo salvano)</li>
+        <li>convertire a mano un code point in byte UTF-8, come U+00E8 → C3 A8</li>
+        <li>contare caratteri e byte di un testo, anche con accenti ed emoji</li>
+        <li>riconoscere il mojibake, spiegarne la causa e correggerlo in una pagina web</li>
+      </ul>
+    </div>
+  </div>
+  <aside class="notes">Durata: 3 ore di teoria più 2 di laboratorio, oltre agli esercizi a parte. Copre la lezione del programma classico «Codifica dei dati alfanumerici». Prerequisiti: binario, esadecimale, byte; dalla lezione su HTML, la riga meta charset. Divisione consigliata: ora 1 slide 2-5 (che cos'è una codifica, quanti bit, ASCII, esempio); ora 2 slide 6-9 (tabelle a 8 bit e mojibake, Unicode, UTF-8, conversione a mano); ora 3 slide 10-14 (contare i byte, emoji, codifica nelle pagine web, errori, riepilogo); ore 4-5 laboratori (esercizi 16 e 17). Prossima lezione del percorso: le immagini raster, dove anche i colori dei pixel diventano numeri.</aside>
+</section>
+
+<section class="slide" data-es="1">
+  <div class="head"><p class="kicker">Da dove ripartiamo</p><h2>Sappiamo scrivere numeri in binario e in esadecimale; ora le lettere diventano numeri</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+    <div class="col">
+      <div class="card soft">
+        <p class="tag">Che cosa sappiamo già</p>
+        <ul class="points small">
+          <li>Un <b>byte</b> sono 8 bit: 2<sup>8</sup> = <b>256</b> valori, da 00 a FF in esadecimale.</li>
+          <li>Ogni cifra esadecimale vale 4 bit: <code>4F</code> = 0100 1111 = 79.</li>
+          <li>Nella head di ogni pagina abbiamo scritto <code>&lt;meta charset="utf-8"&gt;</code> senza sapere bene perché.</li>
+        </ul>
+      </div>
+      <div style="background:#fff;border:2px solid var(--line);border-radius:16px;overflow:hidden">
+        <p class="mono" style="background:var(--soft);border-bottom:2px solid var(--line);padding:6px 18px;font-size:18px;color:var(--muted)"><b>Nel browser</b> · bar/listino.html</p>
+        <div style="padding:12px 24px;font-family:'Times New Roman',Times,serif;font-size:24px;line-height:1.4">
+          <p style="font-size:32px;font-weight:700">Listino del bar</p>
+          <p>CaffÃ¨ 1,10 â‚¬ · TÃ¨ freddo 1,50 â‚¬</p>
+        </div>
+      </div>
+      <p class="small muted">Il file era giusto: «Caffè 1,10 €». Il browser lo ha letto con la tabella sbagliata. Alla fine della lezione sapremo dire quale, e perché.</p>
+    </div>
+    <div class="col">
+      <div class="def" data-label="Codifica dei caratteri">Una <b>tabella condivisa</b> che associa a ogni carattere un numero, il suo <b>codice</b>. Chi scrive e chi legge devono usare <b>la stessa tabella</b>.</div>
+      <div class="flow" style="gap:30px;font-size:22px">
+        <div class="card soft"><b>Testo</b><span class="mono" style="font-size:30px">C i a o</span></div>
+        <div class="card"><b>Decimale</b><span class="mono" style="font-size:26px">67 105 97 111</span></div>
+        <div class="card"><b>Esadecimale</b><span class="mono" style="font-size:26px">43 69 61 6F</span></div>
+        <div class="card fill"><b>Nella memoria</b><span class="mono" style="font-size:18px">01000011 01101001 …</span></div>
+      </div>
+      <p class="small">Una codifica è una <b>convenzione</b>, non una legge di natura: qualcuno ha deciso che la C vale 67. Il computer conserva solo i numeri; il disegno della lettera lo mette il <b>font</b> quando la mostra sullo schermo.</p>
+    </div>
+  </div>
+  <aside class="notes">Partire dal caso del listino: è un difetto che gli studenti hanno visto in e-mail, sottotitoli o siti. Non spiegarlo ancora: lo si risolve alla slide 6 e lo si corregge alla slide 12. Distinguere subito tre cose: il carattere (l'idea della lettera C), il codice (67) e il glifo (il disegno, che cambia da un font all'altro: la C in Times e in Arial è lo stesso carattere). La conversione 43 = 4·16 + 3 = 67 ripassa l'esadecimale: farla fare a voce per le altre tre lettere (69 = 105, 61 = 97, 6F = 111).</aside>
+</section>
+
+<section class="slide" data-es="2">
+  <div class="head"><p class="kicker">Quanti bit servono</p><h2>Con n bit si scrivono 2<sup>n</sup> codici diversi: i bit si scelgono in base a quanti simboli servono</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr)">
+    <div class="col">
+      <div class="formula"><small>bit necessari per N simboli: il più piccolo n tale che</small>2<sup>n</sup> ≥ N</div>
+      <table class="data compact">
+        <tr><th>Bit</th><th>Codici</th><th>Dove li incontriamo</th></tr>
+        <tr><td class="mono">5</td><td class="mono">32</td><td>codice Baudot delle telescriventi</td></tr>
+        <tr><td class="mono">6</td><td class="mono">64</td><td>bastano per 50 simboli</td></tr>
+        <tr><td class="mono">7</td><td class="mono">128</td><td>ASCII</td></tr>
+        <tr><td class="mono">8</td><td class="mono">256</td><td>un byte: le tabelle «estese»</td></tr>
+        <tr><td class="mono">16</td><td class="mono">65 536</td><td>il primo Unicode</td></tr>
+        <tr><td class="mono">21</td><td class="mono">2 097 152</td><td>bastano per tutto Unicode di oggi</td></tr>
+      </table>
+    </div>
+    <div class="col">
+      <div class="esempio">
+        <p class="es-tit">Quanti bit per l'alfabeto di una tastiera semplice?</p>
+        <ol>
+          <li>Simboli: 26 maiuscole + 10 cifre + spazio e 13 segni di punteggiatura = <b>50</b>.</li>
+          <li>5 bit danno 2<sup>5</sup> = 32 codici: <b>non bastano</b>.</li>
+          <li>6 bit danno 2<sup>6</sup> = 64 codici: bastano, e ne avanzano 14.</li>
+        </ol>
+        <p class="es-ris">Servono 6 bit. Se aggiungiamo le 26 minuscole (76 simboli) ne servono 7.</p>
+      </div>
+      <div class="g" style="--c:2;gap:14px">
+        <div class="card soft" style="padding:14px 20px"><h3>Morse, 1838</h3><p class="small">Punti e linee di <b>lunghezza variabile</b>: la E, la lettera più frequente in inglese, è un solo punto.</p></div>
+        <div class="card soft" style="padding:14px 20px"><h3>Baudot, anni '70 dell'Ottocento</h3><p class="small"><b>5 bit</b> fissi per carattere: 32 codici e un tasto per passare da lettere a cifre.</p></div>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">La regola è la stessa della lezione sul binario: con n bit si contano 2^n combinazioni. Attenzione al verso del ragionamento: si parte dal numero di simboli e si cerca la potenza di 2 che lo supera. Errore tipico: rispondere 50/8 o «log di 50» senza arrotondare per eccesso. Baudot: brevetto del 1874; il codice che le telescriventi usarono nel Novecento è una sua evoluzione (ITA2). Morse usa codici a lunghezza variabile: è un'idea che ritroveremo in UTF-8, dove i caratteri più comuni occupano meno byte. Unicode arriva fino a U+10FFFF, che sta in 21 bit.</aside>
+</section>
+
+<section class="slide" data-es="3">
+  <div class="head"><p class="kicker">1963 · ASCII</p><h2>ASCII usa 7 bit: 128 codici per l'alfabeto inglese, le cifre, i segni e i comandi</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr)">
+    <div class="col">
+      <table class="data compact">
+        <tr><th>Codici</th><th>Che cosa contengono</th><th>Esempi</th></tr>
+        <tr><td class="mono">0–31</td><td>caratteri di controllo</td><td>tab 9, a capo 10</td></tr>
+        <tr><td class="mono">32</td><td>lo spazio</td><td class="mono">20 in hex</td></tr>
+        <tr><td class="mono">48–57</td><td>le cifre</td><td>'0' = 48, '9' = 57</td></tr>
+        <tr><td class="mono">65–90</td><td>le maiuscole</td><td>'A' = 65, 'Z' = 90</td></tr>
+        <tr><td class="mono">97–122</td><td>le minuscole</td><td>'a' = 97, 'z' = 122</td></tr>
+      </table>
+      <div class="card soft">
+        <p class="tag">Il trucco dei 32</p>
+        <p class="mono" style="font-size:26px">A = 65 = 0<b>1</b>0 0001<br>a = 97 = 0<b>1</b>1 0001</p>
+        <p class="small">Maiuscola e minuscola differiscono di <b>32</b>, cioè di <b>un solo bit</b>: per cambiare il caso basta accenderlo o spegnerlo.</p>
+      </div>
+      <p class="small muted"><b>ASCII</b> = American Standard Code for Information Interchange. Niente lettere accentate, niente €: era pensato per l'inglese.</p>
+    </div>
+    <div class="col">
+      <p class="tag">I caratteri stampabili: riga = prima cifra hex, colonna = seconda</p>
+      <div class="mono" style="display:grid;grid-template-columns:repeat(17,minmax(0,1fr));gap:3px;text-align:center;font-size:23px;line-height:44px;background:var(--card);border:2px solid var(--line);border-radius:16px;padding:10px">
+<div></div><div style="color:var(--muted);font-weight:700">0</div><div style="color:var(--muted);font-weight:700">1</div><div style="color:var(--muted);font-weight:700">2</div><div style="color:var(--muted);font-weight:700">3</div><div style="color:var(--muted);font-weight:700">4</div><div style="color:var(--muted);font-weight:700">5</div><div style="color:var(--muted);font-weight:700">6</div><div style="color:var(--muted);font-weight:700">7</div><div style="color:var(--muted);font-weight:700">8</div><div style="color:var(--muted);font-weight:700">9</div><div style="color:var(--muted);font-weight:700">A</div><div style="color:var(--muted);font-weight:700">B</div><div style="color:var(--muted);font-weight:700">C</div><div style="color:var(--muted);font-weight:700">D</div><div style="color:var(--muted);font-weight:700">E</div><div style="color:var(--muted);font-weight:700">F</div>
+<div style="color:var(--muted);font-weight:700">2</div><div><span style="font-size:13px">SP</span></div><div>!</div><div>"</div><div>#</div><div>$</div><div>%</div><div>&amp;</div><div>'</div><div>(</div><div>)</div><div>*</div><div>+</div><div>,</div><div>-</div><div>.</div><div>/</div>
+<div style="color:var(--muted);font-weight:700">3</div><div style="background:var(--accent);color:#fff;border-radius:6px">0</div><div>1</div><div>2</div><div>3</div><div>4</div><div>5</div><div>6</div><div>7</div><div>8</div><div>9</div><div>:</div><div>;</div><div>&lt;</div><div>=</div><div>&gt;</div><div>?</div>
+<div style="color:var(--muted);font-weight:700">4</div><div>@</div><div style="background:var(--accent);color:#fff;border-radius:6px">A</div><div>B</div><div>C</div><div>D</div><div>E</div><div>F</div><div>G</div><div>H</div><div>I</div><div>J</div><div>K</div><div>L</div><div>M</div><div>N</div><div>O</div>
+<div style="color:var(--muted);font-weight:700">5</div><div>P</div><div>Q</div><div>R</div><div>S</div><div>T</div><div>U</div><div>V</div><div>W</div><div>X</div><div>Y</div><div>Z</div><div>[</div><div>\</div><div>]</div><div>^</div><div>_</div>
+<div style="color:var(--muted);font-weight:700">6</div><div>`</div><div style="background:var(--accent);color:#fff;border-radius:6px">a</div><div>b</div><div>c</div><div>d</div><div>e</div><div>f</div><div>g</div><div>h</div><div>i</div><div>j</div><div>k</div><div>l</div><div>m</div><div>n</div><div>o</div>
+<div style="color:var(--muted);font-weight:700">7</div><div>p</div><div>q</div><div>r</div><div>s</div><div>t</div><div>u</div><div>v</div><div>w</div><div>x</div><div>y</div><div>z</div><div>{</div><div>|</div><div>}</div><div>~</div><div><span style="font-size:13px">DEL</span></div>
+      </div>
+      <div class="callout small"><b>Come si legge:</b> la A sta in riga 4, colonna 1, quindi vale <b>41</b> in esadecimale = 4 · 16 + 1 = <b>65</b>. La cifra 0 sta in riga 3: vale <b>30</b> hex = 48, non 0.</div>
+    </div>
+  </div>
+  <aside class="notes">ASCII fu pubblicato nel 1963 e rivisto nel 1967. Con 7 bit, nei byte da 8 bit il primo bit restava a 0. La griglia mostra i codici da 20 a 7F; quelli da 00 a 1F sono comandi per le telescriventi (a capo, tabulazione, campanello), e 7F è DEL. Il layout a righe di 16 rende comodo l'esadecimale: riga e colonna sono le due cifre. Il trucco dei 32: è il bit di peso 32 (il sesto da destra) che distingue maiuscole e minuscole; lo si sfrutta nei programmi per convertire il testo. Le cifre: il carattere '7' vale 55, non 7. Domanda per la classe, con risposta: «quanto vale la lettera K?» Riga 4, colonna B: 4B = 75.</aside>
+</section>
+
+<section class="slide" data-es="4, 5">
+  <div class="head"><p class="kicker">Esempio svolto</p><h2>Codificare un testo in ASCII è leggere la tabella; ordinare le parole è confrontare i codici</h2></div>
+  <div class="g" style="--c:2">
+    <div class="esempio">
+      <p class="es-tit">Codifica il messaggio «3E ok»</p>
+      <ol>
+        <li>Cinque caratteri: <b>3</b>, <b>E</b>, spazio, <b>o</b>, <b>k</b>. Lo spazio è un carattere come gli altri.</li>
+        <li>Dalla griglia: 3 → riga 3, col. 3 = <b>33</b> · E → <b>45</b> · spazio → <b>20</b> · o → <b>6F</b> · k → <b>6B</b>.</li>
+        <li>In decimale: 51 · 69 · 32 · 111 · 107.</li>
+        <li>In binario, 7 bit ciascuno: 0110011 · 1000101 · 0100000 · 1101111 · 1101011.</li>
+      </ol>
+      <p class="es-ris">«3E ok» = 33 45 20 6F 6B: 5 caratteri, 5 byte</p>
+    </div>
+    <div class="col">
+      <div class="esempio">
+        <p class="es-tit">In che ordine il computer mette: zebra, Albero, albero, Zebra?</p>
+        <ol>
+          <li>Si confronta la prima lettera: A = 65, Z = 90, a = 97, z = 122.</li>
+          <li>Tutte le maiuscole vengono prima di tutte le minuscole, perché 90 &lt; 97.</li>
+        </ol>
+        <p class="es-ris">Albero, Zebra, albero, zebra: Zebra prima di albero!</p>
+      </div>
+      <div class="callout small">Per questo i programmi seri non ordinano «per codice» ma con regole <b>linguistiche</b>, che ignorano maiuscole e accenti. Nei nomi dei file lo vedi ancora: alcuni programmi mettono «Zaino.txt» prima di «appunti.txt».</div>
+    </div>
+  </div>
+  <aside class="notes">Il primo esempio è da fare alla lavagna con la griglia della slide 4 accanto. Il binario: 33 hex = 011 0011, si scrive su 7 bit perché ASCII è a 7 bit (in memoria sarà un byte con un 0 davanti). Far notare che il carattere '3' non vale 3 ma 51 (33 hex). Il secondo esempio è il classico tranello di verifica: molti rispondono «albero» pensando al dizionario. In Java l'ordinamento linguistico si ottiene con la classe Collator; in un foglio di calcolo l'ordinamento ignora già le maiuscole. Il confronto tra stringhe avviene carattere per carattere, come nel dizionario, ma con i codici al posto dell'alfabeto.</aside>
+</section>
+
+<section class="slide" data-es="9">
+  <div class="head"><p class="kicker">8 bit, mille tabelle</p><h2>Con l'ottavo bit ogni paese riempì i codici da 128 a 255 a modo suo, e nacque il mojibake</h2></div>
+  <div class="g" style="--c:2">
+    <div class="col">
+      <p class="small">Con 8 bit i codici diventano 256: i primi 128 restano ASCII, gli altri 128 sono liberi. Ogni area del mondo li riempie con le sue lettere: <b>ISO 8859-1</b> (Latin-1) per l'Europa occidentale, <b>Windows-1252</b>, tabelle per il cirillico, il greco, l'ebraico…</p>
+      <table class="data compact">
+        <tr><th>Lo stesso byte <span class="mono">E8</span> (232) letto con…</th><th>diventa</th></tr>
+        <tr><td>ISO 8859-1 · Europa occidentale</td><td style="font-size:30px;font-weight:700">è</td></tr>
+        <tr><td>ISO 8859-5 · cirillico</td><td style="font-size:30px;font-weight:700">ш</td></tr>
+        <tr><td>Windows-1251 · cirillico di Windows</td><td style="font-size:30px;font-weight:700">и</td></tr>
+      </table>
+      <p class="small">Un file contiene <b>solo i byte</b>, non il nome della tabella. Se chi legge sceglie una tabella diversa da chi ha scritto, i byte sono giusti ma i caratteri no.</p>
+    </div>
+    <div class="col">
+      <div class="def" data-label="Mojibake">Testo scritto con una codifica e letto con un'altra: al posto delle lettere compaiono <b>simboli sbagliati</b>. La parola è giapponese e vuol dire «trasformazione dei caratteri».</div>
+      <div class="esempio">
+        <p class="es-tit">Perché «caffè» diventa «caffÃ¨»</p>
+        <ol>
+          <li>Il file è salvato in UTF-8: la è occupa <b>due byte</b>, <span class="mono">C3 A8</span> (lo vedremo tra poco).</li>
+          <li>Il browser crede che sia Latin-1, dove ogni byte è un carattere.</li>
+          <li>In Latin-1 <span class="mono">C3</span> = <b>Ã</b> e <span class="mono">A8</span> = <b>¨</b>.</li>
+        </ol>
+        <p class="es-ris">Due caratteri al posto di uno: è il listino del bar della slide 2</p>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">Negli anni Ottanta e Novanta ogni sistema operativo e ogni paese aveva la sua tabella a 8 bit. Windows-1252 è quasi uguale a Latin-1 ma usa i codici 128-159 per altri segni, tra cui l'euro (80 hex): per questo nel listino «€» diventa «â‚¬», tre caratteri, perché in UTF-8 l'euro occupa tre byte. Per le lingue con migliaia di ideogrammi (cinese, giapponese) un byte non bastava e c'erano codifiche a più byte, a loro volta diverse tra loro. Il problema non si risolve con una tabella in più: serve una tabella unica per tutto il mondo. Mojibake: 文字化け, moji (carattere) e bake (trasformarsi).</aside>
+</section>
+
+<section class="slide" data-es="7">
+  <div class="head"><p class="kicker">Unicode</p><h2>Unicode dà un numero unico, il code point, a ogni carattere di ogni lingua del mondo</h2></div>
+  <div class="g" style="--c:2">
+    <div class="col">
+      <div class="def" data-label="Code point">Il numero che Unicode assegna a un carattere. Si scrive <b>U+</b> seguito dall'esadecimale, almeno 4 cifre: <span class="mono">U+0041</span> è la A.</div>
+      <table class="data compact">
+        <tr><th>Carattere</th><th>Code point</th><th>In decimale</th></tr>
+        <tr><td style="font-size:28px;font-weight:700">A</td><td class="mono">U+0041</td><td>65, come in ASCII</td></tr>
+        <tr><td style="font-size:28px;font-weight:700">è</td><td class="mono">U+00E8</td><td>232, come in Latin-1</td></tr>
+        <tr><td style="font-size:28px;font-weight:700">ω</td><td class="mono">U+03C9</td><td>969, omega greca</td></tr>
+        <tr><td style="font-size:28px;font-weight:700">€</td><td class="mono">U+20AC</td><td>8364</td></tr>
+        <tr><td>pollice in su</td><td class="mono">U+1F44D</td><td>128 077, un'emoji</td></tr>
+      </table>
+    </div>
+    <div class="col">
+      <ul class="points small">
+        <li>Spazio per <b>1 114 112</b> code point, da U+0000 a U+10FFFF; oggi ne sono assegnati <b>oltre 150 000</b>.</li>
+        <li>Lettere di oltre 160 sistemi di scrittura, simboli matematici e musicali, scritture antiche, emoji.</li>
+        <li>I primi 128 code point <b>sono ASCII</b>, i primi 256 sono Latin-1: i vecchi testi restano validi.</li>
+        <li>Unicode dice <b>quale numero</b> ha un carattere, non come salvarlo in byte: quello è il compito di <b>UTF-8</b>.</li>
+      </ul>
+      <p class="cit">«Unicode vuole rispondere al bisogno di una codifica del testo mondiale che funzioni e sia affidabile.» <span>Joseph D. Becker, Unicode 88, 1988</span></p>
+      <div class="callout small">Ogni anno il <b>Consorzio Unicode</b> pubblica una nuova versione con nuovi caratteri. Chiunque può proporne uno, ma deve dimostrare che sarà usato davvero.</div>
+    </div>
+  </div>
+  <aside class="notes">La citazione è una nostra traduzione da «Unicode is intended to address the need for a workable, reliable world text encoding» (J. D. Becker, Xerox, proposta Unicode 88, 29 agosto 1988). Becker pensava a 16 bit (65 536 caratteri); poi si è visto che non bastavano e lo spazio è stato portato a 17 × 65 536 = 1 114 112. Il Consorzio Unicode è nato nel 1991, anno della versione 1.0. Il conto da U+20AC a decimale: 2·4096 + 0·256 + 10·16 + 12 = 8364, collegamento con l'esadecimale. I numeri esatti di caratteri e scritture crescono a ogni versione: per dati aggiornati si cita unicode.org. Le emoji non si mostrano come disegno in queste slide: il disegno dipende dal font del dispositivo.</aside>
+</section>
+
+<section class="slide" data-es="6">
+  <div class="head"><p class="kicker">UTF-8</p><h2>UTF-8 salva ogni code point in 1, 2, 3 o 4 byte: pochi per i caratteri comuni, di più per i rari</h2></div>
+  <table class="data compact">
+    <tr><th>Code point</th><th>Byte</th><th>Schema dei bit</th><th>Bit utili</th><th>Esempi</th></tr>
+    <tr><td class="mono">U+0000 – U+007F</td><td class="mono"><b>1</b></td><td class="mono">0xxxxxxx</td><td class="mono">7</td><td>A, 7, spazio: identici ad ASCII</td></tr>
+    <tr><td class="mono">U+0080 – U+07FF</td><td class="mono"><b>2</b></td><td class="mono">110xxxxx 10xxxxxx</td><td class="mono">11</td><td>è, à, ò, ω, lettere cirilliche</td></tr>
+    <tr><td class="mono">U+0800 – U+FFFF</td><td class="mono"><b>3</b></td><td class="mono">1110xxxx 10xxxxxx 10xxxxxx</td><td class="mono">16</td><td>€, cinese, giapponese</td></tr>
+    <tr><td class="mono">U+10000 – U+10FFFF</td><td class="mono"><b>4</b></td><td class="mono">11110xxx 10xxxxxx 10xxxxxx 10xxxxxx</td><td class="mono">21</td><td>emoji, scritture antiche</td></tr>
+  </table>
+  <div class="g" style="--c:3">
+    <div class="card"><h3>Il primo byte dice la lunghezza</h3><p class="small">Inizia con <span class="mono">0</span>: 1 byte. Con <span class="mono">110</span>: 2 byte. Con <span class="mono">1110</span>: 3. Con <span class="mono">11110</span>: 4.</p></div>
+    <div class="card"><h3>I byte di seguito iniziano con 10</h3><p class="small">Si riconoscono sempre: anche a metà di un file si trova subito dove comincia il carattere successivo.</p></div>
+    <div class="card fill"><h3>Compatibile con ASCII</h3><p class="small">Un testo ASCII è già un testo UTF-8 valido, byte per byte. Per questo ha vinto.</p></div>
+  </div>
+  <p class="small muted"><b>Un po' di storia.</b> UTF-8 fu progettato nel settembre 1992 da Ken Thompson e Rob Pike, ai Bell Labs. Oggi lo usa circa il <b>98% dei siti web</b>, ed è la codifica predefinita di HTML5, di VS Code e di Linux.</p>
+  <aside class="notes">UTF = Unicode Transformation Format. Esistono anche UTF-16 (unità da 16 bit, usato dentro Windows, Java e JavaScript) e UTF-32 (sempre 4 byte); sul web e nei file di testo si usa UTF-8. Thompson e Pike, gli stessi ambienti di Unix e del linguaggio C, lo schizzarono secondo il racconto di Pike su una tovaglietta di una tavola calda del New Jersey. Il dato del 98% viene dalle statistiche W3Techs. Far notare l'idea di Morse: i caratteri frequenti in inglese costano 1 byte, quelli rari 4. Per l'italiano quasi tutto è da 1 byte, le vocali accentate da 2.</aside>
+</section>
+
+<section class="slide" data-es="10">
+  <div class="head"><p class="kicker">Esempio svolto</p><h2>Per convertire a mano un code point in UTF-8 si scelgono i byte, poi si riempie lo schema da destra</h2></div>
+  <div class="g" style="--c:2">
+    <div class="esempio">
+      <p class="es-tit">La è: U+00E8 → ?</p>
+      <ol>
+        <li><b>Quanti byte?</b> E8 = 232 sta tra U+0080 e U+07FF: <b>2 byte</b>, schema <span class="mono">110xxxxx 10xxxxxx</span>, 11 bit utili.</li>
+        <li><b>In binario su 11 bit:</b> E8 = 1110 1000 → <span class="mono">000 1110 1000</span>.</li>
+        <li><b>Dividi da destra:</b> gli ultimi 6 bit <span class="mono">101000</span>, i primi 5 <span class="mono">00011</span>.</li>
+        <li><b>Riempi lo schema:</b> <span class="mono">110<b>00011</b> 10<b>101000</b></span>.</li>
+        <li><b>In esadecimale:</b> 1100 0011 = <b>C3</b>, 1010 1000 = <b>A8</b>.</li>
+      </ol>
+      <p class="es-ris">è = U+00E8 = C3 A8 in UTF-8</p>
+    </div>
+    <div class="esempio">
+      <p class="es-tit">L'euro: U+20AC → ?</p>
+      <ol>
+        <li><b>Quanti byte?</b> 20AC sta tra U+0800 e U+FFFF: <b>3 byte</b>, 16 bit utili.</li>
+        <li><b>In binario:</b> 2 0 A C → <span class="mono">0010 0000 1010 1100</span>.</li>
+        <li><b>Dividi da destra in 4 + 6 + 6:</b> <span class="mono">0010</span> · <span class="mono">000010</span> · <span class="mono">101100</span>.</li>
+        <li><b>Riempi:</b> <span class="mono">1110<b>0010</b> 10<b>000010</b> 10<b>101100</b></span>.</li>
+        <li><b>In esadecimale:</b> E2 · 82 · AC.</li>
+      </ol>
+      <p class="es-ris">€ = U+20AC = E2 82 AC in UTF-8</p>
+    </div>
+  </div>
+  <div class="g" style="--c:3">
+    <div class="card"><h3>Al contrario: dai byte al carattere</h3><p class="small"><span class="mono">C3 B9</span> = <span class="mono">110<b>00011</b> 10<b>111001</b></span>. Togli i prefissi e unisci: <span class="mono">00011 111001</span> = F9 → U+00F9 = <b>ù</b>.</p></div>
+    <div class="card"><h3>Controllo veloce sul primo byte</h3><p class="small"><span class="mono">00–7F</span> 1 byte · <span class="mono">C2–DF</span> 2 byte · <span class="mono">E0–EF</span> 3 byte · <span class="mono">F0–F4</span> 4 byte. I byte di seguito stanno sempre tra <span class="mono">80</span> e <span class="mono">BF</span>.</p></div>
+    <div class="card fill"><h3>Perché le vocali accentate iniziano con C3?</h3><p class="small">à, è, ì, ò, ù stanno tra U+00C0 e U+00FF: i primi 5 bit sono sempre 00011, quindi il primo byte è sempre 110 00011 = C3.</p></div>
+  </div>
+  <aside class="notes">Il passaggio dove si sbaglia di più è il 3: dividere da sinistra invece che da destra. I bit si riempiono sempre partendo dagli ultimi, aggiungendo zeri davanti se mancano. Controllo veloce: il primo byte di un carattere da 2 byte è sempre tra C2 e DF, da 3 byte tra E0 e EF, da 4 byte tra F0 e F4; i byte di seguito sono sempre tra 80 e BF. Ritroveremo C3 A8 ed E2 82 AC nel laboratorio con l'editor esadecimale. Per i caratteri da 1 byte non c'è nulla da fare: il byte è il code point stesso.</aside>
+</section>
+
+<section class="slide" data-es="8, 11, 12">
+  <div class="head"><p class="kicker">Caratteri e byte</p><h2>Caratteri e byte sono due conti diversi: «Però costa 5 €» ha 14 caratteri ma occupa 17 byte</h2></div>
+  <div style="display:flex;gap:6px;text-align:center">
+<div style="flex:1;border:2px solid var(--line);border-radius:10px;overflow:hidden;background:var(--card)"><p style="font-size:30px;font-weight:700;line-height:48px">P</p><p class="mono" style="font-size:18px;padding:3px 0;border-top:2px solid var(--line)">50</p></div>
+<div style="flex:1;border:2px solid var(--line);border-radius:10px;overflow:hidden;background:var(--card)"><p style="font-size:30px;font-weight:700;line-height:48px">e</p><p class="mono" style="font-size:18px;padding:3px 0;border-top:2px solid var(--line)">65</p></div>
+<div style="flex:1;border:2px solid var(--line);border-radius:10px;overflow:hidden;background:var(--card)"><p style="font-size:30px;font-weight:700;line-height:48px">r</p><p class="mono" style="font-size:18px;padding:3px 0;border-top:2px solid var(--line)">72</p></div>
+<div style="flex:2;border:2px solid var(--line);border-radius:10px;overflow:hidden;background:var(--accent);color:#fff"><p style="font-size:30px;font-weight:700;line-height:48px">ò</p><p class="mono" style="font-size:18px;padding:3px 0;border-top:2px solid var(--line)">C3 B2</p></div>
+<div style="flex:1;border:2px solid var(--line);border-radius:10px;overflow:hidden;background:var(--card)"><p style="font-size:30px;font-weight:700;line-height:48px"><span style="font-size:17px;color:var(--muted)">spazio</span></p><p class="mono" style="font-size:18px;padding:3px 0;border-top:2px solid var(--line)">20</p></div>
+<div style="flex:1;border:2px solid var(--line);border-radius:10px;overflow:hidden;background:var(--card)"><p style="font-size:30px;font-weight:700;line-height:48px">c</p><p class="mono" style="font-size:18px;padding:3px 0;border-top:2px solid var(--line)">63</p></div>
+<div style="flex:1;border:2px solid var(--line);border-radius:10px;overflow:hidden;background:var(--card)"><p style="font-size:30px;font-weight:700;line-height:48px">o</p><p class="mono" style="font-size:18px;padding:3px 0;border-top:2px solid var(--line)">6F</p></div>
+<div style="flex:1;border:2px solid var(--line);border-radius:10px;overflow:hidden;background:var(--card)"><p style="font-size:30px;font-weight:700;line-height:48px">s</p><p class="mono" style="font-size:18px;padding:3px 0;border-top:2px solid var(--line)">73</p></div>
+<div style="flex:1;border:2px solid var(--line);border-radius:10px;overflow:hidden;background:var(--card)"><p style="font-size:30px;font-weight:700;line-height:48px">t</p><p class="mono" style="font-size:18px;padding:3px 0;border-top:2px solid var(--line)">74</p></div>
+<div style="flex:1;border:2px solid var(--line);border-radius:10px;overflow:hidden;background:var(--card)"><p style="font-size:30px;font-weight:700;line-height:48px">a</p><p class="mono" style="font-size:18px;padding:3px 0;border-top:2px solid var(--line)">61</p></div>
+<div style="flex:1;border:2px solid var(--line);border-radius:10px;overflow:hidden;background:var(--card)"><p style="font-size:30px;font-weight:700;line-height:48px"><span style="font-size:17px;color:var(--muted)">spazio</span></p><p class="mono" style="font-size:18px;padding:3px 0;border-top:2px solid var(--line)">20</p></div>
+<div style="flex:1;border:2px solid var(--line);border-radius:10px;overflow:hidden;background:var(--card)"><p style="font-size:30px;font-weight:700;line-height:48px">5</p><p class="mono" style="font-size:18px;padding:3px 0;border-top:2px solid var(--line)">35</p></div>
+<div style="flex:1;border:2px solid var(--line);border-radius:10px;overflow:hidden;background:var(--card)"><p style="font-size:30px;font-weight:700;line-height:48px"><span style="font-size:17px;color:var(--muted)">spazio</span></p><p class="mono" style="font-size:18px;padding:3px 0;border-top:2px solid var(--line)">20</p></div>
+<div style="flex:3;border:2px solid var(--line);border-radius:10px;overflow:hidden;background:var(--accent);color:#fff"><p style="font-size:30px;font-weight:700;line-height:48px">€</p><p class="mono" style="font-size:18px;padding:3px 0;border-top:2px solid var(--line)">E2 82 AC</p></div>
+  </div>
+  <div class="g" style="--c:3">
+    <div class="col">
+      <div class="formula" style="font-size:36px"><small>byte UTF-8 di «Però costa 5 €»</small>12 × 1 + 1 × 2 + 1 × 3 = 17</div>
+      <p class="small">E «città»? c, i, t, t da un byte, la à da due: <b>5 caratteri, 6 byte</b>: <span class="mono">63 69 74 74 C3 A0</span>.</p>
+    </div>
+    <div class="esempio">
+      <p class="es-tit">Un caso nuovo: l'SMS con l'emoji</p>
+      <ol>
+        <li>Un SMS ha <b>140 byte</b> = 1120 bit.</li>
+        <li>Con l'alfabeto GSM a 7 bit (lettere, cifre, è à ò ù ì): 1120 / 7 = <b>160</b> caratteri.</li>
+        <li>Basta <b>un'emoji</b> e il telefono passa a 16 bit per carattere: 1120 / 16 = <b>70</b>.</li>
+      </ol>
+      <p class="es-ris">Una sola emoji: da 160 a 70 caratteri per SMS</p>
+    </div>
+    <div class="col">
+      <div class="callout hl small"><b>Quanto spazio occupa un testo?</b> In UTF-8 dipende dai caratteri: l'italiano è quasi tutto da 1 byte, il russo e il greco da 2, il cinese da 3, le emoji da 4.</div>
+      <p class="small muted">Lo stesso conto serve per i limiti di un campo in un database o di un messaggio: «massimo 255» caratteri o byte?</p>
+    </div>
+  </div>
+  <aside class="notes">La striscia mostra un riquadro per carattere, largo in proporzione ai suoi byte: le due celle colorate sono quelle fuori da ASCII. Il conto: P, e, r, tre spazi, c, o, s, t, a, 5 sono 12 caratteri da 1 byte; ò da 2; € da 3. Se il file salvato risulta di 20 byte, c'è il BOM (slide 12). Il caso dell'SMS: l'alfabeto GSM 03.38 a 7 bit contiene le minuscole accentate italiane, ma non le emoji; con un carattere fuori tabella tutto il messaggio passa a UCS-2, 16 bit per carattere, e un'emoji come il pollice conta addirittura per due unità. Se il testo è più lungo, il telefono lo spezza in più SMS concatenati, ciascuno con un po' di spazio in meno per l'intestazione.</aside>
+</section>
+
+<section class="slide" data-es="16">
+  <div class="head"><p class="kicker">Emoji e lettere sosia</p><h2>Un'emoji è un carattere come la A, ma a volte è fatta di più code point uniti</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr)">
+    <div class="col">
+      <table class="data compact">
+        <tr><th>Emoji</th><th>Code point</th><th>Byte</th></tr>
+        <tr><td>pollice in su</td><td class="mono">U+1F44D</td><td class="mono">4</td></tr>
+        <tr><td>pollice in su, pelle media</td><td class="mono">U+1F44D U+1F3FD</td><td class="mono">8</td></tr>
+        <tr><td>famiglia: uomo, donna, bambina</td><td class="mono">U+1F468 U+200D U+1F469 U+200D U+1F467</td><td class="mono">18</td></tr>
+      </table>
+      <ul class="points small">
+        <li>Il colore della pelle è un <b>modificatore</b>: un secondo code point subito dopo.</li>
+        <li>Le famiglie sono emoji unite dal carattere invisibile <b>ZWJ</b> (U+200D, «zero width joiner»).</li>
+        <li>Il <b>disegno</b> lo sceglie il font del sistema: la stessa emoji è diversa su Android e iPhone.</li>
+      </ul>
+      <table class="data compact">
+        <tr><th>Tre misure della «famiglia»</th><th>Risultato</th></tr>
+        <tr><td>code point</td><td class="mono">5</td></tr>
+        <tr><td>unità da 16 bit (<span class="mono">.length</span> in JavaScript e Java)</td><td class="mono">8</td></tr>
+        <tr><td>byte in UTF-8</td><td class="mono">18 = 4 + 3 + 4 + 3 + 4</td></tr>
+      </table>
+    </div>
+    <div class="col">
+      <div class="card soft">
+        <p class="tag">Lettere sosia</p>
+        <p class="small">La <b>а</b> cirillica (U+0430) è identica alla <b>a</b> latina (U+0061), ma per il computer sono due caratteri diversi. Un truffatore può registrare un indirizzo che sembra quello di un sito famoso scritto con lettere cirilliche. Per difendersi, i browser possono mostrarlo nella forma tecnica <span class="mono">xn--…</span> (Punycode).</p>
+      </div>
+      <div class="callout small"><b>«Quanti caratteri?»</b> non ha una sola risposta. Chi scrive un programma deve dire che cosa conta: code point, unità o byte.</div>
+      <p class="nota-ai">Un modello linguistico non vede lettere: trasforma il testo in byte UTF-8 e poi in <b>token</b>, pezzi di parola. Per questo a volte sbaglia a contare le lettere di una parola.</p>
+    </div>
+  </div>
+  <aside class="notes">Se un telefono vecchio non conosce una sequenza unita, mostra le singole emoji una accanto all'altra. Il conto della famiglia: ogni persona è fuori dal piano base, 4 byte; lo ZWJ è nella fascia da 3 byte. JavaScript e Java contano le unità UTF-16: un carattere oltre U+FFFF ne occupa due (una «coppia surrogata»), per questo "pollice".length vale 2. I byte del pollice sono F0 9F 91 8D. Lo si prova nel laboratorio in console. Attacco omografo: nel 2017 il ricercatore Xudong Zheng registrò xn--80ak6aa92e.com, scritto con lettere cirilliche, che alcuni browser mostravano come un noto indirizzo; da allora i browser mostrano il Punycode quando mescolano alfabeti sospetti. Token: molti modelli usano un vocabolario costruito a partire dai byte UTF-8; le parole inglesi comuni sono spesso un token solo, l'italiano e le emoji ne usano di più.</aside>
+</section>
+
+<section class="slide" data-es="13, 17, 18">
+  <div class="head"><p class="kicker">Nelle pagine web</p><h2>Una pagina si legge bene se il file è salvato in <span style="white-space:nowrap">UTF-8</span> e lo dichiara: meta charset e intestazione HTTP</h2></div>
+  <div class="g" style="--c:2">
+    <div class="col">
+      <pre class="code" style="font-size:22px"><span class="k">&lt;head&gt;</span>
+  <span class="k">&lt;meta</span> charset=<span class="s">"utf-8"</span><span class="k">&gt;</span>   <span class="c">&lt;!-- prima di tutto --&gt;</span>
+  <span class="k">&lt;title&gt;</span>Listino del bar<span class="k">&lt;/title&gt;</span>
+<span class="k">&lt;/head&gt;</span></pre>
+      <ul class="points small">
+        <li><b>Il file</b>: in VS Code la barra in basso deve dire <b>UTF-8</b>; se no, clic e «Salva con codifica».</li>
+        <li><b>La pagina</b>: <code>&lt;meta charset="utf-8"&gt;</code> come primo elemento della head.</li>
+        <li><b>Il server</b>: se nella risposta HTTP c'è la codifica, vince sulla meta:<br><span class="mono" style="white-space:nowrap">Content-Type: text/html; charset=utf-8</span></li>
+        <li><b>Riferimenti numerici</b>: <span class="mono">&amp;#232;</span> o <span class="mono">&amp;#xE8;</span> = è, <span class="mono">&amp;#x20AC;</span> = €. Il code point in decimale o in hex; funzionano con qualsiasi codifica.</li>
+      </ul>
+    </div>
+    <div class="col">
+      <table class="data compact">
+        <tr><th>Sintomo</th><th>Causa</th><th>Rimedio</th></tr>
+        <tr><td class="mono" style="font-size:24px">caffÃ¨</td><td>byte UTF-8 letti come Latin-1 o Windows-1252</td><td>dichiarare utf-8 nella meta</td></tr>
+        <tr><td class="mono" style="font-size:24px">caff�</td><td>byte Latin-1 letti come UTF-8: E8 da solo non è valido</td><td>risalvare il file in UTF-8</td></tr>
+        <tr><td class="mono" style="font-size:24px">caff?</td><td>il carattere si è perso in una conversione</td><td>tornare all'originale: il ? non si recupera</td></tr>
+      </table>
+      <div class="callout hl small"><b>Il carattere �</b> (U+FFFD, «carattere di sostituzione») è il modo in cui il browser dice: «qui c'erano byte che non formano UTF-8 valido».</div>
+      <p class="small muted"><b>BOM</b>: alcuni programmi mettono all'inizio del file i byte <span class="mono">EF BB BF</span> per dire «sono UTF-8». È innocuo, ma rende il file più lungo di 3 byte.</p>
+    </div>
+  </div>
+  <aside class="notes">La meta charset deve stare nei primi 1024 byte del file: per questo va messa per prima, prima del title. Se il server dichiara una codifica nell'intestazione Content-Type, il browser segue quella: nei DevTools, scheda Rete, si vede nelle intestazioni della risposta (collegamento con la lezione sul web). I riferimenti con nome come &amp;egrave; ed &amp;euro; funzionano ancora, ma con un file salvato in UTF-8 non servono: si scrive la è direttamente. Restano indispensabili &amp;lt;, &amp;gt; e &amp;amp;, come visto nella lezione su HTML. Diagnosi del listino della slide 2: «Ã¨» è il primo caso; il file era giusto, mancava la meta charset (o il server dichiarava un'altra codifica).</aside>
+</section>
+
+<section class="slide" data-es="14">
+  <div class="head"><p class="kicker">Attenzione</p><h2>Gli errori più comuni nelle verifiche sulla codifica dei caratteri</h2></div>
+  <div class="errori">
+    <div class="no">«ASCII usa 8 bit e ha 256 caratteri.»</div>
+    <div class="si">ASCII usa <b>7 bit</b>, 128 caratteri. Le tabelle a 8 bit come Latin-1 sono estensioni.</div>
+    <div class="no">«Il carattere '7' ha codice 7.»</div>
+    <div class="si">Le cifre partono da 48: '7' = 55 (37 hex). Il numero 7 e il carattere '7' sono cose diverse.</div>
+    <div class="no">«Unicode e UTF-8 sono la stessa cosa.»</div>
+    <div class="si">Unicode assegna il <b>numero</b> (code point); UTF-8 lo trasforma in <b>byte</b>.</div>
+    <div class="no">«In UTF-8 ogni carattere occupa 1 byte» oppure «2 byte».</div>
+    <div class="si">Da 1 a 4 byte secondo il code point: A 1, è 2, € 3, emoji 4.</div>
+    <div class="no">«è vale 232, che sta in un byte, quindi in UTF-8 occupa 1 byte.»</div>
+    <div class="si">In UTF-8 un byte solo vale fino a 127. Da 128 a 2047 servono 2 byte.</div>
+    <div class="no">Nella conversione dividere i bit partendo da sinistra.</div>
+    <div class="si">Si riempie lo schema <b>da destra</b>: prima gli ultimi 6 bit, poi gli altri, con zeri davanti.</div>
+    <div class="no">«Vedo caffÃ¨: il file è rovinato.»</div>
+    <div class="si">I byte sono giusti, è sbagliata la tabella con cui vengono letti: si corregge la dichiarazione.</div>
+  </div>
+  <aside class="notes">Ripasso prima della verifica: coprire la colonna di destra e far correggere a voce, con il perché. L'errore sulla è da 1 byte è il più subdolo: confonde la codifica Latin-1 (dove è un byte, E8) con UTF-8 (dove un byte che inizia con 1 non può stare da solo). Altro errore frequente: scrivere U+E8 invece di U+00E8; il code point si scrive con almeno quattro cifre.</aside>
+</section>
+
+<section class="slide dark" data-es="15, 19">
+  <div class="head"><p class="kicker">Riepilogo</p><h2>Che cosa portiamo a casa</h2></div>
+  <div class="g" style="--c:2">
+    <ul class="points">
+      <li>Una <b>codifica</b> è una tabella condivisa carattere ↔ numero</li>
+      <li>Per N simboli servono n bit, con <b>2<sup>n</sup> ≥ N</b></li>
+      <li><b>ASCII</b>: 7 bit, 128 caratteri; A = 65, a = 97, '0' = 48</li>
+      <li>Tabelle diverse a 8 bit → <b>mojibake</b></li>
+      <li><b>Unicode</b>: un code point per ogni carattere, U+0000 – U+10FFFF</li>
+      <li><b>UTF-8</b>: da 1 a 4 byte, compatibile con ASCII</li>
+      <li>Caratteri, code point e byte sono <b>tre conti diversi</b></li>
+    </ul>
+    <div class="col">
+      <div class="callout hl small"><b>In verifica:</b> quasi sempre una conversione a mano (code point → byte UTF-8, mostrando lo schema), il conto di caratteri e byte di una frase, e un «perché vedo caffÃ¨?» da spiegare.</div>
+      <dl class="glossario">
+        <dt>Codifica</dt><dd>tabella che lega caratteri e numeri</dd>
+        <dt>ASCII</dt><dd>codifica a 7 bit del 1963</dd>
+        <dt>Latin-1</dt><dd>ISO 8859-1, tabella a 8 bit per l'Europa occidentale</dd>
+        <dt>Unicode</dt><dd>lo standard che numera tutti i caratteri</dd>
+        <dt>Code point</dt><dd>il numero Unicode di un carattere, U+…</dd>
+        <dt>UTF-8</dt><dd>trasforma un code point in 1-4 byte</dd>
+        <dt>Mojibake</dt><dd>testo letto con la codifica sbagliata</dd>
+        <dt>Glifo</dt><dd>il disegno di un carattere, scelto dal font</dd>
+      </dl>
+    </div>
+  </div>
+  <aside class="notes">Prossima lezione del percorso: le immagini raster, dove i numeri rappresentano i colori dei pixel (collegamento con rgb() della lezione sul CSS). Gli esercizi sono nel file a parte: quiz, conversioni da completare, domande da verifica, due laboratori (console del browser, VS Code con editor esadecimale) e un compito di realtà sulla tabella dei caratteri.</aside>
+</section>
+
+<script src="percorso.js"></script>
+</body>
+</html>

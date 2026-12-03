@@ -1,0 +1,506 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Architetture SOA, web service e HTTP · Novaula</title>
+<link rel="stylesheet" href="percorso.css">
+</head>
+<body data-accent="rosa" data-esercizi="tpsi5-soa-esercizi.html">
+
+<section class="slide cover">
+  <p class="kicker">TPSI · Progettare e utilizzare web service · Lezione 2 di 5</p>
+  <h1>Architetture SOA,<br>web service e HTTP</h1>
+  <div class="g" style="--c:2;gap:40px;max-width:1560px">
+    <p class="lead">Dal grande programma unico a decine di servizi che collaborano, scritti in linguaggi diversi da aziende diverse. Come si organizzano, in che formato si scambiano i dati e che cosa c'è scritto, riga per riga, dentro una richiesta HTTP.</p>
+    <div class="card" style="background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.12);color:var(--night-ink)">
+      <p class="tag" style="color:var(--hl)">Alla fine della lezione saprai</p>
+      <ul class="points small">
+        <li>distinguere monolite, SOA e microservizi e giustificare una scelta</li>
+        <li>spiegare i principi di un servizio, il ruolo dell'ESB e dell'API gateway</li>
+        <li>definire un web service e scrivere lo stesso dato in XML e in JSON corretti</li>
+        <li>leggere e scrivere una richiesta e una risposta HTTP/1.1</li>
+        <li>dire quali metodi sono sicuri e idempotenti e scegliere il codice di stato giusto</li>
+        <li>usare gli header principali: Content-Type, Accept, Authorization, Location</li>
+      </ul>
+    </div>
+  </div>
+  <aside class="notes">Durata: 5 ore più gli esercizi. Unisce tre argomenti classici: «Le architetture orientate ai servizi», «I web service» e «I web service e il protocollo HTTP». Divisione consigliata: ora 1 slide 2-6 (monolite, SOA, ESB, microservizi), ora 2 slide 7-9 (confronto, esempio svolto, API gateway) e il laboratorio sul gateway, ora 3 slide 10-11 (web service, XML e JSON), ora 4 slide 12-15 (HTTP: messaggio, metodi, codici, header), ora 5 laboratori HTTP con curl, DevTools e il server Java. Prerequisiti: lezione precedente (RPC, idempotenza, timeout), HTTP di base da Sistemi e reti. Riferimento per HTTP: RFC 9110 (semantica di HTTP, 2022). Prossima lezione: Web service SOAP e WSDL in Java.</aside>
+</section>
+
+<section class="slide" data-es="1">
+  <div class="head"><p class="kicker">Da dove ripartiamo</p><h2>Sapete chiamare un metodo remoto: ora i servizi sono decine, in aziende e linguaggi diversi</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1fr 1.1fr">
+    <div class="col">
+      <p class="tag">Che cosa sapete già</p>
+      <table class="data compact">
+        <tr><td><b>RPC</b></td><td>stub, skeleton, marshalling: chiamare un metodo su un'altra macchina</td></tr>
+        <tr><td><b>Guasti</b></td><td>dopo un timeout il client non sa che cosa è successo</td></tr>
+        <tr><td><b>Idempotenza</b></td><td>si riprova senza danni solo ciò che ripetuto non cambia l'effetto</td></tr>
+        <tr><td><b>JSON-RPC</b></td><td>method, params e id viaggiano in JSON dentro HTTP</td></tr>
+      </table>
+      <p class="small"><b>Che cosa manca:</b> come si organizza un sistema fatto di tanti servizi, come si parlano programmi scritti in linguaggi diversi, e che cosa contiene davvero un messaggio HTTP.</p>
+    </div>
+    <div class="col">
+      <div class="esempio">
+        <p class="es-tit">Un caso di tutti i giorni · una pizza ordinata con l'app</p>
+        <ol>
+          <li>L'app di consegne chiede il menu al gestionale della pizzeria e la strada al servizio di mappe.</li>
+          <li>Il pagamento passa dal fornitore dei pagamenti, dal circuito della carta e da due banche.</li>
+          <li>La notifica «il rider è arrivato» parte dal servizio push del sistema operativo del telefono.</li>
+        </ol>
+        <p class="es-ris">più di sei aziende, nessuna con lo stesso linguaggio o lo stesso database</p>
+      </div>
+      <div class="callout small">Funziona perché si sono messe d'accordo su <b>tre cose comuni</b>: un'architettura a servizi, un formato dei dati (XML o JSON) e un protocollo di trasporto (HTTP). Sono i tre blocchi di questa lezione.</div>
+    </div>
+  </div>
+  <aside class="notes">Il caso della pizza si può ricostruire alla lavagna come mappa: app di consegne, pizzeria (o il suo gestionale), mappe, fornitore dei pagamenti, circuito della carta, banca del cliente, banca della pizzeria, notifiche push (Apple o Google), spesso un servizio di SMS. Ognuno è un servizio con un contratto pubblico. Collegamento con la lezione precedente: ognuna di queste chiamate è una chiamata remota, con tutti i problemi di guasti e timeout già visti.</aside>
+</section>
+
+<section class="slide" data-es="5">
+  <div class="head"><p class="kicker">Il punto di partenza</p><h2>Un monolite mette tutto in un solo programma: è semplice finché è piccolo</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1fr 1.15fr">
+    <div class="col">
+      <div class="def" data-label="Monolite">Applicazione in cui interfaccia, logica e accesso ai dati stanno in un <b>unico programma</b>, che si compila, si installa e si avvia tutto insieme, con <b>un solo database</b>.</div>
+      <div class="org" style="gap:40px;font-size:23px">
+        <div class="org-box top acc">Applicazione unica<br><span style="font-weight:400;font-size:20px">Catalogo · Carrello · Ordini · Pagamenti · Utenti</span></div>
+        <div class="org-row" style="--l:50%;--r:50%"><div class="org-box">Un database<br><span style="font-weight:400;font-size:20px">tutte le tabelle insieme</span></div></div>
+      </div>
+    </div>
+    <div class="col">
+      <div class="g stretch" style="--c:2">
+        <div class="card soft"><p class="tag">Pregi</p><ul class="points small"><li>semplice da scrivere e da testare</li><li>chiamate tra moduli velocissime: sono chiamate di metodo</li><li>una sola cosa da installare</li></ul></div>
+        <div class="card soft"><p class="tag">Difetti, crescendo</p><ul class="points small"><li>ogni modifica richiede di ripubblicare tutto</li><li>un errore grave può fermare tutto</li><li>scala solo per intero</li></ul></div>
+      </div>
+      <p class="small">Se il catalogo riceve cento volte più richieste dei pagamenti, devo comunque copiare <b>tutta</b> l'applicazione su più server. Se cinquanta sviluppatori lavorano sullo stesso codice, ogni rilascio diventa una trattativa.</p>
+      <div class="callout hl small">Monolite non è un insulto: molti servizi famosi sono nati così. Un monolite <b>ben diviso in moduli</b> è la scelta giusta per una squadra piccola.</div>
+    </div>
+  </div>
+  <aside class="notes">Il «monolite modulare» ha moduli con confini chiari dentro lo stesso programma: è il punto di partenza consigliato da Martin Fowler («MonolithFirst», 2015), da cui si estraggono servizi quando i confini sono chiari. Molti gestionali, compresi tanti registri elettronici, nascono monolitici e funzionano bene. I problemi del monolite sono di crescita: carico molto diverso tra le parti, tanti team sullo stesso codice, rilasci frequenti.</aside>
+</section>
+
+<section class="slide" data-es="2">
+  <div class="head"><p class="kicker">SOA · Service-Oriented Architecture</p><h2>Nella SOA il sistema è un insieme di servizi, e ognuno si conosce solo dal suo contratto</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1.1fr 1fr">
+    <div class="col">
+      <div class="def" data-label="Servizio">Una funzione di business (pagare, spedire, autenticare) offerta in rete attraverso un <b>contratto</b> pubblico: operazioni, formati dei dati, errori. Chi lo usa conosce il contratto, non il codice.</div>
+      <table class="data compact">
+        <tr><th>Principio</th><th>Che cosa vuol dire</th></tr>
+        <tr><td><b>Contratto standardizzato</b></td><td>operazioni e formati descritti in un documento formale</td></tr>
+        <tr><td><b>Accoppiamento debole</b></td><td>riscrivo un servizio senza toccare gli altri, se il contratto non cambia</td></tr>
+        <tr><td><b>Astrazione</b></td><td>chi usa il servizio non vede come è fatto dentro</td></tr>
+        <tr><td><b>Riusabilità</b></td><td>lo stesso servizio Pagamenti serve sito, app e negozio</td></tr>
+        <tr><td><b>Autonomia</b></td><td>funziona anche se un altro servizio è giù</td></tr>
+        <tr><td><b>Componibilità</b></td><td>più servizi insieme formano un processo nuovo</td></tr>
+      </table>
+    </div>
+    <div class="col">
+      <div class="card">
+        <p class="tag">Un racconto · Amazon, circa 2002</p>
+        <p class="small">Secondo l'ingegnere Steve Yegge, che ci lavorava, Jeff Bezos impose a tutti i team tre regole:</p>
+        <ol class="steps small">
+          <li>ogni team espone dati e funzioni <b>solo</b> tramite interfacce di servizio;</li>
+          <li>niente accessi diretti ai database degli altri team;</li>
+          <li>ogni interfaccia va progettata come se dovesse usarla un <b>cliente esterno</b>.</li>
+        </ol>
+        <p class="small">Un servizio già pronto per l'esterno si può vendere: nel 2006 nascono Amazon S3 ed EC2, l'inizio di Amazon Web Services.</p>
+      </div>
+      <p class="small muted">La SOA si diffonde nei primi anni 2000 in banche, assicurazioni e pubblica amministrazione, quasi sempre con web service SOAP.</p>
+    </div>
+  </div>
+  <aside class="notes">I principi sono quelli raccolti da Thomas Erl («SOA: Principles of Service Design», 2007); nella tabella ne mancano due: assenza di stato (il servizio non ricorda la conversazione, ogni richiesta porta con sé ciò che serve) e scopribilità (un catalogo descrive i servizi e i loro contratti). Accoppiamento debole e astrazione si somigliano: l'astrazione riguarda che cosa il servizio nasconde, l'accoppiamento debole quanto un cambiamento costringe a cambiare gli altri. Esempio di accoppiamento forte: due servizi che leggono e scrivono le stesse tabelle. Fonte del racconto: il «Platform Rant» di Steve Yegge, post interno di Google pubblicato per errore nel 2011. Non esiste un documento ufficiale di Amazon che confermi il testo parola per parola: va presentato come racconto. Il collegamento con AWS è un'interpretazione diffusa e coerente con la storia. Progettare per clienti esterni migliora anche l'uso interno: contratti chiari, documentazione, sicurezza, nessuna scorciatoia.</aside>
+</section>
+
+<section class="slide" data-es="3">
+  <div class="head"><p class="kicker">ESB · Enterprise Service Bus</p><h2>Nella SOA classica i servizi si parlano attraverso un bus centrale, l'ESB</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1fr 1.2fr">
+    <div class="col">
+      <div class="def" data-label="ESB">Software di mezzo (middleware) a cui si collegano tutti i servizi. Non si chiamano direttamente: ogni messaggio passa dal bus.</div>
+      <ul class="points small">
+        <li><b>Instrada</b> ogni messaggio al servizio giusto</li>
+        <li><b>Trasforma</b> i formati: un XML vecchio in uno nuovo</li>
+        <li><b>Coordina</b> i processi lunghi, passo per passo</li>
+        <li>Applica la <b>sicurezza</b> e registra il traffico</li>
+      </ul>
+      <div class="callout hl small"><b>Il rischio:</b> il bus diventa intelligente, enorme e indispensabile. Un nuovo monolite, messo in mezzo a tutti.</div>
+    </div>
+    <div class="col">
+      <div class="card soft">
+        <p class="tag">Orchestrazione: c'è un direttore</p>
+        <div class="flow" style="gap:30px;font-size:20px">
+          <div class="card fill"><b>Checkout</b><span>dirige</span></div>
+          <div class="card"><b>Pagamenti</b><span>1 · addebita</span></div>
+          <div class="card"><b>Magazzino</b><span>2 · riserva</span></div>
+          <div class="card"><b>Spedizioni</b><span>3 · spedisce</span></div>
+        </div>
+        <p class="small">Un servizio (o l'ESB) dice a ciascuno che cosa fare e in che ordine. Il processo si legge in un punto solo.</p>
+      </div>
+      <div class="card soft">
+        <p class="tag">Coreografia: nessun direttore</p>
+        <div class="flow" style="gap:30px;font-size:20px">
+          <div class="card"><b>Pagamenti</b><span>pubblica «ordine pagato»</span></div>
+          <div class="card"><b>Magazzino</b><span>reagisce, pubblica «pacco pronto»</span></div>
+          <div class="card"><b>Spedizioni</b><span>reagisce e spedisce</span></div>
+        </div>
+        <p class="small">Ogni servizio reagisce a <b>eventi</b> e pubblica i suoi. Più flessibile, ma nessuno ha in mano il processo intero.</p>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">Prodotti ESB storici: IBM WebSphere ESB, Oracle Service Bus, MuleSoft, Apache ServiceMix. La critica dei microservizi all'ESB è riassunta da Lewis e Fowler in «smart endpoints and dumb pipes»: l'intelligenza sta nei servizi, il canale deve solo trasportare. La coreografia si realizza con un broker di messaggi (Kafka, RabbitMQ). Aggiungere un servizio Fedeltà che regala punti a ogni «ordine pagato» in coreografia non richiede di toccare nessuno; in orchestrazione va modificato il direttore. Domanda d'esame frequente: disegnare il processo di un ordine nelle due versioni.</aside>
+</section>
+
+<section class="slide" data-es="4">
+  <div class="head"><p class="kicker">Microservizi</p><h2>I microservizi sono servizi piccoli, ognuno con il suo database, che si rilasciano da soli</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1.1fr 1fr">
+    <div class="col">
+      <div class="def" data-label="Microservizi">Un'applicazione costruita come insieme di <b>piccoli servizi</b>, ognuno nel suo processo, che comunicano con meccanismi leggeri, spesso API HTTP. <span class="small muted">(J. Lewis, M. Fowler, «Microservices», 2014)</span></div>
+      <div class="g stretch" style="--c:2">
+        <div class="card soft"><p class="tag">Le regole</p><ul class="points small"><li>ogni servizio ha il <b>suo database</b></li><li>si rilascia da solo, anche più volte al giorno</li><li>lo possiede un team piccolo</li><li>niente bus intelligente: tubi semplici</li></ul></div>
+        <div class="card soft"><p class="tag">Il conto da pagare</p><ul class="points small"><li>tante chiamate di rete: latenza e guasti</li><li>niente transazioni tra servizi diversi</li><li>log e monitoraggio distribuiti</li><li>serve automazione: container, CI/CD</li></ul></div>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card">
+        <p class="tag">Perché un database per servizio</p>
+        <p class="small">Se Ordini e Magazzino leggono la stessa tabella, non posso cambiarne la struttura senza rompere entrambi: sono di nuovo un pezzo solo, ma separato dalla rete. Si chiama <b>monolite distribuito</b>: i difetti di tutte e due le architetture.</p>
+      </div>
+      <p class="cit">«Le organizzazioni che progettano sistemi sono costrette a produrre progetti che copiano le loro strutture di comunicazione.» <span>Melvin Conway, «How Do Committees Invent?», Datamation, 1968</span></p>
+      <p class="small">È la <b>legge di Conway</b>: un'azienda con un team per ogni servizio finisce per produrre microservizi.</p>
+    </div>
+  </div>
+  <aside class="notes">Definizione originale di Lewis e Fowler (martinfowler.com, marzo 2014): «an approach to developing a single application as a suite of small services, each running in its own process and communicating with lightweight mechanisms, often an HTTP resource API». Senza transazioni tra servizi, la coerenza si ottiene con operazioni di compensazione (pattern Saga): se la spedizione fallisce, si rimborsa il pagamento con un'operazione inversa. Citazione: originale «Organizations which design systems (in the broad sense used here) are constrained to produce designs which are copies of the communication structures of these organizations», traduzione nostra abbreviata. Nello stesso articolo Conway racconta di otto persone, cinque sul compilatore COBOL e tre su quello ALGOL: il primo venne in cinque fasi, il secondo in tre. Il nome «legge di Conway» lo ha reso famoso Fred Brooks nel «Mythical Man-Month». Molte aziende oggi organizzano i team come vorrebbero l'architettura («manovra di Conway inversa»).</aside>
+</section>
+
+<section class="slide" data-es="5">
+  <div class="head"><p class="kicker">Confronto</p><h2>Monolite, SOA o microservizi: la scelta dipende da team, carico e dati</h2></div>
+  <table class="data compact">
+    <tr><th></th><th>Monolite</th><th>SOA classica</th><th>Microservizi</th></tr>
+    <tr><td><b>Unità</b></td><td>un'applicazione</td><td>servizi di business grandi</td><td>servizi piccoli, uno per capacità</td></tr>
+    <tr><td><b>Comunicazione</b></td><td>chiamate di metodo</td><td>ESB, spesso SOAP</td><td>HTTP con JSON, gRPC, eventi</td></tr>
+    <tr><td><b>Dati</b></td><td>un database</td><td>spesso condivisi</td><td>un database per servizio</td></tr>
+    <tr><td><b>Rilascio</b></td><td>tutto insieme</td><td>per servizio, coordinato</td><td>indipendente, frequente</td></tr>
+    <tr><td><b>Quando</b></td><td>team piccolo, progetto nuovo</td><td>integrare sistemi aziendali esistenti</td><td>molti team, carichi molto diversi</td></tr>
+  </table>
+  <div class="g" style="--c:2;grid-template-columns:1fr 1.1fr">
+    <div class="card">
+      <p class="tag">Un caso reale · Prime Video, 2023</p>
+      <p class="small">Uno strumento che controllava la qualità dei video era fatto di componenti distribuiti che si passavano i fotogrammi attraverso un archivio in rete. Il team lo ha riunito in <b>un solo processo</b>: costi di infrastruttura ridotti di oltre il 90%. Il costo era tutto nello spostare dati.</p>
+    </div>
+    <div class="callout hl small"><b>All'esame</b> non basta scrivere «uso i microservizi». Scrivi <b>perché</b> (carico, team, rilasci) e <b>che cosa paghi</b> (rete, coerenza, complessità). Per una piccola web app di prenotazioni, un monolite a tre livelli ben motivato è una risposta ottima.</div>
+  </div>
+  <aside class="notes">La riga «Quando» è quella che fa la differenza in una prova scritta. Fonte del caso: articolo del blog tecnico di Prime Video, marzo 2023, «Scaling up the Prime Video audio/video monitoring service and reducing costs by 90%». La prima versione usava AWS Step Functions e Lambda, con un archivio S3 per passare i fotogrammi tra i passi; la seconda mette tutto nello stesso processo, in container. Attenzione a non esagerare: riguarda un singolo strumento, non tutta Prime Video, che resta fatta di molti servizi. È la fallacia «il costo del trasporto è zero» della lezione precedente, in versione reale. Netflix, Uber e Zalando sono gli esempi classici di aziende a microservizi, con centinaia di team.</aside>
+</section>
+
+<section class="slide" data-es="14, 19">
+  <div class="head"><p class="kicker">Esempio svolto su un caso nuovo</p><h2>Per dividere un sistema in servizi, si dà a ogni dato un solo proprietario</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1.05fr 1fr">
+    <div class="esempio">
+      <p class="es-tit">Il bar della scuola prende le ordinazioni dall'app</p>
+      <ol>
+        <li><b>Capacità</b>: listino con allergeni, ordini da ritirare all'intervallo, pagamento con borsellino, avvisi, statistiche per il gestore.</li>
+        <li><b>Un servizio per capacità</b>, e ogni dato in un solo servizio: il saldo sta solo in Pagamenti, gli allergeni dei prodotti solo in Listino.</li>
+        <li><b>Chi chiama chi</b>: Ordini chiede i prezzi a Listino e l'addebito a Pagamenti, poi pubblica l'evento «ordine pronto».</li>
+        <li><b>La prova del guasto</b>: se Statistiche cade, si ordina lo stesso. Se cade Pagamenti, Ordini risponde «riprova tra poco».</li>
+      </ol>
+      <p class="es-ris">cinque servizi; nessuno legge il database di un altro</p>
+    </div>
+    <div class="col">
+      <table class="data compact">
+        <tr><th>Servizio</th><th>Dati che possiede</th><th>Operazioni</th></tr>
+        <tr><td><b>Listino</b></td><td>prodotti, prezzi, allergeni</td><td>prodottiDelGiorno, aggiornaPrezzo</td></tr>
+        <tr><td><b>Ordini</b></td><td>ordini e il loro stato</td><td>creaOrdine, segnaPronto</td></tr>
+        <tr><td><b>Pagamenti</b></td><td>borsellini, movimenti</td><td>addebita, ricarica</td></tr>
+        <tr><td><b>Notifiche</b></td><td>preferenze di avviso</td><td>avvisa</td></tr>
+        <tr><td><b>Statistiche</b></td><td>conteggi per giorno</td><td>registraEvento, venduti</td></tr>
+      </table>
+      <div class="callout small">Le allergie della persona stanno nel suo profilo, gli allergeni del prodotto in Listino: è Ordini che li confronta, chiedendoli ai due proprietari.</div>
+    </div>
+  </div>
+  <aside class="notes">Il metodo in quattro passi vale per ogni compito di progetto: capacità, proprietario dei dati, chiamate, prova del guasto. Il servizio Utenti (profilo, allergie) è stato lasciato fuori dalla tabella per semplicità: in una versione completa c'è, e l'autenticazione passa dall'API gateway della slide successiva. Ordini → Listino e Ordini → Pagamenti sono orchestrazione; «ordine pronto» ascoltato da Notifiche e Statistiche è coreografia: nello stesso sistema convivono tutte e due. addebita non è idempotente: serve l'ID di richiesta della lezione precedente. Per una scuola sola questo sistema starebbe benissimo in un monolite: l'esercizio serve a imparare a trovare i confini. Esercizio 14 e compito di realtà usano lo stesso metodo.</aside>
+</section>
+
+<section class="slide" data-es="6, 18">
+  <div class="head"><p class="kicker">API gateway</p><h2>L'API gateway è l'unica porta d'ingresso: instrada, autentica, limita e registra</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1fr 1.1fr">
+    <div class="col">
+      <p class="small muted" style="text-align:center">App, browser, partner: parlano solo con il gateway</p>
+      <div class="org" style="gap:40px;font-size:23px">
+        <div class="org-box top acc">API gateway<br><span style="font-weight:400;font-size:20px">porta 443, l'unica esposta</span></div>
+        <div class="org-row"><div class="org-box">Listino</div><div class="org-box">Ordini</div><div class="org-box">Pagamenti</div><div class="org-box">Utenti</div></div>
+      </div>
+      <ul class="points small">
+        <li><b>Instradamento</b>: <code>/ordini</code> va al servizio Ordini</li>
+        <li><b>Autenticazione</b> una volta sola: chiavi e token</li>
+        <li><b>Limiti</b> di richieste, TLS, log, versioni dell'API</li>
+      </ul>
+      <div class="card soft"><p class="tag">I due rischi</p><p class="small">Se il gateway cade, cade tutto: si tengono <b>più copie</b> dietro un bilanciatore. Se ci si mette troppa logica di business, diventa il nuovo ESB.</p></div>
+    </div>
+    <div class="col">
+      <pre class="code" style="font-size:20px;line-height:1.4;padding:16px 22px"><span class="c">// il cuore di un gateway, in Java</span>
+String path = ex.getRequestURI().getPath();
+<span class="k">int</span> porta = path.startsWith(<span class="s">"/listino"</span>) ? 9001
+          : path.startsWith(<span class="s">"/ordini"</span>)  ? 9002 : 0;
+<span class="k">if</span> (!chiaveValida(ex))  rispondi(ex, <span class="hl">401</span>);
+<span class="k">else if</span> (troppe(ex))  rispondi(ex, <span class="hl">429</span>);
+<span class="k">else if</span> (porta == 0)  rispondi(ex, <span class="hl">404</span>);
+<span class="k">else</span> inoltra(ex, porta); <span class="c">// servizio giù: 502</span></pre>
+      <div class="callout hl small">Il client vede un solo indirizzo e non sa che dietro ci sono le porte 9001 e 9002: è la <b>trasparenza di posizione</b>. Si possono dividere o spostare i servizi senza cambiare le app.</div>
+    </div>
+  </div>
+  <aside class="notes">Il gateway è un reverse proxy specializzato per le API. Esempi: Amazon API Gateway, Azure API Management, Google Apigee, Kong, NGINX. Rischi: diventa un singolo punto di guasto (si replica) e, se ci si mette troppa logica, il nuovo ESB. Pattern collegato: «Backend for Frontend», un gateway diverso per l'app e per il sito. Ordine dei controlli: alcuni gateway applicano un limite grezzo anche prima dell'autenticazione, contro gli attacchi DoS, e un limite per cliente dopo. Le aziende che usano modelli linguistici mettono spesso un gateway davanti alle API dei fornitori di AI: custodisce le chiavi, limita richieste e token per team, registra le chiamate. Il laboratorio 18 costruisce questo gateway con due microservizi finti.</aside>
+</section>
+
+<section class="slide" data-es="7">
+  <div class="head"><p class="kicker">I web service</p><h2>Un web service offre funzioni ad altri programmi attraverso il Web, qualunque sia il loro linguaggio</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1.05fr 1fr">
+    <div class="col">
+      <div class="def" data-label="Web service">Sistema software progettato per l'interazione tra <b>macchine</b> in rete, con un'interfaccia descritta in un formato leggibile da un programma. <span class="small muted">(W3C, Web Services Architecture, 2004, riassunta)</span></div>
+      <div class="g stretch" style="--c:2">
+        <div class="card soft"><p class="tag">Pagina web</p><p class="small">HTML per occhi umani, con colori e impaginazione.</p></div>
+        <div class="card soft"><p class="tag">Web service</p><p class="small">Dati puri per un programma, che li elabora e li mostra a modo suo.</p></div>
+      </div>
+      <p class="small">La stessa previsione del tempo: una pagina per te, un JSON per l'app meteo.</p>
+    </div>
+    <div class="col">
+      <p class="tag">Interoperabilità: linguaggi diversi, tre cose in comune</p>
+      <p class="chips"><span class="chip">App in Kotlin</span><span class="chip">server in Java su Linux</span><span class="chip">pagamenti in Python nel cloud</span><span class="chip">banca in C#</span></p>
+      <table class="data compact">
+        <tr><td><b>Formato</b></td><td>XML o JSON: testo che ogni linguaggio sa leggere</td></tr>
+        <tr><td><b>Trasporto</b></td><td>HTTP su TCP/IP, porte 80 e 443 che i firewall lasciano passare</td></tr>
+        <tr><td><b>Contratto</b></td><td><b>WSDL</b> (in XML, per SOAP) o <b>OpenAPI</b> (in YAML o JSON, per REST)</td></tr>
+      </table>
+      <p class="small"><b>SOAP</b> è un protocollo con messaggi XML in una busta; <b>REST</b> è uno stile: risorse con un URI, metodi HTTP, quasi sempre JSON. Sono le prossime due lezioni.</p>
+    </div>
+  </div>
+  <aside class="notes">Definizione originale del W3C (Web Services Architecture, Working Group Note, febbraio 2004): «A Web service is a software system designed to support interoperable machine-to-machine interaction over a network. It has an interface described in a machine-processable format (specifically WSDL)». Oggi il termine comprende anche i servizi REST con JSON. Rispetto a RMI: un web service non lega client e server allo stesso linguaggio e passa i firewall. È la fallacia «la rete è omogenea» risolta con gli standard. Se la banca cambia il formato di una data senza avvisare, si rompono tutti i client: per questo i contratti hanno una versione. OpenAPI nasce come Swagger e cambia nome nel 2016. La scoperta automatica dei primi anni 2000, UDDI (un elenco mondiale dei servizi), non ha funzionato: il registro pubblico di IBM, Microsoft e SAP ha chiuso nel 2006. L'idea torna con gli agenti AI: con MCP il client chiede l'elenco degli strumenti (tools/list) con le loro descrizioni.</aside>
+</section>
+
+<section class="slide" data-es="8, 9">
+  <div class="head"><p class="kicker">XML e JSON</p><h2>XML e JSON scrivono lo stesso dato in due modi: tag e attributi, oppure oggetti e array</h2></div>
+  <div class="g" style="--c:3;grid-template-columns:1.05fr 1fr 1.05fr">
+    <pre class="code" style="font-size:19px;line-height:1.4;padding:14px 18px"><span class="c">&lt;?xml version="1.0" encoding="UTF-8"?&gt;</span>
+<span class="k">&lt;ordine</span> id=<span class="s">"58"</span><span class="k">&gt;</span>
+  <span class="k">&lt;classe&gt;</span>5G<span class="k">&lt;/classe&gt;</span>
+  <span class="k">&lt;prodotti&gt;</span>
+    <span class="k">&lt;prodotto</span> qta=<span class="s">"2"</span><span class="k">&gt;</span>focaccia<span class="k">&lt;/prodotto&gt;</span>
+    <span class="k">&lt;prodotto</span> qta=<span class="s">"1"</span><span class="k">&gt;</span>succo<span class="k">&lt;/prodotto&gt;</span>
+  <span class="k">&lt;/prodotti&gt;</span>
+  <span class="k">&lt;ritiro&gt;</span>2026-12-10T10:50:00+01:00<span class="k">&lt;/ritiro&gt;</span>
+  <span class="k">&lt;pagato&gt;</span>true<span class="k">&lt;/pagato&gt;</span>
+<span class="k">&lt;/ordine&gt;</span></pre>
+    <pre class="code" style="font-size:19px;line-height:1.4;padding:14px 18px">{
+  <span class="s">"id"</span>: 58,
+  <span class="s">"classe"</span>: <span class="s">"5G"</span>,
+  <span class="s">"prodotti"</span>: [
+    { <span class="s">"nome"</span>: <span class="s">"focaccia"</span>, <span class="s">"qta"</span>: 2 },
+    { <span class="s">"nome"</span>: <span class="s">"succo"</span>, <span class="s">"qta"</span>: 1 }
+  ],
+  <span class="s">"ritiro"</span>: <span class="s">"2026-12-10T10:50:00+01:00"</span>,
+  <span class="s">"pagato"</span>: true
+}</pre>
+    <div class="col">
+      <div class="def" data-label="Ben formato">Rispetta la sintassi: una sola radice, ogni tag chiuso nell'ordine giusto, attributi tra virgolette. In JSON: virgolette doppie, niente virgola finale.</div>
+      <div class="def" data-label="Valido">Ben formato <b>e</b> conforme a uno schema che dice quali campi, in che ordine, di che tipo: <b>XSD</b> per XML, <b>JSON Schema</b> per JSON.</div>
+    </div>
+  </div>
+  <div class="g" style="--c:3">
+    <div class="card soft"><p class="tag">XML</p><p class="small">Elementi e attributi; maiuscole e minuscole contano. Tutto è testo: che <code>true</code> sia un booleano lo dice lo schema. <code>&amp;</code> e <code>&lt;</code> si scrivono <code>&amp;amp;</code> e <code>&amp;lt;</code>.</p></div>
+    <div class="card soft"><p class="tag">JSON</p><p class="small">Sei tipi: oggetto, array, stringa, numero, <code>true</code>/<code>false</code>, <code>null</code>. Più corto e nativo in JavaScript. Niente commenti.</p></div>
+    <div class="card soft"><p class="tag">Le date</p><p class="small">JSON non ha un tipo data: si usa una stringa <b>ISO 8601</b>, anno-mese-giorno e ora con il fuso. Si ordina bene e non è ambigua.</p></div>
+  </div>
+  <aside class="notes">La versione XML è circa una volta e mezza quella JSON, per via dei tag di chiusura. Un parser rifiuta sempre un documento mal formato; la validazione rispetto a uno schema è un passo in più. Un XML può essere ben formato ma non valido (per esempio qta="due" quando lo schema vuole un intero). JSON è stato reso popolare da Douglas Crockford all'inizio degli anni 2000; oggi è definito dalla RFC 8259 e dallo standard ECMA-404. XML è una raccomandazione W3C del 1998, figlio di SGML come l'HTML. Errori tipici di chi viene da HTML (attributi senza virgolette) e da Python (virgolette singole, virgola finale). In Java LocalDate.parse("2026-12-10") e toString() usano ISO 8601. JSON Schema descrive anche gli strumenti che si danno ai modelli AI.</aside>
+</section>
+
+<section class="slide" data-es="11, 13">
+  <div class="head"><p class="kicker">HTTP · esempio svolto</p><h2>Una chiamata HTTP è testo: una prima riga, gli header, una riga vuota e il corpo</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1fr 1.05fr">
+    <div class="col">
+      <pre class="code" style="font-size:18px;line-height:1.4;padding:14px 18px"><span class="k">var</span> client = HttpClient.newBuilder()
+    .version(HttpClient.Version.HTTP_1_1).build();
+<span class="k">var</span> req = HttpRequest.newBuilder(
+      URI.create(<span class="s">"http://bar.scuola.example/api/ordini"</span>))
+    .header(<span class="s">"Content-Type"</span>, <span class="s">"application/json"</span>)
+    .header(<span class="s">"Authorization"</span>, <span class="s">"Bearer "</span> + token)
+    .POST(BodyPublishers.ofString(
+      <span class="s">"{\"prodotto\":\"focaccia\",\"qta\":2}"</span>))
+    .build();
+<span class="k">var</span> r = client.send(req, BodyHandlers.ofString());
+System.out.println(r.statusCode() + <span class="s">" "</span>
+    + r.headers().firstValue(<span class="s">"location"</span>).orElse(<span class="s">"-"</span>));</pre>
+      <div class="esempio">
+        <p class="es-tit">Dal codice ai byte</p>
+        <ol>
+          <li><b>Prima riga</b>: metodo, percorso, versione. L'host dell'URL diventa l'header <code>Host</code>.</li>
+          <li><b>Header</b>: righe <code>Nome: valore</code>. <code>Content-Length</code> conta i byte del corpo: 31.</li>
+          <li><b>Riga vuota</b>, poi il corpo. La risposta ha la stessa forma: <b>201 Created</b> e <code>Location</code>.</li>
+        </ol>
+        <p class="es-ris">il programma stampa 201 /api/ordini/58</p>
+      </div>
+    </div>
+    <div class="col">
+      <pre class="code" style="font-size:20px;line-height:1.45;padding:16px 22px"><span class="c">// richiesta</span>
+<span class="hl">POST /api/ordini HTTP/1.1</span>
+Host: bar.scuola.example
+Content-Type: application/json
+Authorization: Bearer eyJhbGci…
+Content-Length: 31
+User-Agent: Java-http-client/21
+
+<span class="s">{"prodotto":"focaccia","qta":2}</span></pre>
+      <pre class="code" style="font-size:20px;line-height:1.45;padding:16px 22px"><span class="c">// risposta</span>
+<span class="hl">HTTP/1.1 201 Created</span>
+Content-Type: application/json
+Location: /api/ordini/58
+Content-Length: 52
+
+<span class="s">{"id":58,"prodotto":"focaccia","qta":2,"totale":3.0}</span></pre>
+    </div>
+  </div>
+  <aside class="notes">Ogni riga termina con CR LF (\r\n); la riga vuota separa header e corpo. Content-Length è contato davvero: 31 byte la richiesta, 52 la risposta. Host è obbligatorio in HTTP/1.1: permette a un solo indirizzo IP di ospitare molti siti. Il client Java è forzato su HTTP/1.1 per vedere il formato testuale; il numero dopo Java-http-client è la versione di Java, e l'ordine degli header può cambiare. Con HTTP/2 e HTTP/3 il significato di metodi, codici e header resta lo stesso, cambia solo il trasporto (binario; HTTP/3 su QUIC, sopra UDP). Il token (abbreviato) non si scrive mai nel codice: si legge da una variabile d'ambiente. 201 e non 200 perché è stata creata una risorsa nuova, e Location dice dove si trova. All'esame capita di dover spiegare riga per riga uno scambio catturato: questo schema in tre parti è la chiave. Riferimenti: RFC 9110 (semantica) e 9112 (HTTP/1.1), 2022.</aside>
+</section>
+
+<section class="slide" data-es="10">
+  <div class="head"><p class="kicker">I metodi</p><h2>Il metodo dice che cosa vuole il client; sicuri e idempotenti si possono ripetere senza danni</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1.25fr 1fr">
+    <div class="col">
+    <table class="data compact">
+      <tr><th>Metodo</th><th>Uso tipico</th><th>Corpo</th><th>Sicuro</th><th>Idempotente</th></tr>
+      <tr><td><b>GET</b></td><td>leggere una risorsa</td><td>no</td><td>sì</td><td>sì</td></tr>
+      <tr><td><b>HEAD</b></td><td>come GET, solo gli header</td><td>no</td><td>sì</td><td>sì</td></tr>
+      <tr><td><b>OPTIONS</b></td><td>chiedere che cosa è permesso</td><td>no</td><td>sì</td><td>sì</td></tr>
+      <tr><td><b>PUT</b></td><td>sostituire per intero una risorsa</td><td>sì</td><td>no</td><td>sì</td></tr>
+      <tr><td><b>DELETE</b></td><td>cancellare</td><td>di solito no</td><td>no</td><td>sì</td></tr>
+      <tr><td><b>POST</b></td><td>creare, inviare un modulo, un'azione</td><td>sì</td><td>no</td><td><b>no</b></td></tr>
+      <tr><td><b>PATCH</b></td><td>modificare una parte</td><td>sì</td><td>no</td><td>non garantito</td></tr>
+    </table>
+    <div class="callout hl small"><b>Contro-esempio:</b> <code>POST /api/ordini</code> inviato due volte crea due ordini, il 58 e il 59. Per questo il browser chiede «Vuoi inviare di nuovo il modulo?» quando ricarichi dopo un POST.</div>
+    </div>
+    <div class="col">
+      <div class="def" data-label="Sicuro">Non modifica lo stato del server. Ogni metodo sicuro è anche idempotente.</div>
+      <div class="def" data-label="Idempotente">Ripetuto più volte, lascia il server <b>come una volta sola</b>. Conta l'effetto, non la risposta.</div>
+      <div class="esempio">
+        <p class="es-tit">DELETE /api/ordini/58, inviato due volte</p>
+        <ol>
+          <li>Prima volta: l'ordine 58 viene cancellato, risposta <b>204 No Content</b>.</li>
+          <li>Seconda volta: non c'è più niente, risposta <b>404 Not Found</b>.</li>
+          <li>Lo stato del server è lo stesso dopo una o dieci richieste.</li>
+        </ol>
+        <p class="es-ris">risposte diverse, stesso effetto: DELETE è idempotente</p>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">Definizioni della RFC 9110. Contro-esempio: POST /api/ordini due volte crea due ordini (58 e 59). Per questo il browser chiede «Vuoi inviare di nuovo il modulo?» se ricarichi dopo un POST, e browser e proxy riprovano da soli solo le richieste idempotenti. Un link «elimina» fatto con GET è un grave errore: crawler e anteprime dei link seguono i GET da soli. PATCH dipende dal contenuto: «imposta l'email» è idempotente, «aggiungi 1 al contatore» no. Alla seconda DELETE alcuni server rispondono di nuovo 204: entrambe le scelte rispettano l'idempotenza. Collegamento diretto con la lezione precedente: dopo un timeout si può riprovare senza ID di richiesta solo un metodo idempotente. Questi metodi saranno il centro delle lezioni su REST.</aside>
+</section>
+
+<section class="slide" data-es="12, 17">
+  <div class="head"><p class="kicker">I codici di stato</p><h2>La prima cifra del codice dice chi ha sbagliato e che cosa fare dopo</h2></div>
+  <div class="g stretch" style="--c:4">
+    <div class="card soft"><p class="tag">2xx · Successo</p><p class="small"><b>200</b> OK<br><b>201</b> Created<br><b>204</b> No Content</p><p class="tiny muted">procedi</p></div>
+    <div class="card soft"><p class="tag">3xx · Vai altrove</p><p class="small"><b>301</b> spostata per sempre<br><b>302</b> temporaneamente<br><b>304</b> non modificata, usa la cache</p><p class="tiny muted">segui la Location</p></div>
+    <div class="card soft"><p class="tag">4xx · Errore del client</p><p class="small"><b>400</b> richiesta malformata · <b>401</b> chi sei? · <b>403</b> non puoi · <b>404</b> non c'è · <b>405</b> metodo no · <b>409</b> conflitto · <b>429</b> troppe</p><p class="tiny muted">correggi la richiesta, non riprovarla uguale</p></div>
+    <div class="card soft"><p class="tag">5xx · Errore del server</p><p class="small"><b>500</b> errore interno<br><b>502</b> il gateway non riceve una risposta valida<br><b>503</b> non disponibile</p><p class="tiny muted">riprova più tardi, se è idempotente</p></div>
+  </div>
+  <div class="g" style="--c:2;grid-template-columns:1.1fr 1fr">
+    <table class="data compact">
+      <tr><th>Situazione</th><th>Codice</th></tr>
+      <tr><td>la richiesta non ha il token, o il token è scaduto</td><td><b>401</b> Unauthorized: non autenticato</td></tr>
+      <tr><td>sei entrato come studente e apri la pagina dei docenti</td><td><b>403</b> Forbidden: sei tu, ma non puoi</td></tr>
+      <tr><td>prenoti un laboratorio già occupato a quell'ora</td><td><b>409</b> Conflict</td></tr>
+    </table>
+    <div class="callout hl small">Il nome «Unauthorized» del 401 inganna: vuol dire <b>non autenticato</b>. Il 403 è il permesso negato. Il 429 si può riprovare, ma solo dopo il tempo indicato dall'header <code>Retry-After</code>.</div>
+  </div>
+  <aside class="notes">La famiglia 1xx (per esempio 101 Switching Protocols, usato per aprire un WebSocket) si vede raramente. Regola per un client: 2xx procedi, 3xx segui la Location, 4xx correggi la richiesta, 5xx riprova più tardi se l'operazione è idempotente. Il 401 va accompagnato dall'header WWW-Authenticate. Alcuni server rispondono 404 al posto di 403 per non rivelare che la risorsa esiste (GitHub con i repository privati). Collegamento con l'unità sulla sicurezza: autenticazione e autorizzazione sono due controlli diversi. Un JSON corretto ma con un dato impossibile (qta: -3) è 400 oppure 422 (Unprocessable Content), secondo le scelte dell'API. 418 «I'm a teapot» nasce da uno scherzo del primo aprile 1998 (RFC 2324) e non è un codice HTTP standard. Il 502 è quello che restituisce il gateway della slide 9 quando il servizio dietro è spento.</aside>
+</section>
+
+<section class="slide" data-es="16">
+  <div class="head"><p class="kicker">Header e tipi MIME</p><h2>Gli header accompagnano il messaggio; HTTP è senza stato, quindi la memoria viaggia in ogni richiesta</h2></div>
+  <div class="g" style="--c:3;grid-template-columns:1fr 1fr 1.1fr">
+    <table class="data compact">
+      <tr><th>Nella richiesta</th><th>Serve a dire</th></tr>
+      <tr><td><b>Host</b></td><td>quale sito, sullo stesso server</td></tr>
+      <tr><td><b>Accept</b></td><td>che formati accetto</td></tr>
+      <tr><td><b>Authorization</b></td><td>chi sono: un token</td></tr>
+      <tr><td><b>User-Agent</b></td><td>quale programma chiede</td></tr>
+      <tr><td><b>Cookie</b></td><td>dati ricordati per il sito</td></tr>
+    </table>
+    <table class="data compact">
+      <tr><th>Nella risposta</th><th>Serve a dire</th></tr>
+      <tr><td><b>Content-Type</b></td><td>che cosa c'è nel corpo</td></tr>
+      <tr><td><b>Location</b></td><td>dov'è il nuovo, o dove andare</td></tr>
+      <tr><td><b>Cache-Control</b></td><td>per quanto tenerlo in cache</td></tr>
+      <tr><td><b>Set-Cookie</b></td><td>ricordati questo dato</td></tr>
+      <tr><td><b>Retry-After</b></td><td>quando riprovare</td></tr>
+    </table>
+    <div class="col">
+      <table class="data compact">
+        <tr><th>Tipo MIME</th><th>Contenuto</th></tr>
+        <tr><td><code>text/html; charset=utf-8</code></td><td>pagina web</td></tr>
+        <tr><td><code>application/json</code></td><td>dati JSON</td></tr>
+        <tr><td><code>application/xml</code></td><td>dati XML</td></tr>
+        <tr><td><code>multipart/form-data</code></td><td>modulo con file</td></tr>
+      </table>
+      <p class="small"><b>Negoziazione</b>: il client chiede con <code>Accept</code>, il server sceglie e lo dichiara con <code>Content-Type</code>. Formato richiesto impossibile: <b>406</b>. Corpo in un formato che il server non legge: <b>415</b>.</p>
+    </div>
+  </div>
+  <div class="g" style="--c:2;grid-template-columns:1.1fr 1fr">
+    <div class="def" data-label="Stateless">Ogni richiesta è indipendente: il server non ricorda le precedenti. Se deve riconoscerti, la memoria viaggia ogni volta in un <b>cookie</b> di sessione o in un <b>token</b>. Così qualunque server dietro un bilanciatore può rispondere.</div>
+    <p class="nota-ai">Le API dei modelli AI sono web service HTTP con JSON. Il testo che compare un pezzo alla volta arriva spesso con i Server-Sent Events (<code>text/event-stream</code>); chi supera i limiti riceve <b>429</b> con <code>Retry-After</code>.</p>
+  </div>
+  <aside class="notes">I nomi degli header non distinguono maiuscole e minuscole; in HTTP/2 si scrivono sempre in minuscolo (si vede nei DevTools). Content-Type e Content-Length stanno anche nelle richieste con corpo. MIME = Multipurpose Internet Mail Extensions: il nome viene dalla posta elettronica; i tipi sono registrati presso IANA. Senza charset un client può leggere male le lettere accentate. Content-Type è una dichiarazione del server, non una garanzia: un proxy che restituisce una pagina HTML d'errore può sbagliarlo, e il client deve gestire l'errore di parsing. L'assenza di stato è ciò che permette di scalare in orizzontale (lezione precedente) e sarà uno dei vincoli di REST. SSE: una sola risposta HTTP che resta aperta e manda righe «data: …» separate da righe vuote; nel browser si legge con EventSource. Le API dei modelli si pagano a token di input e di output: un client che riprova senza aspettare spreca soldi e peggiora il blocco.</aside>
+</section>
+
+<section class="slide" data-es="15">
+  <div class="head"><p class="kicker">Attenzione</p><h2>Gli errori più comuni nelle verifiche su architetture, web service e HTTP</h2></div>
+  <div class="errori">
+    <div class="no">«Con i microservizi il sistema è sempre più veloce.»</div>
+    <div class="si">Aggiungono chiamate di rete: si scelgono per team, carico e rilasci, non per la velocità.</div>
+    <div class="no">«I microservizi condividono un database per restare coerenti.»</div>
+    <div class="si">Ogni servizio possiede i suoi dati; un database condiviso crea un monolite distribuito.</div>
+    <div class="no">«Il web service è la pagina web del servizio.»</div>
+    <div class="si">Il web service dà dati a un programma (XML o JSON); la pagina è HTML per persone.</div>
+    <div class="no"><code>{'nome': 'focaccia', 'qta': 2,}</code></div>
+    <div class="si"><code>{"nome": "focaccia", "qta": 2}</code>: virgolette doppie, nessuna virgola finale.</div>
+    <div class="no">«DELETE non è idempotente: la seconda volta risponde 404.»</div>
+    <div class="si">Conta l'effetto sul server, non la risposta: dopo una o dieci DELETE l'ordine non c'è.</div>
+    <div class="no">«401 vuol dire che non hai il permesso.»</div>
+    <div class="si">401: non autenticato. 403: autenticato ma senza permesso.</div>
+    <div class="no">Rispondere 200 a una creazione, senza Location.</div>
+    <div class="si">201 Created e l'header Location con l'indirizzo della nuova risorsa.</div>
+  </div>
+  <aside class="notes">Ripasso prima della verifica: coprire la colonna destra e far correggere ad alta voce. Gli errori 2 e 6 sono quelli che costano di più nei progetti veri: un database condiviso blocca ogni modifica, e un 401 al posto del 403 fa credere al client che basti rifare il login. L'errore 4 è tipico di chi viene da Python, dove virgolette singole e virgola finale sono permesse.</aside>
+</section>
+
+<section class="slide dark" data-es="20">
+  <div class="head"><p class="kicker">Riepilogo</p><h2>Che cosa portiamo a casa</h2></div>
+  <div class="g" style="--c:2">
+    <div class="col">
+      <ul class="points">
+        <li>Monolite: semplice, ma cresce male; SOA: servizi con un <b>contratto</b></li>
+        <li>ESB al centro della SOA classica; orchestrazione o coreografia</li>
+        <li>Microservizi: piccoli, <b>un database ciascuno</b>, rilasci indipendenti</li>
+        <li>API gateway: instrada, autentica, limita, registra</li>
+        <li>Web service: dati per programmi; formato, trasporto e contratto comuni</li>
+        <li>HTTP: prima riga, header, riga vuota, corpo; GET, PUT, DELETE idempotenti, POST no</li>
+        <li>2xx ok, 3xx altrove, 4xx colpa del client, 5xx del server</li>
+      </ul>
+      <div class="callout hl small"><b>In verifica:</b> giustifica sempre l'architettura con team, carico e dati, e scrivi che cosa paghi. Per HTTP scrivi la richiesta completa: metodo, percorso, Host, Content-Type, riga vuota, corpo.</div>
+    </div>
+    <dl class="glossario">
+      <dt>Servizio</dt><dd>funzione di business con un contratto pubblico</dd>
+      <dt>Accoppiamento debole</dt><dd>cambi un servizio senza toccare gli altri</dd>
+      <dt>ESB</dt><dd>bus centrale che instrada e trasforma i messaggi</dd>
+      <dt>Microservizio</dt><dd>servizio piccolo, con i suoi dati</dd>
+      <dt>API gateway</dt><dd>unica porta d'ingresso verso i servizi</dd>
+      <dt>Web service</dt><dd>interfaccia tra macchine sui protocolli del Web</dd>
+      <dt>Valido</dt><dd>ben formato e conforme allo schema</dd>
+      <dt>Sicuro · idempotente</dt><dd>non cambia lo stato · ripetuto, stesso effetto</dd>
+      <dt>Stateless</dt><dd>il server non ricorda le richieste precedenti</dd>
+      <dt>Tipo MIME</dt><dd>tipo/sottotipo del contenuto, es. application/json</dd>
+    </dl>
+  </div>
+  <aside class="notes">Prossima lezione: Web service SOAP e WSDL in Java, un protocollo che usa HTTP come trasporto e mette tutto dentro una busta XML. Gli esercizi sono nel file a parte: quiz, puzzle su principi, architetture, XML, JSON, metodi e codici, domande da verifica, tre laboratori (HTTP con curl e DevTools, un server Java con codici e header giusti, un API gateway) e un compito di realtà sul prestito dei notebook della scuola.</aside>
+</section>
+
+<script src="percorso.js"></script>
+</body>
+</html>

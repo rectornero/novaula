@@ -1,0 +1,355 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Esercizi · Sistemi distribuiti e RPC · Novaula</title>
+<link rel="stylesheet" href="percorso.css">
+</head>
+<body data-accent="rosa" data-lezione="tpsi5-rpc.html">
+
+<section class="slide dark">
+  <div class="head"><p class="kicker">Esercizi · Sistemi distribuiti e RPC</p><h2>Prima ripassa, poi allenati, poi mettiti alla prova</h2></div>
+  <p class="small" style="color:var(--night-muted)">Livelli: <b style="color:#7fe0b0">Base</b> ricordare e riconoscere · <b style="color:#9cbcff">Intermedio</b> applicare a un caso · <b style="color:#ffb98a">Avanzato</b> costruire da soli. Laboratori e compito di realtà si consegnano su Google Classroom.</p>
+  <ol class="indice-es" data-auto></ol>
+  <aside class="notes">Ordine consigliato: 1 a inizio lezione; 2-6 nella prima e seconda ora; 7-11 nella terza; 12-13 nella quarta; 14 come prova scritta breve; 15-18 in laboratorio (15 e 16 in un'ora, 17 e 18 in un'altra); 19 come compito di realtà; 20 a fine lezione. Gli esercizi 1-13 e 20 si correggono da soli.</aside>
+</section>
+
+<section class="slide" data-rif="2">
+  <p class="liv" data-l="1">Base · Ripasso delle lezioni precedenti</p>
+  <h2>Ripasso: agenti AI e sicurezza del codice</h2>
+  <div class="g" style="--c:3">
+    <div class="poll" data-id="tpsi5-rpc-rip1" data-tipo="quiz" data-risposta="B">
+      <p class="q" style="font-size:26px">Un agente AI «legge un file». Chi esegue davvero la lettura?</p>
+      <ol><li>Il modello, collegandosi al tuo PC</li><li>Il programma sul tuo PC, su richiesta del modello</li><li>Il server di GitHub</li><li>Nessuno: il modello lo immagina</li></ol>
+      <p class="why">Il modello chiede uno strumento; il programma locale lo esegue e gli rimanda il risultato. È già uno schema da sistema distribuito.</p>
+    </div>
+    <div class="poll" data-id="tpsi5-rpc-rip2" data-tipo="quiz" data-risposta="D">
+      <p class="q" style="font-size:26px">Dopo la modifica dell'agente i test passano. Che cosa controlli prima del commit?</p>
+      <ol><li>Niente: i test bastano</li><li>Solo che compili</li><li>Il messaggio dell'agente</li><li>Il diff, compresi i file di test</li></ol>
+      <p class="why">Un test modificato o cancellato può far passare i test anche con il bug ancora presente.</p>
+    </div>
+    <div class="poll" data-id="tpsi5-rpc-rip3" data-tipo="quiz" data-risposta="A">
+      <p class="q" style="font-size:26px">Con una richiesta che cambia l'id nell'URL vedi l'ordine di un altro. Che falla è?</p>
+      <ol><li>Broken Access Control</li><li>SQL injection</li><li>Cross-site scripting</li><li>Un errore di rete</li></ol>
+      <p class="why">Il server non controlla di chi è la risorsa: è la prima categoria della OWASP Top 10.</p>
+    </div>
+  </div>
+  <aside class="notes">Ripasso distanziato: Claude Code (lezione precedente) e Network e Web App Security. La prima domanda fa da ponte: modello e programma locale sono due nodi che si scambiano messaggi.</aside>
+</section>
+
+<section class="slide" data-rif="4">
+  <p class="liv" data-l="1">Base · Quiz a trabocchetto</p>
+  <h2>Il sito delle iscrizioni crolla il primo giorno</h2>
+  <p class="small">Quale scelta lo rende capace di reggere il carico e <b>anche</b> più affidabile?</p>
+  <div class="poll" data-id="tpsi5-rpc-scala" data-tipo="quiz" data-risposta="C">
+    <ol><li>Un server nuovo con il quadruplo di RAM e CPU</li><li>Una connessione in fibra più veloce per il server</li><li>Quattro server uguali dietro un bilanciatore di carico</li><li>Spostare il database sullo stesso server dell'applicazione</li></ol>
+    <p class="why">Solo la C è scalabilità orizzontale: regge più utenti e, se un server si guasta, gli altri continuano. La A aumenta la potenza ma resta un singolo punto di guasto. La D peggiora: un guasto ferma tutto.</p>
+  </div>
+  <aside class="notes">La A è il tranello: risolve il carico ma non l'affidabilità. La B non serve se il collo di bottiglia è la CPU.</aside>
+</section>
+
+<section class="slide" data-rif="5">
+  <p class="liv" data-l="1">Base · Abbina</p>
+  <h2>Quale trasparenza è all'opera?</h2>
+  <dl class="puzzle-abbina" data-id="tpsi5-rpc-trasparenze">
+    <dt>Posizione</dt><dd>Apri una foto e non sai in quale data center è salvata</dd>
+    <dt>Replicazione</dt><dd>Il dato esiste in tre copie, ma ne vedi una sola</dd>
+    <dt>Guasto</dt><dd>Un server si rompe e la pagina si carica lo stesso</dd>
+    <dt>Migrazione</dt><dd>Il servizio passa su un'altra macchina mentre lo usi</dd>
+    <dt>Concorrenza</dt><dd>Mille compagni usano il registro insieme a te e non te ne accorgi</dd>
+    <dt>Accesso</dt><dd>Leggi un file remoto con le stesse istruzioni di uno locale</dd>
+  </dl>
+  <aside class="notes">Da precisare: la trasparenza che non si ottiene mai del tutto è quella sui guasti e sui tempi: una chiamata remota può fallire e costa millisecondi.</aside>
+</section>
+
+<section class="slide" data-rif="6">
+  <p class="liv" data-l="1">Base · Dividi in categorie</p>
+  <h2>Client-server o peer-to-peer?</h2>
+  <div class="puzzle-categorie" data-id="tpsi5-rpc-modelli">
+    <div class="cat"><h4>Client-server</h4><ul><li>Il sito della scuola</li><li>La posta elettronica con il server del provider</li><li>L'home banking</li><li>Il registro elettronico</li></ul></div>
+    <div class="cat"><h4>Peer-to-peer</h4><ul><li>BitTorrent</li><li>La rete di Bitcoin</li><li>Due browser in videochiamata diretta, dopo essersi trovati</li><li>PC della stessa rete che si passano gli aggiornamenti</li></ul></div>
+  </div>
+  <aside class="notes">La videochiamata è ibrida: un server per trovarsi (client-server), poi un flusso diretto (peer-to-peer). Il registro elettronico è anche un'architettura a livelli: browser, server applicativo, database.</aside>
+</section>
+
+<section class="slide" data-rif="8">
+  <p class="liv" data-l="1">Base · Abbina</p>
+  <h2>Abbina ogni fallacia al caso che la smentisce</h2>
+  <dl class="puzzle-abbina" data-id="tpsi5-rpc-fallacie">
+    <dt>La rete è affidabile</dt><dd>In galleria il treno perde il segnale a metà del caricamento</dd>
+    <dt>La latenza è zero</dt><dd>Un server a New York risponde dopo almeno 65 ms</dd>
+    <dt>La banda è infinita</dt><dd>Trenta studenti guardano video 4K sulla stessa rete</dd>
+    <dt>La rete è sicura</dt><dd>Qualcuno legge il traffico sul Wi-Fi pubblico del bar</dd>
+    <dt>La topologia non cambia</dt><dd>Il cloud sposta la macchina virtuale su un altro host</dd>
+    <dt>La rete è omogenea</dt><dd>Un'app Kotlin parla con un server Java su Linux</dd>
+  </dl>
+  <aside class="notes">Mancano «c'è un solo amministratore» (rete di casa, provider, cloud) e «il costo del trasporto è zero» (serializzare costa CPU, il traffico in uscita dal cloud si paga): completare l'elenco con queste due.</aside>
+</section>
+
+<section class="slide" data-rif="9">
+  <p class="liv" data-l="1">Base · Quiz a trabocchetto</p>
+  <h2>Quale frase sul teorema CAP è corretta?</h2>
+  <div class="poll" data-id="tpsi5-rpc-cap" data-tipo="quiz" data-risposta="B">
+    <ol><li>Si scelgono liberamente due proprietà su tre, per esempio C e A</li><li>Se la rete si divide, bisogna scegliere tra coerenza e disponibilità</li><li>Un database relazionale garantisce sempre tutte e tre</li><li>Con la fibra ottica le partizioni non avvengono più</li></ol>
+    <p class="why">In un sistema distribuito la partizione non si sceglie: prima o poi succede. Quando succede, la scelta vera è tra C e A. Un sistema «CA» esiste solo su un unico nodo, cioè quando non è distribuito.</p>
+  </div>
+  <aside class="notes">La A è la frase che circola su molti siti («pick two»). La D è un'altra versione della fallacia «la rete è affidabile»: scavatrici e router configurati male capitano anche con la fibra.</aside>
+</section>
+
+<section class="slide" data-rif="10">
+  <p class="liv" data-l="1">Base · Metti in ordine</p>
+  <h2>Metti in ordine una chiamata remota</h2>
+  <ol class="puzzle-ordina" data-id="tpsi5-rpc-sequenza">
+    <li>Il client chiama il metodo sullo stub locale</li>
+    <li>Lo stub fa il marshalling di nome e parametri</li>
+    <li>Il messaggio viaggia in rete fino al server</li>
+    <li>Lo skeleton fa l'unmarshalling e chiama il metodo vero</li>
+    <li>Il server esegue e restituisce il risultato allo skeleton</li>
+    <li>La risposta torna in rete e lo stub la decodifica</li>
+    <li>Il client riceve il valore di ritorno e riprende</li>
+  </ol>
+  <aside class="notes">In una chiamata sincrona il client resta bloccato dal passo 1 al passo 7. Qualcosa può guastarsi in ogni passo: è il tema della slide 12.</aside>
+</section>
+
+<section class="slide" data-rif="11">
+  <p class="liv" data-l="2">Intermedio · Marshalling a mano</p>
+  <h2>Scrivi i byte di questa chiamata</h2>
+  <div class="g" style="--c:2;grid-template-columns:1fr 1.1fr">
+    <div class="col">
+      <pre class="code" style="font-size:23px">out.writeUTF(<span class="s">"dividi"</span>);
+out.writeInt(10);
+out.writeInt(256);</pre>
+      <p class="small">ASCII: d = 64, i = 69, v = 76. Scrivi i byte in esadecimale, separati da spazi.</p>
+    </div>
+    <div class="puzzle-completa">
+      <p>Lunghezza della stringa: <span class="blank" data-risposta="00 06" style="--w:7ch"></span></p>
+      <p>Lettere: <span class="blank" data-risposta="64 69 76 69 64 69" style="--w:18ch"></span></p>
+      <p>L'int 10: <span class="blank" data-risposta="00 00 00 0A" style="--w:12ch"></span></p>
+      <p>L'int 256: <span class="blank" data-risposta="00 00 01 00" style="--w:12ch"></span></p>
+      <p>Byte in tutto: <span class="blank" data-risposta="16|sedici" style="--w:5ch"></span></p>
+    </div>
+  </div>
+  <aside class="notes">writeUTF scrive 2 byte di lunghezza poi i caratteri; gli int sono 4 byte big-endian. 2 + 6 + 4 + 4 = 16. Si può verificare con il programma del laboratorio 16.</aside>
+</section>
+
+<section class="slide" data-rif="12">
+  <p class="liv" data-l="2">Intermedio · Quiz</p>
+  <h2>Il client chiama versa(conto, 100) e dopo 5 secondi scatta il timeout. Che cosa sa?</h2>
+  <div class="poll" data-id="tpsi5-rpc-timeout" data-tipo="quiz" data-risposta="D">
+    <ol><li>Che il server non ha eseguito il versamento</li><li>Che il server ha eseguito, ma la risposta si è persa</li><li>Che riceverà un'eccezione con la causa precisa</li><li>Niente di certo: richiesta persa, server lento o risposta persa</li></ol>
+    <p class="why">Da fuori i tre casi sono identici. Il server potrebbe aver versato i 100 euro oppure no: prima di riprovare serve un ID di richiesta, perché versa() non è idempotente.</p>
+  </div>
+  <aside class="notes">A e C sono i distrattori forti: il timeout non significa «non fatto» e l'eccezione non conosce la causa.</aside>
+</section>
+
+<section class="slide" data-rif="13">
+  <p class="liv" data-l="2">Intermedio · Dividi in categorie</p>
+  <h2>La risposta si è persa: quale chiamata puoi ripetere senza danni?</h2>
+  <div class="puzzle-categorie" data-id="tpsi5-rpc-idempotenza">
+    <div class="cat"><h4>Idempotente: si ripete</h4><ul><li>leggiSaldo(tessera)</li><li>impostaIndirizzo(utente, "Via Roma 1")</li><li>cancellaPrenotazione(42)</li><li>ricarica(idRichiesta, tessera, 1000) con controllo dei duplicati</li></ul></div>
+    <div class="cat"><h4>Non idempotente: serve un ID</h4><ul><li>creaOrdine(carrello)</li><li>aggiungiPunti(utente, 10)</li><li>inviaNotifica(utente, "Spedito")</li><li>ricarica(tessera, 1000)</li></ul></div>
+  </div>
+  <aside class="notes">cancellaPrenotazione(42) ripetuta lascia lo stato uguale: la prenotazione non c'è più (la seconda risposta può essere diversa, l'effetto no). inviaNotifica è il tranello: due notifiche uguali sono un fastidio, ma l'effetto non è lo stesso.</aside>
+</section>
+
+<section class="slide" data-rif="14">
+  <p class="liv" data-l="2">Intermedio · Quiz</p>
+  <h2>Un'app Android deve scaricare il menu della mensa. Come fa la chiamata?</h2>
+  <div class="poll" data-id="tpsi5-rpc-asincrona" data-tipo="quiz" data-risposta="C">
+    <ol><li>Sincrona sul thread principale: è la più semplice</li><li>One-way: non serve sapere se è arrivata</li><li>Asincrona, con una callback che aggiorna lo schermo quando arriva la risposta</li><li>Non si può fare una chiamata di rete da Android</li></ol>
+    <p class="why">Sul thread principale l'interfaccia si bloccherebbe (Android lancia NetworkOnMainThreadException). One-way non va bene: il menu è proprio la risposta che serve.</p>
+  </div>
+  <aside class="notes">Collegamento con l'unità su Android, più avanti nell'anno.</aside>
+</section>
+
+<section class="slide" data-rif="15">
+  <p class="liv" data-l="2">Intermedio · Trova l'errore</p>
+  <h2>Questo servizio RMI non funziona: trova i tre errori</h2>
+  <div class="g" style="--c:2;grid-template-columns:1.1fr 1fr">
+    <pre class="code" style="font-size:22px;line-height:1.45"><span class="k">import</span> java.rmi.*;
+<span class="k">public interface</span> Registro {
+  <span class="k">void</span> aggiungi(Voto v);
+  <span class="k">double</span> media(String materia)
+    <span class="k">throws</span> RemoteException;
+}
+
+<span class="k">public class</span> Voto {
+  String materia; <span class="k">double</span> valore;
+}</pre>
+    <div class="col">
+      <p class="small">Regole di RMI: l'interfaccia remota estende <code>Remote</code>; ogni metodo dichiara <code>RemoteException</code>; parametri e risultati sono primitivi, <code>Serializable</code> o remoti.</p>
+      <details class="soluzione"><summary>Soluzione</summary>1) Registro non estende Remote: <code>interface Registro extends Remote</code>. 2) aggiungi() non dichiara <code>throws RemoteException</code>. 3) Voto viaggia in rete per copia ma non è serializzabile: <code>class Voto implements java.io.Serializable</code>.</details>
+    </div>
+  </div>
+  <aside class="notes">Voti e materie sono dati di prova. Il terzo errore si vede solo a run-time (eccezione di serializzazione); i primi due già quando si esporta l'oggetto.</aside>
+</section>
+
+<section class="slide" data-rif="16">
+  <p class="liv" data-l="2">Intermedio · Abbina</p>
+  <h2>Abbina ogni tecnologia RPC alla sua carta d'identità</h2>
+  <dl class="puzzle-abbina" data-id="tpsi5-rpc-tecnologie">
+    <dt>Sun RPC</dt><dd>Anni '80, IDL in file .x, la usa ancora NFS</dd>
+    <dt>Java RMI</dt><dd>Solo tra programmi Java, registro sulla porta 1099</dd>
+    <dt>SOAP</dt><dd>Messaggi XML descritti da un WSDL</dd>
+    <dt>gRPC</dt><dd>File .proto, Protocol Buffers su HTTP/2</dd>
+    <dt>JSON-RPC 2.0</dt><dd>Messaggi JSON con method, params e id; lo usa MCP</dd>
+  </dl>
+  <aside class="notes">SOAP è l'argomento della lezione 3 dell'unità: anche SOAP nasce come RPC in XML.</aside>
+</section>
+
+<section class="slide" data-rif="17">
+  <p class="liv" data-l="2">Intermedio · Domande da verifica</p>
+  <h2>Rispondi in 3-4 righe, poi confronta con la soluzione</h2>
+  <div class="g" style="--c:2">
+    <div class="col">
+      <p class="small"><b>1.</b> Definisci un sistema distribuito e spiega che cos'è un guasto parziale.</p>
+      <details class="soluzione"><summary>Soluzione</summary>Insieme di computer indipendenti che appare agli utenti come un unico sistema coerente; i nodi comunicano solo con messaggi. Guasto parziale: un nodo si rompe mentre gli altri continuano, e il sistema deve accorgersene e reagire.</details>
+      <p class="small"><b>2.</b> Scalabilità verticale e orizzontale: differenze, pregi e limiti.</p>
+      <details class="soluzione"><summary>Soluzione</summary>Verticale: un server più potente; semplice, ma con un limite fisico ed è un singolo punto di guasto. Orizzontale: più server uguali dietro un bilanciatore; regge carico e guasti, ma richiede software progettato per essere distribuito.</details>
+      <p class="small"><b>3.</b> Enuncia il teorema CAP e fai un esempio.</p>
+      <details class="soluzione"><summary>Soluzione</summary>Se la rete si divide, un sistema distribuito non può garantire insieme coerenza e disponibilità. Bancomat isolato: se eroga (A) rischia il doppio prelievo, se si blocca (C) il cliente resta senza contanti.</details>
+    </div>
+    <div class="col">
+      <p class="small"><b>4.</b> Descrivi il funzionamento di una RPC: stub, skeleton, marshalling.</p>
+      <details class="soluzione"><summary>Soluzione</summary>Il client chiama lo stub, che ha la stessa interfaccia del servizio e trasforma nome e parametri in byte (marshalling); il messaggio arriva allo skeleton, che lo decodifica e chiama il metodo vero; la risposta fa il percorso inverso.</details>
+      <p class="small"><b>5.</b> Che cos'è un'operazione idempotente? Perché conta nelle RPC?</p>
+      <details class="soluzione"><summary>Soluzione</summary>Eseguita più volte ha lo stesso effetto di una volta. Dopo un timeout il client non sa se il server ha eseguito: può riprovare senza danni solo un'operazione idempotente; le altre si proteggono con un ID di richiesta.</details>
+      <p class="small"><b>6.</b> Confronta Java RMI e gRPC.</p>
+      <details class="soluzione"><summary>Soluzione</summary>RMI: nel JDK, interfaccia Java come IDL, solo tra programmi Java, registro sulla 1099, passa male i firewall. gRPC: IDL nel file .proto, stub per molti linguaggi, dati binari Protocol Buffers, trasporto HTTP/2.</details>
+    </div>
+  </div>
+  <aside class="notes">Come prova scritta: 30 minuti, 6 domande da 1,5 punti più 1 punto per il lessico. La 4 vale doppio se accompagnata dal diagramma di sequenza.</aside>
+</section>
+
+<section class="slide lab" data-rif="8">
+  <p class="lab-tag">Al computer <span class="time">· 20 minuti</span></p>
+  <p class="liv" data-l="3">Avanzato · Laboratorio</p>
+  <h2>La rete non è affidabile: riprova con giudizio</h2>
+  <div class="cols-2">
+    <ol class="steps small">
+      <li>Crea <b>Riprova.java</b>: nel <code>main</code> metti il ciclo con backoff della slide 8, con un <code>HttpClient</code> che ha <code>connectTimeout</code> di 2 secondi e l'URL preso da <code>args[0]</code>.</li>
+      <li>Import: <code>java.net.*</code>, <code>java.net.http.*</code>, <code>java.time.Duration</code>, <code>java.io.IOException</code>.</li>
+      <li>Esegui <code>java Riprova.java https://www.wikipedia.org</code>.</li>
+      <li>Ripeti con <code>http://localhost:9</code> e con <code>http://10.255.255.1</code>.</li>
+      <li>In <b>riprova.txt</b> annota l'eccezione e i tempi di ogni caso, e spiega in due righe la differenza.</li>
+    </ol>
+    <div class="check"><b>Controllo:</b> Wikipedia risponde subito con HTTP 200. Con la porta 9 ricevi subito <code>ConnectException</code> (porta chiusa, connessione rifiutata); con 10.255.255.1 aspetti il timeout di 2 secondi a ogni tentativo. Le attese tra i tentativi sono 500, 1000, 2000 ms.</div>
+  </div>
+  <aside class="notes">Da JDK 11 si esegue un file sorgente con java Riprova.java senza compilare. Due guasti diversi con tempi diversi: rifiuto immediato e silenzio. Su alcune reti scolastiche un proxy risponde al posto del server e il risultato cambia: buon esempio della fallacia «la topologia non cambia». Estensione: misurare la latenza con curl -o NUL -s -w "%{time_connect} %{time_total}\n" verso un sito vicino e uno di un altro continente.</aside>
+</section>
+
+<section class="slide lab" data-rif="11">
+  <p class="lab-tag">Al computer <span class="time">· 15 minuti</span></p>
+  <p class="liv" data-l="3">Avanzato · Laboratorio</p>
+  <h2>Guarda i byte di una chiamata</h2>
+  <div class="cols-2">
+    <ol class="steps small">
+      <li>Crea <b>Marshal.java</b> con il codice della slide 11 nel <code>main</code> (import <code>java.io.*</code>, <code>main</code> che lancia <code>IOException</code>).</li>
+      <li>Eseguilo con <code>java Marshal.java</code> e ritrova lunghezza, lettere e i due int.</li>
+      <li>Aggiungi la parte «skeleton»: un <code>DataInputStream</code> sui byte, che legge <code>readUTF</code>, <code>readInt</code>, <code>readInt</code> e stampa <code>somma(2, 300)</code>.</li>
+      <li>Cambia 300 in −1: che byte ottieni? Poi inverti l'ordine delle due letture con <code>readUTF</code>: che cosa succede?</li>
+      <li>Verifica i byte dell'esercizio 8 cambiando la chiamata.</li>
+    </ol>
+    <div class="check"><b>Controllo:</b> <code>00 05 73 6F 6D 6D 61 00 00 00 02 00 00 01 2C</code>, 15 byte, poi <code>somma(2, 300)</code>. Con −1 ottieni <code>FF FF FF FF</code> (complemento a due). Leggendo in un ordine diverso ottieni numeri senza senso o un'eccezione.</div>
+  </div>
+  <aside class="notes">È esattamente il lavoro che stub e skeleton fanno per noi. Per l'esercizio 8: 00 06 64 69 76 69 64 69 00 00 00 0A 00 00 01 00, 16 byte.</aside>
+</section>
+
+<section class="slide lab" data-rif="15">
+  <p class="lab-tag">Al computer <span class="time">· 35 minuti</span></p>
+  <p class="liv" data-l="3">Avanzato · Laboratorio</p>
+  <h2>Un servizio Java RMI completo, e che cosa succede quando cade</h2>
+  <div class="cols-2">
+    <ol class="steps small">
+      <li>Cartella <b>rmi</b> con Calcolatrice.java, ServerRmi.java e ClientRmi.java della slide 15, con gli import giusti. Compila con <code>javac *.java</code>.</li>
+      <li>Avvia <code>java ServerRmi</code> e lascia aperta la finestra.</li>
+      <li>In un secondo terminale avvia <code>java ClientRmi</code>.</li>
+      <li>Aggiungi <code>double dividi(double a, double b)</code> che lancia <code>IllegalArgumentException</code> se b è zero: come arriva l'eccezione al client?</li>
+      <li>Ferma il server con Ctrl+C e rilancia il client. Annota tutto in <b>rmi.txt</b>.</li>
+    </ol>
+    <div class="check"><b>Controllo:</b> il client stampa una classe come <code>jdk.proxy1.$Proxy0</code> (lo stub) e <code>5</code>. L'eccezione di dividi arriva al client uguale, attraverso la rete. A server spento: <code>ConnectException</code> dentro una <code>RemoteException</code>: la trasparenza si rompe.</div>
+  </div>
+  <aside class="notes">Se Windows chiede di consentire l'accesso alla rete a Java, per la prova in locale basta «Reti private». In coppia su due PC (java ClientRmi 192.168.x.y) serve che il firewall della scuola lasci passare le porte: spesso non è così, restare su localhost. «Port already in use»: un'altra esecuzione occupa la 1099, chiuderla.</aside>
+</section>
+
+<section class="slide lab" data-rif="16">
+  <p class="lab-tag">Al computer <span class="time">· 30 minuti</span></p>
+  <p class="liv" data-l="3">Avanzato · Laboratorio</p>
+  <h2>Un mini server JSON-RPC, provato con curl</h2>
+  <div class="cols-2">
+    <div class="stack">
+      <pre class="code" style="font-size:17px;line-height:1.35;padding:14px 18px"><span class="k">var</span> srv = HttpServer.create(<span class="k">new</span> InetSocketAddress(8090), 0);
+srv.createContext(<span class="s">"/rpc"</span>, ex -&gt; {
+  String q = <span class="k">new</span> String(ex.getRequestBody().readAllBytes());
+  Matcher p = Pattern.compile(<span class="s">"\\[(-?\\d+),\\s*(-?\\d+)\\]"</span>).matcher(q);
+  Matcher id = Pattern.compile(<span class="s">"\"id\":\\s*(\\d+)"</span>).matcher(q);
+  String n = id.find() ? id.group(1) : <span class="s">"null"</span>;
+  String r = q.contains(<span class="s">"\"somma\""</span>) &amp;&amp; p.find()
+    ? <span class="s">"\"result\":"</span> + (Integer.parseInt(p.group(1))
+                     + Integer.parseInt(p.group(2)))
+    : <span class="s">"\"error\":{\"code\":-32601,\"message\":\"Method not found\"}"</span>;
+  <span class="k">byte</span>[] out = (<span class="s">"{\"jsonrpc\":\"2.0\","</span> + r + <span class="s">",\"id\":"</span> + n + <span class="s">"}"</span>).getBytes();
+  ex.getResponseHeaders().set(<span class="s">"Content-Type"</span>, <span class="s">"application/json"</span>);
+  ex.sendResponseHeaders(200, out.length);
+  ex.getResponseBody().write(out); ex.close();
+});
+srv.start();</pre>
+      <ol class="steps small">
+        <li><b>JsonRpc.java</b>: codice nel <code>main</code>; import di <code>com.sun.net.httpserver.*</code>, <code>java.net.*</code>, <code>java.util.regex.*</code>.</li>
+        <li><b>richiesta.json</b>: chiama <code>somma</code> con params [2, 40] e id 1; poi <code>curl -d @richiesta.json http://localhost:8090/rpc</code>.</li>
+      </ol>
+    </div>
+    <div class="stack">
+      <ol class="steps small" start="3">
+        <li>Prova un metodo che non esiste.</li>
+        <li>Aggiungi il metodo <code>moltiplica</code>.</li>
+      </ol>
+      <div class="check"><b>Controllo:</b> <code>{"jsonrpc":"2.0","result":42,"id":1}</code>. Con un metodo sconosciuto compare <code>"error":{"code":-32601,…}</code>, il codice che JSON-RPC 2.0 riserva a «Method not found». Il codice HTTP resta 200: in JSON-RPC l'errore sta nel corpo.</div>
+    </div>
+  </div>
+  <aside class="notes">Contenuto di richiesta.json: {"jsonrpc": "2.0", "method": "somma", "params": [2, 40], "id": 1}. Il file evita i problemi con le virgolette nel Prompt dei comandi; in PowerShell usare curl.exe. Il server è volutamente rudimentale: espressioni regolari al posto di un parser JSON (in un progetto vero si usa una libreria come Jackson o Gson). Con REST (prossime lezioni) sarà il contrario: l'errore sta nel codice HTTP. Estensione: rispondere -32602 «Invalid params» se mancano i parametri.</aside>
+</section>
+
+<section class="slide lab" data-rif="9">
+  <p class="lab-tag">Compito di realtà <span class="time">· in gruppo, 4 ore</span></p>
+  <p class="liv" data-l="4">Avanzato · Compito di realtà</p>
+  <h2>Prenotare i laboratori della scuola: architettura e prototipo</h2>
+  <p class="small">Docenti e studenti prenotano laboratori e palestra da app e browser. Fatte le opportune ipotesi aggiuntive, progettate il sistema e costruitene il cuore.</p>
+  <div class="g" style="--c:3">
+    <div class="card soft">
+      <p class="tag">1 · Pratica: fate</p>
+      <p class="small">Un servizio RMI o JSON-RPC <code>prenota(idRichiesta, lab, giorno, ora)</code> idempotente, con controllo dei doppioni: due client che prenotano lo stesso laboratorio nello stesso istante, uno solo vince.</p>
+      <p class="tiny"><b>Rubrica (4 punti):</b> funziona 2 · idempotenza e conflitti gestiti 1 · prova con due client documentata 1</p>
+    </div>
+    <div class="card soft">
+      <p class="tag">2 · Scritto: documentate</p>
+      <p class="small">Due pagine: schema a tre livelli con le macchine, che cosa succede se cade il database, la scelta tra C e A durante una partizione, la semantica di invocazione, motivando ogni scelta.</p>
+      <p class="tiny"><b>Rubrica (4 punti):</b> conoscenze 1 · analisi del caso 1 · completezza 1 · argomentazione 1</p>
+    </div>
+    <div class="card soft">
+      <p class="tag">3 · Orale: discutete</p>
+      <p class="small">5 minuti a gruppo: mostrate lo schema e una prova dal vivo, poi rispondete a una domanda del docente su un guasto («e se la risposta si perde?»).</p>
+      <p class="tiny"><b>Rubrica (2 punti):</b> spiega le scelte 1 · risponde sul guasto 1</p>
+    </div>
+  </div>
+  <aside class="notes">Soluzione attesa: presentazione (browser e app), logica (server applicativo, possibilmente due istanze dietro un bilanciatore), dati (database con una replica). Se cade il primario si promuove la replica; senza replica il servizio si ferma. La doppia prenotazione si risolve con un vincolo di unicità o una transazione: vince chi arriva prima al database, l'altro riceve un messaggio chiaro. Per le prenotazioni la scelta giusta è C: meglio «riprova tra poco» che due classi nello stesso laboratorio. Lo scritto segue i quattro indicatori della seconda prova dell'Esame di Stato (conoscenze, analisi del caso, completezza dei risultati, argomentazione). Nessun dato personale: nomi di docenti e classi inventati. Livelli: base (6), intermedio (7-8), avanzato (9-10).</aside>
+</section>
+
+<section class="slide" data-rif="18">
+  <p class="liv" data-l="1">Base · Biglietto d'uscita</p>
+  <h2>Trascina le parole prima di uscire</h2>
+  <div class="puzzle-trascina" data-id="tpsi5-rpc-uscita" data-extra="skeleton|verticale">
+    <p>In un sistema distribuito i nodi comunicano solo scambiandosi <span class="slot" data-risposta="messaggi"></span>.</p>
+    <p>Aggiungere server uguali dietro un bilanciatore significa scalare in <span class="slot" data-risposta="orizzontale"></span>.</p>
+    <p>Il componente che sul client finge di essere l'oggetto remoto si chiama <span class="slot" data-risposta="stub"></span>.</p>
+    <p>Un'operazione che ripetuta ha lo stesso effetto di una volta è <span class="slot" data-risposta="idempotente"></span>.</p>
+    <p>Durante una partizione si sceglie tra coerenza e <span class="slot" data-risposta="disponibilità"></span>.</p>
+  </div>
+  <div class="timer" data-min="3"></div>
+  <aside class="notes">Tre minuti. Distrattori: skeleton (sta sul server) e verticale.</aside>
+</section>
+
+<script src="percorso.js"></script>
+</body>
+</html>
