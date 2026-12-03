@@ -5,6 +5,13 @@ Every change to the app gets a new version here, newest first, and the same numb
 Versions follow MAJOR.MINOR.PATCH: MAJOR when the way students or the teacher use the app changes,
 MINOR for new features, PATCH for fixes. Each entry names any SQL in `aggiornamenti/` it needs.
 
+## 3.3.4 (3 Dec 2026): no "alza la mano" in the Nuovo percorso
+No SQL.
+- Nero (3 Dec): "Remove all the 'alza la mano' slides: it's cheap engagement." The opinion poll on slide 2 of the
+  WBS lesson becomes content (what the charter doesn't say yet, and which tool answers each question), and the
+  teacher's notes in the WBS, L'impresa and Il web lessons no longer suggest show-of-hands surveys. The writers'
+  brief now forbids them. The classic decks are handled separately.
+
 ## 3.3.3 (3 Dec 2026): Nuovo percorso SQL keeps the 5G extras at the end; tools for the lesson writers
 `aggiornamenti/2026-12-02-nuovo-percorso.sql` is regenerated (still not applied; same rules: backup first, additive).
 - The 8 «Cybersecurity avanzata» lessons of 5G are marked as extras in `strumenti/percorso/programma.json`, so the
