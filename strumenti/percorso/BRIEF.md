@@ -51,6 +51,11 @@ What the sample does, and every lesson must do:
 - **No "alza la mano" engagement** (Nero, 2026-12-03: "it's cheap engagement"): no opinion polls or surveys with
   no right answer, no "vote by show of hands", "chi di voi…?", "indovina…" warm-ups, in slides or in the notes.
   Open a topic with content (what we know, what is missing, a real case), and practise with real exercises.
+- **Never mention a concept without explaining it** (Nero, 2026-12-03: "you talk about quantum computers but don't
+  explain what they are; never do that in any deck"). This holds for slides AND teacher notes, exercises included.
+  Every term, technology, acronym, law or name you mention must be explained where it appears (a short plain-Italian
+  definition), explained earlier in the same deck, or taught in an earlier lesson of the same class that the deck
+  points back to. If it isn't worth a sentence of explanation, leave it out. No name-dropping.
 - **Images**: none for now. Do not download anything. If a picture would really help, leave an empty
   `<figure class="img-slot" data-prompt="…Italian description…"><figcaption>…</figcaption></figure>` (it only shows with `?bozza`); at most two per
   lesson. Never hotlink anything from another site (the licensing audit fails).

@@ -36,7 +36,7 @@
         <tr><th>Già visto</th><th>Dove</th><th>Oggi</th></tr>
         <tr><td>Hash lento, salt, credential stuffing</td><td>Password, hash e salt</td><td>il secondo fattore e le passkey</td></tr>
         <tr><td>Cookie di sessione, HttpOnly, SameSite</td><td>XSS, CSRF e CSP</td><td>sessione o token firmato?</td></tr>
-        <tr><td>HMAC, firma con chiave privata</td><td>Crittografia, oggi e domani</td><td>la firma dei JWT</td></tr>
+        <tr><td>Firma con chiave privata; HMAC, hash con chiave segreta</td><td>Principi di sicurezza; Password, hash e salt</td><td>la firma dei JWT</td></tr>
         <tr><td>TLS e certificati</td><td>TLS e certificati</td><td>i token viaggiano solo in HTTPS</td></tr>
       </table>
       <p class="small">La lezione sulle password aveva rimandato qui <b>il secondo fattore e le passkey</b>, che eliminano la password.</p>
@@ -130,11 +130,11 @@
     <tr><td>usa l'alg del token per scegliere la verifica</td><td>firma con HS256 usando la chiave <b>pubblica</b> RS256 come segreto</td><td>una chiave, un algoritmo</td></tr>
     <tr><td>segreto HS256 corto</td><td>lo indovina offline da un solo token</td><td>32 byte casuali</td></tr>
     <tr><td>nessun exp, o exp di mesi</td><td>riusa un token rubato a lungo</td><td>pochi minuti, più un token di rinnovo</td></tr>
-    <tr><td>token in localStorage</td><td>lo legge con un XSS</td><td>cookie HttpOnly, oppure solo in memoria</td></tr>
-    <tr><td>dati personali nel payload</td><td>li legge decodificando</td><td>solo identificativi, mai segreti</td></tr>
+    <tr><td>token in localStorage (la memoria del browser che JavaScript legge)</td><td>lo legge con un XSS</td><td>cookie HttpOnly, oppure solo in memoria</td></tr>
+    <tr><td>dati personali nel payload (la parte dei dati)</td><td>li legge decodificando</td><td>solo identificativi, mai segreti</td></tr>
   </table>
   <div class="callout small"><b>Revoca:</b> un JWT non si «spegne». Si danno token brevi (minuti) e un token di rinnovo conservato dal server, che si può revocare al logout.</div>
-  <aside class="notes">Le prime due vulnerabilità furono descritte nel 2015 (Tim McLean, «Critical vulnerabilities in JSON Web Token libraries») e colpivano varie librerie diffuse. La seconda si chiama confusione di algoritmo: la chiave pubblica è pubblica, quindi se il server la usa come segreto HMAC chiunque può firmare. Le librerie moderne obbligano a indicare gli algoritmi ammessi (per esempio algorithms=["HS256"] in PyJWT). Il token di rinnovo (refresh token) vive di più, sta in un posto più protetto e il server ne tiene traccia. Esercizio 6.</aside>
+  <aside class="notes">Le prime due vulnerabilità furono descritte nel 2015 dal ricercatore di sicurezza Tim McLean («Critical vulnerabilities in JSON Web Token libraries») e colpivano varie librerie diffuse. La seconda si chiama confusione di algoritmo: la chiave pubblica è pubblica, quindi se il server la usa come segreto HMAC chiunque può firmare. Le librerie moderne obbligano a indicare gli algoritmi ammessi (per esempio algorithms=["HS256"] in PyJWT). Il token di rinnovo (refresh token) vive di più, sta in un posto più protetto e il server ne tiene traccia. Esercizio 6.</aside>
 </section>
 
 <section class="slide" data-es="11">
@@ -251,7 +251,7 @@ state = secrets.token_urlsafe(16)            <span class="c"># contro il CSRF</s
   <div class="head"><p class="kicker">Le passkey</p><h2>Una passkey è una coppia di chiavi creata per un solo sito: la privata resta nel tuo dispositivo, il sito conserva solo la pubblica</h2></div>
   <div class="g" style="--c:2;grid-template-columns:1fr 1.2fr">
     <div class="col">
-      <div class="def" data-label="Passkey">Credenziale FIDO2/WebAuthn: una coppia di chiavi legata a un sito. Per usarla sblocchi il dispositivo con impronta, volto o PIN; il dato biometrico non esce mai dal dispositivo.</div>
+      <div class="def" data-label="Passkey">Credenziale FIDO2/WebAuthn (gli standard delle passkey): una coppia di chiavi legata a un sito. Per usarla sblocchi il dispositivo con impronta, volto o PIN; il dato biometrico non esce mai dal dispositivo.</div>
       <p class="small"><b>Al login</b> il sito manda una sfida casuale; il dispositivo la firma con la chiave privata; il sito verifica con la pubblica.</p>
       <p class="small"><b>Sincronizzate</b> tra i propri dispositivi dal gestore di password del sistema, oppure su una chiave fisica.</p>
     </div>
@@ -264,7 +264,7 @@ state = secrets.token_urlsafe(16)            <span class="c"># contro il CSRF</s
       <tr><td><b>Se perdi il telefono</b></td><td>la password resta</td><td>serve un altro dispositivo o un recupero</td></tr>
     </table>
   </div>
-  <aside class="notes">FIDO Alliance e W3C (Web Authentication, WebAuthn). Nel 2022 Apple, Google e Microsoft si sono impegnate a supportare le passkey sincronizzate. Il punto più importante è la resistenza al phishing: il browser lega la passkey all'identificativo del sito (rpId) e lo controlla lui; l'utente non può sbagliare dominio come fa con una password. La verifica biometrica è locale: il sito riceve solo un flag «utente verificato». Il recupero dell'account resta il punto debole: un sito che permette di rientrare con un SMS è sicuro quanto quell'SMS. Esercizio 10.</aside>
+  <aside class="notes">FIDO Alliance (il consorzio di aziende per il login senza password) e W3C (Web Authentication, WebAuthn). Nel 2022 Apple, Google e Microsoft si sono impegnate a supportare le passkey sincronizzate. Il punto più importante è la resistenza al phishing: il browser lega la passkey all'identificativo del sito (rpId) e lo controlla lui; l'utente non può sbagliare dominio come fa con una password. La verifica biometrica è locale: il sito riceve solo un flag «utente verificato». Il recupero dell'account resta il punto debole: un sito che permette di rientrare con un SMS è sicuro quanto quell'SMS. Esercizio 10.</aside>
 </section>
 
 <section class="slide" data-es="12, 18">
@@ -282,14 +282,14 @@ state = secrets.token_urlsafe(16)            <span class="c"># contro il CSRF</s
     <div class="col">
       <ol class="steps small">
         <li><b>Registrazione:</b> <code>navigator.credentials.create()</code> crea la coppia; il server salva la chiave pubblica e un id.</li>
-        <li><b>Login:</b> <code>navigator.credentials.get()</code> con una sfida nuova e l'rpId.</li>
+        <li><b>Login:</b> <code>navigator.credentials.get()</code> con una sfida nuova e l'rpId (il dominio a cui è legata la passkey).</li>
         <li><b>Il server controlla:</b> type, challenge uguale a quella inviata, origin esatta, hash dell'rpId, flag di verifica dell'utente.</li>
         <li><b>Poi la firma</b> sui dati del dispositivo e sul clientDataJSON, con la chiave pubblica salvata.</li>
       </ol>
       <div class="callout small"><b>La sfida</b> è casuale e monouso: una risposta registrata ieri non vale oggi.</div>
     </div>
   </div>
-  <aside class="notes">Output reale della pagina del laboratorio 18, servita da localhost e provata con un autenticatore virtuale di Chromium (sfida accorciata). Aperta da http://127.0.0.1:8000 la stessa pagina riceve «SecurityError: This is an invalid domain», perché un indirizzo IP non può essere un rpId; con rpId bacheca.esempio.it, da localhost, compare il messaggio della slide. localhost è considerato un contesto sicuro anche in HTTP; un sito vero deve stare in HTTPS. La verifica della firma richiede di leggere CBOR e chiavi COSE: in un progetto vero si usa una libreria WebAuthn lato server. Esercizi 12 e 18.</aside>
+  <aside class="notes">Output reale della pagina del laboratorio 18, servita da localhost e provata con un autenticatore virtuale di Chromium (sfida accorciata). Aperta da http://127.0.0.1:8000 la stessa pagina riceve «SecurityError: This is an invalid domain», perché un indirizzo IP non può essere un rpId; con rpId bacheca.esempio.it, da localhost, compare il messaggio della slide. localhost è considerato un contesto sicuro anche in HTTP; un sito vero deve stare in HTTPS. La verifica della firma richiede di leggere CBOR (un formato binario simile al JSON) e chiavi COSE (scritte in quel formato): in un progetto vero si usa una libreria WebAuthn lato server. Esercizi 12 e 18.</aside>
 </section>
 
 <section class="slide" data-es="13">
@@ -336,7 +336,7 @@ state = secrets.token_urlsafe(16)            <span class="c"># contro il CSRF</s
     </div>
   </div>
   <div class="callout small"><b>La lezione comune:</b> chi verifica deve sapere esattamente quale chiave e quale algoritmo accettare, e per quale destinatario. La chiave di firma è il segreto più prezioso del sistema.</div>
-  <aside class="notes">2015: Tim McLean, articolo del 31 marzo 2015 sul blog di Auth0, «Critical vulnerabilities in JSON Web Token libraries». Storm-0558: annunciato da Microsoft a luglio 2023; la chiave era del sistema degli account consumer (MSA) e non avrebbe dovuto valere per Azure AD; il Cyber Safety Review Board ha pubblicato il rapporto ad aprile 2024 parlando di «cascade of security failures». Verificare i numeri aggiornati prima della lezione. Collegamento con la lezione 1: entrambi i casi hanno CVE o avvisi pubblici e sono esempi di CWE-347 (verifica della firma crittografica errata).</aside>
+  <aside class="notes">2015: Tim McLean, articolo del 31 marzo 2015 sul blog di Auth0 (un'azienda di servizi di login), «Critical vulnerabilities in JSON Web Token libraries». Storm-0558: annunciato da Microsoft a luglio 2023; la chiave era del sistema degli account consumer (MSA) e non avrebbe dovuto valere per Azure AD (gli account aziendali di Microsoft, oggi Entra ID); il Cyber Safety Review Board (il comitato del governo USA che analizza i grandi incidenti informatici) ha pubblicato il rapporto ad aprile 2024 parlando di «cascade of security failures». Verificare i numeri aggiornati prima della lezione. Collegamento con la lezione 1: entrambi i casi hanno CVE o avvisi pubblici e sono esempi di CWE-347 (verifica della firma crittografica errata).</aside>
 </section>
 
 <section class="slide" data-es="14">
