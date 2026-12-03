@@ -1,0 +1,394 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Esercizi · Sicurezza in rete e crittografia · Novaula</title>
+<link rel="stylesheet" href="percorso.css">
+</head>
+<body data-accent="viola" data-lezione="info-sicurezza-crittografia.html">
+
+<section class="slide dark">
+  <div class="head"><p class="kicker">Esercizi · Sicurezza in rete e crittografia</p><h2>Prima ripassa, poi allenati, poi mettiti alla prova</h2></div>
+  <p class="small" style="color:var(--night-muted)">Livelli: <b style="color:#7fe0b0">Base</b> ricordare e riconoscere · <b style="color:#9cbcff">Intermedio</b> applicare a un caso · <b style="color:#ffb98a">Avanzato</b> costruire da soli. I laboratori usano Python (IDLE o OnlineGDB, senza account) e il browser della scuola. Non scrivere mai una tua password vera.</p>
+  <ol class="indice-es" data-auto></ol>
+  <aside class="notes">Ordine consigliato: 1 a inizio lezione; 2-5 dopo le slide 3-6 (sicurezza); 6-8 e 12-13 dopo le slide 7-11 (Cesare); 9-11 dopo le slide 13-15 (chiavi e HTTPS); 14-15 come ripasso e prova scritta breve; 16-18 in laboratorio; 19 come compito di realtà; 20 a fine lezione. Gli esercizi 1-12, 14 e 20 si correggono da soli con «Controlla» o «Rivela». Cifrature, conteggi e programmi sono stati verificati con python3.</aside>
+</section>
+
+<section class="slide">
+  <p class="liv" data-l="1">Base · Ripasso delle lezioni precedenti</p>
+  <h2>Tre domande veloci su reti e Python</h2>
+  <div class="g" style="--c:3">
+    <div class="poll" data-id="info-sicurezza-crittografia-rip1" data-tipo="quiz" data-risposta="D">
+      <p class="q" style="font-size:26px">Quale servizio traduce i nomi dei siti in indirizzi IP?</p>
+      <ol><li>DHCP</li><li>NAT</li><li>TCP</li><li>DNS</li></ol>
+      <p class="why">Il DNS è la rubrica di Internet: dal nome al numero.</p>
+    </div>
+    <div class="poll" data-id="info-sicurezza-crittografia-rip2" data-tipo="quiz" data-risposta="A">
+      <p class="q" style="font-size:26px">L'indirizzo 192.168.1.20 è…</p>
+      <ol><li>privato</li><li>pubblico</li><li>di classe A</li><li>non valido</li></ol>
+      <p class="why">192.168.x.x è uno degli intervalli privati: vale solo dentro una LAN.</p>
+    </div>
+    <div class="poll" data-id="info-sicurezza-crittografia-rip3" data-tipo="quiz" data-risposta="C">
+      <p class="q" style="font-size:26px">Che cosa restituisce "ABC".index("C")?</p>
+      <ol><li>3</li><li>"C"</li><li>2</li><li>1</li></ol>
+      <p class="why">Le posizioni si contano da 0: A è 0, B è 1, C è 2.</p>
+    </div>
+  </div>
+  <aside class="notes">Ripasso distanziato sulle lezioni 30 (DNS, indirizzi privati) e 28 (indici da 0). La terza domanda prepara il Cesare in Python. Verificato con python3: "ABC".index("C") = 2.</aside>
+</section>
+
+<section class="slide" data-rif="3">
+  <p class="liv" data-l="1">Base · Abbina</p>
+  <h2>Quale proprietà è stata violata? Abbina</h2>
+  <dl class="puzzle-abbina" data-id="info-sicurezza-crittografia-rid">
+    <dt>Riservatezza</dt><dd>Un estraneo legge le chat del gruppo di classe</dd>
+    <dt>Integrità</dt><dd>Qualcuno cambia un voto nel registro elettronico</dd>
+    <dt>Disponibilità</dt><dd>Il sito della scuola è bloccato da milioni di richieste finte</dd>
+    <dt>Autenticità</dt><dd>Un'email sembra della preside, ma l'ha scritta un truffatore</dd>
+  </dl>
+  <aside class="notes">A coppie, 2 minuti. Domanda in più: un ransomware che cifra i file che cosa viola? Soprattutto la disponibilità, spesso anche la riservatezza.</aside>
+</section>
+
+<section class="slide" data-rif="4">
+  <p class="liv" data-l="1">Base · Quiz a trabocchetto</p>
+  <h2>Qual è la differenza principale tra un virus e un worm?</h2>
+  <div class="poll" data-id="info-sicurezza-crittografia-worm" data-tipo="quiz" data-risposta="C">
+    <ol>
+      <li>Il worm è sempre più pericoloso del virus</li>
+      <li>Il virus si diffonde da solo in rete, il worm no</li>
+      <li>Il worm si diffonde da solo in rete, il virus ha bisogno di un file</li>
+      <li>Nessuna: sono due nomi della stessa cosa</li>
+    </ol>
+    <p class="why">Il worm viaggia da solo sfruttando la rete, come quello di Morris; il virus si attacca a un file e parte quando qualcuno lo apre. La B dice il contrario.</p>
+  </div>
+  <aside class="notes">Risposta C. La pericolosità (A) dipende da che cosa fa il malware, non da come si diffonde. Nel linguaggio comune si dice «virus» per qualsiasi malware.</aside>
+</section>
+
+<section class="slide" data-rif="5">
+  <p class="liv" data-l="1">Base · Quiz a trabocchetto</p>
+  <h2>«Il tuo pacco è in giacenza. Paga 1,99 € per la consegna: pacchi-consegna-rapida.example». Qual è l'indizio più sicuro di truffa?</h2>
+  <div class="poll" data-id="info-sicurezza-crittografia-sms" data-tipo="quiz" data-risposta="B">
+    <ol>
+      <li>Ci sono errori di grammatica</li>
+      <li>Il link non porta al sito ufficiale di un corriere</li>
+      <li>Chiede pochi soldi</li>
+      <li>È arrivato di sera</li>
+    </ol>
+    <p class="why">Il dominio è l'indizio decisivo. Errori non ce ne sono, e oggi spesso mancano. I pochi soldi servono solo a farti inserire i dati della carta.</p>
+  </div>
+  <aside class="notes">Risposta B. La A è il tranello: «le truffe sono piene di errori» era vero anni fa. Regola: non cliccare, apri tu l'app o il sito ufficiale. Il dominio è inventato.</aside>
+</section>
+
+<section class="slide" data-rif="5">
+  <p class="liv" data-l="1">Base · Abbina</p>
+  <h2>Abbina ogni minaccia a quello che fa</h2>
+  <dl class="puzzle-abbina" data-id="info-sicurezza-crittografia-minacce">
+    <dt>Ransomware</dt><dd>Cifra i file e chiede un riscatto</dd>
+    <dt>Trojan</dt><dd>Sembra un gioco gratuito, ma nasconde una funzione dannosa</dd>
+    <dt>Spyware</dt><dd>Registra di nascosto i tasti premuti</dd>
+    <dt>Phishing</dt><dd>Un messaggio falso chiede di inserire la password</dd>
+    <dt>DDoS</dt><dd>Migliaia di dispositivi infetti bloccano un sito</dd>
+    <dt>Man in the middle</dt><dd>Una finta rete Wi-Fi si mette tra te e internet</dd>
+  </dl>
+  <aside class="notes">Le prime tre sono malware, le ultime tre attacchi. La finta rete Wi-Fi con un nome simile a quella vera si chiama «evil twin».</aside>
+</section>
+
+<section class="slide" data-rif="8">
+  <p class="liv" data-l="1">Base · Completa</p>
+  <h2>Cifrario di Cesare con chiave 3: completa</h2>
+  <div class="g" style="--c:2;grid-template-columns:1fr 1.1fr">
+    <table class="data compact" style="font-family:var(--mono)">
+      <tr><th>chiaro</th><td>A</td><td>B</td><td>C</td><td>…</td><td>M</td><td>O</td><td>R</td><td>…</td><td>X</td><td>Y</td><td>Z</td></tr>
+      <tr><th>cifrato</th><td>D</td><td>E</td><td>F</td><td>…</td><td>P</td><td>R</td><td>U</td><td>…</td><td>A</td><td>B</td><td>?</td></tr>
+    </table>
+    <div class="puzzle-completa">
+      <p>La lettera Z diventa <span class="blank" data-risposta="C"></span>.</p>
+      <p>ROMA diventa <span class="blank" data-risposta="URPD"></span>.</p>
+      <p>Il messaggio cifrato PDUH era <span class="blank" data-risposta="MARE"></span>.</p>
+      <p>Il messaggio cifrato FDVD era <span class="blank" data-risposta="CASA"></span>.</p>
+      <p>Le chiavi utili di Cesare sono <span class="blank" data-risposta="25"></span>.</p>
+    </div>
+  </div>
+  <aside class="notes">Verificati con python3 (cesare.py): Z → C, ROMA → URPD, PDUH → MARE, FDVD → CASA. Le chiavi utili sono 25: la 0 (o la 26) lascia il testo com'è.</aside>
+</section>
+
+<section class="slide" data-rif="8">
+  <p class="liv" data-l="1">Base · Quiz a trabocchetto</p>
+  <h2>Cesare, chiave 3. Il messaggio cifrato è FLDR. Che cosa c'era scritto?</h2>
+  <div class="poll" data-id="info-sicurezza-crittografia-fldr" data-tipo="quiz" data-risposta="B">
+    <ol><li>IOGU</li><li>CIAO</li><li>EKCQ</li><li>GMES</li></ol>
+    <p class="why">Per decifrare si torna indietro di 3: F → C, L → I, D → A, R → O. Chi sceglie IOGU è andato avanti di 3: ha cifrato una seconda volta.</p>
+  </div>
+  <aside class="notes">Risposta B. Dare 30 secondi con carta e penna prima di rispondere. EKCQ e GMES sono spostamenti di una lettera sola, indietro e avanti.</aside>
+</section>
+
+<section class="slide" data-rif="8, 11">
+  <p class="liv" data-l="1">Base · Dividi in categorie</p>
+  <h2>Sostituzione o trasposizione? Metti ogni esempio nella sua categoria</h2>
+  <div class="puzzle-categorie" data-id="info-sicurezza-crittografia-tecniche" style="--cols:2">
+    <div class="cat"><h4>Sostituzione: le lettere cambiano</h4><ul><li>SCUOLA → VFXROD</li><li>Il cifrario di Cesare</li><li>Il ROT13 dei forum</li><li>Un alfabeto mescolato a caso</li></ul></div>
+    <div class="cat"><h4>Trasposizione: le lettere si spostano</h4><ul><li>SCUOLA → SULCOA</li><li>La scitala degli Spartani</li><li>ROMA → AMOR</li><li>Scrivere il messaggio al contrario</li></ul></div>
+  </div>
+  <aside class="notes">Domanda guida: nel testo cifrato ci sono le stesse lettere del testo in chiaro? Se sì, è una trasposizione. Verificati con python3: SCUOLA → VFXROD (Cesare 3) e SULCOA (dispari poi pari).</aside>
+</section>
+
+<section class="slide" data-rif="14">
+  <p class="liv" data-l="2">Intermedio · Quiz a trabocchetto</p>
+  <h2>Anna vuole scrivere a Marco un messaggio che solo lui possa leggere. Con quale chiave lo cifra?</h2>
+  <div class="poll" data-id="info-sicurezza-crittografia-anna" data-tipo="quiz" data-risposta="C">
+    <ol>
+      <li>La chiave privata di Anna</li>
+      <li>La chiave pubblica di Anna</li>
+      <li>La chiave pubblica di Marco</li>
+      <li>La chiave privata di Marco</li>
+    </ol>
+    <p class="why">Anna chiude con il «lucchetto aperto» che Marco ha dato a tutti: la sua chiave pubblica. Solo la chiave privata di Marco lo riapre, e Anna non ce l'ha.</p>
+  </div>
+  <aside class="notes">Risposta C. Molti scelgono A («la mia chiave segreta») per abitudine al simmetrico. Con la chiave privata di Anna si fa un'altra cosa, la firma digitale: prossima lezione.</aside>
+</section>
+
+<section class="slide" data-rif="10, 13, 14">
+  <p class="liv" data-l="2">Intermedio · Completa</p>
+  <h2>Quante chiavi? Quanti tentativi? Fai i conti</h2>
+  <div class="g" style="--c:2;grid-template-columns:0.9fr 1.2fr">
+    <div class="esempio">
+      <p class="es-tit">Già svolto: 4 amici, cifratura simmetrica</p>
+      <ol>
+        <li>Una chiave per ogni coppia: n × (n − 1) : 2.</li>
+        <li>4 × 3 : 2.</li>
+      </ol>
+      <p class="es-ris">6 chiavi</p>
+    </div>
+    <div class="puzzle-completa">
+      <p>In una classe di 10, con la simmetrica, servono <span class="blank" data-risposta="45"></span> chiavi.</p>
+      <p>In una classe di 25 ne servono <span class="blank" data-risposta="300"></span>.</p>
+      <p>Con l'asimmetrica, 25 persone hanno in tutto <span class="blank" data-risposta="50"></span> chiavi.</p>
+      <p>Per rompere Cesare con la forza bruta bastano al massimo <span class="blank" data-risposta="25"></span> tentativi.</p>
+      <p>Un PIN di 4 cifre ha <span class="blank" data-risposta="10000|10 000|10.000"></span> combinazioni.</p>
+    </div>
+  </div>
+  <aside class="notes">Verificati con python3: 10 × 9 / 2 = 45; 25 × 24 / 2 = 300; 25 × 2 = 50; 25 chiavi utili; 10 ** 4 = 10000. Tranello: 90 per la prima riga (ogni coppia contata due volte).</aside>
+</section>
+
+<section class="slide" data-rif="15">
+  <p class="liv" data-l="2">Intermedio · Quiz a trabocchetto</p>
+  <h2>Un sito mostra il lucchetto e l'indirizzo inizia con https://. Che cosa puoi dire?</h2>
+  <div class="poll" data-id="info-sicurezza-crittografia-https" data-tipo="quiz" data-risposta="D">
+    <ol>
+      <li>Il sito è onesto e puoi inserire la carta</li>
+      <li>Il sito non può contenere malware</li>
+      <li>Nessuno può sapere che hai visitato il sito</li>
+      <li>Il collegamento è cifrato, ma il nome del sito va controllato</li>
+    </ol>
+    <p class="why">HTTPS protegge il viaggio dei dati: chi sta in mezzo non li legge e non li cambia. Non dice nulla sull'onestà di chi gestisce il sito: anche un sito truffa può avere il lucchetto.</p>
+  </div>
+  <aside class="notes">Risposta D. La A è il misconcetto più diffuso. Sulla C: il nome del sito visitato resta visibile in parte (per esempio alla rete della scuola), anche se il contenuto è cifrato.</aside>
+</section>
+
+<section class="slide" data-rif="10">
+  <p class="liv" data-l="2">Intermedio · Esempio da completare</p>
+  <h2>Analisi delle frequenze: dalla lettera più frequente alla chiave</h2>
+  <div class="g" style="--c:2;grid-template-columns:0.9fr 1.2fr">
+    <div class="esempio">
+      <p class="es-tit">Già svolto: la più frequente è L</p>
+      <ol>
+        <li>Supponiamo che L stia per E.</li>
+        <li>Posizioni: E è 4, L è 11.</li>
+        <li>11 − 4 = 7.</li>
+      </ol>
+      <p class="es-ris">chiave 7: ULS diventa NEL</p>
+    </div>
+    <div class="puzzle-completa">
+      <p>Se la più frequente è H, la chiave probabile è <span class="blank" data-risposta="3"></span>.</p>
+      <p>Se la più frequente è I, la chiave probabile è <span class="blank" data-risposta="4"></span>.</p>
+      <p>Se la più frequente è O, la chiave probabile è <span class="blank" data-risposta="10"></span>.</p>
+      <p>Con chiave 3, il cifrato WRUUH era <span class="blank" data-risposta="TORRE"></span>.</p>
+      <p>In un testo italiano lungo, oltre alla E, sono molto frequenti A, I e <span class="blank" data-risposta="O"></span>.</p>
+    </div>
+  </div>
+  <aside class="notes">Verificati con python3: H → 3, I → 4, O → 10, WRUUH → TORRE. Le posizioni partono da 0 come in Python (A = 0). Su testi brevi la lettera più frequente può non essere la E: si prova la seconda.</aside>
+</section>
+
+<section class="slide" data-rif="9">
+  <p class="liv" data-l="2">Intermedio · Trova l'errore</p>
+  <h2>Questo programma ha tre errori: trovali</h2>
+  <div class="g" style="--c:2;grid-template-columns:1.15fr 1fr">
+    <pre class="code" style="font-size:22px;padding:16px 22px">ALFABETO = <span class="s">"ABCDEFGHIJKLMNOPQRSTUVWXYZ"</span>
+
+<span class="k">def</span> cesare(testo, chiave):
+    risultato = <span class="s">""</span>
+    <span class="k">for</span> c <span class="k">in</span> testo:
+        <span class="k">if</span> c <span class="k">in</span> ALFABETO:
+            i = ALFABETO.index(c)
+            risultato += ALFABETO[i + chiave]
+        <span class="k">return</span> risultato
+
+print(cesare(<span class="s">"CIAO ZOE"</span>, <span class="s">3</span>))</pre>
+    <div class="col">
+      <p class="small">Dovrebbe stampare FLDR CRH. Così stampa solo F. Corretto il primo errore, si ferma con IndexError; corretto il secondo, stampa FLDRCRH. Per ogni errore scrivi che cosa non va e come lo correggi.</p>
+      <details class="soluzione"><summary>Soluzione</summary>1. return è rientrato dentro il for: la funzione esce dopo la prima lettera. Va allineato con for. 2. Manca % 26: con Z (25) + 3 l'indice 28 non esiste. Serve ALFABETO[(i + chiave) % 26]. 3. Manca l'else: lo spazio non è nell'alfabeto e viene perso. Serve else: risultato += c.</details>
+    </div>
+  </div>
+  <aside class="notes">Verificato con python3, un errore alla volta: F; IndexError «string index out of range»; FLDRCRH; corretto stampa FLDR CRH, come cesare.py della slide 9.</aside>
+</section>
+
+<section class="slide" data-rif="4, 6, 13">
+  <p class="liv" data-l="2">Intermedio · Completa</p>
+  <h2>Il lucchetto: ogni domanda dà una cifra della combinazione</h2>
+  <div class="g" style="--c:2;grid-template-columns:1.5fr 1fr">
+    <div class="col">
+      <p class="small"><b>1ª cifra:</b> la chiave di Cesare che trasforma A in D</p>
+      <p class="small"><b>2ª cifra:</b> quante chiavi simmetriche servono a 4 amici, una per coppia</p>
+      <p class="small"><b>3ª cifra:</b> l'ultima cifra dell'anno del worm di Morris</p>
+      <p class="small"><b>4ª cifra:</b> quante copie stanno fuori casa nella regola del backup 3-2-1</p>
+    </div>
+    <div class="puzzle-completa">
+      <p>1ª cifra: <span class="blank" data-risposta="3"></span></p>
+      <p>2ª cifra: <span class="blank" data-risposta="6"></span></p>
+      <p>3ª cifra: <span class="blank" data-risposta="8"></span></p>
+      <p>4ª cifra: <span class="blank" data-risposta="1"></span></p>
+    </div>
+  </div>
+  <aside class="notes">Combinazione 3681: chiave 3, 4 × 3 : 2 = 6, 1988, una copia fuori casa. Errore tipico sulla seconda: 12, contando ogni coppia due volte.</aside>
+</section>
+
+<section class="slide" data-rif="12, 18">
+  <p class="liv" data-l="2">Intermedio · Domande da verifica</p>
+  <h2>Rispondi in 2-3 righe, poi confronta con la soluzione</h2>
+  <div class="g" style="--c:2">
+    <div class="col">
+      <p class="small"><b>1.</b> Che cosa sono riservatezza, integrità e disponibilità?</p>
+      <details class="soluzione"><summary>Soluzione</summary>Riservatezza: legge solo chi è autorizzato. Integrità: i dati non cambiano senza permesso. Disponibilità: dati e servizi ci sono quando servono.</details>
+      <p class="small"><b>2.</b> Perché il backup è una difesa contro il ransomware?</p>
+      <details class="soluzione"><summary>Soluzione</summary>Perché i file cifrati dal ransomware si recuperano dalla copia, senza pagare; una copia fuori casa non viene toccata.</details>
+      <p class="small"><b>3.</b> Perché il cifrario di Cesare è debole?</p>
+      <details class="soluzione"><summary>Soluzione</summary>Perché ha solo 25 chiavi utili, che si provano tutte in pochi minuti, e perché ogni lettera diventa sempre la stessa, quindi le frequenze la tradiscono.</details>
+    </div>
+    <div class="col">
+      <p class="small"><b>4.</b> Che cosa dice il principio di Kerckhoffs?</p>
+      <details class="soluzione"><summary>Soluzione</summary>Che un cifrario deve restare sicuro anche se il nemico conosce l'algoritmo: il segreto deve stare solo nella chiave.</details>
+      <p class="small"><b>5.</b> Qual è il problema della cifratura simmetrica, e come lo risolve l'asimmetrica?</p>
+      <details class="soluzione"><summary>Soluzione</summary>La chiave va consegnata di nascosto, e ne serve una per ogni coppia. Con l'asimmetrica si pubblica la chiave pubblica: la privata non viaggia mai.</details>
+      <p class="small"><b>6.</b> Perché una password lunga è meglio di una corta con simboli?</p>
+      <details class="soluzione"><summary>Soluzione</summary>Perché ogni carattere in più moltiplica le combinazioni: 12 caratteri tra lettere e cifre resistono migliaia di anni, 8 poche ore.</details>
+    </div>
+  </div>
+  <aside class="notes">Come prova scritta: 15 minuti, 6 domande da 1,5 punti più 1 punto per la chiarezza.</aside>
+</section>
+
+<section class="slide lab" data-rif="9">
+  <p class="lab-tag">Al computer <span class="time">· 25 minuti</span></p>
+  <p class="liv" data-l="3">Avanzato · Laboratorio</p>
+  <h2>La macchina di Cesare in Python</h2>
+  <div class="cols-2">
+    <ol class="steps small">
+      <li>Apri IDLE, oppure onlinegdb.com con <b>Python 3</b> (non serve accedere).</li>
+      <li>Scrivi la funzione <code>cesare(testo, chiave)</code> della slide 9 e provala: CIAO con 3, poi FLDR con −3.</li>
+      <li>Chiedi con input un messaggio e una chiave, e stampa il cifrato.</li>
+      <li>Aggiungi la forza bruta: un for da 1 a 25 che stampa tutte le decifrature di VDOD JLRFKL.</li>
+      <li>Salva come <b>cesare_cognome.py</b>.</li>
+    </ol>
+    <div class="stack">
+      <div class="check"><b>Controllo:</b> CIAO con 3 dà FLDR; FLDR con −3 dà CIAO; CIAO ZOE con 3 dà FLDR CRH. Nella forza bruta, alla chiave 3 compare SALA GIOCHI.</div>
+      <div class="card soft"><p class="tag">Sfida</p><p class="small">Fai funzionare il programma anche con le minuscole, usando testo.upper(). Che cosa succede con la chiave 26?</p></div>
+    </div>
+  </div>
+  <aside class="notes">Verificati con python3 (cesare.py e forza_bruta.py). Sfida: upper() trasforma in maiuscole; con la chiave 26 il testo resta uguale, perché (i + 26) % 26 = i: per questo le chiavi utili sono 25. Le lettere accentate non sono in ALFABETO e restano com'erano.</aside>
+</section>
+
+<section class="slide lab" data-rif="10">
+  <p class="lab-tag">Al computer <span class="time">· 25 minuti</span></p>
+  <p class="liv" data-l="3">Avanzato · Laboratorio</p>
+  <h2>Il detective delle frequenze</h2>
+  <div class="cols-2">
+    <div class="col">
+      <pre class="code" style="font-size:17px;padding:12px 16px">ULS TLKPVLCV H IHNOKHK ZP JHWP JOL VNUP SPUNBH OH SL
+ZBL SLAALYL WYLMLYPAL L JOL PU BU ALZAV SBUNV SL
+SLAALYL WPB MYLXBLUAP AYHKPZJVUV SH JOPHCL</pre>
+      <ol class="steps small">
+        <li>Metti il testo cifrato in una variabile <code>segreto</code>.</li>
+        <li>Con un for su ALFABETO e <code>segreto.count(lettera)</code> trova la lettera più frequente.</li>
+        <li>Supponi che sia una E e calcola la chiave.</li>
+        <li>Decifra con la tua funzione cesare e salva come <b>frequenze_cognome.py</b>.</li>
+      </ol>
+    </div>
+    <div class="stack">
+      <div class="check"><b>Controllo:</b> la lettera più frequente è L, 22 volte. Se L sta per E la chiave è 7, e il testo decifrato comincia con NEL MEDIOEVO A BAGHDAD.</div>
+      <div class="card soft"><p class="tag">Sfida</p><p class="small">Stampa le cinque lettere più frequenti con il loro numero. Corrispondono a E, I, A, T, N del testo in chiaro?</p></div>
+    </div>
+  </div>
+  <aside class="notes">Verificato con python3 (frequenze.py): L 22 volte, chiave 7. Testo in chiaro: «NEL MEDIOEVO A BAGHDAD SI CAPI CHE OGNI LINGUA HA LE SUE LETTERE PREFERITE E CHE IN UN TESTO LUNGO LE LETTERE PIU FREQUENTI TRADISCONO LA CHIAVE» (senza accenti). Le più frequenti nel chiaro: E 22, I 11, T 9, A 9, N 8; nel cifrato L, P, A, H, U. count sulle stringhe funziona come sulle liste.</aside>
+</section>
+
+<section class="slide lab" data-rif="16">
+  <p class="lab-tag">Al computer <span class="time">· 25 minuti</span></p>
+  <p class="liv" data-l="3">Avanzato · Laboratorio</p>
+  <h2>Quanto resiste una password, e che cosa dice il lucchetto</h2>
+  <div class="cols-2">
+    <ol class="steps small">
+      <li>In Python scrivi password.py della slide 16, con le tre liste parallele, ed eseguilo.</li>
+      <li>Aggiungi una riga: 10 caratteri tra lettere e cifre. Quanti anni?</li>
+      <li>Apri nel browser il sito che indica il docente. Clicca l'icona a sinistra dell'indirizzo (un lucchetto o due cursori) e apri le informazioni sul certificato.</li>
+      <li>Annota: per quale nome è il certificato, chi lo ha rilasciato, fino a quando vale.</li>
+      <li>Scrivi tutto in Writer: <b>password-lucchetto.odt</b>. Nessuna password vera.</li>
+    </ol>
+    <div class="stack">
+      <div class="check"><b>Controllo:</b> con 10 caratteri tra lettere e cifre il programma stampa circa 2,7 anni. Il nome del certificato coincide con quello nella barra degli indirizzi.</div>
+      <div class="card soft"><p class="tag">Sfida</p><p class="small">Quanti caratteri tra lettere e cifre servono per superare i 5 parole a caso? Prova con un for.</p></div>
+    </div>
+  </div>
+  <aside class="notes">Verificato con python3: 62 ** 10 / 10 ** 10 ≈ 83&nbsp;929&nbsp;937 secondi, circa 2,7 anni. Sfida: 11 caratteri danno circa 165 anni, più delle 5 parole (90 anni); 10 caratteri ne danno 2,7. Il sito lo sceglie il docente (per esempio quello della scuola). Leggere il certificato non cambia nulla. Non inserire password: il laboratorio non ne usa.</aside>
+</section>
+
+<section class="slide lab" data-rif="8, 9, 13, 15">
+  <p class="lab-tag">Compito di realtà <span class="time">· in coppia, 2 ore</span></p>
+  <p class="liv" data-l="4">Avanzato · Compito di realtà</p>
+  <h2>La caccia al tesoro cifrata dell'open day</h2>
+  <div class="g" style="--c:2;grid-template-columns:1.1fr 1fr">
+    <div class="col">
+      <p class="small">All'open day i visitatori seguono quattro indizi cifrati che portano a luoghi della scuola (laboratorio, palestra, biblioteca…). Ogni indizio usa Cesare con una chiave diversa, scritta in un enigma. Alla fine un volantino spiega come si protegge un messaggio oggi.</p>
+      <ol class="steps small">
+        <li><b>Fate (pratica)</b>: un programma Python con un menu: cifra, decifra, forza bruta. Con quello preparate e controllate i quattro indizi.</li>
+        <li><b>Scrivete (scritta)</b>: il volantino in Writer, con due disegni (simmetrica e asimmetrica) e tre regole: link, lucchetto, password.</li>
+        <li><b>Discutete (orale)</b>: spiegate perché Cesare va bene per un gioco ma non per una chat.</li>
+      </ol>
+    </div>
+    <div class="col">
+      <table class="data compact">
+        <tr><th>Pratica · programma e indizi</th><th>Punti</th></tr>
+        <tr><td>Menu e funzioni corretti</td><td class="mono">2</td></tr>
+        <tr><td>Quattro indizi giusti e risolvibili</td><td class="mono">2</td></tr>
+      </table>
+      <table class="data compact">
+        <tr><th>Scritta · volantino</th><th>Punti</th></tr>
+        <tr><td>Disegni e regole corretti</td><td class="mono">2</td></tr>
+        <tr><td>Chiaro per chi non sa di informatica</td><td class="mono">1</td></tr>
+      </table>
+      <table class="data compact">
+        <tr><th>Orale · spiegazione</th><th>Punti</th></tr>
+        <tr><td>Spiega forza bruta e chiavi</td><td class="mono">2</td></tr>
+        <tr><td>Usa i termini giusti</td><td class="mono">1</td></tr>
+      </table>
+    </div>
+  </div>
+  <aside class="notes">Tre valutazioni separate: pratica (4 punti), scritta (3), orale (3), in decimi. Prove di riferimento verificate con python3: LABORATORIO con chiave 5 → QFGTWFYTWNT; PALESTRA con chiave 11 → ALWPDECL; MUSEO con chiave 8 → UCAMW; BIBLIOTECA con chiave 2 → DKDNKQVGEC. Menu: un while True con input della scelta e break per uscire (lezione 27); la forza bruta è il for della slide 10. Livelli: base (6) cifra e decifra; intermedio (7-8) menu completo e indizi controllati; avanzato (9-10) forza bruta, volantino chiaro e spiegazione con i termini giusti. Luoghi e indizi li scelgono gli studenti; niente dati personali negli indizi.</aside>
+</section>
+
+<section class="slide" data-rif="18">
+  <p class="liv" data-l="1">Base · Biglietto d'uscita</p>
+  <h2>Trascina le parole prima di uscire</h2>
+  <div class="puzzle-trascina" data-id="info-sicurezza-crittografia-uscita" data-extra="virus|privata">
+    <p>Se qualcuno legge dati che non dovrebbe, è violata la <span class="slot" data-risposta="riservatezza"></span>.</p>
+    <p>Un malware che si diffonde da solo attraverso la rete è un <span class="slot" data-risposta="worm"></span>.</p>
+    <p>Con Cesare e chiave 3, la lettera A diventa <span class="slot" data-risposta="D"></span>.</p>
+    <p>Se la stessa chiave cifra e decifra, la cifratura è <span class="slot" data-risposta="simmetrica"></span>.</p>
+    <p>Per scrivere in segreto a Marco uso la sua chiave <span class="slot" data-risposta="pubblica"></span>.</p>
+  </div>
+  <div class="timer" data-min="3"></div>
+  <aside class="notes">Tre minuti. Distrattori: virus (ha bisogno di un file) e privata (la chiave di Marco che Anna non ha). Chi sbaglia l'ultima va ripreso sul quiz 9.</aside>
+</section>
+
+<script src="percorso.js"></script>
+</body>
+</html>

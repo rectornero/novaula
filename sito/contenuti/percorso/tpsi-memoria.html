@@ -1,0 +1,375 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>La memoria: fisica, virtuale, a partizioni · Novaula</title>
+<link rel="stylesheet" href="percorso.css">
+</head>
+<body data-accent="verde" data-esercizi="tpsi-memoria-esercizi.html">
+
+<section class="slide cover">
+  <p class="kicker">TPSI · Il sistema operativo · Lezione 5</p>
+  <h1>La memoria:<br>fisica, virtuale, a partizioni</h1>
+  <div class="g" style="--c:2;gap:40px;max-width:1500px">
+    <p class="lead">Venti schede del browser, un gioco e una videochiamata: tutti vogliono la RAM, e la RAM è una sola. Il sistema operativo decide dove mettere ogni processo, impedisce che uno legga la memoria di un altro e, quando la RAM finisce, usa il disco. Oggi vediamo come, partendo dalla soluzione più semplice: dare a ogni processo un pezzo di memoria tutto di fila.</p>
+    <div class="card" style="background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.12);color:var(--night-ink)">
+      <p class="tag" style="color:var(--hl)">Alla fine della lezione saprai</p>
+      <ul class="points small">
+        <li>descrivere la gerarchia delle memorie con i tempi</li>
+        <li>tradurre un indirizzo logico con base e limite</li>
+        <li>spiegare la memoria virtuale e leggerla in Windows</li>
+        <li>distinguere frammentazione interna ed esterna</li>
+        <li>applicare first fit, best fit e worst fit</li>
+        <li>valutare compattazione e swapping con un calcolo</li>
+      </ul>
+    </div>
+  </div>
+  <aside class="notes">Durata: 3 ore di teoria più 2 di laboratorio, oltre agli esercizi a parte. Copre le lezioni del programma classico «La gestione della memoria fisica e virtuale» (deck memoria-fisica-virtuale) e «L'allocazione contigua a partizioni» (deck allocazione-partizioni). Quinta lezione dell'unità, dopo «Gli interrupt». Divisione consigliata: ora 1 slide 2-6 (gerarchia, indirizzi, base e limite, memoria virtuale); ora 2 slide 7-10 (partizioni fisse e variabili, i tre algoritmi, l'esempio svolto); ora 3 slide 11-15 (compattazione e swapping, il server della mensa, confronto, errori, riepilogo). Laboratori: esercizi 17 e 18, in sola lettura. Prossima lezione: «Paginazione e segmentazione», che risolve i problemi di oggi.</aside>
+</section>
+
+<section class="slide" data-es="1">
+  <div class="head"><p class="kicker">Da dove ripartiamo</p><h2>Sappiamo che ogni processo ha la sua memoria e che il kernel la protegge: oggi vediamo dove la mette e che cosa succede quando finisce</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+    <div class="col">
+      <div class="card soft">
+        <p class="tag">Che cosa sappiamo già</p>
+        <ul class="points small">
+          <li>Un processo ha in memoria <b>codice, dati, heap e stack</b>, e il PCB li descrive.</li>
+          <li>Un programma in user mode <b>non può</b> leggere la memoria del kernel né quella degli altri.</li>
+          <li>Leggere una zona vietata genera un'<b>eccezione</b>, e il kernel chiude il processo.</li>
+          <li>Il <b>page fault</b> è l'eccezione 14: il kernel carica una parte mancante e si riparte.</li>
+        </ul>
+      </div>
+      <div class="card bad">
+        <p class="tag">Che cosa non sappiamo ancora</p>
+        <p class="small">Il compilatore non sa in quale punto della RAM finirà il programma: come fa a scrivere gli indirizzi giusti? E se i processi aperti chiedono più memoria di quella che c'è?</p>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card">
+        <p class="tag">Che cosa vediamo oggi</p>
+        <table class="data compact">
+          <tr><th>Domanda</th><th>Slide</th></tr>
+          <tr><td>Perché tante memorie diverse?</td><td class="mono">3</td></tr>
+          <tr><td>Indirizzo del programma o della RAM?</td><td class="mono">4-5</td></tr>
+          <tr><td>E se la RAM non basta?</td><td class="mono">6</td></tr>
+          <tr><td>Come si divide la RAM tra i processi?</td><td class="mono">7-10</td></tr>
+          <tr><td>Come si recuperano i buchi?</td><td class="mono">11-12</td></tr>
+        </table>
+      </div>
+      <div class="callout"><b>L'idea di oggi:</b> ogni processo riceve un pezzo di RAM <b>tutto di fila</b> (allocazione contigua). Funziona, ma lascia dei buchi: la prossima lezione li elimina con le pagine.</div>
+    </div>
+  </div>
+  <aside class="notes">Collegamenti: lezione 1 (memoria divisa tra user e kernel, istruzioni privilegiate), lezione 3 (le zone di memoria del processo e il PCB), lezione 4 (eccezioni: violazione di protezione 13, page fault 14). L'esercizio 1 ripassa la lezione 4.</aside>
+</section>
+
+<section class="slide" data-es="2">
+  <div class="head"><p class="kicker">La gerarchia delle memorie</p><h2>Più una memoria è veloce, più è piccola e cara: per questo il computer ne usa tante, dalla più vicina alla CPU alla più lontana</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1.25fr) minmax(0,.75fr)">
+    <div class="col">
+      <table class="data compact">
+        <tr><th>Livello</th><th>Quanto è grande</th><th>Tempo di accesso</th><th>Se 1 ns durasse 1 s</th></tr>
+        <tr><td><b>Registri</b></td><td>qualche centinaio di byte</td><td class="mono">&lt; 1 ns</td><td>meno di un secondo</td></tr>
+        <tr><td><b>Cache</b> L1, L2, L3</td><td>da decine di KB a decine di MB</td><td class="mono">1-20 ns</td><td>da 1 a 20 secondi</td></tr>
+        <tr><td><b>RAM</b></td><td>8-32 GB in un PC</td><td class="mono">~100 ns</td><td>quasi 2 minuti</td></tr>
+        <tr><td><b>SSD</b> NVMe</td><td>0,5-2 TB</td><td class="mono">~100 µs</td><td>più di un giorno</td></tr>
+        <tr><td><b>Disco</b> magnetico</td><td>fino a decine di TB</td><td class="mono">~10 ms</td><td>quasi quattro mesi</td></tr>
+      </table>
+      <div class="callout small">Registri, cache e RAM sono <b>volatili</b>: si svuotano quando togli la corrente. SSD e disco no: per questo i file stanno lì, e i programmi vengono copiati in RAM per essere eseguiti.</div>
+    </div>
+    <div class="col">
+      <div class="card">
+        <p class="tag">Il trucco</p>
+        <p class="small">I programmi usano spesso gli stessi dati e quelli vicini (<b>località</b>). Così basta tenere nelle memorie veloci la piccola parte che serve adesso, e il resto più in basso.</p>
+      </div>
+      <p class="cit">«Siamo costretti a riconoscere la possibilità di costruire una gerarchia di memorie, ognuna con capacità maggiore della precedente ma accessibile meno rapidamente.» <span>Burks, Goldstine e von Neumann, 1946</span></p>
+    </div>
+  </div>
+  <aside class="notes">I tempi sono ordini di grandezza: variano molto tra modelli. Conti dell'ultima colonna: 100 ns diventano 100 s, cioè 1,7 minuti; 100 µs = 100 000 ns diventano 100 000 s, circa 28 ore; 10 ms = 10 000 000 ns diventano circa 116 giorni. La frase viene da «Preliminary Discussion of the Logical Design of an Electronic Computing Instrument» (1946): «We are therefore forced to recognize the possibility of constructing a hierarchy of memories, each of which has greater capacity than the preceding but which is less quickly accessible»; traduzione nostra. La gestione della cache la fa l'hardware; la RAM e il disco li gestisce il sistema operativo, ed è quello che studiamo. Esercizio 2.</aside>
+</section>
+
+<section class="slide" data-es="3, 4, 18">
+  <div class="head"><p class="kicker">Indirizzi</p><h2>Il programma usa indirizzi logici che partono da zero; la MMU li trasforma in indirizzi fisici della RAM, e controlla che non escano dalla zona del processo</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+    <div class="col">
+      <div class="def" data-label="Indirizzo logico"><b>L'indirizzo che usa il programma</b>: conta da 0 fino alla dimensione del processo. Si dice anche indirizzo virtuale.</div>
+      <div class="def" data-label="Indirizzo fisico"><b>La posizione vera nella RAM</b>, quella che arriva ai banchi di memoria.</div>
+      <div class="def" data-label="MMU"><b>Memory Management Unit</b>: il circuito nella CPU che traduce ogni indirizzo logico in fisico, a ogni accesso.</div>
+    </div>
+    <div class="col">
+      <div class="formula" style="font-size:30px"><small>registri base e limite</small>se logico &lt; limite: fisico = base + logico<br>altrimenti: eccezione</div>
+      <div class="card">
+        <p class="tag">Perché serve</p>
+        <p class="small">Lo stesso programma, aperto oggi e domani, finisce in punti diversi della RAM. Con la MMU il codice resta identico: cambia solo il registro <b>base</b>, che il kernel carica nel cambio di contesto insieme al <b>limite</b>.</p>
+      </div>
+      <div class="callout small">Il controllo con il limite è la <b>protezione</b>: un indirizzo fuori dalla zona del processo non arriva mai alla RAM, perché la CPU genera prima un'eccezione.</div>
+    </div>
+  </div>
+  <aside class="notes">Base e limite sono il modello più semplice di MMU (rilocazione dinamica); nei PC di oggi la MMU usa le tabelle delle pagine, che vediamo nella prossima lezione, ma il principio è identico: traduzione a ogni accesso e controllo. Modificare i registri base e limite è un'istruzione privilegiata, altrimenti un processo potrebbe allargarsi sulla memoria degli altri. Il nome «indirizzo virtuale» si usa soprattutto con la paginazione. Esercizi 3 e 4; il laboratorio dell'esercizio 18 confronta la memoria virtuale e quella in RAM di un processo Linux.</aside>
+</section>
+
+<section class="slide" data-es="5">
+  <div class="head"><p class="kicker">Esempio svolto</p><h2>Con base 30 000 e limite 12 000, ogni indirizzo logico si traduce con una somma, oppure si ferma con un'eccezione</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr)">
+    <div class="esempio">
+      <p class="es-tit">Il processo occupa i byte da 30 000 a 41 999</p>
+      <ol>
+        <li>Logico <b>5000</b>: 5000 &lt; 12 000, va bene. Fisico = 30 000 + 5000 = <b>35 000</b>.</li>
+        <li>Logico <b>11 999</b>: è l'ultimo valido. Fisico = <b>41 999</b>.</li>
+        <li>Logico <b>12 500</b>: 12 500 ≥ 12 000, è fuori. La MMU genera un'<b>eccezione</b>, e il kernel chiude il processo.</li>
+        <li>Il kernel sposta il processo a base <b>70 000</b>: ora il logico 5000 diventa 75 000. Il programma non cambia di una virgola.</li>
+      </ol>
+      <p class="es-ris">Fisico = base + logico, solo se logico &lt; limite</p>
+    </div>
+    <div class="col">
+      <table class="data compact">
+        <tr><th>Logico</th><th>Controllo</th><th>Fisico</th></tr>
+        <tr><td class="mono">5000</td><td>&lt; 12 000</td><td class="mono">35 000</td></tr>
+        <tr><td class="mono">11 999</td><td>&lt; 12 000</td><td class="mono">41 999</td></tr>
+        <tr><td class="mono">12 000</td><td>≥ 12 000</td><td>eccezione</td></tr>
+        <tr><td class="mono">12 500</td><td>≥ 12 000</td><td>eccezione</td></tr>
+      </table>
+      <div class="card bad"><p class="tag">Attenzione al limite</p><p class="small">Il limite è la <b>dimensione</b> della zona, non l'ultimo indirizzo: il logico 12 000 è già fuori, perché si conta da 0.</p></div>
+    </div>
+  </div>
+  <aside class="notes">Errore tipico: confrontare il fisico con il limite invece del logico, oppure considerare valido il logico uguale al limite. Variante a voce: con base 30 000, qual è il fisico più alto raggiungibile? 41 999. Esercizio 5 con altri numeri.</aside>
+</section>
+
+<section class="slide" data-es="6, 17">
+  <div class="head"><p class="kicker">Memoria virtuale</p><h2>Con la memoria virtuale ogni processo vede uno spazio di indirizzi tutto suo, e in RAM sta solo la parte che usa: il resto aspetta sul disco</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+    <div class="col">
+      <div class="def" data-label="Memoria virtuale"><b>RAM più una parte del disco</b>, gestite dal sistema operativo come un'unica memoria. Il disco usato così si chiama <b>file di paging</b> in Windows (pagefile.sys) e <b>swap</b> in Linux.</div>
+      <table class="data compact">
+        <tr><th>Che cosa guadagni</th><th>Che cosa paghi</th></tr>
+        <tr><td>programmi più grandi della RAM libera</td><td>il disco è migliaia di volte più lento</td></tr>
+        <tr><td>più processi aperti insieme</td><td>se tutti vogliono la RAM, il PC rallenta</td></tr>
+        <tr><td>ogni processo isolato dagli altri</td><td>serve una MMU più complessa</td></tr>
+      </table>
+    </div>
+    <div class="col">
+      <div class="card">
+        <p class="tag">In Gestione attività, Prestazioni, Memoria</p>
+        <p class="small"><b>In uso</b>: RAM occupata adesso. <b>Disponibile</b>: RAM che si può dare subito. <b>Impegnata 12/24 GB</b>: i processi hanno chiesto 12 GB, e il massimo è 24 = 16 di RAM + 8 di file di paging. <b>Memorizzata nella cache</b>: file letti di recente, tenuti in RAM finché serve.</p>
+      </div>
+      <p class="nota-ai">I PC Copilot+ di Microsoft chiedono almeno 16 GB di RAM: un modello di AI che gira sul computer deve stare tutto in RAM. Se una parte finisce nel file di paging, ogni risposta diventa lentissima.</p>
+    </div>
+  </div>
+  <aside class="notes">Windows 10 e 11 comprimono anche la memoria in RAM prima di usare il disco: in Gestione attività si legge «In uso (compressa)». La memoria in cache non è sprecata: è RAM libera usata per velocizzare i file, e il sistema la libera appena un processo ne ha bisogno. Come si decide quale parte tenere in RAM lo vediamo nella prossima lezione, con le pagine e gli algoritmi di sostituzione. I requisiti dei PC Copilot+ (16 GB di RAM, NPU da almeno 40 TOPS) sono quelli annunciati da Microsoft nel 2024. Esercizio 6; il laboratorio dell'esercizio 17 legge questi valori sul PC della scuola.</aside>
+</section>
+
+<section class="slide" data-es="7">
+  <div class="head"><p class="kicker">Partizioni fisse</p><h2>Con le partizioni fisse la RAM è divisa in pezzi decisi all'avvio: semplice, ma ogni processo spreca la parte di partizione che non usa</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+    <div class="esempio">
+      <p class="es-tit">Quattro partizioni da 8 MB, processi da 5, 7, 2 e 8 MB</p>
+      <ol>
+        <li>Ogni processo entra in una partizione intera.</li>
+        <li>Spreco: (8 − 5) + (8 − 7) + (8 − 2) + (8 − 8) = 3 + 1 + 6 + 0 = <b>10 MB</b>.</li>
+        <li>10 MB su 32 sono il <b>31%</b> della memoria, occupata ma inutile.</li>
+        <li>Arriva un processo da 9 MB: <b>non entra mai</b>, perché nessuna partizione è abbastanza grande.</li>
+      </ol>
+      <p class="es-ris">Lo spreco è dentro le partizioni</p>
+    </div>
+    <div class="col">
+      <div class="def" data-label="Frammentazione interna"><b>Memoria assegnata ma non usata</b>, dentro lo spazio dato a un processo.</div>
+      <div class="card">
+        <p class="tag">Dove si è usata</p>
+        <p class="small">Negli anni Sessanta il sistema IBM OS/360 MFT divideva la memoria in un numero fisso di partizioni, una per lavoro. Partizioni con dimensioni diverse (per esempio 2, 4, 8 e 16 MB) riducono lo spreco, ma non lo eliminano.</p>
+      </div>
+      <div class="callout small">Pro: niente calcoli, si sceglie solo una partizione libera abbastanza grande. Contro: spreco interno e un limite rigido al numero e alla dimensione dei processi.</div>
+    </div>
+  </div>
+  <aside class="notes">MFT significa Multiprogramming with a Fixed number of Tasks; la versione con partizioni variabili si chiamava MVT (Variable number of Tasks). Ancora oggi molti microcontrollori senza MMU riservano zone fisse di memoria ai diversi compiti, decise in fase di compilazione. Esercizio 7.</aside>
+</section>
+
+<section class="slide" data-es="8">
+  <div class="head"><p class="kicker">Partizioni variabili</p><h2>Con le partizioni variabili ogni processo riceve esattamente quello che chiede, ma quando esce lascia un buco: la memoria libera si spezzetta</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+    <div class="col">
+      <div class="def" data-label="Frammentazione esterna"><b>Memoria libera divisa in tanti buchi</b>, nessuno abbastanza grande per un nuovo processo, anche se la somma basterebbe.</div>
+      <div class="card bad">
+        <p class="tag">Un esempio</p>
+        <p class="small">Buchi liberi da 300, 200 e 150 KB: in tutto <b>650 KB</b>. Arriva un processo da 400 KB: <b>non entra</b>, perché deve stare tutto di fila e il buco più grande è da 300.</p>
+      </div>
+    </div>
+    <div class="col">
+      <table class="data compact">
+        <tr><th></th><th>Partizioni fisse</th><th>Partizioni variabili</th></tr>
+        <tr><td>Dimensione</td><td>decisa all'avvio</td><td>decisa per ogni processo</td></tr>
+        <tr><td>Spreco</td><td>interno</td><td>esterno</td></tr>
+        <tr><td>Processi grandi</td><td>solo fino alla partizione più grande</td><td>fino al buco più grande</td></tr>
+        <tr><td>Il kernel tiene</td><td>quali partizioni sono libere</td><td>l'elenco dei buchi, da aggiornare</td></tr>
+      </table>
+      <div class="callout small">Quando un processo esce e il suo spazio confina con un buco, il kernel li <b>unisce</b> in un buco solo. Se invece ai lati ci sono altri processi, il buco resta isolato.</div>
+    </div>
+  </div>
+  <aside class="notes">Interna contro esterna è la coppia che si confonde di più: interna = spreco dentro lo spazio di un processo; esterna = spreco fuori, tra un processo e l'altro. La stessa frammentazione esterna capita sul disco (lezione 7) e nello heap dei programmi, quando si alloca e si libera memoria di dimensioni diverse. Esercizio 8.</aside>
+</section>
+
+<section class="slide" data-es="9, 10">
+  <div class="head"><p class="kicker">Quale buco scegliere</p><h2>First fit prende il primo buco che basta, best fit il più piccolo che basta, worst fit il più grande: nessuno dei tre vince sempre</h2></div>
+  <div class="g" style="--c:3">
+    <div class="card">
+      <p class="tag">First fit</p>
+      <p class="small">Scorre i buchi dall'inizio della memoria e prende il <b>primo</b> abbastanza grande.</p>
+      <p class="small"><b>Pro</b>: è il più veloce, si ferma presto. <b>Contro</b>: l'inizio della memoria si riempie di buchi piccoli.</p>
+    </div>
+    <div class="card">
+      <p class="tag">Best fit</p>
+      <p class="small">Guarda tutti i buchi e prende il <b>più piccolo</b> tra quelli abbastanza grandi.</p>
+      <p class="small"><b>Pro</b>: tiene liberi i buchi grandi. <b>Contro</b>: lascia briciole da pochi KB che non servono a nessuno.</p>
+    </div>
+    <div class="card">
+      <p class="tag">Worst fit</p>
+      <p class="small">Guarda tutti i buchi e prende il <b>più grande</b>.</p>
+      <p class="small"><b>Pro</b>: quello che avanza è ancora grande. <b>Contro</b>: consuma i buchi grandi, e un processo grande dopo può non trovare posto.</p>
+    </div>
+  </div>
+  <div class="callout small" style="margin-top:20px">In tutti e tre i casi il processo va <b>all'inizio</b> del buco scelto, e quello che avanza diventa un buco più piccolo. Se nessun buco basta, il processo aspetta.</div>
+  <aside class="notes">Le simulazioni classiche (Knuth, e i libri di sistemi operativi) mostrano che first fit e best fit sprecano circa lo stesso, e che first fit è più veloce; worst fit di solito va peggio. Esiste anche next fit: come first fit, ma riparte dal punto dell'ultima assegnazione. A parità di dimensione, best e worst fit scelgono il primo buco in ordine di indirizzo. Esercizi 9 e 10.</aside>
+</section>
+
+<section class="slide" data-es="11, 19">
+  <div class="head"><p class="kicker">Esempio svolto</p><h2>Sei buchi e cinque richieste: first e best fit sistemano tutti, worst fit lascia fuori l'ultimo processo</h2></div>
+  <svg viewBox="0 0 1766 172" style="width:100%;max-width:1766px;height:auto;background:#fff;border:2px solid var(--line);border-radius:16px" role="img" aria-label="Memoria con sei buchi liberi, in ordine di indirizzo: 300, 600, 350, 200, 750 e 125 KB, separati da zone occupate"><g font-family="Verdana, Arial, sans-serif"><rect x="10" y="16" width="50" height="104" fill="#d1d5db" stroke="#6b7280" stroke-width="2"/><path d="M10 120 L60 16" stroke="#9ca3af" stroke-width="2"/><rect x="60" y="16" width="196" height="104" fill="#fff" stroke="#11845f" stroke-width="3" stroke-dasharray="8 5"/><text x="158.0" y="60" text-anchor="middle" font-size="25" font-weight="700" fill="#0b5e43">buco 1</text><text x="158.0" y="96" text-anchor="middle" font-size="23" fill="#111827">300 KB</text><rect x="256" y="16" width="50" height="104" fill="#d1d5db" stroke="#6b7280" stroke-width="2"/><path d="M256 120 L306 16" stroke="#9ca3af" stroke-width="2"/><rect x="306" y="16" width="322" height="104" fill="#fff" stroke="#11845f" stroke-width="3" stroke-dasharray="8 5"/><text x="467.0" y="60" text-anchor="middle" font-size="25" font-weight="700" fill="#0b5e43">buco 2</text><text x="467.0" y="96" text-anchor="middle" font-size="23" fill="#111827">600 KB</text><rect x="628" y="16" width="50" height="104" fill="#d1d5db" stroke="#6b7280" stroke-width="2"/><path d="M628 120 L678 16" stroke="#9ca3af" stroke-width="2"/><rect x="678" y="16" width="217" height="104" fill="#fff" stroke="#11845f" stroke-width="3" stroke-dasharray="8 5"/><text x="786.5" y="60" text-anchor="middle" font-size="25" font-weight="700" fill="#0b5e43">buco 3</text><text x="786.5" y="96" text-anchor="middle" font-size="23" fill="#111827">350 KB</text><rect x="895" y="16" width="50" height="104" fill="#d1d5db" stroke="#6b7280" stroke-width="2"/><path d="M895 120 L945 16" stroke="#9ca3af" stroke-width="2"/><rect x="945" y="16" width="154" height="104" fill="#fff" stroke="#11845f" stroke-width="3" stroke-dasharray="8 5"/><text x="1022.0" y="60" text-anchor="middle" font-size="25" font-weight="700" fill="#0b5e43">buco 4</text><text x="1022.0" y="96" text-anchor="middle" font-size="23" fill="#111827">200 KB</text><rect x="1099" y="16" width="50" height="104" fill="#d1d5db" stroke="#6b7280" stroke-width="2"/><path d="M1099 120 L1149 16" stroke="#9ca3af" stroke-width="2"/><rect x="1149" y="16" width="385" height="104" fill="#fff" stroke="#11845f" stroke-width="3" stroke-dasharray="8 5"/><text x="1341.5" y="60" text-anchor="middle" font-size="25" font-weight="700" fill="#0b5e43">buco 5</text><text x="1341.5" y="96" text-anchor="middle" font-size="23" fill="#111827">750 KB</text><rect x="1534" y="16" width="50" height="104" fill="#d1d5db" stroke="#6b7280" stroke-width="2"/><path d="M1534 120 L1584 16" stroke="#9ca3af" stroke-width="2"/><rect x="1584" y="16" width="122" height="104" fill="#fff" stroke="#11845f" stroke-width="3" stroke-dasharray="8 5"/><text x="1645.0" y="60" text-anchor="middle" font-size="25" font-weight="700" fill="#0b5e43">buco 6</text><text x="1645.0" y="96" text-anchor="middle" font-size="23" fill="#111827">125 KB</text><rect x="1706" y="16" width="50" height="104" fill="#d1d5db" stroke="#6b7280" stroke-width="2"/><path d="M1706 120 L1756 16" stroke="#9ca3af" stroke-width="2"/><rect x="1386" y="136" width="28" height="24" fill="#d1d5db" stroke="#6b7280" stroke-width="2"/><text x="1424" y="156" font-size="22" fill="#374151">occupata da altri processi</text></g></svg>
+  <div class="g" style="grid-template-columns:minmax(0,1.5fr) minmax(0,.5fr);margin-top:18px">
+    <table class="data compact">
+      <tr><th>Richiesta</th><th>First fit</th><th>Best fit</th><th>Worst fit</th></tr>
+      <tr><td><b>A</b> 115 KB</td><td>buco 1: 300 → 185</td><td>buco 6: 125 → 10</td><td>buco 5: 750 → 635</td></tr>
+      <tr><td><b>B</b> 500 KB</td><td>buco 2: 600 → 100</td><td>buco 2: 600 → 100</td><td>buco 5: 635 → 135</td></tr>
+      <tr><td><b>C</b> 358 KB</td><td>buco 5: 750 → 392</td><td>buco 5: 750 → 392</td><td>buco 2: 600 → 242</td></tr>
+      <tr><td><b>D</b> 200 KB</td><td>buco 3: 350 → 150</td><td>buco 4: 200 → 0</td><td>buco 3: 350 → 150</td></tr>
+      <tr><td><b>E</b> 375 KB</td><td>buco 5: 392 → 17</td><td>buco 5: 392 → 17</td><td><b>nessuno: aspetta</b></td></tr>
+    </table>
+    <div class="esempio" style="padding:16px 20px">
+      <p class="es-tit">Che cosa resta</p>
+      <p class="small">First: 185, 100, 150, 200, 17, 125. Best: 300, 100, 350, 17, 10. Worst: per E serve 375, ma il buco più grande è 300.</p>
+    </div>
+  </div>
+  <aside class="notes">Procedura da far seguire alla lavagna: dopo ogni richiesta si aggiorna la dimensione del buco scelto, e la richiesta successiva guarda i buchi aggiornati. Per C con best fit il buco 3 (350) non basta per 8 KB: l'unico possibile è il 5. Best fit lascia due briciole, 17 e 10 KB, praticamente inutilizzabili. Worst fit consuma subito il buco da 750, che era l'unico adatto ai processi grandi. Risultati verificati con uno script. Esercizio 11 con altri numeri; il compito di realtà (esercizio 19) automatizza i tre algoritmi in Calc.</aside>
+</section>
+
+<section class="slide" data-es="12">
+  <div class="head"><p class="kicker">Recuperare spazio</p><h2>La compattazione sposta i processi per unire i buchi, lo swapping porta un processo intero sul disco: funzionano tutti e due, ma costano tempo</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+    <div class="col">
+      <div class="def" data-label="Compattazione"><b>Spostare i processi</b> verso un'estremità della RAM, così i buchi diventano uno solo.</div>
+      <div class="card">
+        <p class="tag">Quanto costa</p>
+        <p class="small">Copiare 600 MB a 6 GB/s richiede 600 ÷ 6000 = <b>0,1 s</b>, con i processi spostati fermi. Si può fare solo con la rilocazione dinamica: il kernel aggiorna il registro <b>base</b> di ogni processo spostato.</p>
+      </div>
+    </div>
+    <div class="col">
+      <div class="def" data-label="Swapping"><b>Copiare un processo intero sul disco</b> per liberare la sua RAM, e riportarlo dentro quando torna il suo turno.</div>
+      <div class="card">
+        <p class="tag">Quanto costa</p>
+        <p class="small">Un processo da 2 GB con un SSD a 1 GB/s: 2 s per uscire e 2 s per rientrare, <b>4 s</b> in tutto. Per un utente che aspetta è un'eternità.</p>
+      </div>
+      <div class="callout small">Il problema vero è che il processo deve stare <b>tutto di fila</b>. Se si potesse dividere in pezzi uguali da mettere in qualunque buco, compattazione e swapping intero non servirebbero più: è la <b>paginazione</b>.</div>
+    </div>
+  </div>
+  <aside class="notes">Le velocità sono ipotesi ragionevoli per fare i conti: la copia in RAM va spesso oltre i 10 GB/s, un SSD NVMe legge diversi GB/s. Lo swapping di processi interi era usato nei primi Unix; oggi «swap» in Linux indica lo spazio su disco per le singole pagine, non per processi interi. Esercizio 12.</aside>
+</section>
+
+<section class="slide" data-es="13">
+  <div class="head"><p class="kicker">Esempio svolto · caso nuovo</p><h2>Il server dell'app della mensa ha 2,3 GB liberi, ma un servizio da 1,5 GB non entra: dopo mezzo secondo di compattazione, sì</h2></div>
+  <svg viewBox="0 0 1546 178" style="width:100%;max-width:1546px;height:auto;background:#fff;border:2px solid var(--line);border-radius:16px" role="img" aria-label="Prima: web 1,2 GB, buco 0,8, database 2,5, buco 1,0, backup 1,0, buco 0,5. Dopo la compattazione: web, database, backup e un solo buco di 2,3 GB"><g font-family="Verdana, Arial, sans-serif"><text x="112" y="53.0" text-anchor="end" font-size="22" font-weight="700" fill="#374151">Prima</text><rect x="132" y="12" width="236" height="66" rx="8" fill="#11845f"/><text x="250" y="41" text-anchor="middle" font-size="23" font-weight="700" fill="#fff">web</text><text x="250" y="68" text-anchor="middle" font-size="20" fill="#fff">1,2 GB</text><rect x="372" y="12" width="156" height="66" rx="8" fill="#fff" stroke="#b42318" stroke-width="2.5" stroke-dasharray="7 5"/><text x="450" y="54" text-anchor="middle" font-size="22" font-weight="700" fill="#b42318">0,8</text><rect x="532" y="12" width="496" height="66" rx="8" fill="#0b5d8f"/><text x="780" y="41" text-anchor="middle" font-size="23" font-weight="700" fill="#fff">database</text><text x="780" y="68" text-anchor="middle" font-size="20" fill="#fff">2,5 GB</text><rect x="1032" y="12" width="196" height="66" rx="8" fill="#fff" stroke="#b42318" stroke-width="2.5" stroke-dasharray="7 5"/><text x="1130" y="54" text-anchor="middle" font-size="22" font-weight="700" fill="#b42318">1,0</text><rect x="1232" y="12" width="196" height="66" rx="8" fill="#6b3fa0"/><text x="1330" y="41" text-anchor="middle" font-size="23" font-weight="700" fill="#fff">backup</text><text x="1330" y="68" text-anchor="middle" font-size="20" fill="#fff">1,0 GB</text><rect x="1432" y="12" width="96" height="66" rx="8" fill="#fff" stroke="#b42318" stroke-width="2.5" stroke-dasharray="7 5"/><text x="1480" y="54" text-anchor="middle" font-size="22" font-weight="700" fill="#b42318">0,5</text><text x="112" y="139.0" text-anchor="end" font-size="22" font-weight="700" fill="#374151">Dopo</text><rect x="132" y="98" width="236" height="66" rx="8" fill="#11845f"/><text x="250" y="127" text-anchor="middle" font-size="23" font-weight="700" fill="#fff">web</text><text x="250" y="154" text-anchor="middle" font-size="20" fill="#fff">1,2 GB</text><rect x="372" y="98" width="496" height="66" rx="8" fill="#0b5d8f"/><text x="620" y="127" text-anchor="middle" font-size="23" font-weight="700" fill="#fff">database</text><text x="620" y="154" text-anchor="middle" font-size="20" fill="#fff">2,5 GB</text><rect x="872" y="98" width="196" height="66" rx="8" fill="#6b3fa0"/><text x="970" y="127" text-anchor="middle" font-size="23" font-weight="700" fill="#fff">backup</text><text x="970" y="154" text-anchor="middle" font-size="20" fill="#fff">1,0 GB</text><rect x="1072" y="98" width="456" height="66" rx="8" fill="#fff" stroke="#b42318" stroke-width="2.5" stroke-dasharray="7 5"/><text x="1300" y="140" text-anchor="middle" font-size="22" font-weight="700" fill="#b42318">2,3</text></g></svg>
+  <div class="g" style="grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);margin-top:18px">
+    <div class="esempio">
+      <p class="es-tit">7 GB per i servizi, allocazione contigua</p>
+      <ol>
+        <li>Finiscono notifiche (0,8 GB) e report (1,0 GB). Buchi: 0,8, 1,0 e 0,5: in tutto <b>2,3 GB</b>.</li>
+        <li>Arriva il servizio statistiche da <b>1,5 GB</b>: il buco più grande è 1,0. Non entra: frammentazione esterna.</li>
+        <li>Compattazione: si spostano database (2,5) e backup (1,0), cioè 3,5 GB. A 7 GB/s: 3,5 ÷ 7 = <b>0,5 s</b>.</li>
+        <li>Ora c'è un buco solo da 2,3 GB, e statistiche entra.</li>
+      </ol>
+      <p class="es-ris">Mezzo secondo con database e backup fermi</p>
+    </div>
+    <div class="col">
+      <div class="card bad"><p class="tag">E con partizioni fisse da 1,5 GB?</p><p class="small">Il database da 2,5 GB non entrerebbe proprio; il web da 1,2 sprecherebbe 0,3 GB.</p></div>
+      <div class="callout small">Mezzo secondo di blocco a mezzogiorno, con tutti gli studenti che prenotano, si nota. Un server vero usa la paginazione: statistiche entra subito in 1,5 GB sparsi.</div>
+    </div>
+  </div>
+  <aside class="notes">Caso inventato ma realistico nei numeri. Perché non si sposta il web? È già all'inizio della memoria: compattando verso l'inizio non si muove. Si spostano solo i processi che stanno dopo un buco. Variante per la discussione: se si compattasse verso la fine della memoria, quali servizi si sposterebbero, e quanti GB? Web, database e i loro dati: conviene sempre muovere meno byte possibile. Esercizio 13.</aside>
+</section>
+
+<section class="slide" data-es="14">
+  <div class="head"><p class="kicker">Il confronto</p><h2>Le partizioni fisse sprecano dentro, quelle variabili fuori: la paginazione della prossima lezione taglia il problema alla radice</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1.3fr) minmax(0,.7fr)">
+    <table class="data compact">
+      <tr><th></th><th>Partizioni fisse</th><th>Partizioni variabili</th><th>Paginazione (lezione 6)</th></tr>
+      <tr><td>Processo in RAM</td><td>tutto di fila, in una partizione</td><td>tutto di fila, in un buco</td><td>a pezzi uguali, in posti qualunque</td></tr>
+      <tr><td>Frammentazione interna</td><td>sì, anche grande</td><td>no</td><td>solo nell'ultima pagina</td></tr>
+      <tr><td>Frammentazione esterna</td><td>no</td><td>sì</td><td>no</td></tr>
+      <tr><td>Compattazione</td><td>non serve</td><td>serve, e costa</td><td>non serve</td></tr>
+      <tr><td>Traduzione</td><td>base e limite</td><td>base e limite</td><td>tabella delle pagine</td></tr>
+      <tr><td>Dove si trova oggi</td><td>microcontrollori</td><td>heap dei programmi, vecchi sistemi</td><td>tutti i PC e i telefoni</td></tr>
+    </table>
+    <div class="col">
+      <div class="card">
+        <p class="tag">Che cosa resta valido</p>
+        <p class="small">Indirizzi logici e fisici, MMU, protezione, frammentazione e i tre algoritmi di scelta: valgono anche per i file sul disco e per la memoria che un programma Java chiede con <code>new</code>.</p>
+      </div>
+      <div class="callout small">Sul disco il problema dei buchi si ripresenta tale e quale: lo vediamo nella lezione 7.</div>
+    </div>
+  </div>
+  <aside class="notes">Lo heap di un programma (la memoria chiesta con new in Java, o malloc in C) è gestito con idee molto simili alle partizioni variabili: ci sono buchi, si sceglie dove mettere un oggetto, e in Java il garbage collector a volte compatta lo heap, spostando gli oggetti proprio come la compattazione sposta i processi. Esercizio 14.</aside>
+</section>
+
+<section class="slide" data-es="15">
+  <div class="head"><p class="kicker">Attenzione</p><h2>Gli errori più comuni sulla memoria</h2></div>
+  <div class="errori">
+    <div class="no">«Il programma usa direttamente gli indirizzi della RAM.»</div>
+    <div class="si">Usa indirizzi logici; la MMU li traduce.</div>
+    <div class="no">«Logico uguale al limite: va bene.»</div>
+    <div class="si">Si conta da 0: limite 12 000 vuol dire da 0 a 11 999.</div>
+    <div class="no">«Memoria virtuale = file di paging.»</div>
+    <div class="si">È RAM più disco, gestite come una memoria sola.</div>
+    <div class="no">«Le partizioni variabili non sprecano niente.»</div>
+    <div class="si">Niente dentro, ma lasciano buchi fuori.</div>
+    <div class="no">«Interna = tra i processi.»</div>
+    <div class="si">Interna è dentro la partizione; esterna è tra i processi.</div>
+    <div class="no">«Best fit è sempre il migliore.»</div>
+    <div class="si">Lascia briciole; spesso first fit va bene uguale ed è più veloce.</div>
+    <div class="no">«C'è abbastanza memoria libera, quindi il processo entra.»</div>
+    <div class="si">Con l'allocazione contigua serve un buco abbastanza grande.</div>
+    <div class="no">«Memorizzata nella cache = RAM sprecata.»</div>
+    <div class="si">È RAM libera usata per i file; si libera subito.</div>
+  </div>
+  <aside class="notes">Ripasso prima della verifica: coprire la colonna destra e far correggere a voce. L'esercizio 15 riprende alcuni errori nel riassunto di un compagno.</aside>
+</section>
+
+<section class="slide dark" data-es="16, 20">
+  <div class="head"><p class="kicker">Riepilogo</p><h2>Che cosa portiamo a casa</h2></div>
+  <div class="g" style="--c:2">
+    <ul class="points">
+      <li>Gerarchia: registri, cache, <b>RAM</b>, SSD, disco</li>
+      <li>Indirizzo <b>logico</b> → MMU → indirizzo <b>fisico</b></li>
+      <li>Fisico = base + logico, se logico &lt; limite</li>
+      <li><b>Memoria virtuale</b>: RAM più file di paging o swap</li>
+      <li>Fisse: spreco <b>interno</b>; variabili: spreco <b>esterno</b></li>
+      <li>First, best e worst fit: primo, più piccolo, più grande</li>
+      <li>Compattazione e swapping costano: si misura in secondi</li>
+    </ul>
+    <div class="col">
+      <div class="callout hl small"><b>In verifica:</b> tradurre indirizzi con base e limite riconoscendo l'eccezione; calcolare la frammentazione interna; applicare first, best e worst fit a una lista di buchi; spiegare perché un processo non entra anche se la memoria libera basta; leggere i valori della memoria in Gestione attività.</div>
+      <dl class="glossario">
+        <dt>Indirizzo logico</dt><dd>l'indirizzo che usa il programma</dd>
+        <dt>Indirizzo fisico</dt><dd>la posizione vera nella RAM</dd>
+        <dt>MMU</dt><dd>circuito che traduce e controlla</dd>
+        <dt>Memoria virtuale</dt><dd>RAM più disco, come una memoria sola</dd>
+        <dt>Frammentazione interna</dt><dd>spreco dentro lo spazio di un processo</dd>
+        <dt>Frammentazione esterna</dt><dd>buchi troppo piccoli tra i processi</dd>
+        <dt>Compattazione</dt><dd>spostare i processi per unire i buchi</dd>
+        <dt>Swapping</dt><dd>un processo intero sul disco e ritorno</dd>
+      </dl>
+    </div>
+  </div>
+  <aside class="notes">Prossima lezione del percorso: «Paginazione e segmentazione», dove il processo viene diviso in pagine e la frammentazione esterna sparisce. Gli esercizi sono nel file a parte: gerarchia, traduzioni con base e limite, memoria virtuale in Windows e in Linux, frammentazione, i tre algoritmi, compattazione e swapping, un riassunto da correggere, domande da verifica, due laboratori in sola lettura e un compito di realtà in Calc.</aside>
+</section>
+
+<script src="percorso.js"></script>
+</body>
+</html>

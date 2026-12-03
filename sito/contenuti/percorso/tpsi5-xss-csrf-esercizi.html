@@ -1,0 +1,400 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Esercizi · XSS, CSRF e Content Security Policy · Novaula</title>
+<link rel="stylesheet" href="percorso.css">
+</head>
+<body data-accent="rosa" data-lezione="tpsi5-xss-csrf.html">
+
+<section class="slide dark">
+  <div class="head"><p class="kicker">Esercizi · XSS, CSRF e Content Security Policy</p><h2>Prima ripassa, poi allenati, poi mettiti alla prova</h2></div>
+  <p class="small" style="color:var(--night-muted)">Livelli: <b style="color:#7fe0b0">Base</b> ricordare e riconoscere · <b style="color:#9cbcff">Intermedio</b> applicare a un caso · <b style="color:#ffb98a">Avanzato</b> costruire da soli. Laboratori e compito di realtà si consegnano su Google Classroom.</p>
+  <ol class="indice-es" data-auto></ol>
+  <aside class="notes">Ordine consigliato: 1 a inizio lezione; 2-6 e 14 nella prima ora, con origine, XSS ed escaping; 7 e 12 nella seconda, con la CSP; 8-11 e 13 nella terza, con il CSRF; 15 come ripasso. Laboratori: 16 nella prima ora, 17 nella seconda, 18 nella terza; 19 è il compito di realtà; 20 a fine lezione. Gli esercizi 1-12, 14 e 20 si correggono da soli. REGOLA: tutti i laboratori girano solo sul PC dello studente, su 127.0.0.1, con Python 3 (nessuna libreria da installare) e un browser; nessun account, nessun sito esterno. Tutti i file sono stati provati offline con Python 3 e Chromium.</aside>
+</section>
+
+<section class="slide" data-rif="2">
+  <p class="liv" data-l="1">Base · Ripasso delle lezioni precedenti</p>
+  <h2>Ripasso: falle, CVE e web app</h2>
+  <div class="g" style="--c:3">
+    <div class="poll" data-id="tpsi5-xss-csrf-rip1" data-tipo="quiz" data-risposta="B">
+      <p class="q" style="font-size:26px">Il punteggio CVSS di una falla va da 0 a…</p>
+      <ol><li>5</li><li>10</li><li>20</li><li>100</li></ol>
+      <p class="why">Il CVSS riassume la gravità tecnica in un numero da 0 a 10. Oggi daremo un nome CWE alle due falle: 79 e 352.</p>
+    </div>
+    <div class="poll" data-id="tpsi5-xss-csrf-rip2" data-tipo="quiz" data-risposta="D">
+      <p class="q" style="font-size:26px">Nella SQL injection un dato diventa un…</p>
+      <ol><li>cookie</li><li>file</li><li>link</li><li>comando</li></ol>
+      <p class="why">Il dato entra nella query e la cambia. Le query con parametri tengono separati comando e dati; oggi lo stesso principio vale per l'HTML.</p>
+    </div>
+    <div class="poll" data-id="tpsi5-xss-csrf-rip3" data-tipo="quiz" data-risposta="A">
+      <p class="q" style="font-size:26px">Il flag che nasconde un cookie a JavaScript è…</p>
+      <ol><li>HttpOnly</li><li>Secure</li><li>Path</li><li>Expires</li></ol>
+      <p class="why">HttpOnly: lo script non può leggere il cookie. Secure lo fa viaggiare solo su HTTPS. Oggi si aggiunge SameSite.</p>
+    </div>
+  </div>
+  <aside class="notes">Ripasso distanziato di «Dalla falla al CVE» e di «Network e Web App Security». La terza domanda prepara la slide 4: HttpOnly limita i danni di un XSS ma non lo impedisce.</aside>
+</section>
+
+<section class="slide" data-rif="3">
+  <p class="liv" data-l="1">Base · Quiz</p>
+  <h2>Quale indirizzo ha la stessa origine di https://bacheca.esempio.it/?</h2>
+  <div class="poll" data-id="tpsi5-xss-csrf-origine" data-tipo="quiz" data-risposta="C">
+    <ol><li>http://bacheca.esempio.it/</li><li>https://foto.esempio.it/</li><li>https://bacheca.esempio.it/profilo?id=7</li><li>https://bacheca.esempio.it:8443/</li></ol>
+    <p class="why">L'origine è schema, host e porta. In C cambiano solo percorso e parametri. A cambia lo schema, B l'host, D la porta.</p>
+  </div>
+  <aside class="notes">Il tranello è B: stesso sito (esempio.it), ma origine diversa. Rilancio: e https://bacheca.esempio.it:443/? Stessa origine: 443 è la porta predefinita di HTTPS, scriverla o no non cambia nulla.</aside>
+</section>
+
+<section class="slide" data-rif="5">
+  <p class="liv" data-l="1">Base · Abbina</p>
+  <h2>Abbina ogni situazione al tipo di XSS</h2>
+  <dl class="puzzle-abbina" data-id="tpsi5-xss-csrf-tipi">
+    <dt>Un commento con uno script colpisce chiunque apra l'articolo</dt><dd>Memorizzato</dd>
+    <dt>La pagina di ricerca scrive «Nessun risultato per» seguito da ciò che c'è nell'URL</dt><dd>Riflesso</dd>
+    <dt>JavaScript legge il testo dopo # nell'indirizzo e lo mette in innerHTML</dt><dd>DOM</dd>
+    <dt>Il punto dove il dato entra nella pagina</dt><dd>Sorgente</dd>
+    <dt>Il punto dove il dato viene interpretato come HTML</dt><dd>Sink</dd>
+  </dl>
+  <aside class="notes">Rilancio: perché il DOM XSS non compare nei log del server? Perché il frammento dopo # non viene inviato al server: tutto avviene nel browser. Il memorizzato è il più grave: non serve far cliccare un link.</aside>
+</section>
+
+<section class="slide" data-rif="4">
+  <p class="liv" data-l="1">Base · Quiz a trabocchetto</p>
+  <h2>Nella bacheca c'è un XSS memorizzato. Chi rischia di più?</h2>
+  <div class="poll" data-id="tpsi5-xss-csrf-chi" data-tipo="quiz" data-risposta="D">
+    <ol><li>Solo il server, che viene bucato</li><li>Solo chi ha scritto il messaggio</li><li>Nessuno, se il sito usa HTTPS</li><li>Ogni utente che apre la bacheca, con la sua sessione</li></ol>
+    <p class="why">Lo script parte nel browser di chi visita la pagina e agisce con i suoi permessi. HTTPS protegge il viaggio dei dati, non ciò che la pagina contiene.</p>
+  </div>
+  <aside class="notes">A è l'idea più diffusa: l'XSS non entra nel server, usa il sito come veicolo contro i suoi utenti. C confonde la riservatezza del canale con la sicurezza del contenuto. Se a visitare la bacheca è un amministratore, lo script agisce con i permessi da amministratore: per questo gli XSS nelle pagine di gestione sono molto gravi.</aside>
+</section>
+
+<section class="slide" data-rif="6">
+  <p class="liv" data-l="1">Base · Dividi in categorie</p>
+  <h2>Con un dato scritto da un utente: sicuro o pericoloso?</h2>
+  <div class="puzzle-categorie" data-id="tpsi5-xss-csrf-sink">
+    <div class="cat"><h4>Sicuro</h4><ul>
+      <li>el.textContent = dato</li>
+      <li>html.escape(dato) dentro un &lt;li&gt;</li>
+      <li>Un template con escaping automatico attivo</li>
+      <li>input.value = dato, impostato da JavaScript</li>
+    </ul></div>
+    <div class="cat"><h4>Pericoloso</h4><ul>
+      <li>el.innerHTML = dato</li>
+      <li>document.write(dato)</li>
+      <li>&lt;a href="dato"&gt; senza controllare lo schema</li>
+      <li>Un template con l'escaping spento</li>
+    </ul></div>
+  </div>
+  <aside class="notes">Il link è il caso più sottile: anche con l'escaping HTML, un dato «javascript:alert(1)» resta un link che esegue codice. Si accettano solo URL che iniziano con http: o https:. input.value assegnato da JavaScript è testo, non HTML.</aside>
+</section>
+
+<section class="slide" data-rif="6">
+  <p class="liv" data-l="1">Base · Completa</p>
+  <h2>Completa l'escaping HTML dei caratteri speciali</h2>
+  <div class="g" style="--c:2;grid-template-columns:1fr 1.2fr">
+    <div class="col">
+      <p class="small">Sono le trasformazioni di html.escape in Python. Scrivi l'entità completa, con &amp; e punto e virgola.</p>
+      <div class="callout hl small">Esempio: il carattere " diventa &amp;quot;</div>
+    </div>
+    <div class="puzzle-completa">
+      <p>Il carattere &lt; diventa <span class="blank" data-risposta="&amp;lt;" style="--w:6ch"></span></p>
+      <p>Il carattere &gt; diventa <span class="blank" data-risposta="&amp;gt;" style="--w:6ch"></span></p>
+      <p>Il carattere &amp; diventa <span class="blank" data-risposta="&amp;amp;" style="--w:7ch"></span></p>
+      <p>Il carattere ' diventa <span class="blank" data-risposta="&amp;#x27;|&amp;#39;" style="--w:8ch"></span></p>
+      <p>L'escaping si fa in <span class="blank" data-risposta="uscita" style="--w:8ch"></span>, non nel database</p>
+    </div>
+  </div>
+  <aside class="notes">Soluzione: &amp;lt; &amp;gt; &amp;amp; &amp;#x27; (si accetta anche &amp;#39;), uscita. La &amp; va trasformata per prima: altrimenti si trasformano anche le &amp; delle entità appena create (doppio escaping). Il controllo automatico ignora punteggiatura e spazi: correggere a voce se qualcuno dimentica il punto e virgola.</aside>
+</section>
+
+<section class="slide" data-rif="8">
+  <p class="liv" data-l="1">Base · Quiz</p>
+  <h2>La bacheca ha ancora l'XSS ma invia <code>Content-Security-Policy: default-src 'self'</code>. Che cosa succede al messaggio con onerror?</h2>
+  <div class="poll" data-id="tpsi5-xss-csrf-csp" data-tipo="quiz" data-risposta="B">
+    <ol><li>Lo script parte, la CSP vale solo per i file esterni</li><li>Il browser blocca il gestore inline e lo segnala nella console</li><li>Il server rifiuta il messaggio</li><li>La pagina non si carica più</li></ol>
+    <p class="why">Senza 'unsafe-inline' la CSP blocca script e gestori di evento scritti nella pagina. La falla resta nel codice, ma non si può sfruttare così; la console mostra la violazione.</p>
+  </div>
+  <aside class="notes">Provato offline con Chromium: nessun avviso, e in console «Executing inline event handler violates the following Content Security Policy directive 'default-src 'self''». C è sbagliata: la CSP la applica il browser, non il server. Il laboratorio 17 rifà la prova.</aside>
+</section>
+
+<section class="slide" data-rif="10">
+  <p class="liv" data-l="1">Base · Quiz a trabocchetto</p>
+  <h2>In un attacco CSRF riuscito, che cosa ottiene l'attaccante?</h2>
+  <div class="poll" data-id="tpsi5-xss-csrf-ottiene" data-tipo="quiz" data-risposta="C">
+    <ol><li>Il cookie di sessione della vittima</li><li>La pagina di risposta, con i dati della vittima</li><li>Un'azione eseguita a nome della vittima</li><li>La password della vittima</li></ol>
+    <p class="why">Nel CSRF il browser aggiunge il cookie, ma l'attaccante non lo vede e non legge la risposta: la same-origin policy glielo impedisce. Ottiene solo che l'azione venga fatta.</p>
+  </div>
+  <aside class="notes">A è il tranello più comune: si confonde il CSRF con il furto di sessione. Per questo il CSRF colpisce le azioni (votare, cambiare email, trasferire denaro) e non serve a leggere dati. Rilancio: perché cambiare l'email è un'azione molto pericolosa? Perché poi l'attaccante può chiedere il recupero della password alla sua email.</aside>
+</section>
+
+<section class="slide" data-rif="11">
+  <p class="liv" data-l="1">Base · Abbina</p>
+  <h2>Abbina ogni difesa al problema che risolve</h2>
+  <dl class="puzzle-abbina" data-id="tpsi5-xss-csrf-difese">
+    <dt>Escaping per contesto</dt><dd>Un dato non diventa codice nella pagina</dd>
+    <dt>Content-Security-Policy</dt><dd>Uno script iniettato non parte</dd>
+    <dt>Token anti-CSRF</dt><dd>Il server riconosce i moduli partiti dalle sue pagine</dd>
+    <dt>SameSite=Lax</dt><dd>Il cookie non parte nei POST da altri siti</dd>
+    <dt>HttpOnly</dt><dd>Uno script non legge il cookie di sessione</dd>
+    <dt>frame-ancestors 'none'</dt><dd>La pagina non si carica nascosta in un iframe</dd>
+  </dl>
+  <aside class="notes">Le prime due e HttpOnly riguardano l'XSS, token e SameSite il CSRF, frame-ancestors il clickjacking. Rilancio: quale di queste difese funziona anche se il programmatore sbaglia l'escaping? La CSP, ed è per questo che si chiama difesa in profondità.</aside>
+</section>
+
+<section class="slide" data-rif="10">
+  <p class="liv" data-l="1">Base · Metti in ordine</p>
+  <h2>Metti in ordine i passi di un attacco CSRF a «Vota la gita»</h2>
+  <ol class="puzzle-ordina" data-id="tpsi5-xss-csrf-passi">
+    <li>Luca fa il login e riceve il cookie di sessione</li>
+    <li>L'attaccante prepara una pagina con un modulo nascosto</li>
+    <li>Luca apre il link ricevuto in chat</li>
+    <li>La pagina invia da sola il modulo verso /voto</li>
+    <li>Il browser aggiunge il cookie alla richiesta</li>
+    <li>Il server conta il voto, perché il cookie è valido</li>
+  </ol>
+  <aside class="notes">Il passo 2 può anche venire prima del passo 1: si accetta lo scambio se motivato. Rilancio: in quale passo agisce il token anti-CSRF? Al passo 6: il server trova il cookie, ma non il token, e rifiuta. SameSite agisce al passo 5: il browser non aggiunge il cookie.</aside>
+</section>
+
+<section class="slide" data-rif="11">
+  <p class="liv" data-l="1">Base · Quiz</p>
+  <h2>Il cookie di «Vota la gita» ha <code>SameSite=Lax</code>. Che cosa succede quando la pagina trappola invia il modulo?</h2>
+  <div class="poll" data-id="tpsi5-xss-csrf-samesite" data-tipo="quiz" data-risposta="A">
+    <ol><li>Il browser non aggiunge il cookie: il voto non conta</li><li>Il cookie parte, perché è un POST</li><li>Il browser blocca la pagina trappola</li><li>Il cookie parte, ma cifrato</li></ol>
+    <p class="why">Con Lax il cookie parte nelle navigazioni verso il sito (un link cliccato), ma non nei POST che arrivano da altri siti. Il server vede una richiesta senza sessione.</p>
+  </div>
+  <aside class="notes">Provato offline con Chromium: con SameSite=Lax e con Strict il voto non viene contato; senza attributo sì. Lax non basta da solo se il sito cambia dati con richieste GET: un link può farle partire. Per questo restano il token e la regola «mai azioni con GET».</aside>
+</section>
+
+<section class="slide" data-rif="8">
+  <p class="liv" data-l="2">Intermedio · Esempio da completare</p>
+  <h2>Completa la CSP della bacheca</h2>
+  <div class="g" style="--c:2;grid-template-columns:1fr 1.3fr">
+    <div class="col">
+      <p class="small">Richieste: tutto dalla stessa origine; immagini anche da https://img.esempio.it; nessun plugin; la pagina non può stare in un iframe; i moduli si inviano solo al sito stesso.</p>
+      <div class="callout hl small">Le parole chiave vanno tra apici singoli: 'self', 'none'.</div>
+    </div>
+    <div class="puzzle-completa">
+      <p><span class="blank" data-risposta="default-src" style="--w:12ch"></span> 'self';</p>
+      <p>img-src 'self' <span class="blank" data-risposta="https://img.esempio.it" style="--w:22ch"></span>;</p>
+      <p>object-src <span class="blank" data-risposta="'none'|none" style="--w:7ch"></span>;</p>
+      <p><span class="blank" data-risposta="frame-ancestors" style="--w:16ch"></span> 'none';</p>
+      <p>form-action <span class="blank" data-risposta="'self'|self" style="--w:7ch"></span></p>
+    </div>
+  </div>
+  <aside class="notes">Soluzione: default-src 'self'; img-src 'self' https://img.esempio.it; object-src 'none'; frame-ancestors 'none'; form-action 'self'. In img-src va ripetuto 'self': una direttiva specifica sostituisce default-src, non si aggiunge. form-action limita dove un modulo può inviare i dati: utile se un attaccante riesce a iniettare un modulo falso.</aside>
+</section>
+
+<section class="slide" data-rif="13">
+  <p class="liv" data-l="2">Intermedio · Trova l'errore</p>
+  <h2>Questa revisione di sicurezza contiene sei scelte sbagliate: trovale tutte</h2>
+  <div class="g" style="--c:2;grid-template-columns:1.2fr 1fr">
+    <div class="card soft">
+      <p class="tag">App «Prenota la palestra», note dello sviluppatore</p>
+      <ol class="steps small">
+        <li>I nomi delle squadre li mostro con innerHTML, ma prima tolgo i &lt; dall'input.</li>
+        <li>Salvo nel database i nomi già trasformati con l'escaping.</li>
+        <li>La CSP è <code>script-src 'self' 'unsafe-inline'</code>, così funziona tutto.</li>
+        <li>La prenotazione si annulla con GET /annulla?id=12.</li>
+        <li>Il token anti-CSRF è uguale per tutti gli utenti ed è scritto nel codice.</li>
+        <li>Il cookie di sessione non ha SameSite: CORS basta.</li>
+      </ol>
+    </div>
+    <div class="col">
+      <p class="small">Per ogni riga scrivi che cosa non va e la correzione.</p>
+      <details class="soluzione"><summary>Soluzione</summary>1) textContent, o escaping completo in uscita; togliere un carattere non basta. 2) Si salva il dato originale e si fa l'escaping in uscita, per contesto. 3) 'unsafe-inline' annulla la protezione dagli XSS inline: si tolgono gli script inline. 4) Le azioni si fanno con POST e token, mai con GET. 5) Il token deve essere casuale e legato alla sessione. 6) CORS non ferma il CSRF: SameSite=Lax esplicito e token.</details>
+    </div>
+  </div>
+  <aside class="notes">App inventata. La riga 4 è la più grave nel contesto CSRF: un'immagine &lt;img src="…/annulla?id=12"&gt; in qualsiasi pagina annullerebbe la prenotazione di chi la apre. La riga 5 rende il token inutile appena qualcuno legge il codice o la pagina. Collegamento con la lezione 1: per ognuna si può scrivere la CWE (79, 116, 352…).</aside>
+</section>
+
+<section class="slide" data-rif="5">
+  <p class="liv" data-l="2">Intermedio · Applica al caso</p>
+  <h2>In quale riga di questo codice c'è il sink di un DOM XSS?</h2>
+  <div class="col">
+    <pre class="code" style="font-size:22px;line-height:1.5;padding:16px 20px"><span class="c">// cerca.js: mostra la parola cercata</span>
+<span class="c">/* 1 */</span> <span class="k">const</span> q = <span class="k">new</span> URLSearchParams(location.search).get(<span class="s">"q"</span>);
+<span class="c">/* 2 */</span> <span class="k">const</span> titolo = document.querySelector(<span class="s">"#titolo"</span>);
+<span class="c">/* 3 */</span> titolo.innerHTML = <span class="s">"Risultati per "</span> + q;
+<span class="c">/* 4 */</span> document.title = <span class="s">"Cerca: "</span> + q;</pre>
+    <div class="poll" data-id="tpsi5-xss-csrf-dom" data-tipo="quiz" data-risposta="C">
+      <ol><li>Riga 1</li><li>Riga 2</li><li>Riga 3</li><li>Riga 4</li></ol>
+      <p class="why">La riga 1 è la sorgente (l'URL); la riga 3 è il sink: innerHTML interpreta il dato come HTML. document.title è solo testo. Correzione: titolo.textContent.</p>
+    </div>
+  </div>
+  <aside class="notes">Il tranello è A: la riga 1 legge il dato pericoloso, ma è la sorgente, non il punto dove diventa codice. document.title non interpreta HTML, quindi la riga 4 è sicura anche se brutta da vedere con caratteri strani. Rilancio: è un XSS riflesso o DOM? DOM: è tutto JavaScript nel browser, anche se il dato arriva dall'URL.</aside>
+</section>
+
+<section class="slide" data-rif="15">
+  <p class="liv" data-l="2">Intermedio · Domande da verifica</p>
+  <h2>Rispondi in 3-4 righe, poi confronta con la soluzione</h2>
+  <div class="g" style="--c:2">
+    <div class="col">
+      <p class="small"><b>1.</b> Che cos'è un'origine? Che cosa dice la same-origin policy?</p>
+      <details class="soluzione"><summary>Soluzione</summary>Origine: schema, host e porta. La same-origin policy impedisce a uno script di leggere pagine e risposte di un'altra origine; non impedisce di inviare richieste.</details>
+      <p class="small"><b>2.</b> Che cos'è l'XSS? Distingui i tre tipi.</p>
+      <details class="soluzione"><summary>Soluzione</summary>Un dato dell'utente entra nella pagina come codice e il browser lo esegue con i permessi del sito. Riflesso: dall'URL, subito; memorizzato: dal database, per tutti; DOM: solo in JavaScript nel browser.</details>
+      <p class="small"><b>3.</b> Come si previene l'XSS?</p>
+      <details class="soluzione"><summary>Soluzione</summary>Escaping in uscita secondo il contesto (testo, attributo, URL), textContent invece di innerHTML, template con escaping automatico, sanitizer se serve HTML; CSP come seconda barriera.</details>
+    </div>
+    <div class="col">
+      <p class="small"><b>4.</b> Che cos'è una CSP? Spiega default-src 'self'.</p>
+      <details class="soluzione"><summary>Soluzione</summary>Un header con le fonti ammesse per script e risorse. default-src 'self' ammette solo risorse della stessa origine e, senza 'unsafe-inline', blocca script e gestori inline.</details>
+      <p class="small"><b>5.</b> Descrivi un attacco CSRF e le tre condizioni che servono.</p>
+      <details class="soluzione"><summary>Soluzione</summary>Un altro sito fa inviare al browser della vittima una richiesta verso il sito dove è autenticata; il cookie parte da solo. Servono un'azione che cambia dati, autenticazione solo con cookie, parametri prevedibili.</details>
+      <p class="small"><b>6.</b> Perché un XSS supera la difesa con il token anti-CSRF?</p>
+      <details class="soluzione"><summary>Soluzione</summary>Lo script iniettato gira nella stessa origine: può leggere il token dalla pagina e inviarlo con la richiesta.</details>
+    </div>
+  </div>
+  <aside class="notes">Come prova scritta: 30 minuti, 6 domande da 1,5 punti più 1 punto per il lessico. Esercizio di codice da aggiungere: dato un frammento con un sink, indicare sorgente, sink, contesto e correzione.</aside>
+</section>
+
+<section class="slide lab" data-rif="7">
+  <p class="lab-tag">Al computer <span class="time">· 30 minuti</span></p>
+  <p class="liv" data-l="3">Avanzato · Laboratorio</p>
+  <h2>La bacheca vulnerabile su 127.0.0.1: prova l'XSS e correggilo</h2>
+  <div class="cols-2" style="grid-template-columns:1.3fr 1fr">
+    <pre class="code" style="font-size:16px;line-height:1.4;padding:12px 16px;align-self:start"><span class="c"># bacheca.py · VOLUTAMENTE vulnerabile · solo 127.0.0.1</span>
+<span class="k">from</span> http.server <span class="k">import</span> BaseHTTPRequestHandler, HTTPServer
+<span class="k">from</span> urllib.parse <span class="k">import</span> parse_qs
+<span class="k">import</span> html
+messaggi = []
+<span class="k">class</span> Bacheca(BaseHTTPRequestHandler):
+    <span class="k">def</span> do_GET(self):
+        righe = "".join(f"&lt;li&gt;{m}&lt;/li&gt;" <span class="k">for</span> m <span class="k">in</span> messaggi)
+        self.send_response(200)
+        self.send_header("Content-Type", "text/html; charset=utf-8")
+        self.end_headers()
+        self.wfile.write(f"""&lt;!doctype html&gt;&lt;meta charset="utf-8"&gt;
+&lt;h1&gt;Bacheca 5G&lt;/h1&gt;&lt;ul&gt;{righe}&lt;/ul&gt;&lt;form method="post"&gt;
+&lt;input name="msg"&gt;&lt;button&gt;Pubblica&lt;/button&gt;&lt;/form&gt;""".encode())
+    <span class="k">def</span> do_POST(self):
+        n = int(self.headers["Content-Length"])
+        dati = parse_qs(self.rfile.read(n).decode())
+        messaggi.append(dati.get("msg", [""])[0])
+        self.send_response(303)
+        self.send_header("Location", "/"); self.end_headers()
+HTTPServer(("127.0.0.1", 8000), Bacheca).serve_forever()</pre>
+    <div class="stack">
+      <ol class="steps small">
+        <li>Salva il codice come <b>bacheca.py</b> ed esegui <code>python bacheca.py</code>; apri <b>http://127.0.0.1:8000</b>.</li>
+        <li>Pubblica «Ciao a tutti», poi <code>&lt;b&gt;grassetto&lt;/b&gt;</code>, poi <code>&lt;img src=x onerror=alert(1)&gt;</code>. Annota che cosa vedi.</li>
+        <li>Ferma con Ctrl+C. Nella riga di righe scrivi <code>html.escape(m)</code> al posto di <code>m</code>, riavvia e ripeti.</li>
+      </ol>
+      <div class="check"><b>Controllo:</b> prima della correzione il grassetto appare e compare un avviso con 1. Dopo, i tre messaggi si leggono esattamente come scritti, parentesi comprese, e nessun avviso.</div>
+    </div>
+  </div>
+  <aside class="notes">Provato offline con Python 3.13 e Chromium. Il server ascolta solo su 127.0.0.1: dagli altri PC non si raggiunge, e la regola del corso è non cambiarlo. Alla prima esecuzione Windows può chiedere il permesso del firewall: con 127.0.0.1 non serve concederlo. I messaggi stanno in memoria: si perdono a ogni riavvio, ed è voluto. Se alert(1) non compare, controllare che la riga non sia già stata corretta. Chi finisce prima: aggiungere un campo «autore» e mostrarlo in un attributo title="…": quale escaping serve? html.escape con le virgolette, che è il comportamento predefinito.</aside>
+</section>
+
+<section class="slide lab" data-rif="9">
+  <p class="lab-tag">Al computer <span class="time">· 25 minuti</span></p>
+  <p class="liv" data-l="3">Avanzato · Laboratorio</p>
+  <h2>Una CSP per la bacheca: prima osservare, poi bloccare</h2>
+  <div class="cols-2">
+    <div class="stack">
+      <ol class="steps small">
+        <li>Riparti dalla bacheca <b>vulnerabile</b>, senza html.escape.</li>
+        <li>Dopo la riga del Content-Type aggiungi la riga del riquadro qui accanto.</li>
+        <li>Pubblica il messaggio con onerror e apri la console (F12). Annota il messaggio.</li>
+        <li>Togli «-Report-Only» dal nome dell'header, riavvia e riprova.</li>
+        <li>Rimetti html.escape e tieni la CSP: le due difese insieme.</li>
+      </ol>
+    </div>
+    <div class="stack">
+      <pre class="code" style="font-size:16px;line-height:1.45;padding:12px 16px;white-space:pre-wrap">self.send_header(
+  <span class="s">"Content-Security-Policy-Report-Only"</span>,
+  <span class="s">"default-src 'self'"</span>)</pre>
+      <div class="card soft"><p class="tag">Che cosa impari</p><p class="small">Con Report-Only vedi che cosa si romperebbe senza rompere nulla. È così che si introduce una CSP su un sito vero.</p></div>
+      <div class="check"><b>Controllo:</b> con Report-Only l'avviso compare e la console segnala la violazione; con l'header vero nessun avviso, e la console scrive «Executing inline event handler violates the following Content Security Policy directive 'default-src 'self''».</div>
+    </div>
+  </div>
+  <aside class="notes">Provato offline con Chromium; in Firefox il testo del messaggio è diverso ma il comportamento è lo stesso. Attenzione alle virgolette: in Python la stringa esterna usa le doppie, 'self' le singole. Chi finisce prima: aggiungere alla pagina un &lt;script&gt;console.log("ciao")&lt;/script&gt; scritto nel codice HTML e notare che la CSP blocca anche quello; poi spostarlo in un file e servirlo da /app.js (serve un ramo in do_GET).</aside>
+</section>
+
+<section class="slide lab" data-rif="11">
+  <p class="lab-tag">Al computer <span class="time">· 40 minuti</span></p>
+  <p class="liv" data-l="3">Avanzato · Laboratorio</p>
+  <h2>CSRF su «Vota la gita»: SameSite e token, tutto sul tuo PC</h2>
+  <div class="cols-2" style="grid-template-columns:1.3fr 1fr">
+    <pre class="code" style="font-size:15px;line-height:1.38;padding:12px 16px;align-self:start"><span class="c"># voto.py · sito di prova · solo 127.0.0.1:8000</span>
+<span class="k">import</span> sys
+<span class="k">from</span> http.server <span class="k">import</span> BaseHTTPRequestHandler, HTTPServer
+voti = {"Roma": 0, "Napoli": 0}
+SAMESITE = sys.argv[1] <span class="k">if</span> len(sys.argv) &gt; 1 <span class="k">else</span> ""
+<span class="k">class</span> Sito(BaseHTTPRequestHandler):
+    <span class="k">def</span> do_GET(self):<span class="c">                    # /login lascia il cookie</span>
+        self.send_response(200)
+        <span class="k">if</span> self.path == "/login":
+            extra = f"; SameSite={SAMESITE}" <span class="k">if</span> SAMESITE <span class="k">else</span> ""
+            cookie = "sessione=abc123; HttpOnly" + extra
+            self.send_header("Set-Cookie", cookie)
+        self.end_headers()
+        self.wfile.write(f"Voti: {voti}".encode())
+    <span class="k">def</span> do_POST(self):<span class="c">                   # /voto conta se c'è il cookie</span>
+        n = int(self.headers["Content-Length"])
+        dati = self.rfile.read(n).decode()
+        cookie = self.headers.get("Cookie") or ""
+        <span class="k">if</span> "sessione=abc123" <span class="k">in</span> cookie and "citta=Napoli" <span class="k">in</span> dati:
+            voti["Napoli"] += 1
+        self.send_response(200); self.end_headers()
+        self.wfile.write(f"Voti: {voti}".encode())
+HTTPServer(("127.0.0.1", 8000), Sito).serve_forever()</pre>
+    <div class="stack">
+      <ol class="steps small">
+        <li>Salva <b>voto.py</b> e la <b>trappola.html</b> della slide 10 in una cartella. Avvia <code>python voto.py</code> e, in un altro terminale, <code>python -m http.server 8001 --bind 127.0.0.1</code>.</li>
+        <li>Apri http://127.0.0.1:8000/login, poi http://localhost:8001/trappola.html. Annota i voti.</li>
+        <li>Riavvia con <code>python voto.py Lax</code>, rifai il login e la trappola.</li>
+        <li>Senza SameSite, aggiungi un token: un valore di <code>secrets.token_urlsafe(32)</code> nel modulo di voto, controllato con <code>hmac.compare_digest</code>; se manca, risposta 403.</li>
+      </ol>
+      <div class="check"><b>Controllo:</b> senza attributo il voto per Napoli viene contato; con Lax no. Con il token la trappola riceve 403 e il modulo vero funziona.</div>
+    </div>
+  </div>
+  <aside class="notes">La trappola si apre da localhost e il sito da 127.0.0.1: per il browser sono due siti diversi, quindi si simula un attacco da un altro sito restando sul proprio PC. Risultati ottenuti offline con Chromium. Senza attributo Chromium ha inviato il cookie perché era stato creato da meno di due minuti: dopo due minuti il comportamento cambia, e altri browser possono comportarsi diversamente; il docente lo provi prima con il browser della scuola. Il cookie fisso abc123 è una semplificazione: in un sito vero è casuale. Soluzione del passo 4: in do_GET sulla pagina / un modulo con &lt;input type="hidden" name="token" value="TOKEN"&gt; e due bottoni name="citta"; in do_POST leggere i dati con parse_qs e rispondere 403 se not hmac.compare_digest(dati.get("token", [""])[0], TOKEN). Per semplicità un solo TOKEN per il server, perché c'è una sola sessione; in un sito vero il token è legato a ogni sessione.</aside>
+</section>
+
+<section class="slide lab" data-rif="15">
+  <p class="lab-tag">Compito di realtà <span class="time">· in coppia, 2 settimane</span></p>
+  <p class="liv" data-l="4">Avanzato · Compito di realtà</p>
+  <h2>La bacheca sicura, con il suo rapporto di sicurezza</h2>
+  <p class="small">Estendete la bacheca: login con un utente di prova, un bottone per cancellare un messaggio, un campo «autore». Poi rendetela sicura e documentate ogni falla trovata e chiusa. Tutto gira solo su 127.0.0.1.</p>
+  <div class="g" style="--c:3">
+    <div class="card soft">
+      <p class="tag">1 · Pratica: fate</p>
+      <p class="small">Escaping in tutti i contesti, CSP senza 'unsafe-inline', cookie HttpOnly e SameSite=Lax, token anti-CSRF sulla cancellazione, nessuna azione con GET.</p>
+      <p class="tiny"><b>Rubrica (4 punti):</b> XSS chiuso 1 · CSP attiva 1 · CSRF chiuso 1 · prove ripetibili 1</p>
+    </div>
+    <div class="card soft">
+      <p class="tag">2 · Scritto: documentate</p>
+      <p class="small">Un rapporto di due pagine: per ogni falla la CWE, un punteggio CVSS motivato, come l'avete provata e come l'avete chiusa.</p>
+      <p class="tiny"><b>Rubrica (4 punti):</b> conoscenze 1 · analisi del caso 1 · completezza 1 · argomentazione 1</p>
+    </div>
+    <div class="card soft">
+      <p class="tag">3 · Orale: discutete</p>
+      <p class="small">5 minuti: mostrate un attacco prima e dopo la correzione. Poi rispondete: «Con la CSP attiva, serve ancora l'escaping?».</p>
+      <p class="tiny"><b>Rubrica (2 punti):</b> spiega le scelte 1 · risponde con la difesa in profondità 1</p>
+    </div>
+  </div>
+  <aside class="notes">Collegamento con «Dalla falla al CVE»: CWE-79 per l'XSS, CWE-352 per il CSRF, CVSS 3.1 per la gravità. Utenti e messaggi sono inventati; la password dell'utente di prova si conserva con un hash lento, che si studia nella lezione successiva. Risposta attesa all'orale: sì, perché la CSP è una seconda barriera e può essere aggirata o indebolita; la correzione vera è nel codice. Lo scritto segue i quattro indicatori della seconda prova dell'Esame di Stato. Livelli: base (6), intermedio (7-8), avanzato (9-10).</aside>
+</section>
+
+<section class="slide" data-rif="15">
+  <p class="liv" data-l="1">Base · Biglietto d'uscita</p>
+  <h2>Trascina le parole prima di uscire</h2>
+  <div class="puzzle-trascina" data-id="tpsi5-xss-csrf-uscita" data-extra="CORS|Secure|ingresso">
+    <p>Schema, host e porta formano l'<span class="slot" data-risposta="origine"></span>.</p>
+    <p>Il punto dove un dato viene interpretato come HTML è il <span class="slot" data-risposta="sink"></span>.</p>
+    <p>Per scrivere testo nella pagina si usa textContent, non <span class="slot" data-risposta="innerHTML"></span>.</p>
+    <p>L'header che elenca le fonti ammesse per gli script è la <span class="slot" data-risposta="CSP"></span>.</p>
+    <p>Contro il CSRF il server controlla un <span class="slot" data-risposta="token"></span> nascosto nel modulo.</p>
+    <p>L'attributo del cookie che lo blocca nei POST da altri siti è <span class="slot" data-risposta="SameSite"></span>.</p>
+  </div>
+  <div class="timer" data-min="3"></div>
+  <aside class="notes">Tre minuti. Distrattori: CORS (regola la lettura delle risposte, non ferma il CSRF), Secure (cookie solo su HTTPS), ingresso (l'escaping si fa in uscita).</aside>
+</section>
+
+<script src="percorso.js"></script>
+</body>
+</html>

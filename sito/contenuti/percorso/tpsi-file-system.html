@@ -1,0 +1,367 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Il file system e lo spazio su disco · Novaula</title>
+<link rel="stylesheet" href="percorso.css">
+</head>
+<body data-accent="verde" data-esercizi="tpsi-file-system-esercizi.html">
+
+<section class="slide cover">
+  <p class="kicker">TPSI · Il sistema operativo · Lezione 7</p>
+  <h1>Il file system<br>e lo spazio su disco</h1>
+  <div class="g" style="--c:2;gap:40px;max-width:1500px">
+    <p class="lead">Per te un file è un nome dentro una cartella. Per il disco è una serie di blocchi numerati, magari sparsi ovunque. Il <b>file system</b> tiene il catalogo: quali blocchi appartengono a quale file, in che ordine, e quali sono liberi. Oggi vediamo come, e perché una chiavetta con 20 GB liberi può rifiutare un video da 5 GB.</p>
+    <div class="card" style="background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.12);color:var(--night-ink)">
+      <p class="tag" style="color:var(--hl)">Alla fine della lezione saprai</p>
+      <ul class="points small">
+        <li>usare percorsi assoluti e relativi in Windows e in Linux</li>
+        <li>scegliere tra FAT32, exFAT, NTFS, ext4 e APFS</li>
+        <li>calcolare lo spazio sprecato dai blocchi</li>
+        <li>confrontare allocazione contigua, concatenata e indicizzata</li>
+        <li>seguire una catena nella FAT e i puntatori di un i-node</li>
+        <li>spiegare bitmap, journaling e TRIM</li>
+      </ul>
+    </div>
+  </div>
+  <aside class="notes">Durata: 3 ore di teoria più 2 di laboratorio, oltre agli esercizi a parte. Copre le lezioni del programma classico «La gestione delle informazioni: il file system» (deck file-system-permessi, senza la parte sui permessi, che torna nella prossima lezione su protezione e sicurezza) e «L'allocazione dello spazio su disco» (deck allocazione-spazio-disco). Settima lezione dell'unità, dopo «Paginazione e segmentazione». Divisione consigliata: ora 1 slide 2-6 (file, file system, blocchi, allocazione contigua); ora 2 slide 7-10 (concatenata, FAT, i-node); ora 3 slide 11-15 (spazio libero, journaling, SSD, la chiavetta, errori, riepilogo). Laboratori: esercizi 17 e 18. Prossima lezione: «Periferiche, protezione e sicurezza dei dati».</aside>
+</section>
+
+<section class="slide" data-es="1">
+  <div class="head"><p class="kicker">Da dove ripartiamo</p><h2>Sappiamo dividere la RAM in pezzi e ritrovarli con una tabella: sul disco il problema è lo stesso, ma i pezzi devono restare anche a computer spento</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+    <div class="col">
+      <div class="card soft">
+        <p class="tag">Che cosa sappiamo già</p>
+        <ul class="points small">
+          <li>Il disco è diviso in <b>blocchi</b>: si legge e si scrive un blocco intero (lezione 1).</li>
+          <li>Con l'allocazione contigua restano <b>buchi</b>: frammentazione esterna (lezione 5).</li>
+          <li>Con le pagine lo spreco è solo <b>dentro l'ultimo pezzo</b> (lezione 6).</li>
+          <li>Una <b>tabella</b> dice dove sta ogni pezzo, e il kernel la aggiorna.</li>
+        </ul>
+      </div>
+      <div class="card bad">
+        <p class="tag">Che cosa non sappiamo ancora</p>
+        <p class="small">Come fa il sistema a sapere che «relazione.pdf» sta nei blocchi 3, 8, 5 e 12? Che cosa succede se va via la corrente mentre si scrive?</p>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card">
+        <p class="tag">Che cosa vediamo oggi</p>
+        <table class="data compact">
+          <tr><th>Domanda</th><th>Slide</th></tr>
+          <tr><td>Che cos'è un file per il sistema?</td><td class="mono">3-4</td></tr>
+          <tr><td>Quanto spazio occupa davvero?</td><td class="mono">5</td></tr>
+          <tr><td>Come si ritrovano i blocchi?</td><td class="mono">6-10</td></tr>
+          <tr><td>Come si trovano i blocchi liberi?</td><td class="mono">11</td></tr>
+          <tr><td>Perché la chiavetta rifiuta il video?</td><td class="mono">13</td></tr>
+        </table>
+      </div>
+      <div class="callout"><b>Lo stesso schema delle lezioni 5 e 6:</b> tutto di fila, a catena, oppure con una tabella. Cambia solo che ora i pezzi sono blocchi del disco.</div>
+    </div>
+  </div>
+  <aside class="notes">Collegamenti: lezione 1 (il sistema operativo come astrazione: file al posto di blocchi), lezione 5 (allocazione contigua, first fit, frammentazione), lezione 6 (tabelle, frammentazione interna). L'esercizio 1 ripassa la lezione 6.</aside>
+</section>
+
+<section class="slide" data-es="2, 3">
+  <div class="head"><p class="kicker">File e cartelle</p><h2>Un file è una sequenza di byte con un nome e degli attributi; le cartelle formano un albero, e il percorso dice come arrivarci</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+    <div class="col">
+      <div class="def" data-label="File"><b>Una sequenza di byte con un nome</b>, più gli attributi: dimensione, date, proprietario, permessi.</div>
+      <div class="def" data-label="Cartella"><b>Un file speciale</b> che contiene l'elenco dei nomi e dove trovarli. Si dice anche directory.</div>
+      <p class="cit">«Il ruolo più importante del sistema è fornire un file system.» <span>Ritchie e Thompson, 1974</span></p>
+    </div>
+    <div class="col">
+      <table class="data compact">
+        <tr><th></th><th>Windows</th><th>Linux</th></tr>
+        <tr><td>Radice</td><td class="mono">C:\</td><td class="mono">/</td></tr>
+        <tr><td>Separatore</td><td class="mono">\</td><td class="mono">/</td></tr>
+        <tr><td>Assoluto</td><td class="mono">C:\Users\luca\tema.odt</td><td class="mono">/home/luca/tema.odt</td></tr>
+        <tr><td>Relativo</td><td class="mono">..\foto\gita.jpg</td><td class="mono">../foto/gita.jpg</td></tr>
+        <tr><td>Maiuscole</td><td>non contano</td><td>contano</td></tr>
+      </table>
+      <div class="callout small">Un percorso <b>assoluto</b> parte dalla radice e funziona da qualunque cartella. Uno <b>relativo</b> parte dalla cartella corrente: <code>..</code> è la cartella sopra, <code>.</code> quella dove sei.</div>
+    </div>
+  </div>
+  <aside class="notes">La frase è dall'articolo «The UNIX Time-Sharing System» di Ritchie e Thompson (Communications of the ACM, 1974), all'inizio della sezione sul file system: «The most important role of the system is to provide a file system»; traduzione nostra. «Il sistema» è UNIX. In Linux anche i dispositivi compaiono come file (in /dev), e il kernel mostra i propri dati come file in /proc, come abbiamo visto nei laboratori. In Windows Tema.odt e tema.odt sono lo stesso file; in Linux sono due file diversi. Il nome «luca» è inventato. Esercizi 2 e 3.</aside>
+</section>
+
+<section class="slide" data-es="4">
+  <div class="head"><p class="kicker">I file system</p><h2>Ogni sistema operativo ha il suo file system preferito: per scambiare file tra sistemi diversi serve uno che tutti sanno leggere</h2></div>
+  <table class="data compact">
+    <tr><th>File system</th><th>Dove si usa</th><th>File più grande</th><th>Journaling</th><th>Chi lo legge e scrive</th></tr>
+    <tr><td><b>FAT32</b></td><td>chiavette vecchie, schede SD piccole, avvio dei PC</td><td><b>4 GB meno 1 byte</b></td><td>no</td><td>tutti</td></tr>
+    <tr><td><b>exFAT</b></td><td>chiavette e schede SD moderne, dischi esterni da scambiare</td><td>praticamente illimitato</td><td>no</td><td>Windows, macOS, Linux, molte TV</td></tr>
+    <tr><td><b>NTFS</b></td><td>il disco di Windows</td><td>enorme</td><td>sì</td><td>Windows; macOS lo legge soltanto</td></tr>
+    <tr><td><b>ext4</b></td><td>Linux, server, molti dispositivi Android</td><td>16 TB</td><td>sì</td><td>Linux</td></tr>
+    <tr><td><b>APFS</b></td><td>Mac, iPhone, iPad</td><td>enorme</td><td>copia su scrittura</td><td>sistemi Apple</td></tr>
+  </table>
+  <div class="g" style="--c:2;margin-top:18px">
+    <div class="callout small">Il file system si sceglie quando si <b>formatta</b> un'unità, e formattare cancella il catalogo: i file non si ritrovano più. A scuola non si formatta niente.</div>
+    <div class="card soft"><p class="tag">Come lo vedi</p><p class="small">In Windows: clic destro sull'unità, Proprietà, «File system». In Linux: <code>df -T</code> oppure <code>mount</code>.</p></div>
+  </div>
+  <aside class="notes">FAT significa File Allocation Table: il nome viene dalla tabella che vediamo nella slide 8. Il limite di FAT32 viene dal campo dimensione a 32 bit: 2<sup>32</sup> − 1 = 4 294 967 295 byte. NTFS e APFS hanno limiti teorici di molti terabyte, irraggiungibili in pratica. APFS non usa il journaling classico ma la copia su scrittura: non sovrascrive mai i dati vecchi, scrive i nuovi altrove e poi aggiorna il puntatore. Esercizio 4.</aside>
+</section>
+
+<section class="slide" data-es="5, 17">
+  <div class="head"><p class="kicker">Blocchi</p><h2>Il disco si affitta solo a blocchi interi: un file da 1000 byte occupa un blocco da 4096, e migliaia di file piccoli sprecano tantissimo</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+    <div class="esempio">
+      <p class="es-tit">Il backup della classe: 30 000 file da 1000 byte, blocchi da 4 KB</p>
+      <ol>
+        <li>Ogni file occupa <b>1 blocco</b> intero: 4096 byte.</li>
+        <li>Dati veri: 30 000 × 1000 = <b>30 MB</b>.</li>
+        <li>Spazio usato: 30 000 × 4096 = <b>122,88 MB</b>.</li>
+        <li>Sprecato in ogni blocco: 1 − 1000 ÷ 4096 = <b>75,6%</b>.</li>
+      </ol>
+      <p class="es-ris">Quattro volte lo spazio dei dati: frammentazione interna</p>
+    </div>
+    <div class="col">
+      <div class="def" data-label="Blocco"><b>L'unità minima di spazio</b> che il file system assegna a un file. In Windows si chiama anche <b>cluster</b>; di solito è di 4 KB.</div>
+      <div class="card">
+        <p class="tag">In Windows, Proprietà di un file</p>
+        <p class="small"><b>Dimensione</b>: i byte del file. <b>Dimensione su disco</b>: i blocchi interi occupati. Un file da 5000 byte occupa 2 blocchi: 8192 byte.</p>
+      </div>
+      <div class="callout small">Blocchi grandi: meno puntatori e letture veloci, ma più spreco con i file piccoli. Blocchi piccoli: il contrario. È lo stesso compromesso delle pagine.</div>
+    </div>
+  </div>
+  <aside class="notes">NTFS ha un'eccezione: i file piccolissimi (meno di qualche centinaio di byte) stanno dentro la scheda del file nella tabella principale (MFT), e la dimensione su disco risulta 0. Lo si vede nel laboratorio dell'esercizio 17. Per i calcoli: 1 MB = 1 000 000 byte. Esercizio 5.</aside>
+</section>
+
+<section class="slide" data-es="6">
+  <div class="head"><p class="kicker">Allocazione contigua</p><h2>Con l'allocazione contigua ogni file occupa blocchi consecutivi: leggerlo è velocissimo, ma il disco si riempie di buchi</h2></div>
+  <svg viewBox="0 0 1660 128" style="width:100%;max-width:1660px;height:auto;background:#fff;border:2px solid var(--line);border-radius:16px" role="img" aria-label="Disco di 20 blocchi: A occupa i blocchi da 0 a 3, B da 6 a 8, C da 11 a 15; liberi 4 e 5, 9 e 10, da 16 a 19"><g font-family="Verdana, Arial, sans-serif"><rect x="13" y="10" width="76" height="70" rx="8" fill="#11845f"/><text x="51.0" y="55.0" text-anchor="middle" font-size="27" font-weight="700" fill="#fff">A</text><text x="51.0" y="112" text-anchor="middle" font-size="23" fill="#374151">0</text><rect x="95" y="10" width="76" height="70" rx="8" fill="#11845f"/><text x="133.0" y="55.0" text-anchor="middle" font-size="27" font-weight="700" fill="#fff">A</text><text x="133.0" y="112" text-anchor="middle" font-size="23" fill="#374151">1</text><rect x="177" y="10" width="76" height="70" rx="8" fill="#11845f"/><text x="215.0" y="55.0" text-anchor="middle" font-size="27" font-weight="700" fill="#fff">A</text><text x="215.0" y="112" text-anchor="middle" font-size="23" fill="#374151">2</text><rect x="259" y="10" width="76" height="70" rx="8" fill="#11845f"/><text x="297.0" y="55.0" text-anchor="middle" font-size="27" font-weight="700" fill="#fff">A</text><text x="297.0" y="112" text-anchor="middle" font-size="23" fill="#374151">3</text><rect x="341" y="10" width="76" height="70" rx="8" fill="#fff" stroke="#6b7280" stroke-width="2" stroke-dasharray="6 5"/><text x="379.0" y="112" text-anchor="middle" font-size="23" fill="#374151">4</text><rect x="423" y="10" width="76" height="70" rx="8" fill="#fff" stroke="#6b7280" stroke-width="2" stroke-dasharray="6 5"/><text x="461.0" y="112" text-anchor="middle" font-size="23" fill="#374151">5</text><rect x="505" y="10" width="76" height="70" rx="8" fill="#0b5d8f"/><text x="543.0" y="55.0" text-anchor="middle" font-size="27" font-weight="700" fill="#fff">B</text><text x="543.0" y="112" text-anchor="middle" font-size="23" fill="#374151">6</text><rect x="587" y="10" width="76" height="70" rx="8" fill="#0b5d8f"/><text x="625.0" y="55.0" text-anchor="middle" font-size="27" font-weight="700" fill="#fff">B</text><text x="625.0" y="112" text-anchor="middle" font-size="23" fill="#374151">7</text><rect x="669" y="10" width="76" height="70" rx="8" fill="#0b5d8f"/><text x="707.0" y="55.0" text-anchor="middle" font-size="27" font-weight="700" fill="#fff">B</text><text x="707.0" y="112" text-anchor="middle" font-size="23" fill="#374151">8</text><rect x="751" y="10" width="76" height="70" rx="8" fill="#fff" stroke="#6b7280" stroke-width="2" stroke-dasharray="6 5"/><text x="789.0" y="112" text-anchor="middle" font-size="23" fill="#374151">9</text><rect x="833" y="10" width="76" height="70" rx="8" fill="#fff" stroke="#6b7280" stroke-width="2" stroke-dasharray="6 5"/><text x="871.0" y="112" text-anchor="middle" font-size="23" fill="#374151">10</text><rect x="915" y="10" width="76" height="70" rx="8" fill="#9a5b00"/><text x="953.0" y="55.0" text-anchor="middle" font-size="27" font-weight="700" fill="#fff">C</text><text x="953.0" y="112" text-anchor="middle" font-size="23" fill="#374151">11</text><rect x="997" y="10" width="76" height="70" rx="8" fill="#9a5b00"/><text x="1035.0" y="55.0" text-anchor="middle" font-size="27" font-weight="700" fill="#fff">C</text><text x="1035.0" y="112" text-anchor="middle" font-size="23" fill="#374151">12</text><rect x="1079" y="10" width="76" height="70" rx="8" fill="#9a5b00"/><text x="1117.0" y="55.0" text-anchor="middle" font-size="27" font-weight="700" fill="#fff">C</text><text x="1117.0" y="112" text-anchor="middle" font-size="23" fill="#374151">13</text><rect x="1161" y="10" width="76" height="70" rx="8" fill="#9a5b00"/><text x="1199.0" y="55.0" text-anchor="middle" font-size="27" font-weight="700" fill="#fff">C</text><text x="1199.0" y="112" text-anchor="middle" font-size="23" fill="#374151">14</text><rect x="1243" y="10" width="76" height="70" rx="8" fill="#9a5b00"/><text x="1281.0" y="55.0" text-anchor="middle" font-size="27" font-weight="700" fill="#fff">C</text><text x="1281.0" y="112" text-anchor="middle" font-size="23" fill="#374151">15</text><rect x="1325" y="10" width="76" height="70" rx="8" fill="#fff" stroke="#6b7280" stroke-width="2" stroke-dasharray="6 5"/><text x="1363.0" y="112" text-anchor="middle" font-size="23" fill="#374151">16</text><rect x="1407" y="10" width="76" height="70" rx="8" fill="#fff" stroke="#6b7280" stroke-width="2" stroke-dasharray="6 5"/><text x="1445.0" y="112" text-anchor="middle" font-size="23" fill="#374151">17</text><rect x="1489" y="10" width="76" height="70" rx="8" fill="#fff" stroke="#6b7280" stroke-width="2" stroke-dasharray="6 5"/><text x="1527.0" y="112" text-anchor="middle" font-size="23" fill="#374151">18</text><rect x="1571" y="10" width="76" height="70" rx="8" fill="#fff" stroke="#6b7280" stroke-width="2" stroke-dasharray="6 5"/><text x="1609.0" y="112" text-anchor="middle" font-size="23" fill="#374151">19</text></g></svg>
+  <div class="g" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr);margin-top:18px">
+    <div class="col">
+      <table class="data compact">
+        <tr><th>File</th><th>Primo blocco</th><th>Lunghezza</th></tr>
+        <tr><td>A</td><td class="mono">0</td><td class="mono">4</td></tr>
+        <tr><td>B</td><td class="mono">6</td><td class="mono">3</td></tr>
+        <tr><td>C</td><td class="mono">11</td><td class="mono">5</td></tr>
+      </table>
+      <div class="callout small">Alla cartella bastano <b>due numeri</b> per file. Il blocco <i>i</i> del file è il blocco primo + <i>i</i>: si salta subito in qualunque punto.</div>
+    </div>
+    <div class="card bad">
+      <p class="tag">Il problema della lezione 5</p>
+      <p class="small">Blocchi liberi: 2 + 2 + 4 = <b>8</b>. Un file D da 5 blocchi <b>non entra</b>: il buco più grande è di 4. E se A cresce, non ha spazio dopo di sé: va spostato tutto.</p>
+      <p class="small">Si usa dove i file non cambiano più: CD, DVD, immagini di sistema.</p>
+    </div>
+  </div>
+  <aside class="notes">Per scegliere il buco valgono gli stessi algoritmi della lezione 5: first fit, best fit, worst fit. Con first fit un file da 2 blocchi andrebbe nei blocchi 4-5. Lo standard dei CD-ROM (ISO 9660) usa l'allocazione contigua. Esercizio 6.</aside>
+</section>
+
+<section class="slide" data-es="7">
+  <div class="head"><p class="kicker">Allocazione concatenata</p><h2>Con l'allocazione concatenata ogni blocco contiene l'indirizzo del successivo: niente buchi inutilizzabili, ma per arrivare in fondo bisogna seguire tutta la catena</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+    <div class="col">
+      <div class="def" data-label="Allocazione concatenata"><b>Una caccia al tesoro</b>: la cartella dice il primo blocco; in fondo a ogni blocco c'è il numero del prossimo, fino a un segno di fine.</div>
+      <table class="data compact">
+        <tr><th>Pro</th><th>Contro</th></tr>
+        <tr><td>qualunque blocco libero va bene</td><td>per leggere il blocco 40 servono 40 letture</td></tr>
+        <tr><td>il file cresce senza spostarsi</td><td>un puntatore rovinato fa perdere il resto</td></tr>
+        <tr><td>niente frammentazione esterna</td><td>ogni blocco perde qualche byte per il puntatore</td></tr>
+      </table>
+    </div>
+    <div class="col">
+      <div class="card">
+        <p class="tag">Leggere un video dal minuto 30</p>
+        <p class="small">Il video occupa 50 000 blocchi; il minuto 30 è al blocco 25 000. Con la contigua: <b>1</b> lettura, primo + 25 000. Con la concatenata: <b>25 000</b> letture, una per anello.</p>
+      </div>
+      <div class="callout small">L'idea buona è la catena. Quella cattiva è tenere i puntatori <b>sparsi nei blocchi</b>: la FAT li raccoglie tutti in una tabella.</div>
+    </div>
+  </div>
+  <aside class="notes">Sui dischi magnetici ogni salto da un blocco all'altro può costare millisecondi; sugli SSD meno, ma il problema dell'accesso diretto resta. Esercizio 7.</aside>
+</section>
+
+<section class="slide" data-es="8, 9, 19">
+  <div class="head"><p class="kicker">La FAT</p><h2>La FAT mette tutti i puntatori in una tabella: per ogni blocco, il numero del blocco successivo dello stesso file</h2></div>
+  <svg viewBox="0 0 1620 296" style="width:100%;max-width:1620px;height:auto;background:#fff;border:2px solid var(--line);border-radius:16px" role="img" aria-label="Blocchi da 0 a 15: relazione.pdf occupa i blocchi 3, 8, 5 e 12 collegati in catena; foto.jpg occupa 6, 7 e 11"><g font-family="Verdana, Arial, sans-serif"><defs><marker id="tpsi-file-system-fr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="#11845f"/></marker><marker id="tpsi-file-system-fb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="#0b5d8f"/></marker></defs><rect x="14" y="120" width="92" height="70" rx="8" fill="#f3f4f6" stroke="#9ca3af" stroke-width="2"/><text x="60.0" y="165.0" text-anchor="middle" font-size="26" fill="#6b7280">0</text><rect x="114" y="120" width="92" height="70" rx="8" fill="#f3f4f6" stroke="#9ca3af" stroke-width="2"/><text x="160.0" y="165.0" text-anchor="middle" font-size="26" fill="#6b7280">1</text><rect x="214" y="120" width="92" height="70" rx="8" fill="#f3f4f6" stroke="#9ca3af" stroke-width="2"/><text x="260.0" y="165.0" text-anchor="middle" font-size="26" fill="#6b7280">2</text><rect x="314" y="120" width="92" height="70" rx="8" fill="#11845f"/><text x="360.0" y="165.0" text-anchor="middle" font-size="28" font-weight="700" fill="#fff">3</text><rect x="414" y="120" width="92" height="70" rx="8" fill="#f3f4f6" stroke="#9ca3af" stroke-width="2"/><text x="460.0" y="165.0" text-anchor="middle" font-size="26" fill="#6b7280">4</text><rect x="514" y="120" width="92" height="70" rx="8" fill="#11845f"/><text x="560.0" y="165.0" text-anchor="middle" font-size="28" font-weight="700" fill="#fff">5</text><rect x="614" y="120" width="92" height="70" rx="8" fill="#0b5d8f"/><text x="660.0" y="165.0" text-anchor="middle" font-size="28" font-weight="700" fill="#fff">6</text><rect x="714" y="120" width="92" height="70" rx="8" fill="#0b5d8f"/><text x="760.0" y="165.0" text-anchor="middle" font-size="28" font-weight="700" fill="#fff">7</text><rect x="814" y="120" width="92" height="70" rx="8" fill="#11845f"/><text x="860.0" y="165.0" text-anchor="middle" font-size="28" font-weight="700" fill="#fff">8</text><rect x="914" y="120" width="92" height="70" rx="8" fill="#f3f4f6" stroke="#9ca3af" stroke-width="2"/><text x="960.0" y="165.0" text-anchor="middle" font-size="26" fill="#6b7280">9</text><rect x="1014" y="120" width="92" height="70" rx="8" fill="#f3f4f6" stroke="#9ca3af" stroke-width="2"/><text x="1060.0" y="165.0" text-anchor="middle" font-size="26" fill="#6b7280">10</text><rect x="1114" y="120" width="92" height="70" rx="8" fill="#0b5d8f"/><text x="1160.0" y="165.0" text-anchor="middle" font-size="28" font-weight="700" fill="#fff">11</text><rect x="1214" y="120" width="92" height="70" rx="8" fill="#11845f"/><text x="1260.0" y="165.0" text-anchor="middle" font-size="28" font-weight="700" fill="#fff">12</text><rect x="1314" y="120" width="92" height="70" rx="8" fill="#f3f4f6" stroke="#9ca3af" stroke-width="2"/><text x="1360.0" y="165.0" text-anchor="middle" font-size="26" fill="#6b7280">13</text><rect x="1414" y="120" width="92" height="70" rx="8" fill="#f3f4f6" stroke="#9ca3af" stroke-width="2"/><text x="1460.0" y="165.0" text-anchor="middle" font-size="26" fill="#6b7280">14</text><rect x="1514" y="120" width="92" height="70" rx="8" fill="#f3f4f6" stroke="#9ca3af" stroke-width="2"/><text x="1560.0" y="165.0" text-anchor="middle" font-size="26" fill="#6b7280">15</text><path d="M378.0 118 Q 610.0 8 842.0 116" stroke="#11845f" stroke-width="3.5" fill="none" marker-end="url(#tpsi-file-system-fr)"/><path d="M878.0 118 Q 710.0 62 542.0 116" stroke="#11845f" stroke-width="3.5" fill="none" marker-end="url(#tpsi-file-system-fr)"/><path d="M578.0 118 Q 910.0 -66 1242.0 116" stroke="#11845f" stroke-width="3.5" fill="none" marker-end="url(#tpsi-file-system-fr)"/><path d="M678.0 192 Q 710.0 244 742.0 194" stroke="#0b5d8f" stroke-width="3.5" fill="none" marker-end="url(#tpsi-file-system-fb)"/><path d="M778.0 192 Q 960.0 292 1142.0 194" stroke="#0b5d8f" stroke-width="3.5" fill="none" marker-end="url(#tpsi-file-system-fb)"/><text x="14" y="34" font-size="25" font-weight="700" fill="#0b5e43">relazione.pdf: 3 → 8 → 5 → 12</text><text x="14" y="282" font-size="25" font-weight="700" fill="#0b5d8f">foto.jpg: 6 → 7 → 11</text></g></svg>
+  <div class="g" style="grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);margin-top:18px">
+    <table class="data compact">
+      <tr><th>Blocco</th><th class="mono">3</th><th class="mono">5</th><th class="mono">6</th><th class="mono">7</th><th class="mono">8</th><th class="mono">11</th><th class="mono">12</th></tr>
+      <tr><td>FAT</td><td class="mono">8</td><td class="mono">12</td><td class="mono">7</td><td class="mono">11</td><td class="mono">5</td><td>fine</td><td>fine</td></tr>
+    </table>
+    <div class="esempio" style="padding:14px 20px">
+      <p class="es-tit">Seguire relazione.pdf</p>
+      <p class="small">La cartella dice: primo blocco 3. FAT[3] = 8, FAT[8] = 5, FAT[5] = 12, FAT[12] = fine. Blocchi: <b>3, 8, 5, 12</b>, cioè 4 blocchi da 4 KB = 16 KB su disco.</p>
+    </div>
+  </div>
+  <div class="callout small" style="margin-top:14px">La FAT si tiene <b>in RAM</b>: per arrivare al blocco 40 si seguono 40 voci in memoria, non 40 letture dal disco. Quanto è grande? Disco da 128 GB, cluster da 32 KB: 4 milioni di cluster × 4 byte = <b>16 MB</b>.</div>
+  <aside class="notes">I blocchi liberi nella FAT hanno valore 0; un valore speciale segna la fine del file. Per sicurezza i file system FAT tengono due copie della tabella. Il conto esatto: 128 GiB ÷ 32 KiB = 4 194 304 cluster, per 4 byte = 16 MiB. Cancellare un file in FAT significa segnare come liberi i suoi blocchi e il nome nella cartella: i dati restano lì finché non vengono sovrascritti, ed è per questo che i programmi di recupero a volte funzionano. Esercizi 8 e 9; il compito di realtà (esercizio 19) costruisce una FAT in Calc.</aside>
+</section>
+
+<section class="slide" data-es="10, 18">
+  <div class="head"><p class="kicker">Allocazione indicizzata</p><h2>Con l'allocazione indicizzata ogni file ha la sua scheda con l'elenco dei blocchi: in Unix e Linux si chiama i-node, e regge file da pochi byte a terabyte</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+    <div class="col">
+      <div class="def" data-label="i-node"><b>La scheda di un file</b>: dimensione, proprietario, permessi, date e i puntatori ai blocchi. Il nome no: il nome sta nella cartella, accanto al numero dell'i-node.</div>
+      <div class="card">
+        <p class="tag">I 15 puntatori dell'i-node classico</p>
+        <p class="small"><b>12 diretti</b>: puntano ai primi 12 blocchi. <b>1 indiretto singolo</b>: punta a un blocco pieno di puntatori. <b>1 doppio</b>: a un blocco di puntatori a blocchi di puntatori. <b>1 triplo</b>: un livello in più.</p>
+      </div>
+    </div>
+    <div class="col">
+      <table class="data compact">
+        <tr><th>Blocchi da 4 KB, puntatori da 4 byte</th><th>Blocchi raggiunti</th><th>Fino a</th></tr>
+        <tr><td>12 diretti</td><td class="mono">12</td><td class="mono">48 KB</td></tr>
+        <tr><td>indiretto singolo</td><td class="mono">1024</td><td class="mono">+ 4 MB</td></tr>
+        <tr><td>indiretto doppio</td><td class="mono">1024²</td><td class="mono">+ 4 GB</td></tr>
+        <tr><td>indiretto triplo</td><td class="mono">1024³</td><td class="mono">+ 4 TB</td></tr>
+      </table>
+      <div class="callout small">Un blocco da 4096 byte contiene 4096 ÷ 4 = <b>1024 puntatori</b>. I file piccoli, la maggioranza, usano solo i diretti: un solo accesso alla scheda e si sa tutto.</div>
+    </div>
+  </div>
+  <aside class="notes">Lo schema 12 + 1 + 1 + 1 è quello di ext2 ed ext3, erede di Unix. ext4 usa gli «extent»: invece di un puntatore per blocco, coppie (primo blocco, quanti blocchi), cioè pezzi contigui; è un ritorno all'idea della contigua, ma solo dove conviene. Anche NTFS descrive i file con sequenze di blocchi contigui. Due nomi che puntano allo stesso i-node sono un «hard link»: lo si prova nel laboratorio dell'esercizio 18. Esercizio 10.</aside>
+</section>
+
+<section class="slide" data-es="11">
+  <div class="head"><p class="kicker">Esempio svolto</p><h2>Un file da 200 KB usa 12 puntatori diretti e 38 dell'indiretto singolo; uno da 10 MB arriva all'indiretto doppio</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+    <div class="esempio">
+      <p class="es-tit">File da 200 KB, blocchi da 4 KB</p>
+      <ol>
+        <li>Blocchi di dati: 200 ÷ 4 = <b>50</b>.</li>
+        <li>I primi 12 con i puntatori diretti.</li>
+        <li>Restano 38: servono l'indiretto singolo e <b>1 blocco indice</b> con 38 puntatori usati su 1024.</li>
+        <li>In tutto sul disco: 50 + 1 = <b>51 blocchi</b>.</li>
+      </ol>
+      <p class="es-ris">Il blocco indice è il costo dell'indicizzata</p>
+    </div>
+    <div class="esempio">
+      <p class="es-tit">File da 10 MB = 10 240 KB</p>
+      <ol>
+        <li>Blocchi di dati: 10 240 ÷ 4 = <b>2560</b>.</li>
+        <li>12 diretti, 1024 con l'indiretto singolo: restano 2560 − 1036 = <b>1524</b>.</li>
+        <li>Indiretto doppio: 1524 ÷ 1024 = 1,49, quindi <b>2</b> blocchi di secondo livello.</li>
+        <li>Blocchi indice: 1 (singolo) + 1 (doppio) + 2 = <b>4</b>.</li>
+      </ol>
+      <p class="es-ris">2564 blocchi in tutto: lo 0,16% in più</p>
+    </div>
+  </div>
+  <aside class="notes">Qui KB e MB sono intesi in base 2 (1 KB = 1024 byte), come fanno i file system: 200 KB = 204 800 byte, 10 MB = 10 485 760 byte. Errore tipico nel secondo esempio: dimenticare il blocco del doppio indiretto, che punta ai blocchi di secondo livello. Risultati verificati con uno script. Esercizio 11.</aside>
+</section>
+
+<section class="slide" data-es="12">
+  <div class="head"><p class="kicker">Spazio libero e guasti</p><h2>Il file system tiene una mappa dei blocchi liberi e un diario delle modifiche: così trova subito spazio e sopravvive a un blackout</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+    <div class="col">
+      <div class="def" data-label="Bitmap"><b>Un bit per ogni blocco</b>: 1 occupato, 0 libero (o al contrario). Per trovare 5 blocchi liberi vicini si cercano cinque zeri di fila.</div>
+      <div class="card">
+        <p class="tag">Quanto è grande</p>
+        <p class="small">Disco da 1 TB (2<sup>40</sup> byte), blocchi da 4 KB: 2<sup>40</sup> ÷ 2<sup>12</sup> = 2<sup>28</sup> blocchi, quindi 2<sup>28</sup> bit = <b>32 MB</b>. Lo 0,003% del disco.</p>
+      </div>
+    </div>
+    <div class="col">
+      <div class="def" data-label="Journaling"><b>Prima di modificare il disco</b>, il file system scrive in un diario che cosa sta per fare. Dopo un blackout rilegge il diario e completa o annulla le operazioni a metà.</div>
+      <div class="card bad">
+        <p class="tag">Senza journaling</p>
+        <p class="small">Salvare un file vuol dire aggiornare blocchi, mappa dei liberi e cartella. Se la corrente salta a metà, un blocco può risultare libero e usato insieme: al riavvio serve un lungo controllo del disco (<code>chkdsk</code>, <code>fsck</code>).</p>
+      </div>
+      <div class="callout small">Per questo una chiavetta FAT32 o exFAT va <b>rimossa in modo sicuro</b>: non ha il diario.</div>
+    </div>
+  </div>
+  <aside class="notes">NTFS ed ext4 hanno il journaling. Di solito il diario contiene solo i metadati (cartelle, mappe, i-node), non tutti i dati dei file: dopo un blackout il file system è coerente, ma l'ultimo file salvato può essere incompleto. La «rimozione sicura» svuota le scritture rimandate (cache) prima di staccare la chiavetta. Esercizio 12.</aside>
+</section>
+
+<section class="slide" data-es="13">
+  <div class="head"><p class="kicker">Dischi e SSD</p><h2>Sul disco magnetico conviene deframmentare, cioè rimettere i blocchi in fila; sull'SSD no, e il sistema gli comunica invece quali blocchi sono liberi</h2></div>
+  <div class="g" style="--c:2">
+    <div class="card">
+      <p class="tag">Disco magnetico</p>
+      <p class="small">La testina si sposta per leggere blocchi lontani: ogni salto costa millisecondi. La <b>deframmentazione</b> riscrive i file in blocchi consecutivi e velocizza la lettura.</p>
+    </div>
+    <div class="card">
+      <p class="tag">SSD</p>
+      <p class="small">Non ci sono parti in movimento: un blocco vale l'altro. Deframmentare consuma le celle, che sopportano un numero limitato di scritture. Il sistema manda invece il comando <b>TRIM</b>: «questi blocchi sono liberi», così l'SSD li prepara in anticipo.</p>
+    </div>
+  </div>
+  <div class="g" style="--c:2;margin-top:18px">
+    <div class="callout small">In Windows lo strumento «Deframmenta e ottimizza unità» fa la cosa giusta da solo: deframmenta i dischi magnetici e manda TRIM agli SSD.</div>
+    <div class="card soft"><p class="tag">Cancellare non è distruggere</p><p class="small">Su un disco magnetico i dati cancellati restano finché non vengono sovrascritti. Su un SSD, dopo il TRIM, di solito spariscono presto.</p></div>
+  </div>
+  <aside class="notes">Gli SSD scrivono in pagine ma cancellano in blocchi molto più grandi; il TRIM permette al controller di preparare blocchi vuoti senza aspettare la scrittura. Per regalare o rottamare un disco non basta cancellare i file: servono la cancellazione sicura del produttore o la cifratura dall'inizio (lezione su protezione e sicurezza). A scuola non si avvia la deframmentazione: è un'operazione da amministratore. Esercizio 13.</aside>
+</section>
+
+<section class="slide" data-es="14">
+  <div class="head"><p class="kicker">Esempio svolto · caso nuovo</p><h2>La chiavetta ha 20 GB liberi ma rifiuta un video da 5 GB: non manca lo spazio, è FAT32 che non accetta file oltre i 4 GB</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr)">
+    <div class="esempio">
+      <p class="es-tit">Il video della gita, 5 GB, su una chiavetta da 32 GB</p>
+      <ol>
+        <li>Windows dice: «Il file è troppo grande per il file system di destinazione».</li>
+        <li>Proprietà della chiavetta: file system <b>FAT32</b>.</li>
+        <li>In FAT32 la dimensione di un file sta in un campo a 32 bit: al massimo 2<sup>32</sup> − 1 = <b>4 294 967 295</b> byte.</li>
+        <li>5 GB = 5 000 000 000 byte: troppi. Un video da 3,9 GB invece entra.</li>
+        <li>Soluzioni: formattare la chiavetta in <b>exFAT</b> (dopo aver salvato i file altrove), oppure dividere il video in due parti.</li>
+      </ol>
+      <p class="es-ris">Spazio libero e dimensione massima di un file sono due limiti diversi</p>
+    </div>
+    <div class="col">
+      <table class="data compact">
+        <tr><th>File system</th><th>Video da 5 GB</th><th>TV e Mac</th></tr>
+        <tr><td>FAT32</td><td>no</td><td>sì</td></tr>
+        <tr><td>exFAT</td><td>sì</td><td>sì, quasi sempre</td></tr>
+        <tr><td>NTFS</td><td>sì</td><td>Mac: solo lettura</td></tr>
+      </table>
+      <p class="nota-ai">I modelli di AI da far girare sul proprio computer sono spesso un unico file da 4 a 40 GB: su una chiavetta FAT32 non si copiano nemmeno, anche se lo spazio c'è.</p>
+    </div>
+  </div>
+  <aside class="notes">Caso tipico: chiavette vendute già formattate in FAT32 per compatibilità. Formattare cancella tutto: prima si copiano i file altrove. Su un PC della scuola non si formatta: l'esempio si discute e basta. Alcune smart TV e alcune autoradio leggono solo FAT32: in quel caso si divide il file. I file dei modelli (per esempio nei formati GGUF o safetensors) superano spesso i 4 GB; alcuni vengono distribuiti già divisi in parti proprio per questo. Esercizio 14.</aside>
+</section>
+
+<section class="slide" data-es="15">
+  <div class="head"><p class="kicker">Attenzione</p><h2>Gli errori più comuni su file system e dischi</h2></div>
+  <div class="errori">
+    <div class="no">«Un file da 1000 byte occupa 1000 byte.»</div>
+    <div class="si">Occupa un blocco intero, di solito 4096.</div>
+    <div class="no">«C'è spazio libero, quindi il file entra.»</div>
+    <div class="si">FAT32 rifiuta i file oltre 4 GB.</div>
+    <div class="no">«Il nome del file sta nell'i-node.»</div>
+    <div class="si">Il nome sta nella cartella; l'i-node ha il resto.</div>
+    <div class="no">«Nella FAT ogni blocco contiene il successivo.»</div>
+    <div class="si">Quella è la concatenata; la FAT tiene i puntatori in una tabella.</div>
+    <div class="no">«La contigua è sorpassata.»</div>
+    <div class="si">È la più veloce; si usa dove i file non cambiano.</div>
+    <div class="no">«Cancellare un file distrugge i dati.»</div>
+    <div class="si">Libera i blocchi; i dati restano finché non si sovrascrivono.</div>
+    <div class="no">«L'SSD va deframmentato.»</div>
+    <div class="si">No: riceve il TRIM.</div>
+    <div class="no">«C:\Tema.odt e c:\tema.odt in Linux sono uguali.»</div>
+    <div class="si">In Windows sì; in Linux le maiuscole contano.</div>
+  </div>
+  <aside class="notes">Ripasso prima della verifica: coprire la colonna destra e far correggere a voce. L'esercizio 15 riprende alcuni errori nel riassunto di un compagno.</aside>
+</section>
+
+<section class="slide dark" data-es="16, 20">
+  <div class="head"><p class="kicker">Riepilogo</p><h2>Che cosa portiamo a casa</h2></div>
+  <div class="g" style="--c:2">
+    <ul class="points">
+      <li>File: byte, nome e attributi; cartelle ad <b>albero</b></li>
+      <li>Percorsi <b>assoluti</b> e <b>relativi</b>, con \ o /</li>
+      <li>FAT32, exFAT, NTFS, ext4, APFS: dove e con quali limiti</li>
+      <li>Blocchi interi: spreco nell'ultimo blocco</li>
+      <li><b>Contigua</b>, <b>concatenata</b> (e FAT), <b>indicizzata</b> (i-node)</li>
+      <li><b>Bitmap</b> dei liberi e <b>journaling</b> contro i blackout</li>
+      <li>Disco magnetico: deframmentare; SSD: <b>TRIM</b></li>
+    </ul>
+    <div class="col">
+      <div class="callout hl small"><b>In verifica:</b> scrivere percorsi assoluti e relativi; scegliere un file system motivando; calcolare lo spazio su disco di molti file piccoli; confrontare le tre allocazioni; seguire una catena nella FAT; dire quali puntatori dell'i-node usa un file; calcolare la dimensione di una bitmap.</div>
+      <dl class="glossario">
+        <dt>File system</dt><dd>il catalogo dei file sul disco</dd>
+        <dt>Percorso</dt><dd>la strada da una cartella a un file</dd>
+        <dt>Blocco</dt><dd>unità minima di spazio, o cluster</dd>
+        <dt>FAT</dt><dd>tabella con il blocco successivo di ogni blocco</dd>
+        <dt>i-node</dt><dd>scheda di un file con i puntatori ai blocchi</dd>
+        <dt>Bitmap</dt><dd>un bit per blocco: libero o occupato</dd>
+        <dt>Journaling</dt><dd>diario delle modifiche contro i guasti</dd>
+        <dt>TRIM</dt><dd>avviso all'SSD dei blocchi liberi</dd>
+      </dl>
+    </div>
+  </div>
+  <aside class="notes">Prossima lezione del percorso: «Periferiche, protezione e sicurezza dei dati», con i permessi dei file, i driver e i backup. Gli esercizi sono nel file a parte: percorsi, scelta del file system, blocchi sprecati, contigua, concatenata, FAT, i-node, bitmap, SSD, la chiavetta, un riassunto da correggere, domande da verifica, due laboratori e un compito di realtà in Calc.</aside>
+</section>
+
+<script src="percorso.js"></script>
+</body>
+</html>

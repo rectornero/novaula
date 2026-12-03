@@ -1,0 +1,450 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Come si usano le reti: indirizzi IP · Novaula</title>
+<link rel="stylesheet" href="percorso.css">
+</head>
+<body data-accent="viola" data-esercizi="info-indirizzi-ip-esercizi.html">
+
+<section class="slide cover">
+  <p class="kicker">Informatica · Reti e sicurezza · Lezione 30</p>
+  <h1>Come si usano le reti: indirizzi IP</h1>
+  <div class="g" style="--c:2;gap:40px;max-width:1500px">
+    <p class="lead">Miliardi di dispositivi, e ogni pacchetto arriva a quello giusto. Il segreto è un numero di 32 bit: oggi impariamo a leggerlo, a dividerlo in rete e host, e a scoprire il nostro con ipconfig e ping.</p>
+    <div class="card" style="background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.12);color:var(--night-ink)">
+      <p class="tag" style="color:var(--hl)">Alla fine della lezione saprai</p>
+      <ul class="points small">
+        <li>leggere un indirizzo IPv4 in decimale e in binario</li>
+        <li>separare parte di rete e parte host con la subnet mask</li>
+        <li>dire se un pacchetto resta nella LAN o va al gateway</li>
+        <li>riconoscere classi, indirizzi privati e pubblici, NAT, DNS e IPv6</li>
+        <li>leggere ipconfig e ping e dividere una rete /24 in sottoreti</li>
+      </ul>
+    </div>
+  </div>
+  <aside class="notes">Durata: 3 ore più gli esercizi a parte (i laboratori chiedono altre 2 ore). Copre la lezione del programma classico «Come si usano le reti»: indirizzi IPv4, rete e host, subnet mask, gateway, DHCP, classi, privati e pubblici, NAT, DNS, ping, IPv6, sottoreti. Divisione consigliata: ora 1 slide 2-8 (l'indirizzo e la mask); ora 2 slide 9-13 (tipi di indirizzi, DNS, ping, IPv6); ora 3 slide 14-18 (sottoreti, Python, errori). Prerequisiti: binario (lezione 4), AND (lezione 5), router e switch (lezione 29). In laboratorio solo comandi che leggono: ipconfig e ping verso il gateway o verso un host scelto dal docente. Non cambiare indirizzi o impostazioni di rete.</aside>
+</section>
+
+<section class="slide">
+  <div class="head"><p class="kicker">Da dove ripartiamo</p><h2>La scheda di rete ha già un indirizzo fisico: perché ne serve un altro?</h2></div>
+  <div class="g" style="--c:2">
+    <div class="card">
+      <p class="tag">Indirizzo MAC · lezione 29</p>
+      <p>Scritto nella scheda dalla fabbrica, 48 bit. Serve tra vicini, dentro la stessa LAN.</p>
+      <p class="small">Come il numero di telaio di una bicicletta: resta uguale ovunque la porti, ma non dice dove si trova.</p>
+    </div>
+    <div class="card">
+      <p class="tag">Indirizzo IP · oggi</p>
+      <p>Assegnato dalla rete in cui entri, 32 bit in IPv4. Serve ai router per trovare la strada.</p>
+      <p class="small">Come l'indirizzo di casa: cambia se traslochi, e dice in che via e a che numero trovarti.</p>
+    </div>
+  </div>
+  <table class="data compact">
+    <tr><th>Già visto</th><th>Oggi serve per</th></tr>
+    <tr><td>Binario e potenze di 2 (lezione 4)</td><td>scrivere i 4 numeri di un indirizzo in bit</td></tr>
+    <tr><td>AND logico (lezione 5)</td><td>ricavare la rete con la subnet mask</td></tr>
+    <tr><td>Router, switch, LAN e WAN (lezione 29)</td><td>capire chi consegna un pacchetto</td></tr>
+  </table>
+  <aside class="notes">Il telefono, a casa, a scuola e in 4G riceve ogni volta un indirizzo IP diverso; il MAC resta quello (salvo il MAC casuale usato da molti telefoni per privacy). IP = Internet Protocol, livello 3 di OSI e livello Internet di TCP/IP.</aside>
+</section>
+
+<section class="slide" data-es="2">
+  <div class="head"><p class="kicker">L'indirizzo IPv4</p><h2>Un indirizzo IPv4 sono quattro numeri da 0 a 255: quattro byte, 32 bit</h2></div>
+  <table class="data">
+    <tr><th></th><th>1° ottetto</th><th>2° ottetto</th><th>3° ottetto</th><th>4° ottetto</th></tr>
+    <tr><td><b>Decimale</b></td><td class="mono">192</td><td class="mono">168</td><td class="mono">1</td><td class="mono">10</td></tr>
+    <tr><td><b>Binario</b></td><td class="mono">11000000</td><td class="mono">10101000</td><td class="mono">00000001</td><td class="mono">00001010</td></tr>
+  </table>
+  <div class="g" style="--c:2;grid-template-columns:1.1fr 1fr">
+    <div class="col">
+      <div class="def" data-label="Ottetto">Un gruppo di 8 bit. Il più grande è 11111111 = 255; per questo nessun numero supera 255.</div>
+      <div class="callout small">Con 32 bit ci sono 2<sup>32</sup> = 4&nbsp;294&nbsp;967&nbsp;296 indirizzi, circa 4,3 miliardi: meno delle persone sulla Terra.</div>
+    </div>
+    <div class="col">
+      <p class="small">Le regole di IP e TCP sono scritte in documenti pubblici, le RFC. Per anni le ha curate Jon Postel, che assegnava anche i numeri di Internet.</p>
+      <p class="cit">«Sii prudente in ciò che fai, tollerante in ciò che accetti dagli altri.» <span>Jon Postel, RFC 793, il documento del protocollo TCP, 1981 (traduzione)</span></p>
+    </div>
+  </div>
+  <aside class="notes">Verificato con python3: 192 = 11000000, 168 = 10101000, 1 = 00000001, 10 = 00001010; 2 ** 32 = 4294967296. La citazione è il «principio di robustezza», sezione 2.10 della RFC 793: «be conservative in what you do, be liberal in what you accept from others». Vuol dire: spedisci dati perfettamente in regola, ma accetta anche quelli un po' imperfetti, se si capiscono. Jon Postel (1943-1998) fu editor delle RFC e gestì l'assegnazione dei numeri di Internet (IANA). Esercizio 2.</aside>
+</section>
+
+<section class="slide" data-es="2, 14">
+  <div class="head"><p class="kicker">Leggere e controllare un indirizzo</p><h2>Ogni ottetto si converte da solo, e ogni ottetto deve stare tra 0 e 255</h2></div>
+  <div class="g" style="--c:2">
+    <div class="esempio">
+      <p class="es-tit">168 in binario, con i pesi</p>
+      <ol>
+        <li>Pesi di un byte: 128 64 32 16 8 4 2 1.</li>
+        <li>168 = 128 + 32 + 8.</li>
+        <li>Metti 1 sotto 128, 32 e 8, 0 sotto gli altri.</li>
+        <li>In Python, bin(168) dà '0b10101000'.</li>
+      </ol>
+      <p class="es-ris">168 = 10101000</p>
+    </div>
+    <div class="col">
+      <table class="data compact">
+        <tr><th>Indirizzo</th><th>Valido?</th><th>Perché</th></tr>
+        <tr><td class="mono">10.20.30.40</td><td>sì</td><td>quattro numeri da 0 a 255</td></tr>
+        <tr><td class="mono">192.168.1.256</td><td>no</td><td>256 non sta in 8 bit</td></tr>
+        <tr><td class="mono">172.16.300.4</td><td>no</td><td>300 è troppo grande</td></tr>
+        <tr><td class="mono">192.168.1</td><td>no</td><td>mancano un numero e un punto</td></tr>
+        <tr><td class="mono">255.255.255.255</td><td>sì</td><td>il più grande possibile</td></tr>
+      </table>
+      <div class="callout small">192.168.1.256 sembra «quasi giusto» perché 192.168.1.x è familiare: è il tranello più comune.</div>
+    </div>
+  </div>
+  <aside class="notes">Verificato con python3: bin(168) = '0b10101000'; ipaddress.ip_address("192.168.1.256") dà ValueError. Il metodo dei pesi è quello della lezione 4; chi preferisce usa le divisioni per 2. Esercizi 2 e 14.</aside>
+</section>
+
+<section class="slide" data-es="3">
+  <div class="head"><p class="kicker">Rete e host</p><h2>Un indirizzo ha due parti, come via e numero civico: la subnet mask dice dove si dividono</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1.1fr 1fr">
+    <div class="col">
+      <p class="mono" style="font-size:44px;text-align:center;margin:10px 0"><b style="color:var(--accent)">192.168.1</b>.<b>10</b></p>
+      <div class="g" style="--c:2">
+        <div class="card soft"><p class="tag">Parte di rete</p><p class="small">La «via»: uguale per tutti i dispositivi della stessa LAN.</p></div>
+        <div class="card"><p class="tag">Parte host</p><p class="small">Il «civico»: diverso per ogni dispositivo della rete.</p></div>
+      </div>
+    </div>
+    <div class="col">
+      <div class="def" data-label="Subnet mask">32 bit: gli 1 indicano la parte di rete, gli 0 la parte host. 255.255.255.0 ha 24 uni: si scrive anche <b>/24</b>.</div>
+      <table class="data compact">
+        <tr><th>Mask</th><th>Prefisso</th><th>Rete</th><th>Host</th></tr>
+        <tr><td class="mono">255.0.0.0</td><td class="mono">/8</td><td>1 numero</td><td>3 numeri</td></tr>
+        <tr><td class="mono">255.255.0.0</td><td class="mono">/16</td><td>2 numeri</td><td>2 numeri</td></tr>
+        <tr><td class="mono">255.255.255.0</td><td class="mono">/24</td><td>3 numeri</td><td>1 numero</td></tr>
+      </table>
+    </div>
+  </div>
+  <aside class="notes">255.255.255.0 in binario: 11111111.11111111.11111111.00000000. Due dispositivi nella stessa LAN devono avere la stessa parte di rete e parti host diverse: due host uguali nella stessa rete sono un conflitto di indirizzi. La rete della scuola può usare un'altra mask (per esempio /16): verificarlo prima del laboratorio. Esercizio 3.</aside>
+</section>
+
+<section class="slide" data-es="8, 13">
+  <div class="head"><p class="kicker">L'AND con la mask</p><h2>Il computer trova la rete facendo un AND bit a bit tra indirizzo e subnet mask</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1.25fr 1fr">
+    <table class="data">
+      <tr><th></th><th>Decimale</th><th>Ultimi due ottetti in binario</th></tr>
+      <tr><td>Indirizzo</td><td class="mono">192.168.1.10</td><td class="mono">00000001.00001010</td></tr>
+      <tr><td>Mask</td><td class="mono">255.255.255.0</td><td class="mono">11111111.00000000</td></tr>
+      <tr><td><b>AND</b></td><td class="mono"><b>192.168.1.0</b></td><td class="mono"><b>00000001.00000000</b></td></tr>
+    </table>
+    <div class="col">
+      <div class="card soft"><p class="tag">Regola dell'AND · lezione 5</p><p class="small">1 AND 1 = 1, in tutti gli altri casi 0. Dove la mask ha 1 il bit dell'indirizzo passa; dove ha 0 diventa 0.</p></div>
+      <div class="def" data-label="Indirizzo di rete">Il risultato dell'AND: è il «nome» della rete, con la parte host tutta a 0.</div>
+    </div>
+  </div>
+  <div class="esempio">
+    <p class="es-tit">192.168.1.10 e 192.168.2.7, tutti e due /24: stessa rete?</p>
+    <ol>
+      <li>192.168.1.10 AND 255.255.255.0 = 192.168.1.0.</li>
+      <li>192.168.2.7 AND 255.255.255.0 = 192.168.2.0.</li>
+      <li>I risultati sono diversi.</li>
+    </ol>
+    <p class="es-ris">reti diverse: serve il router</p>
+  </div>
+  <aside class="notes">Verificato con python3 (ipaddress): 192.168.1.10/24 → rete 192.168.1.0/24; 192.168.2.7/24 → 192.168.2.0/24; 192.168.1.200/24 → 192.168.1.0/24. Con mask 255.255.255.0 basta guardare i primi tre numeri, ma il computer fa sempre l'AND, che funziona con qualsiasi mask. Esercizi 8 e 13.</aside>
+</section>
+
+<section class="slide" data-es="7, 9">
+  <div class="head"><p class="kicker">Stessa rete o gateway</p><h2>Se il destinatario è nella stessa rete il pacchetto va diretto; altrimenti va al gateway</h2></div>
+  <div class="g" style="--c:2">
+    <div class="card">
+      <p class="tag">Stessa rete: 192.168.1.10 → 192.168.1.77</p>
+      <div class="flow" style="gap:22px;font-size:23px">
+        <div class="card soft" style="padding:10px 12px"><b>PC</b><span>.10</span></div>
+        <div class="card" style="padding:10px 12px"><b>Switch</b><span>trova il MAC</span></div>
+        <div class="card soft" style="padding:10px 12px"><b>Stampante</b><span>.77</span></div>
+      </div>
+      <p>Il router non serve: lo switch consegna dentro la LAN.</p>
+    </div>
+    <div class="card">
+      <p class="tag">Altra rete: 192.168.1.10 → 8.8.8.8</p>
+      <div class="flow" style="gap:22px;font-size:23px">
+        <div class="card soft" style="padding:10px 12px"><b>PC</b><span>.10</span></div>
+        <div class="card fill" style="padding:10px 12px"><b>Gateway</b><span>192.168.1.1</span></div>
+        <div class="card soft" style="padding:10px 12px"><b>Internet</b><span>altri router</span></div>
+      </div>
+      <p>Il pacchetto esce dalla porta della LAN: il router.</p>
+    </div>
+  </div>
+  <div class="g" style="--c:2">
+    <div class="def" data-label="Gateway predefinito">L'indirizzo del router della tua LAN: la porta d'uscita per tutto ciò che non è nella tua rete. Di solito è il primo host, come 192.168.1.1.</div>
+    <div class="esempio">
+      <p class="es-tit">Come decide il PC, ogni volta</p>
+      <ol>
+        <li>Fa l'AND tra il suo indirizzo e la mask.</li>
+        <li>Fa l'AND tra l'indirizzo del destinatario e la mask.</li>
+        <li>Uguali: spedisce diretto. Diversi: spedisce al gateway.</li>
+      </ol>
+      <p class="es-ris">8.8.8.8 → rete 8.8.8.0: diversa, gateway</p>
+    </div>
+  </div>
+  <aside class="notes">8.8.8.8 è il servizio DNS pubblico di Google: qui serve solo come esempio di indirizzo fuori dalla LAN. Se il gateway è sbagliato o spento, la LAN funziona ma internet no: è il caso della stampante della lezione 29. Esercizi 7 e 9.</aside>
+</section>
+
+<section class="slide" data-es="10, 16">
+  <div class="head"><p class="kicker">ipconfig e DHCP</p><h2>ipconfig mostra indirizzo, mask e gateway; di solito li ha assegnati il DHCP</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1.2fr 1fr">
+    <div class="col">
+      <pre class="code" style="font-size:24px;padding:18px 22px">C:\&gt; ipconfig
+
+Scheda Ethernet Ethernet:
+
+   Indirizzo IPv4. . . . . . : 192.168.10.37
+   Subnet mask . . . . . . . : 255.255.255.0
+   Gateway predefinito . . . : 192.168.10.1</pre>
+      <p class="small">Un esempio inventato: rete 192.168.10.0, host 37, router 192.168.10.1. Sul tuo PC le righe sono di più e i puntini più lunghi.</p>
+    </div>
+    <div class="col">
+      <div class="def" data-label="DHCP">Il servizio del router (o di un server) che dà in automatico un indirizzo libero a chi entra nella rete, con mask, gateway e DNS.</div>
+      <div class="callout">Per questo il telefono ha un indirizzo a casa, uno a scuola e un altro in 4G: lo riceve ogni volta dalla rete in cui entra.</div>
+      <div class="callout small">Gli indirizzi si leggono, non si cambiano: un indirizzo scritto a mano uguale a un altro crea un conflitto.</div>
+    </div>
+  </div>
+  <aside class="notes">Etichette della versione italiana di Windows; possono cambiare leggermente da una versione all'altra. ipconfig non richiede diritti di amministratore e non cambia nulla. DHCP = Dynamic Host Configuration Protocol. Laboratorio 16. Esercizio 10.</aside>
+</section>
+
+<section class="slide" data-es="4, 5">
+  <div class="head"><p class="kicker">Le classi di indirizzi</p><h2>Il primo numero dice la classe, e la classe dice quanti host ci stanno in una rete</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1.4fr 1fr">
+    <table class="data compact">
+      <tr><th>Classe</th><th>Primo numero</th><th>Mask</th><th>Host per rete</th></tr>
+      <tr><td><b>A</b></td><td class="mono">1 – 126</td><td class="mono">/8</td><td class="mono">16&nbsp;777&nbsp;214</td></tr>
+      <tr><td><b>B</b></td><td class="mono">128 – 191</td><td class="mono">/16</td><td class="mono">65&nbsp;534</td></tr>
+      <tr><td><b>C</b></td><td class="mono">192 – 223</td><td class="mono">/24</td><td class="mono">254</td></tr>
+      <tr><td><b>D</b></td><td class="mono">224 – 239</td><td colspan="2">multicast: un pacchetto a un gruppo</td></tr>
+      <tr><td><b>E</b></td><td class="mono">240 – 255</td><td colspan="2">riservati per esperimenti</td></tr>
+    </table>
+    <div class="col">
+      <div class="callout small"><b>127</b> è speciale: 127.0.0.1 è il tuo stesso computer, il <b>localhost</b>.</div>
+      <div class="esempio">
+        <p class="es-tit">Perché 254 host in una classe C?</p>
+        <ol>
+          <li>Per l'host restano 8 bit: 2<sup>8</sup> = 256 combinazioni.</li>
+          <li>Tutto a 0 è il nome della rete; tutto a 1 è il broadcast.</li>
+        </ol>
+        <p class="es-ris">256 − 2 = 254</p>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">Verificato con python3: 2 ** 24 − 2 = 16777214, 2 ** 16 − 2 = 65534, 2 ** 8 − 2 = 254. Il broadcast è il messaggio «a tutti» della rete. Le classi si riconoscono anche dai primi bit: A inizia con 0, B con 10, C con 110. Dal 1993 si usa il CIDR, con prefissi di qualsiasi lunghezza: le classi restano utili per capire e compaiono nelle verifiche. Esercizi 4 e 5.</aside>
+</section>
+
+<section class="slide" data-es="5, 6">
+  <div class="head"><p class="kicker">Privati e pubblici</p><h2>A casa tutti i dispositivi usano indirizzi privati ed escono su internet con l'unico indirizzo pubblico del router</h2></div>
+  <svg viewBox="0 0 1250 360" width="100%" style="max-width:1250px;display:block;margin:0 auto;font-family:var(--body)" role="img" aria-label="Tre dispositivi di casa con indirizzi privati escono su internet con l'unico indirizzo pubblico del router"><rect x="10" y="10" width="600" height="340" rx="14" style="fill:var(--accent-soft);fill-opacity:.45;stroke:var(--accent)" stroke-width="2" stroke-dasharray="8 6"/><text x="30" y="36" font-size="21" text-anchor="start" dominant-baseline="central" style="fill:var(--accent)" font-weight="800">LAN di casa: indirizzi privati</text><rect x="36" y="64" width="230" height="78" rx="8" style="fill:var(--card);stroke:var(--ink)" stroke-width="2.5"/><text x="151.0" y="88.0" font-size="22" text-anchor="middle" dominant-baseline="central" style="fill:var(--ink)" font-weight="800">Telefono</text><text x="151.0" y="119.0" font-size="20" text-anchor="middle" dominant-baseline="central" style="fill:var(--accent)" font-weight="700">192.168.1.23</text><line x1="266" y1="103" x2="420" y2="180" style="stroke:var(--ink)" stroke-width="3"/><rect x="36" y="158" width="230" height="78" rx="8" style="fill:var(--card);stroke:var(--ink)" stroke-width="2.5"/><text x="151.0" y="182.0" font-size="22" text-anchor="middle" dominant-baseline="central" style="fill:var(--ink)" font-weight="800">PC</text><text x="151.0" y="213.0" font-size="20" text-anchor="middle" dominant-baseline="central" style="fill:var(--accent)" font-weight="700">192.168.1.10</text><line x1="266" y1="197" x2="420" y2="180" style="stroke:var(--ink)" stroke-width="3"/><rect x="36" y="252" width="230" height="78" rx="8" style="fill:var(--card);stroke:var(--ink)" stroke-width="2.5"/><text x="151.0" y="276.0" font-size="22" text-anchor="middle" dominant-baseline="central" style="fill:var(--ink)" font-weight="800">Smart TV</text><text x="151.0" y="307.0" font-size="20" text-anchor="middle" dominant-baseline="central" style="fill:var(--accent)" font-weight="700">192.168.1.31</text><line x1="266" y1="291" x2="420" y2="180" style="stroke:var(--ink)" stroke-width="3"/><rect x="420" y="135" width="300" height="90" rx="8" style="fill:var(--hl);stroke:var(--ink)" stroke-width="2.5"/><text x="570.0" y="180.0" font-size="23" text-anchor="middle" dominant-baseline="central" style="fill:var(--ink)" font-weight="800">Router con NAT</text><text x="470" y="250" font-size="19" text-anchor="middle" dominant-baseline="central" style="fill:var(--ink)" font-weight="700">lato casa: 192.168.1.1</text><text x="760" y="280" font-size="19" text-anchor="start" dominant-baseline="central" style="fill:var(--ink)" font-weight="700">lato internet: 203.0.113.45</text><line x1="720" y1="180" x2="900" y2="180" style="stroke:var(--ink)" stroke-width="4"/><polygon points="914,180 898,171 898,189" style="fill:var(--ink)"/><ellipse cx="1065" cy="180" rx="160" ry="82" style="fill:var(--card);stroke:var(--ink)" stroke-width="2.5"/><text x="1065" y="160" font-size="26" text-anchor="middle" dominant-baseline="central" style="fill:var(--ink)" font-weight="800">Internet</text><text x="1065" y="196" font-size="19" text-anchor="middle" dominant-baseline="central" style="fill:var(--accent)" font-weight="700">vede solo 203.0.113.45</text></svg>
+  <div class="g" style="--c:2">
+    <div class="card soft"><p class="tag">Privati: solo dentro le LAN</p><p class="small mono">10.x.x.x · 172.16.x.x – 172.31.x.x · 192.168.x.x</p><p class="small">Si ripetono in milioni di case e scuole.</p></div>
+    <div class="card"><p class="tag">NAT · Network Address Translation</p><p class="small">Il router scambia l'indirizzo privato con il suo pubblico e si ricorda a chi rimandare la risposta.</p></div>
+  </div>
+  <aside class="notes">Gli intervalli privati sono fissati dalla RFC 1918 (1996): 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16. Tranello: 172.32.0.1 e 192.169.1.1 sono pubblici (verificato con ipaddress di python3). 203.0.113.45 è un indirizzo riservato agli esempi nei documenti. In 4G e 5G spesso molti telefoni escono con lo stesso indirizzo pubblico: l'operatore usa un grande NAT (CGNAT). Esercizi 5 e 6.</aside>
+</section>
+
+<section class="slide" data-es="7, 17">
+  <div class="head"><p class="kicker">Il DNS</p><h2>Noi ricordiamo i nomi, i router capiscono numeri: il DNS fa da rubrica</h2></div>
+  <div class="flow" style="gap:30px;font-size:22px">
+    <div class="card soft"><b>1 · Scrivi un nome</b><span>www.scuola.example nel browser</span></div>
+    <div class="card"><b>2 · Chiedi al DNS</b><span>il PC chiede l'indirizzo al server DNS che gli ha dato il DHCP</span></div>
+    <div class="card fill"><b>3 · Il DNS risponde</b><span>con un indirizzo IP, per esempio 203.0.113.80</span></div>
+    <div class="card soft"><b>4 · Ti colleghi</b><span>i pacchetti partono verso quel numero, attraverso il gateway</span></div>
+  </div>
+  <div class="g" style="--c:2">
+    <div class="def" data-label="DNS">Domain Name System: il servizio che traduce i nomi a dominio in indirizzi IP. È un servizio del livello Applicazione.</div>
+    <div class="callout small">Se il DNS non funziona, internet c'è ancora, ma i nomi non si trovano: si arriverebbe ai siti solo con i numeri.</div>
+  </div>
+  <div class="g" style="--c:2;grid-template-columns:1.3fr 1fr">
+    <pre class="code" style="font-size:21px;padding:14px 18px">C:\&gt; ping www.scuola.example
+
+Esecuzione di Ping www.scuola.example [203.0.113.80] …</pre>
+    <p class="small">Anche ping usa il DNS: prima trova il numero, poi lo scrive tra parentesi quadre. Lo vedrai nel laboratorio 17.</p>
+  </div>
+  <aside class="notes">Nome e indirizzo sono inventati (example e 203.0.113.x sono riservati agli esempi). Il ping verso un nome mostra il DNS al lavoro: la prima riga dice l'indirizzo IP trovato. I grandi siti hanno molti server, quindi l'indirizzo può cambiare da un luogo all'altro. Esercizio 7.</aside>
+</section>
+
+<section class="slide" data-es="17">
+  <div class="head"><p class="kicker">Il comando ping</p><h2>ping manda piccoli pacchetti e misura quanto ci mettono ad andare e tornare</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1.3fr 1fr">
+    <div class="col">
+      <pre class="code" style="font-size:20px;padding:16px 20px">C:\&gt; ping 192.168.10.1
+
+Risposta da 192.168.10.1: byte=32 durata&lt;1ms TTL=64
+Risposta da 192.168.10.1: byte=32 durata&lt;1ms TTL=64
+Risposta da 192.168.10.1: byte=32 durata&lt;1ms TTL=64
+Risposta da 192.168.10.1: byte=32 durata&lt;1ms TTL=64
+
+Pacchetti: Trasmessi = 4, Ricevuti = 4, Persi = 0</pre>
+      <p class="small">Un esempio inventato: il gateway della LAN risponde in meno di 1 millisecondo.</p>
+    </div>
+    <div class="col">
+      <table class="data compact">
+        <tr><th>Leggi</th><th>Che cosa vuol dire</th></tr>
+        <tr><td>durata</td><td>andata e ritorno, in millisecondi</td></tr>
+        <tr><td>Persi</td><td>pacchetti senza risposta</td></tr>
+        <tr><td>TTL</td><td>quanti router può ancora attraversare</td></tr>
+      </table>
+      <div class="callout small">Nessuna risposta non vuol dire «internet è rotto»: il dispositivo può essere spento, irraggiungibile o protetto da un firewall che non risponde ai ping.</div>
+      <p class="small"><b>ping 127.0.0.1</b> risponde sempre il tuo stesso PC: controlla che la scheda di rete funzioni.</p>
+    </div>
+  </div>
+  <aside class="notes">Le righe sono quelle della versione italiana di Windows, accorciate: sul PC compaiono anche una riga iniziale e i tempi minimo, massimo e medio. Il TTL (Time To Live) cala di 1 a ogni router: se arriva a 0 il pacchetto viene scartato, così un pacchetto non gira per sempre. In laboratorio il ping va solo verso il gateway o verso un host scelto dal docente. Laboratorio 17.</aside>
+</section>
+
+<section class="slide">
+  <div class="head"><p class="kicker">IPv6</p><h2>Gli indirizzi IPv4 sono finiti: IPv6 ne ha abbastanza per ogni oggetto connesso</h2></div>
+  <div class="g" style="--c:2">
+    <div class="card">
+      <p class="tag">IPv4</p>
+      <p class="mono" style="font-size:34px">192.168.1.10</p>
+      <p>32 bit, in decimale: circa 4,3 miliardi di indirizzi. Nel 2011 sono stati distribuiti gli ultimi blocchi liberi.</p>
+    </div>
+    <div class="card">
+      <p class="tag">IPv6</p>
+      <p class="mono" style="font-size:34px">2001:db8::1</p>
+      <p>128 bit, in esadecimale: circa 3,4 × 10<sup>38</sup> indirizzi, otto gruppi di 4 cifre.</p>
+    </div>
+  </div>
+  <div class="esempio">
+    <p class="es-tit">Come si accorcia un indirizzo IPv6</p>
+    <ol>
+      <li>Per esteso: 2001:0db8:0000:0000:0000:0000:0000:0001.</li>
+      <li>Si tolgono gli zeri iniziali di ogni gruppo: 2001:db8:0:0:0:0:0:1.</li>
+      <li>Una sola serie di gruppi a zero diventa «::».</li>
+    </ol>
+    <p class="es-ris">2001:db8::1</p>
+  </div>
+  <div class="g" style="--c:2">
+    <div class="callout small">Con IPv6 ogni dispositivo può avere il suo indirizzo pubblico, senza NAT. Oggi IPv4 e IPv6 convivono: ipconfig li mostra tutti e due.</div>
+    <p class="nota-ai">Assistenti vocali, telecamere che riconoscono i movimenti, auto connesse: molti oggetti con l'AI mandano dati a server lontani, e ognuno ha bisogno di un indirizzo IP.</p>
+  </div>
+  <aside class="notes">2 ** 128 = 340282366920938463463374607431768211456, circa 3,4 × 10^38 (verificato con python3). 2001:db8:: è il prefisso riservato agli esempi. Per esteso 2001:db8::1 è 2001:0db8:0000:0000:0000:0000:0000:0001. L'ente centrale IANA ha distribuito gli ultimi blocchi IPv4 nel febbraio 2011. L'esadecimale è nella lezione 4.</aside>
+</section>
+
+<section class="slide" data-es="11, 14">
+  <div class="head"><p class="kicker">Quanti host ci stanno</p><h2>Con un prefisso /n restano 32 − n bit per gli host: si calcola 2 elevato a quei bit, meno 2</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1.3fr 1fr">
+    <table class="data">
+      <tr><th>Prefisso</th><th>Subnet mask</th><th>Ultimo ottetto</th><th>Host</th></tr>
+      <tr><td class="mono">/24</td><td class="mono">255.255.255.0</td><td class="mono">00000000</td><td class="mono">254</td></tr>
+      <tr><td class="mono">/25</td><td class="mono">255.255.255.128</td><td class="mono">10000000</td><td class="mono">126</td></tr>
+      <tr><td class="mono">/26</td><td class="mono">255.255.255.192</td><td class="mono">11000000</td><td class="mono">62</td></tr>
+      <tr><td class="mono">/27</td><td class="mono">255.255.255.224</td><td class="mono">11100000</td><td class="mono">30</td></tr>
+    </table>
+    <div class="col">
+      <p class="formula">host = 2<sup>32 − n</sup> − 2</p>
+      <div class="esempio">
+        <p class="es-tit">Quanti host con /26?</p>
+        <ol>
+          <li>Bit per gli host: 32 − 26 = 6.</li>
+          <li>2<sup>6</sup> = 64 indirizzi.</li>
+          <li>Togli rete e broadcast.</li>
+        </ol>
+        <p class="es-ris">64 − 2 = 62 host</p>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">Verificati con python3: /24&nbsp;254, /25&nbsp;126, /26 62, /27 30, /28 14, /30 2; le mask 255.255.255.128, .192, .224 (ipaddress). 128 = 10000000, 192 = 128 + 64 = 11000000, 224 = 128 + 64 + 32. Esercizio 11.</aside>
+</section>
+
+<section class="slide" data-es="12, 13, 14, 19">
+  <div class="head"><p class="kicker">Le sottoreti</p><h2>Una rete /24 si divide in quattro sottoreti /26, una per laboratorio</h2></div>
+  <p>La scuola ha la rete <b class="mono">192.168.10.0/24</b> e vuole separare 4 laboratori. Con /26 ogni sottorete ha 64 indirizzi: le reti partono da 0, 64, 128, 192.</p>
+  <table class="data">
+    <tr><th>Sottorete</th><th>Indirizzo di rete</th><th>Primo host</th><th>Ultimo host</th><th>Broadcast</th></tr>
+    <tr><td>Lab 1</td><td class="mono">192.168.10.0</td><td class="mono">.1</td><td class="mono">.62</td><td class="mono">.63</td></tr>
+    <tr><td>Lab 2</td><td class="mono">192.168.10.64</td><td class="mono">.65</td><td class="mono">.126</td><td class="mono">.127</td></tr>
+    <tr><td>Lab 3</td><td class="mono">192.168.10.128</td><td class="mono">.129</td><td class="mono">.190</td><td class="mono">.191</td></tr>
+    <tr><td>Lab 4</td><td class="mono">192.168.10.192</td><td class="mono">.193</td><td class="mono">.254</td><td class="mono">.255</td></tr>
+  </table>
+  <div class="g" style="--c:2">
+    <div class="callout small">Regola pratica: blocco = 256 − 192 = 64. Il broadcast di una sottorete è il numero prima della rete successiva.</div>
+    <div class="callout small">Perché dividere? Ordine, regole di sicurezza tra un laboratorio e l'altro, meno messaggi «a tutti».</div>
+  </div>
+  <aside class="notes">Verificato con python3 (sottoreti.py, slide successiva). Domanda: il PC 192.168.10.100 in che laboratorio è? (Lab 2, perché 100 sta tra 65 e 126.) Il primo host di ogni sottorete si usa di solito per il gateway. Esercizi 12, 13 e il compito di realtà 19.</aside>
+</section>
+
+<section class="slide" data-es="18, 19">
+  <div class="head"><p class="kicker">Python fa i conti</p><h2>La libreria ipaddress di Python calcola reti, host e broadcast: così controlli i tuoi calcoli</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1.25fr 1fr">
+    <div class="col">
+      <pre class="code" style="font-size:20px;padding:14px 18px"><span class="k">import</span> ipaddress
+
+rete = ipaddress.ip_network(<span class="s">"192.168.10.0/24"</span>)
+print(<span class="s">"Rete:"</span>, rete, <span class="s">"-"</span>, rete.num_addresses - <span class="s">2</span>, <span class="s">"host"</span>)
+<span class="k">for</span> sotto <span class="k">in</span> rete.subnets(new_prefix=<span class="s">26</span>):
+    host = list(sotto.hosts())
+    print(sotto, <span class="s">"primo"</span>, host[<span class="s">0</span>], <span class="s">"ultimo"</span>, host[-<span class="s">1</span>],
+          <span class="s">"broadcast"</span>, sotto.broadcast_address)</pre>
+    </div>
+    <div class="col">
+      <pre class="code" style="font-size:20px;padding:14px 18px"><span class="k">import</span> ipaddress
+
+pc = ipaddress.ip_interface(<span class="s">"192.168.1.10/24"</span>)
+print(<span class="s">"Rete:"</span>, pc.network)
+print(<span class="s">"Maschera:"</span>, pc.netmask)
+print(<span class="s">"Privato?"</span>, pc.ip.is_private)
+altro = ipaddress.ip_address(<span class="s">"192.168.2.7"</span>)
+print(<span class="s">"192.168.2.7 nella mia rete?"</span>, altro <span class="k">in</span> pc.network)</pre>
+      <p class="small">Stampa: Rete: 192.168.1.0/24, Maschera: 255.255.255.0, Privato? True, e False per 192.168.2.7.</p>
+    </div>
+  </div>
+  <pre class="code" style="font-size:20px;padding:12px 18px">Rete: 192.168.10.0/24 - 254 host
+192.168.10.0/26 primo 192.168.10.1 ultimo 192.168.10.62 broadcast 192.168.10.63
+192.168.10.64/26 primo 192.168.10.65 ultimo 192.168.10.126 broadcast 192.168.10.127
+192.168.10.128/26 primo 192.168.10.129 ultimo 192.168.10.190 broadcast 192.168.10.191
+192.168.10.192/26 primo 192.168.10.193 ultimo 192.168.10.254 broadcast 192.168.10.255</pre>
+  <aside class="notes">Tutti e due verificati con python3 (3.13); ipaddress fa parte di Python, non va installato. È l'import della lezione 28. subnets(new_prefix=26) divide la rete; hosts() elenca gli host utilizzabili; in controlla l'appartenenza, come in con le liste. is_private è vero anche per 127.0.0.1 (localhost): per gli esercizi usiamo gli intervalli della slide 10. Laboratorio 18.</aside>
+</section>
+
+<section class="slide">
+  <div class="head"><p class="kicker">Attenzione</p><h2>Gli errori più comuni nelle verifiche sugli indirizzi IP</h2></div>
+  <div class="errori">
+    <div class="no">192.168.1.256 è un indirizzo valido.</div>
+    <div class="si">Ogni ottetto va da 0 a 255.</div>
+    <div class="no">Una /24 ha 256 host.</div>
+    <div class="si">254: rete e broadcast non si assegnano.</div>
+    <div class="no">172.32.0.1 è privato perché inizia con 172.</div>
+    <div class="si">Privati solo da 172.16 a 172.31.</div>
+    <div class="no">Per parlare con la stampante della LAN serve il router.</div>
+    <div class="si">Stessa rete: consegna lo switch.</div>
+    <div class="no">Il ping non risponde: internet non va.</div>
+    <div class="si">Può essere spento o dietro un firewall: prova il gateway.</div>
+    <div class="no">Il telefono ha sempre lo stesso IP.</div>
+    <div class="si">Cambia con la rete: lo assegna il DHCP.</div>
+  </div>
+  <aside class="notes">Ripasso prima della verifica: coprire la colonna destra e far correggere. L'esercizio 13 (trova l'errore) mette insieme tre di questi errori.</aside>
+</section>
+
+<section class="slide dark" data-es="15, 20">
+  <div class="head"><p class="kicker">Riepilogo</p><h2>Che cosa portiamo a casa</h2></div>
+  <div class="g" style="--c:2">
+    <div class="col">
+      <ul class="points">
+        <li>IPv4: 4 ottetti, 32 bit, numeri da 0 a 255</li>
+        <li>Rete + host, divisi dalla subnet mask; l'AND dà la rete</li>
+        <li>Stessa rete: switch; altra rete: gateway</li>
+        <li>DHCP assegna, ipconfig mostra, ping misura</li>
+        <li>Classi A, B, C; privati, pubblici e NAT</li>
+        <li>Il DNS traduce i nomi; IPv6 ha 128 bit</li>
+        <li>Host = 2<sup>32 − n</sup> − 2; una /24 diventa 4 reti /26</li>
+      </ul>
+      <div class="callout hl small"><b>In verifica:</b> converti un indirizzo in binario, trova la rete con la mask, conta gli host e completa una tabella di sottoreti.</div>
+    </div>
+    <dl class="glossario">
+      <dt>Ottetto</dt><dd>8 bit, da 0 a 255</dd>
+      <dt>Subnet mask</dt><dd>dove finisce la rete</dd>
+      <dt>Gateway</dt><dd>il router della LAN</dd>
+      <dt>DHCP</dt><dd>assegna gli indirizzi</dd>
+      <dt>NAT</dt><dd>privato ↔ pubblico</dd>
+      <dt>DNS</dt><dd>nome → indirizzo IP</dd>
+      <dt>Broadcast</dt><dd>host tutto a 1: a tutti</dd>
+      <dt>Localhost</dt><dd>127.0.0.1, il tuo PC</dd>
+    </dl>
+  </div>
+  <aside class="notes">Prossima lezione: sicurezza in rete e crittografia. I pacchetti attraversano tanti router: chi li può leggere? Gli esercizi sono nel file a parte: ripasso, quiz, puzzle, l'AND da completare, un piano di indirizzi da correggere, il lucchetto, domande da verifica, tre laboratori (ipconfig, ping, Python) e un compito di realtà (il piano di indirizzamento della scuola).</aside>
+</section>
+
+<script src="percorso.js"></script>
+</body>
+</html>

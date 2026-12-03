@@ -1,0 +1,425 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Telecomunicazioni e reti · Novaula</title>
+<link rel="stylesheet" href="percorso.css">
+</head>
+<body data-accent="viola" data-esercizi="info-reti-esercizi.html">
+
+<section class="slide cover">
+  <p class="kicker">Informatica · Reti e sicurezza · Lezione 29</p>
+  <h1>Telecomunicazioni e reti</h1>
+  <div class="g" style="--c:2;gap:40px;max-width:1500px">
+    <p class="lead">Un messaggio parte dal tuo telefono e arriva dall'altra parte del mondo in meno di un secondo. Viaggia come segnale, a pezzi, attraverso cavi, aria e luce. Oggi seguiamo il viaggio dall'inizio alla fine.</p>
+    <div class="card" style="background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.12);color:var(--night-ink)">
+      <p class="tag" style="color:var(--hl)">Alla fine della lezione saprai</p>
+      <ul class="points small">
+        <li>descrivere lo schema della comunicazione e il ruolo del rumore</li>
+        <li>distinguere analogico e digitale, seriale e parallela, sincrona e asincrona</li>
+        <li>confrontare i mezzi trasmissivi e calcolare un tempo di download</li>
+        <li>classificare le reti e riconoscere dispositivi e topologie</li>
+        <li>spiegare i pacchetti e i livelli dei modelli ISO-OSI e TCP/IP</li>
+      </ul>
+    </div>
+  </div>
+  <aside class="notes">Durata: 3 ore più gli esercizi a parte (i laboratori chiedono altre 2 ore). Copre due lezioni del programma classico: «Introduzione alle telecomunicazioni» (schema di Shannon, segnale e rumore, analogico e digitale, seriale e parallela, sincrona e asincrona, mezzi trasmissivi, velocità) e «Che cosa sono le reti» (PAN, LAN, MAN, WAN, client-server e peer-to-peer, dispositivi, cablaggio, topologie, pacchetti, ISO-OSI e TCP/IP). Divisione consigliata: ora 1 slide 2-8 (telecomunicazioni); ora 2 slide 9-14 (reti); ora 3 slide 15-18 (pacchetti, livelli, errori). In laboratorio si usano solo comandi che leggono (ipconfig, getmac, ping verso il gateway della scuola), Python e LibreOffice Draw: non cambiare impostazioni di rete e non installare nulla. Le prossime due lezioni: indirizzi IP, poi sicurezza e crittografia.</aside>
+</section>
+
+<section class="slide">
+  <div class="head"><p class="kicker">Da dove ripartiamo</p><h2>Bit, byte e numeri binari li conosciamo: oggi li facciamo viaggiare da un computer all'altro</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1.2fr 1fr">
+    <table class="data compact">
+      <tr><th>Già visto</th><th>Oggi serve per</th></tr>
+      <tr><td>1 byte = 8 bit (lezione 2)</td><td>passare da MB a Mbps</td></tr>
+      <tr><td>Analogico e digitale (lezione 4)</td><td>capire perché le reti sono digitali</td></tr>
+      <tr><td>La lettera A è 01000001 (lezione 4)</td><td>vedere i bit su uno o otto fili</td></tr>
+      <tr><td>Input e output del computer (lezione 2)</td><td>la scheda di rete fa tutti e due</td></tr>
+      <tr><td>input, calcoli e print in Python (lezioni 26-28)</td><td>calcolare i tempi di download</td></tr>
+    </table>
+    <div class="col">
+      <div class="def" data-label="Telecomunicazione">Trasmettere informazioni a distanza (in greco <i>tele</i> = lontano) per mezzo di un segnale.</div>
+      <div class="def" data-label="Rete di computer">Dispositivi collegati che si scambiano dati e condividono risorse: file, stampanti, la connessione a internet.</div>
+      <div class="callout small">In una chat non viaggiano lettere o voce: viaggiano segnali che portano bit.</div>
+    </div>
+  </div>
+  <aside class="notes">La tabella collega la lezione alle precedenti. La conversione analogico-digitale e il campionamento sono già stati fatti nella lezione 4: qui si usano, non si rifanno. L'ultima riga anticipa che oggi si scrive anche un piccolo programma Python.</aside>
+</section>
+
+<section class="slide" data-es="2">
+  <div class="head"><p class="kicker">Lo schema della comunicazione</p><h2>Ogni comunicazione ha cinque blocchi, e sul canale arriva sempre anche il rumore</h2></div>
+  <div class="flow" style="gap:30px;font-size:21px">
+    <div class="card soft"><b>Sorgente</b><span>chi crea il messaggio: tu che parli</span></div>
+    <div class="card"><b>Trasmettitore</b><span>trasforma il messaggio in segnale: il tuo telefono</span></div>
+    <div class="card fill"><b>Canale</b><span>dove viaggia il segnale: aria, cavo, fibra</span></div>
+    <div class="card"><b>Ricevitore</b><span>dal segnale ricava il messaggio: il suo telefono</span></div>
+    <div class="card soft"><b>Destinazione</b><span>chi riceve: il tuo amico</span></div>
+  </div>
+  <div class="g" style="--c:2;grid-template-columns:1fr 1.1fr">
+    <div class="col">
+      <div class="def" data-label="Rumore">Tutto ciò che disturba il segnale lungo il canale: fruscii, interferenze, ostacoli.</div>
+      <div class="esempio">
+        <p class="es-tit">Lo stesso schema con l'autoradio</p>
+        <ol>
+          <li>Sorgente: lo speaker in studio.</li>
+          <li>Trasmettitore: l'antenna della stazione; canale: l'aria.</li>
+          <li>Ricevitore: l'autoradio; destinazione: chi guida.</li>
+        </ol>
+        <p class="es-ris">rumore: il fruscio in galleria</p>
+      </div>
+    </div>
+    <div class="col">
+      <p class="small">Lo schema è di <b>Claude Shannon</b>, matematico e ingegnere statunitense, nell'articolo che nel 1948 fondò la teoria dell'informazione. Nello stesso articolo compare in stampa per la prima volta la parola <b>bit</b>.</p>
+      <p class="cit">«Il problema fondamentale della comunicazione è riprodurre in un punto, esattamente o in modo approssimato, un messaggio scelto in un altro punto.» <span>Claude Shannon, A Mathematical Theory of Communication, 1948 (traduzione)</span></p>
+    </div>
+  </div>
+  <aside class="notes">Originale, prima pagina dell'articolo (Bell System Technical Journal, 1948): «The fundamental problem of communication is that of reproducing at one point either exactly or approximately a message selected at another point.» Nello schema di Shannon il rumore è un sesto blocco, la «noise source», collegato al canale. Shannon attribuisce la parola «bit» al collega John Tukey. Far ricostruire lo schema per una videochiamata. Esercizio 2.</aside>
+</section>
+
+<section class="slide">
+  <div class="head"><p class="kicker">Segnale e rumore</p><h2>Il segnale è una grandezza fisica che cambia nel tempo; il rumore è tutto ciò che lo sporca</h2></div>
+  <table class="data">
+    <tr><th>Dove</th><th>Che segnale usa</th><th>Che cosa lo disturba</th></tr>
+    <tr><td>Il telecomando della TV</td><td>lampi di luce infrarossa, invisibili all'occhio</td><td>il sole forte sul televisore, un ostacolo davanti</td></tr>
+    <tr><td>Il cavo delle cuffie</td><td>corrente elettrica che varia come il suono</td><td>il ronzio vicino a un alimentatore</td></tr>
+    <tr><td>Il Wi-Fi di casa</td><td>onde radio a 2,4 o 5 GHz</td><td>muri spessi, il forno a microonde acceso, i Wi-Fi dei vicini</td></tr>
+    <tr><td>La fibra ottica</td><td>impulsi di luce in un filo di vetro</td><td>curve troppo strette, connettori sporchi</td></tr>
+  </table>
+  <div class="g" style="--c:2">
+    <div class="callout small">Il forno a microonde lavora intorno a 2,45 GHz, nella stessa banda del Wi-Fi a 2,4 GHz: per questo, acceso, può rallentarlo.</div>
+    <p class="nota-ai">Nelle videochiamate un modello di machine learning, addestrato con moltissimi esempi di voci e di rumori, separa la tua voce dal cane che abbaia: la lotta contro il rumore, fatta con l'AI.</p>
+  </div>
+  <aside class="notes">Prova facile in classe: molte fotocamere dei telefoni mostrano il lampo del telecomando a infrarossi (non tutte, alcune hanno un filtro). Il rumore non si elimina mai del tutto: si riduce (cavi intrecciati, schermature) o si corregge (codici di controllo degli errori). La riduzione del rumore nelle videochiamate è oggi una funzione di molte app: si descrive in generale, senza citare un prodotto.</aside>
+</section>
+
+<section class="slide" data-es="3, 4">
+  <div class="head"><p class="kicker">Analogico e digitale</p><h2>Il digitale vince perché lungo la strada si può rigenerare pulito</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1.45fr 1fr">
+    <div class="col">
+      <svg viewBox="0 0 900 300" width="100%" style="max-width:900px;display:block;margin:0 auto;font-family:var(--body)" role="img" aria-label="Un segnale analogico, un segnale digitale con i bit 01011010 e l'effetto del rumore"><text x="20" y="22" font-size="18" text-anchor="start" dominant-baseline="central" style="fill:var(--ink)" font-weight="700">Analogico: infiniti valori</text><line x1="30" y1="90" x2="430" y2="90" style="stroke:var(--line)" stroke-width="1.5"/><polyline points="30.0,90.0 31.0,88.9 32.0,87.8 33.0,86.7 34.0,85.6 35.0,84.5 36.0,83.3 37.0,82.2 38.0,81.0 39.0,79.8 40.0,78.6 41.0,77.5 42.0,76.3 43.0,75.1 44.0,73.9 45.0,72.7 46.0,71.5 47.0,70.3 48.0,69.1 49.0,67.9 50.0,66.8 51.0,65.6 52.0,64.5 53.0,63.3 54.0,62.2 55.0,61.2 56.0,60.1 57.0,59.1 58.0,58.0 59.0,57.1 60.0,56.1 61.0,55.2 62.0,54.3 63.0,53.4 64.0,52.6 65.0,51.8 66.0,51.0 67.0,50.3 68.0,49.7 69.0,49.0 70.0,48.5 71.0,47.9 72.0,47.4 73.0,47.0 74.0,46.6 75.0,46.2 76.0,45.9 77.0,45.7 78.0,45.5 79.0,45.4 80.0,45.3 81.0,45.2 82.0,45.2 83.0,45.3 84.0,45.4 85.0,45.6 86.0,45.8 87.0,46.1 88.0,46.4 89.0,46.8 90.0,47.2 91.0,47.7 92.0,48.2 93.0,48.8 94.0,49.4 95.0,50.1 96.0,50.8 97.0,51.5 98.0,52.3 99.0,53.2 100.0,54.1 101.0,55.0 102.0,55.9 103.0,56.9 104.0,57.9 105.0,59.0 106.0,60.1 107.0,61.2 108.0,62.3 109.0,63.5 110.0,64.7 111.0,65.9 112.0,67.1 113.0,68.3 114.0,69.6 115.0,70.9 116.0,72.1 117.0,73.4 118.0,74.7 119.0,76.0 120.0,77.3 121.0,78.6 122.0,79.9 123.0,81.2 124.0,82.5 125.0,83.8 126.0,85.0 127.0,86.3 128.0,87.5 129.0,88.8 130.0,90.0 131.0,91.2 132.0,92.4 133.0,93.5 134.0,94.7 135.0,95.8 136.0,96.9 137.0,98.0 138.0,99.0 139.0,100.0 140.0,101.0 141.0,102.0 142.0,102.9 143.0,103.8 144.0,104.7 145.0,105.5 146.0,106.3 147.0,107.1 148.0,107.8 149.0,108.5 150.0,109.2 151.0,109.8 152.0,110.4 153.0,111.0 154.0,111.5 155.0,112.0 156.0,112.5 157.0,112.9 158.0,113.3 159.0,113.7 160.0,114.0 161.0,114.3 162.0,114.6 163.0,114.8 164.0,115.0 165.0,115.2 166.0,115.4 167.0,115.5 168.0,115.6 169.0,115.6 170.0,115.7 171.0,115.7 172.0,115.7 173.0,115.7 174.0,115.6 175.0,115.5 176.0,115.4 177.0,115.3 178.0,115.2 179.0,115.0 180.0,114.9 181.0,114.7 182.0,114.4 183.0,114.2 184.0,114.0 185.0,113.7 186.0,113.4 187.0,113.1 188.0,112.8 189.0,112.5 190.0,112.2 191.0,111.9 192.0,111.5 193.0,111.1 194.0,110.8 195.0,110.4 196.0,110.0 197.0,109.6 198.0,109.1 199.0,108.7 200.0,108.3 201.0,107.8 202.0,107.4 203.0,106.9 204.0,106.4 205.0,105.9 206.0,105.4 207.0,104.9 208.0,104.4 209.0,103.8 210.0,103.3 211.0,102.7 212.0,102.2 213.0,101.6 214.0,101.0 215.0,100.4 216.0,99.8 217.0,99.2 218.0,98.6 219.0,97.9 220.0,97.3 221.0,96.6 222.0,95.9 223.0,95.2 224.0,94.5 225.0,93.8 226.0,93.1 227.0,92.3 228.0,91.6 229.0,90.8 230.0,90.0 231.0,89.2 232.0,88.4 233.0,87.6 234.0,86.8 235.0,85.9 236.0,85.1 237.0,84.2 238.0,83.3 239.0,82.4 240.0,81.6 241.0,80.7 242.0,79.8 243.0,78.8 244.0,77.9 245.0,77.0 246.0,76.1 247.0,75.1 248.0,74.2 249.0,73.3 250.0,72.4 251.0,71.4 252.0,70.5 253.0,69.6 254.0,68.6 255.0,67.7 256.0,66.8 257.0,65.9 258.0,65.0 259.0,64.2 260.0,63.3 261.0,62.5 262.0,61.6 263.0,60.8 264.0,60.0 265.0,59.2 266.0,58.5 267.0,57.8 268.0,57.1 269.0,56.4 270.0,55.7 271.0,55.1 272.0,54.5 273.0,54.0 274.0,53.5 275.0,53.0 276.0,52.5 277.0,52.1 278.0,51.7 279.0,51.4 280.0,51.1 281.0,50.9 282.0,50.7 283.0,50.5 284.0,50.4 285.0,50.3 286.0,50.3 287.0,50.3 288.0,50.4 289.0,50.5 290.0,50.7 291.0,50.9 292.0,51.1 293.0,51.4 294.0,51.8 295.0,52.2 296.0,52.7 297.0,53.2 298.0,53.7 299.0,54.3 300.0,55.0 301.0,55.7 302.0,56.4 303.0,57.2 304.0,58.0 305.0,58.9 306.0,59.8 307.0,60.7 308.0,61.7 309.0,62.8 310.0,63.8 311.0,64.9 312.0,66.0 313.0,67.2 314.0,68.4 315.0,69.6 316.0,70.9 317.0,72.1 318.0,73.4 319.0,74.8 320.0,76.1 321.0,77.4 322.0,78.8 323.0,80.2 324.0,81.6 325.0,83.0 326.0,84.4 327.0,85.8 328.0,87.2 329.0,88.6 330.0,90.0 331.0,91.4 332.0,92.8 333.0,94.2 334.0,95.5 335.0,96.9 336.0,98.3 337.0,99.6 338.0,100.9 339.0,102.2 340.0,103.4 341.0,104.7 342.0,105.9 343.0,107.1 344.0,108.2 345.0,109.4 346.0,110.5 347.0,111.5 348.0,112.5 349.0,113.5 350.0,114.5 351.0,115.4 352.0,116.3 353.0,117.1 354.0,117.9 355.0,118.6 356.0,119.3 357.0,120.0 358.0,120.6 359.0,121.2 360.0,121.7 361.0,122.2 362.0,122.6 363.0,123.0 364.0,123.4 365.0,123.7 366.0,124.0 367.0,124.2 368.0,124.4 369.0,124.5 370.0,124.6 371.0,124.6 372.0,124.7 373.0,124.6 374.0,124.6 375.0,124.4 376.0,124.3 377.0,124.1 378.0,123.9 379.0,123.6 380.0,123.4 381.0,123.0 382.0,122.7 383.0,122.3 384.0,121.9 385.0,121.5 386.0,121.0 387.0,120.5 388.0,120.0 389.0,119.4 390.0,118.9 391.0,118.3 392.0,117.7 393.0,117.1 394.0,116.5 395.0,115.8 396.0,115.1 397.0,114.5 398.0,113.8 399.0,113.1 400.0,112.4 401.0,111.6 402.0,110.9 403.0,110.2 404.0,109.4 405.0,108.7 406.0,107.9 407.0,107.2 408.0,106.4 409.0,105.7 410.0,104.9 411.0,104.1 412.0,103.4 413.0,102.6 414.0,101.8 415.0,101.1 416.0,100.3 417.0,99.6 418.0,98.8 419.0,98.1 420.0,97.3 421.0,96.6 422.0,95.8 423.0,95.1 424.0,94.3 425.0,93.6 426.0,92.9 427.0,92.2 428.0,91.4 429.0,90.7 430.0,90.0" style="fill:none;stroke:var(--accent)" stroke-width="4"/><text x="480" y="22" font-size="18" text-anchor="start" dominant-baseline="central" style="fill:var(--ink)" font-weight="700">Digitale: due livelli, 0 e 1</text><text x="505.0" y="160" font-size="22" text-anchor="middle" dominant-baseline="central" style="fill:var(--ink)" font-weight="800">0</text><text x="555.0" y="160" font-size="22" text-anchor="middle" dominant-baseline="central" style="fill:var(--ink)" font-weight="800">1</text><text x="605.0" y="160" font-size="22" text-anchor="middle" dominant-baseline="central" style="fill:var(--ink)" font-weight="800">0</text><text x="655.0" y="160" font-size="22" text-anchor="middle" dominant-baseline="central" style="fill:var(--ink)" font-weight="800">1</text><text x="705.0" y="160" font-size="22" text-anchor="middle" dominant-baseline="central" style="fill:var(--ink)" font-weight="800">1</text><text x="755.0" y="160" font-size="22" text-anchor="middle" dominant-baseline="central" style="fill:var(--ink)" font-weight="800">0</text><text x="805.0" y="160" font-size="22" text-anchor="middle" dominant-baseline="central" style="fill:var(--ink)" font-weight="800">1</text><text x="855.0" y="160" font-size="22" text-anchor="middle" dominant-baseline="central" style="fill:var(--ink)" font-weight="800">0</text><polyline points="480,130 530,130 530,50 580,50 580,130 630,130 630,50 680,50 680,50 730,50 730,130 780,130 780,50 830,50 830,130 880,130" style="fill:none;stroke:var(--accent)" stroke-width="4"/><text x="472" y="50" font-size="16" text-anchor="end" dominant-baseline="central" style="fill:var(--muted)" font-weight="700">1</text><text x="472" y="130" font-size="16" text-anchor="end" dominant-baseline="central" style="fill:var(--muted)" font-weight="700">0</text><text x="20" y="215" font-size="18" text-anchor="start" dominant-baseline="central" style="fill:var(--ink)" font-weight="700">Lungo la strada arriva il rumore:</text><polyline points="30.0,265.0 31.0,274.1 32.0,265.2 33.0,257.4 34.0,262.9 35.0,262.0 36.0,251.4 37.0,254.2 38.0,266.7 39.0,263.3 40.0,250.6 41.0,252.0 42.0,257.0 43.0,249.3 44.0,245.6 45.0,257.1 46.0,260.6 47.0,247.2 48.0,241.9 49.0,249.6 50.0,248.1 51.0,240.4 52.0,247.1 53.0,255.9 54.0,246.3 55.0,234.9 56.0,240.7 57.0,246.1 58.0,238.9 59.0,238.8 60.0,249.2 61.0,246.2 62.0,231.8 63.0,232.2 64.0,242.4 65.0,239.9 66.0,234.2 67.0,241.7 68.0,245.4 69.0,232.5 70.0,226.2 71.0,237.2 72.0,241.6 73.0,233.9 74.0,235.4 75.0,243.0 76.0,235.4 77.0,224.3 78.0,231.7 79.0,242.5 80.0,237.2 81.0,232.1 82.0,239.3 83.0,238.9 84.0,226.8 85.0,227.8 86.0,241.8 87.0,242.5 88.0,233.1 89.0,235.8 90.0,241.2 91.0,232.6 92.0,227.5 93.0,240.0 94.0,247.7 95.0,238.4 96.0,234.4 97.0,241.9 98.0,239.9 99.0,231.4 100.0,238.8 101.0,251.6 102.0,246.4 103.0,236.6 104.0,241.7 105.0,246.5 106.0,239.1 107.0,239.8 108.0,253.7 109.0,255.2 110.0,242.8 111.0,242.2 112.0,251.4 113.0,249.0 114.0,244.4 115.0,254.9 116.0,262.8 117.0,252.3 118.0,245.0 119.0,254.2 120.0,258.9 121.0,252.7 122.0,256.7 123.0,268.0 124.0,263.1 125.0,251.1 126.0,256.1 127.0,266.7 128.0,263.4 129.0,260.9 130.0,271.0 131.0,273.0 132.0,260.3 133.0,258.7 134.0,271.7 135.0,274.5 136.0,267.9 137.0,272.9 138.0,280.1 139.0,271.1 140.0,263.3 141.0,274.2 142.0,283.7 143.0,277.5 144.0,275.5 145.0,283.9 146.0,281.4 147.0,270.5 148.0,275.7 149.0,289.6 150.0,287.8 151.0,279.9 152.0,285.1 153.0,289.0 154.0,279.4 155.0,277.6 156.0,291.8 157.0,296.6 158.0,286.4 159.0,285.2 160.0,292.7 161.0,288.2 162.0,281.3 163.0,291.4 164.0,302.0 165.0,294.0 166.0,285.9 167.0,292.6 168.0,294.9 169.0,286.7 170.0,290.0 171.0,303.2 172.0,300.8 173.0,288.2 174.0,289.9 175.0,297.6 176.0,292.6 177.0,289.3 178.0,300.6 179.0,304.8 180.0,291.8 181.0,286.6 182.0,295.9 183.0,297.1 184.0,290.1 185.0,295.8 186.0,304.5 187.0,295.5 188.0,284.1 189.0,290.7 190.0,298.3 191.0,292.1 192.0,290.6 193.0,300.0 194.0,297.4 195.0,283.3 196.0,283.7 197.0,295.3 198.0,293.9 199.0,286.8 200.0,292.3 201.0,295.8 202.0,283.5 203.0,277.0 204.0,288.3 205.0,293.5 206.0,284.6 207.0,283.6 208.0,290.1 209.0,283.3 210.0,272.0 211.0,278.9 212.0,289.8 213.0,283.6 214.0,275.8 215.0,281.0 216.0,280.9 217.0,269.1 218.0,269.1 219.0,282.2 220.0,282.0 221.0,270.2 222.0,270.2 223.0,275.2 224.0,267.2 225.0,261.0 226.0,271.9 227.0,278.4 228.0,266.9 229.0,260.0 230.0,266.3 231.0,264.9 232.0,255.8 233.0,260.8 234.0,271.8 235.0,264.8 236.0,252.2 237.0,255.5 238.0,260.6 239.0,253.0 240.0,251.3 241.0,262.5 242.0,262.3 243.0,247.7 244.0,244.8 245.0,253.7 246.0,251.6 247.0,244.9 248.0,252.1 249.0,258.1 250.0,246.0 251.0,236.6 252.0,244.8 253.0,249.8 254.0,242.2 255.0,242.9 256.0,251.6 257.0,245.6 258.0,232.0 259.0,235.7 260.0,246.3 261.0,242.3 262.0,236.7 263.0,243.8 264.0,244.7 265.0,231.4 266.0,228.5 267.0,241.1 268.0,243.6 269.0,234.7 270.0,236.5 271.0,242.4 272.0,233.5 273.0,225.0 274.0,235.1 275.0,244.4 276.0,236.7 277.0,231.7 278.0,238.6 279.0,236.6 280.0,225.9 281.0,230.2 282.0,243.7 283.0,241.2 284.0,231.0 285.0,234.4 286.0,239.0 287.0,230.5 288.0,228.3 289.0,241.7 290.0,246.2 291.0,234.7 292.0,231.8 293.0,239.8 294.0,237.2 295.0,230.6 296.0,239.8 297.0,250.2 298.0,241.8 299.0,232.5 300.0,239.4 301.0,243.9 302.0,237.0 303.0,239.7 304.0,252.4 305.0,250.3 306.0,237.4 307.0,239.2 308.0,249.1 309.0,246.3 310.0,242.9 311.0,253.4 312.0,258.1 313.0,245.9 314.0,241.0 315.0,252.3 316.0,256.1 317.0,249.9 318.0,254.7 319.0,263.8 320.0,256.3 321.0,246.0 322.0,254.2 323.0,264.6 324.0,260.0 325.0,257.9 326.0,267.2 327.0,266.6 328.0,254.4 329.0,256.4 330.0,270.4 331.0,271.2 332.0,264.1 333.0,269.3 334.0,274.6 335.0,265.0 336.0,260.4 337.0,273.6 338.0,281.2 339.0,273.1 340.0,271.6 341.0,279.5 342.0,275.9 343.0,267.0 344.0,275.3 345.0,288.3 346.0,283.5 347.0,275.5 348.0,281.5 349.0,284.6 350.0,275.8 351.0,277.2 352.0,291.8 353.0,293.2 354.0,281.7 355.0,282.1 356.0,289.8 357.0,285.2 358.0,280.7 359.0,292.2 360.0,300.1 361.0,289.5 362.0,282.8 363.0,291.1 364.0,293.1 365.0,286.0 366.0,291.3 367.0,302.8 368.0,297.1 369.0,284.9 370.0,289.3 371.0,297.5 372.0,292.3 373.0,290.6 374.0,301.6 375.0,302.4 376.0,288.6 377.0,286.4 378.0,297.5 379.0,297.9 380.0,291.4 381.0,297.5 382.0,303.8 383.0,292.9 384.0,284.0 385.0,293.6 386.0,300.6 387.0,293.5 388.0,292.6 389.0,300.8 390.0,295.9 391.0,283.2 392.0,287.3 393.0,299.3 394.0,295.9 395.0,288.7 396.0,294.2 397.0,295.8 398.0,283.6 399.0,280.7 400.0,293.6 401.0,296.6 402.0,286.4 403.0,285.9 404.0,291.7 405.0,284.0 406.0,275.5 407.0,285.0 408.0,294.2 409.0,285.4 410.0,277.9 411.0,283.6 412.0,282.7 413.0,272.2 414.0,275.3 415.0,287.9 416.0,284.3 417.0,271.8 418.0,273.2 419.0,278.2 420.0,270.4 421.0,266.8 422.0,278.3 423.0,281.5 424.0,268.0 425.0,262.7 426.0,270.3 427.0,268.5 428.0,260.7 429.0,267.3 430.0,275.8" style="fill:none;stroke:var(--bad)" stroke-width="3"/><text x="440" y="265" font-size="16" text-anchor="start" dominant-baseline="central" style="fill:var(--bad)" font-weight="700">l'analogico resta sporco</text><polyline points="670,285 696,285 696,235 722,235 722,285 748,285 748,235 774,235 774,235 800,235 800,285 826,285 826,235 852,235 852,285 878,285" style="fill:none;stroke:var(--ok)" stroke-width="3.5"/><text x="774" y="210" font-size="16" text-anchor="middle" dominant-baseline="central" style="fill:var(--ok)" font-weight="700">il digitale si rigenera pulito</text></svg>
+    </div>
+    <div class="col">
+      <div class="card"><p class="tag">Analogico</p><p class="small">Il segnale varia con continuità, come la lancetta di un orologio: disco in vinile, radio FM, il vecchio telefono di casa.</p></div>
+      <div class="card"><p class="tag">Digitale</p><p class="small">Il segnale ha pochi valori distinti, di solito 0 e 1: Wi-Fi, streaming, fibra, radio DAB+.</p></div>
+      <div class="callout small">Un ripetitore digitale deve solo capire se è arrivato un 0 o un 1, e lo rispedisce pulito. Un amplificatore analogico alza il segnale e anche il rumore.</div>
+    </div>
+  </div>
+  <aside class="notes">L'onda digitale disegnata è la sequenza 0 1 0 1 1 0 1 0. Paragone da raccontare: la fotocopia di una fotocopia peggiora a ogni passaggio (analogico), la copia di un file è sempre identica (digitale). Anche il digitale prende rumore: se è troppo forte, qualche bit arriva sbagliato, e per questo si aggiungono codici di controllo degli errori. La conversione analogico-digitale (campionamento) è nella lezione 4. Esercizi 3 e 4.</aside>
+</section>
+
+<section class="slide" data-es="4, 9">
+  <div class="head"><p class="kicker">Come partono i bit</p><h2>I bit possono viaggiare uno alla volta o insieme, con o senza un ritmo comune</h2></div>
+  <div class="g" style="--c:2">
+    <div class="col">
+      <div class="card">
+        <p class="tag">Parallela: 8 bit insieme, su 8 fili</p>
+        <p class="mono" style="font-size:24px;letter-spacing:.35em;line-height:1.1">0<br>1<br>0<br>0<br>0<br>0<br>0<br>1</p>
+      </div>
+      <div class="card">
+        <p class="tag">Seriale: un bit dopo l'altro, su un filo</p>
+        <p class="mono" style="font-size:26px;letter-spacing:.35em">0 1 0 0 0 0 0 1 →</p>
+        <p class="small">È la S di <b>USB</b>, Universal Serial Bus. Sono seriali anche SATA (dischi) e PCI Express (scheda video).</p>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card">
+        <p class="tag">Sincrona</p>
+        <p class="small">Trasmettitore e ricevitore seguono lo stesso <b>clock</b>, come i vogatori che remano allo stesso tempo. I dati partono a blocchi: tra CPU e RAM (la SDRAM è una RAM sincrona).</p>
+      </div>
+      <div class="card">
+        <p class="tag">Asincrona</p>
+        <p class="small">Nessun clock comune: ogni carattere parte quando è pronto, con un <b>bit di start</b> prima e un <b>bit di stop</b> dopo, come chi bussa prima di entrare.</p>
+        <p class="mono" style="font-size:22px"><b>start</b> 0 1 0 0 0 0 0 1 <b>stop</b></p>
+      </div>
+      <div class="callout small">Asincrona: 10 bit spediti per 8 bit utili. 1000 caratteri diventano 10&nbsp;000 bit.</div>
+    </div>
+  </div>
+  <aside class="notes">I bit disegnati sono la lettera A in ASCII, 01000001 (lezione 4). Il paradosso da discutere: otto corsie sembrano più veloci di una, eppure alle velocità più alte vince la seriale, perché sui fili paralleli i bit di un byte arrivano sfasati e i fili vicini si disturbano. Le due classificazioni sono indipendenti: USB è seriale e anche sincrona nel senso tecnico. La porta seriale di Arduino è asincrona (in Arduino: Serial.begin(9600)). Attenzione: nella vita di tutti i giorni si dice «asincrona» anche per una chat letta quando si vuole; qui il significato è tecnico. Esercizi 4 e 9.</aside>
+</section>
+
+<section class="slide" data-es="5">
+  <div class="head"><p class="kicker">I mezzi trasmissivi</p><h2>I segnali viaggiano su rame, su vetro o nell'aria, e ogni strada ha i suoi pregi</h2></div>
+  <table class="data">
+    <tr><th>Mezzo</th><th>Come funziona</th><th>Dove lo trovi</th></tr>
+    <tr><td><b>Doppino</b></td><td>coppie di fili di rame intrecciati per ridurre i disturbi</td><td>cavi di rete, vecchia linea del telefono</td></tr>
+    <tr><td><b>Cavo coassiale</b></td><td>un filo centrale avvolto da una calza metallica che lo scherma</td><td>il cavo dell'antenna TV</td></tr>
+    <tr><td><b>Fibra ottica</b></td><td>un filo di vetro sottile come un capello: i bit sono impulsi di luce</td><td>dorsali di internet, fibra fino a casa (FTTH)</td></tr>
+    <tr><td><b>Onde radio</b></td><td>nessun cavo: il segnale viaggia nell'aria</td><td>Wi-Fi, Bluetooth, 4G e 5G, satelliti</td></tr>
+  </table>
+  <div class="g" style="--c:2">
+    <div class="callout small">La fibra porta luce, non corrente: i disturbi elettrici non la toccano. Per questo si usa nelle fabbriche e tra un edificio e l'altro.</div>
+    <div class="callout small">Tra i continenti quasi tutto il traffico di internet corre in cavi sottomarini in fibra, non nei satelliti.</div>
+  </div>
+  <p class="tag">Un messaggio da casa tua a un amico in America cambia mezzo più volte</p>
+  <div class="flow" style="gap:26px;font-size:20px">
+    <div class="card soft" style="padding:10px 12px"><b>Onde radio</b><span>dal telefono al Wi-Fi di casa</span></div>
+    <div class="card" style="padding:10px 12px"><b>Doppino o fibra</b><span>dal router alla centrale</span></div>
+    <div class="card fill" style="padding:10px 12px"><b>Fibra</b><span>nel cavo sottomarino</span></div>
+    <div class="card" style="padding:10px 12px"><b>Fibra o rame</b><span>fino alla sua rete</span></div>
+    <div class="card soft" style="padding:10px 12px"><b>Onde radio</b><span>dal 4G al suo telefono</span></div>
+  </div>
+  <aside class="notes">FTTH = Fiber To The Home. Sui cavi sottomarini le stime più citate parlano di circa il 99% del traffico dati tra i continenti; i satelliti servono soprattutto dove i cavi non arrivano. Il coassiale è schermato e resiste meglio del doppino, ma resta un cavo elettrico: «schermato» non vuol dire «immune». Esercizio 5.</aside>
+</section>
+
+<section class="slide" data-es="9, 14, 17">
+  <div class="head"><p class="kicker">Quanto è veloce una linea</p><h2>La linea si misura in bit al secondo, i file in byte: prima di dividere si moltiplica per 8</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1.05fr 1fr">
+    <div class="col">
+      <div class="def" data-label="Velocità di trasmissione">Quanti bit passano in un secondo: Mbps = megabit al secondo. La <b>b minuscola</b> è il bit, la <b>B maiuscola</b> il byte.</div>
+      <div class="esempio">
+        <p class="es-tit">Un file da 100 MB con una linea da 100 Mbps</p>
+        <ol>
+          <li>Porta il file in bit: 100 MB × 8 = 800 Mb.</li>
+          <li>Dividi per la velocità: 800 : 100 = 8.</li>
+          <li>È un minimo: la linea è condivisa e ci sono pause.</li>
+        </ol>
+        <p class="es-ris">almeno 8 secondi, non 1</p>
+      </div>
+    </div>
+    <div class="col">
+      <pre class="code" style="font-size:21px;padding:14px 18px"><span class="c"># quanto ci vuole, al minimo, a scaricare un file</span>
+mbps = float(input(<span class="s">"Velocità della linea in Mbps: "</span>))
+mb = float(input(<span class="s">"Dimensione del file in MB: "</span>))
+megabit = mb * <span class="s">8</span>                <span class="c"># 1 byte = 8 bit</span>
+secondi = megabit / mbps
+print(<span class="s">"Megabit da scaricare:"</span>, megabit)
+print(<span class="s">"Secondi, al minimo:"</span>, round(secondi, <span class="s">1</span>))
+print(<span class="s">"Minuti, al minimo:"</span>, round(secondi / <span class="s">60</span>, <span class="s">1</span>))</pre>
+      <p class="small">Con 100 Mbps e un file da 4000 MB stampa 32000.0 megabit, 320.0 secondi, 5.3 minuti.</p>
+    </div>
+  </div>
+  <aside class="notes">Verificato con python3: 100 e 100 → 800.0, 8.0, 0.1; 100 e 4000 → 32000.0, 320.0, 5.3; 20 e 50 → 400.0, 20.0, 0.3; 100 e 50000 (un gioco da 50 GB) → 4000.0 secondi, 66.7 minuti. Usiamo 1 GB = 1000 MB come gli operatori (lezione 2). Se tutta la classe scarica insieme, la linea della scuola si divide tra tutti. Esercizi 9 e 17.</aside>
+</section>
+
+<section class="slide" data-es="6, 10">
+  <div class="head"><p class="kicker">Le reti per estensione</p><h2>Dalle cuffie Bluetooth a Internet: le reti si classificano per quanto spazio coprono</h2></div>
+  <div class="g" style="--c:4">
+    <div class="card"><p class="tag">PAN · personale</p><p>Pochi metri: il telefono con le cuffie e lo smartwatch.</p></div>
+    <div class="card"><p class="tag">LAN · locale</p><p>Un edificio: il laboratorio, la rete di casa.</p></div>
+    <div class="card"><p class="tag">MAN · cittadina</p><p>Una città: la rete che unisce le scuole del comune.</p></div>
+    <div class="card"><p class="tag">WAN · geografica</p><p>Paesi e continenti: la più grande è Internet.</p></div>
+  </div>
+  <div class="g" style="--c:2">
+    <div class="def" data-label="Internet">Una rete di reti: milioni di LAN collegate tra loro attraverso le reti degli operatori.</div>
+    <div class="callout"><b>Wi-Fi non vuol dire internet.</b> Il Wi-Fi di casa è la tua LAN: se cade la linea dell'operatore, PC e stampante continuano a parlarsi dentro casa.</div>
+  </div>
+  <aside class="notes">Sigle: Personal, Local, Metropolitan, Wide Area Network. Il misconcetto «Wi-Fi = internet» è molto diffuso: in laboratorio si possono condividere file in rete anche senza internet, e una console può giocare in rete locale. Ripetere: LAN dentro, WAN fuori, router al confine. Esercizi 6 e 10.</aside>
+</section>
+
+<section class="slide" data-es="7, 14">
+  <div class="head"><p class="kicker">Un po' di storia</p><h2>In 150 anni si è passati dal telegrafo a Internet, e il primo messaggio in rete fu di due lettere</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1fr 1.1fr">
+    <table class="data compact">
+      <tr><th>Anno</th><th>Che cosa succede</th></tr>
+      <tr><td class="mono">1844</td><td>Samuel Morse invia un messaggio sulla linea telegrafica Washington-Baltimora</td></tr>
+      <tr><td class="mono">1876</td><td>Bell brevetta il telefono (Meucci lo aveva sperimentato prima)</td></tr>
+      <tr><td class="mono">1901</td><td>Marconi trasmette via radio la lettera S oltre l'Atlantico</td></tr>
+      <tr><td class="mono">1969</td><td>ARPANET collega i primi computer di università americane</td></tr>
+      <tr><td class="mono">1983</td><td>ARPANET passa al TCP/IP: nasce Internet come la conosciamo</td></tr>
+      <tr><td class="mono">1991</td><td>Il primo sito web è online, al CERN di Ginevra</td></tr>
+      <tr><td class="mono">1992</td><td>Il 3 dicembre parte il primo SMS: «Merry Christmas»</td></tr>
+    </table>
+    <div class="col">
+      <div class="esempio">
+        <p class="es-tit">29 ottobre 1969, la prima prova</p>
+        <ol>
+          <li>A Los Angeles (UCLA) uno studente vuole entrare in un computer a Menlo Park, a circa 500 km, e scrive LOGIN.</li>
+          <li>Arrivano la L e la O.</li>
+          <li>Alla G il computer di arrivo si blocca.</li>
+        </ol>
+        <p class="es-ris">primo messaggio: «LO»</p>
+      </div>
+      <p class="small">Il collegamento riuscì circa un'ora dopo. Leonard Kleinrock, che guidava il laboratorio di UCLA, lo racconta spesso.</p>
+    </div>
+  </div>
+  <aside class="notes">Lo studente era Charley Kline; il computer di arrivo era allo Stanford Research Institute (SRI). Meucci sperimentò il suo «telettrofono» anni prima e nel 1871 depositò un avviso di brevetto provvisorio che non riuscì a rinnovare. Marconi: 12 dicembre 1901, da Poldhu (Cornovaglia) a Signal Hill (Terranova). Il passaggio di ARPANET al TCP/IP è del 1° gennaio 1983; il progetto del TCP/IP è di Vint Cerf e Bob Kahn (1974). Il primo SMS fu inviato il 3 dicembre 1992 da un computer a un telefono. Esercizio 7.</aside>
+</section>
+
+<section class="slide" data-es="15">
+  <div class="head"><p class="kicker">Chi serve chi</p><h2>Nel modello client-server uno offre e gli altri chiedono; nel peer-to-peer tutti fanno tutte e due le cose</h2></div>
+  <div class="g" style="--c:2">
+    <div class="card">
+      <p class="tag">Client-server</p>
+      <p>Il <b>server</b> offre un servizio, sempre acceso; i <b>client</b> lo chiedono quando serve.</p>
+      <ul class="points"><li>il sito della scuola e Novaula</li><li>la posta elettronica</li><li>un videogioco con i server dedicati</li></ul>
+    </div>
+    <div class="card">
+      <p class="tag">Peer-to-peer</p>
+      <p>Tutti alla pari: ogni dispositivo è client e server insieme.</p>
+      <ul class="points"><li>AirDrop o Quick Share tra due telefoni vicini</li><li>la condivisione di file tra due PC del laboratorio</li></ul>
+    </div>
+  </div>
+  <div class="callout">Quando scrivi a un chatbot, il tuo telefono è il client: il modello di solito gira su server in grandi data center. Per questo, senza connessione, non risponde.</div>
+  <aside class="notes">Un videogioco online può essere tutte e due le cose: molti usano server dedicati, altri fanno da host su una console. Esistono piccoli modelli AI che girano sul telefono, ma i chatbot più grandi lavorano nel cloud. Domanda da verifica nell'esercizio 15.</aside>
+</section>
+
+<section class="slide" data-es="8, 16, 19">
+  <div class="head"><p class="kicker">I dispositivi di rete</p><h2>Ogni scatola della rete ha un compito: collegare, smistare, uscire, portare il Wi-Fi</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1.3fr 1fr">
+    <table class="data">
+      <tr><th>Dispositivo</th><th>Che cosa fa</th></tr>
+      <tr><td><b>Scheda di rete</b></td><td>collega il computer alla rete; ha un indirizzo fisico unico, il <b>MAC</b></td></tr>
+      <tr><td><b>Switch</b></td><td>collega i dispositivi di una LAN e manda i dati solo al destinatario</td></tr>
+      <tr><td><b>Router</b></td><td>collega reti diverse e sceglie la strada dei pacchetti</td></tr>
+      <tr><td><b>Access point</b></td><td>porta la LAN senza fili: è il Wi-Fi</td></tr>
+      <tr><td><b>Modem</b></td><td>adatta i segnali alla linea dell'operatore: rame, fibra, rete mobile</td></tr>
+    </table>
+    <div class="col">
+      <div class="def" data-label="Indirizzo MAC">48 bit scritti in esadecimale, 6 coppie: per esempio 3C-52-82-1A-7F-09. Le prime 3 coppie dicono il produttore.</div>
+      <div class="callout small">Il «modem» di casa è quattro in uno: modem, router, switch e access point nella stessa scatola.</div>
+    </div>
+  </div>
+  <p class="tag">Dal PC del laboratorio a internet</p>
+  <div class="flow" style="gap:26px;font-size:20px">
+    <div class="card soft" style="padding:10px 12px"><b>PC</b><span>con la sua scheda di rete</span></div>
+    <div class="card" style="padding:10px 12px"><b>Switch</b><span>raccoglie i PC del laboratorio</span></div>
+    <div class="card fill" style="padding:10px 12px"><b>Router</b><span>il confine tra la LAN e il resto</span></div>
+    <div class="card" style="padding:10px 12px"><b>Modem</b><span>sulla linea dell'operatore</span></div>
+    <div class="card soft" style="padding:10px 12px"><b>Internet</b><span>le reti degli operatori</span></div>
+  </div>
+  <aside class="notes">Il MAC dell'esempio è inventato. 48 bit = 6 byte = 12 cifre esadecimali (lezione 4). Lo switch impara quale MAC sta su quale porta e inoltra i dati solo lì; il vecchio hub ripeteva tutto a tutti. Il router lavora con gli indirizzi IP (prossima lezione). Per la fibra fino a casa la scatola si chiama ONT. I telefoni moderni usano spesso un MAC casuale diverso per ogni Wi-Fi. Esercizi 8 e 16.</aside>
+</section>
+
+<section class="slide" data-es="18, 19">
+  <div class="head"><p class="kicker">Il cablaggio</p><h2>Dietro le prese a muro c'è un cablaggio ordinato, con regole precise</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1fr 1.15fr">
+    <ul class="points">
+      <li>Cavo a doppino intrecciato (<b>UTP</b>): 4 coppie, 8 fili</li>
+      <li>Connettore <b>RJ45</b> a 8 contatti</li>
+      <li>Categoria 5e fino a 1 Gbit/s, 6A fino a 10 Gbit/s</li>
+      <li>Al massimo <b>100 metri</b> tra lo switch e il computer</li>
+      <li>Tra edifici diversi si usa la fibra ottica</li>
+    </ul>
+    <div class="col">
+      <p class="tag">Il percorso di un cavo nel cablaggio strutturato</p>
+      <div class="flow" style="gap:24px;font-size:21px">
+        <div class="card soft" style="padding:10px 12px"><b>Presa a muro</b><span>in aula, con un'etichetta</span></div>
+        <div class="card" style="padding:10px 12px"><b>Cavo</b><span>nel muro o nel controsoffitto</span></div>
+        <div class="card" style="padding:10px 12px"><b>Pannello</b><span>nell'armadio rack, porta numerata</span></div>
+        <div class="card fill" style="padding:10px 12px"><b>Switch</b><span>con un cavo corto</span></div>
+      </div>
+      <div class="callout">Un PC a 70 m di cavo dallo switch va bene; uno a 120 m no: serve uno switch in mezzo o la fibra.</div>
+    </div>
+  </div>
+  <aside class="notes">UTP = Unshielded Twisted Pair. Il limite di 100 metri vale per l'Ethernet su rame e comprende i cavi corti alle due estremità. Se possibile mostrare un cavo e un connettore RJ45, senza staccare nulla dalla rete della scuola. Esercizi 18 e 19.</aside>
+</section>
+
+<section class="slide" data-es="11, 18, 19">
+  <div class="head"><p class="kicker">Le topologie</p><h2>La topologia è la forma dei collegamenti: decide chi resta senza rete quando qualcosa si rompe</h2></div>
+  <svg viewBox="0 0 1000 270" width="100%" style="max-width:1250px;display:block;margin:0 auto;font-family:var(--body)" role="img" aria-label="Le quattro topologie: bus, stella con lo switch al centro, anello, maglia"><line x1="25" y1="130" x2="225" y2="130" style="stroke:var(--accent)" stroke-width="5"/><line x1="45" y1="130" x2="45" y2="75" style="stroke:var(--ink)" stroke-width="3"/><circle cx="45" cy="75" r="17" style="fill:var(--card);stroke:var(--ink)" stroke-width="2.5"/><line x1="95" y1="130" x2="95" y2="185" style="stroke:var(--ink)" stroke-width="3"/><circle cx="95" cy="185" r="17" style="fill:var(--card);stroke:var(--ink)" stroke-width="2.5"/><line x1="155" y1="130" x2="155" y2="75" style="stroke:var(--ink)" stroke-width="3"/><circle cx="155" cy="75" r="17" style="fill:var(--card);stroke:var(--ink)" stroke-width="2.5"/><line x1="205" y1="130" x2="205" y2="185" style="stroke:var(--ink)" stroke-width="3"/><circle cx="205" cy="185" r="17" style="fill:var(--card);stroke:var(--ink)" stroke-width="2.5"/><text x="125" y="245" font-size="22" text-anchor="middle" dominant-baseline="central" style="fill:var(--ink)" font-weight="800">Bus</text><line x1="375" y1="130" x2="455" y2="130" style="stroke:var(--ink)" stroke-width="3"/><circle cx="455" cy="130" r="17" style="fill:var(--card);stroke:var(--ink)" stroke-width="2.5"/><line x1="375" y1="130" x2="415" y2="199" style="stroke:var(--ink)" stroke-width="3"/><circle cx="415" cy="199" r="17" style="fill:var(--card);stroke:var(--ink)" stroke-width="2.5"/><line x1="375" y1="130" x2="335" y2="199" style="stroke:var(--ink)" stroke-width="3"/><circle cx="335" cy="199" r="17" style="fill:var(--card);stroke:var(--ink)" stroke-width="2.5"/><line x1="375" y1="130" x2="295" y2="130" style="stroke:var(--ink)" stroke-width="3"/><circle cx="295" cy="130" r="17" style="fill:var(--card);stroke:var(--ink)" stroke-width="2.5"/><line x1="375" y1="130" x2="335" y2="61" style="stroke:var(--ink)" stroke-width="3"/><circle cx="335" cy="61" r="17" style="fill:var(--card);stroke:var(--ink)" stroke-width="2.5"/><line x1="375" y1="130" x2="415" y2="61" style="stroke:var(--ink)" stroke-width="3"/><circle cx="415" cy="61" r="17" style="fill:var(--card);stroke:var(--ink)" stroke-width="2.5"/><rect x="349" y="114" width="52" height="32" rx="5" style="fill:var(--accent-soft);stroke:var(--accent)" stroke-width="3"/><text x="375" y="245" font-size="22" text-anchor="middle" dominant-baseline="central" style="fill:var(--ink)" font-weight="800">Stella</text><line x1="705" y1="130" x2="665" y2="199" style="stroke:var(--ink)" stroke-width="3"/><line x1="665" y1="199" x2="585" y2="199" style="stroke:var(--ink)" stroke-width="3"/><line x1="585" y1="199" x2="545" y2="130" style="stroke:var(--ink)" stroke-width="3"/><line x1="545" y1="130" x2="585" y2="61" style="stroke:var(--ink)" stroke-width="3"/><line x1="585" y1="61" x2="665" y2="61" style="stroke:var(--ink)" stroke-width="3"/><line x1="665" y1="61" x2="705" y2="130" style="stroke:var(--ink)" stroke-width="3"/><circle cx="705" cy="130" r="17" style="fill:var(--card);stroke:var(--ink)" stroke-width="2.5"/><circle cx="665" cy="199" r="17" style="fill:var(--card);stroke:var(--ink)" stroke-width="2.5"/><circle cx="585" cy="199" r="17" style="fill:var(--card);stroke:var(--ink)" stroke-width="2.5"/><circle cx="545" cy="130" r="17" style="fill:var(--card);stroke:var(--ink)" stroke-width="2.5"/><circle cx="585" cy="61" r="17" style="fill:var(--card);stroke:var(--ink)" stroke-width="2.5"/><circle cx="665" cy="61" r="17" style="fill:var(--card);stroke:var(--ink)" stroke-width="2.5"/><text x="625" y="245" font-size="22" text-anchor="middle" dominant-baseline="central" style="fill:var(--ink)" font-weight="800">Anello</text><line x1="795" y1="80" x2="875" y2="55" style="stroke:var(--ink)" stroke-width="3"/><line x1="875" y1="55" x2="955" y2="85" style="stroke:var(--ink)" stroke-width="3"/><line x1="795" y1="80" x2="805" y2="180" style="stroke:var(--ink)" stroke-width="3"/><line x1="875" y1="55" x2="805" y2="180" style="stroke:var(--ink)" stroke-width="3"/><line x1="875" y1="55" x2="885" y2="200" style="stroke:var(--ink)" stroke-width="3"/><line x1="955" y1="85" x2="960" y2="170" style="stroke:var(--ink)" stroke-width="3"/><line x1="805" y1="180" x2="885" y2="200" style="stroke:var(--ink)" stroke-width="3"/><line x1="885" y1="200" x2="960" y2="170" style="stroke:var(--ink)" stroke-width="3"/><line x1="955" y1="85" x2="885" y2="200" style="stroke:var(--ink)" stroke-width="3"/><circle cx="795" cy="80" r="17" style="fill:var(--card);stroke:var(--ink)" stroke-width="2.5"/><circle cx="875" cy="55" r="17" style="fill:var(--card);stroke:var(--ink)" stroke-width="2.5"/><circle cx="955" cy="85" r="17" style="fill:var(--card);stroke:var(--ink)" stroke-width="2.5"/><circle cx="805" cy="180" r="17" style="fill:var(--card);stroke:var(--ink)" stroke-width="2.5"/><circle cx="885" cy="200" r="17" style="fill:var(--card);stroke:var(--ink)" stroke-width="2.5"/><circle cx="960" cy="170" r="17" style="fill:var(--card);stroke:var(--ink)" stroke-width="2.5"/><text x="875" y="245" font-size="22" text-anchor="middle" dominant-baseline="central" style="fill:var(--ink)" font-weight="800">Maglia</text></svg>
+  <div class="g" style="--c:4">
+    <p><b>Bus:</b> un cavo condiviso; se si rompe, si ferma tutto.</p>
+    <p><b>Stella:</b> tutti collegati allo switch al centro. È la LAN di oggi.</p>
+    <p><b>Anello:</b> ogni nodo ha due vicini, i dati girano in cerchio.</p>
+    <p><b>Maglia:</b> tante strade; se una cade se ne usa un'altra. È Internet.</p>
+  </div>
+  <div class="callout small">Il punto debole della stella è il centro: se si guasta lo switch, si fermano tutti i PC collegati.</div>
+  <aside class="notes">Il bus era la topologia delle prime Ethernet su coassiale; l'anello delle reti Token Ring. La maglia completa (tutti con tutti) costa troppo: Internet è una maglia parziale. Il punto debole della stella è il centro: se si guasta lo switch si fermano tutti. Il Wi-Fi mesh di casa usa più punti di accesso che si parlano come una piccola maglia. Esercizi 11 e 18.</aside>
+</section>
+
+<section class="slide" data-es="9, 12">
+  <div class="head"><p class="kicker">I pacchetti</p><h2>I dati non viaggiano tutti insieme: vengono divisi in pacchetti, ognuno con il suo indirizzo</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1fr 1fr">
+    <div class="col">
+      <div class="def" data-label="Pacchetto">Un pezzo di dati con un'intestazione: chi lo manda, a chi va, che numero ha nella sequenza.</div>
+      <ul class="points small">
+        <li>Ogni pacchetto può fare una strada diversa tra i router.</li>
+        <li>All'arrivo i pacchetti si rimettono in ordine.</li>
+        <li>Se un pacchetto si perde, si rispedisce solo quello.</li>
+        <li>Tanti utenti si dividono le stesse linee, un pacchetto alla volta.</li>
+      </ul>
+    </div>
+    <div class="col">
+      <pre class="code" style="font-size:22px;padding:14px 18px">foto = 3_000_000        <span class="c"># byte (3 MB)</span>
+pezzo = <span class="s">1500</span>            <span class="c"># byte in un pacchetto</span>
+pacchetti = foto // pezzo
+<span class="k">if</span> foto % pezzo != <span class="s">0</span>:
+    pacchetti += <span class="s">1</span>
+print(pacchetti)</pre>
+      <div class="esempio">
+        <p class="es-tit">Quanti pacchetti per una foto da 3 MB?</p>
+        <ol>
+          <li>3 MB sono 3&nbsp;000&nbsp;000 byte.</li>
+          <li>In un pacchetto Ethernet stanno al massimo 1500 byte di dati.</li>
+          <li>3&nbsp;000&nbsp;000 // 1500 = 2000, e il resto è 0.</li>
+        </ol>
+        <p class="es-ris">2000 pacchetti</p>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">Verificato con python3: stampa 2000. È lo stesso schema di «quante scatole servono» (divisione intera più una scatola se avanza qualcosa). In realtà i pacchetti portano anche le intestazioni, quindi i dati utili per pacchetto sono un po' meno: è un conto di massima. La commutazione di pacchetto fu pensata negli anni '60 per reti che continuassero a funzionare anche se un collegamento cadeva. Esercizi 9 e 12.</aside>
+</section>
+
+<section class="slide" data-es="12, 13, 14">
+  <div class="head"><p class="kicker">ISO-OSI e TCP/IP</p><h2>Il lavoro di rete è diviso in livelli: ognuno fa una parte e parla solo con quello sopra e quello sotto</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1.3fr 1fr">
+    <table class="data">
+      <tr><th>OSI</th><th>Livello</th><th>Che cosa fa</th><th>TCP/IP</th></tr>
+      <tr><td class="mono">7</td><td>Applicazione</td><td>i servizi per la persona: web, email</td><td rowspan="3">Applicazione</td></tr>
+      <tr><td class="mono">6</td><td>Presentazione</td><td>formato dei dati, compressione</td></tr>
+      <tr><td class="mono">5</td><td>Sessione</td><td>apre e chiude il dialogo</td></tr>
+      <tr><td class="mono">4</td><td>Trasporto</td><td>dati completi e in ordine: TCP</td><td>Trasporto</td></tr>
+      <tr><td class="mono">3</td><td>Rete</td><td>indirizzi IP e percorso: router</td><td>Internet</td></tr>
+      <tr><td class="mono">2</td><td>Collegamento</td><td>tra vicini, con il MAC: switch</td><td rowspan="2">Accesso alla rete</td></tr>
+      <tr><td class="mono">1</td><td>Fisico</td><td>i bit diventano segnali: cavi, radio</td></tr>
+    </table>
+    <div class="col">
+      <div class="card soft"><p class="tag">Come una lettera</p><p class="small">Chi spedisce scende dal 7 all'1: scrive, mette in busta, indirizza, consegna. Chi riceve risale dall'1 al 7. Ogni livello aggiunge la sua «busta»: si chiama <b>incapsulamento</b>.</p></div>
+      <div class="callout small">ISO-OSI (1984) ha 7 livelli ed è il modello per ragionare. TCP/IP ne ha 4 ed è quello che usiamo davvero.</div>
+    </div>
+  </div>
+  <aside class="notes">Lo standard ISO 7498 è del 1984. Il progetto del TCP/IP è di Vint Cerf e Bob Kahn (1974); nel 2004 hanno ricevuto il premio Turing. Uso pratico dei livelli: dare un nome ai problemi. Cavo staccato: livello 1; IP sbagliato: livello 3; il sito risponde con un errore: livello 7. Esercizi 12, 13 e 14.</aside>
+</section>
+
+<section class="slide">
+  <div class="head"><p class="kicker">Attenzione</p><h2>Gli errori più comuni nelle verifiche su telecomunicazioni e reti</h2></div>
+  <div class="errori">
+    <div class="no">100 Mbps scaricano 100 MB in 1 secondo.</div>
+    <div class="si">Servono almeno 8 secondi: MB per 8, poi diviso Mbps.</div>
+    <div class="no">Il digitale non prende rumore.</div>
+    <div class="si">Lo prende, ma si può rigenerare pulito.</div>
+    <div class="no">Senza internet il Wi-Fi non serve.</div>
+    <div class="si">La LAN funziona anche senza internet.</div>
+    <div class="no">Lo switch collega la scuola a internet.</div>
+    <div class="si">Lo fa il router; lo switch collega i PC della LAN.</div>
+    <div class="no">Nella stella, se si rompe un cavo, si ferma tutto.</div>
+    <div class="si">Si ferma solo quel PC; si ferma tutto se si guasta lo switch.</div>
+    <div class="no">Seriale e sincrona sono la stessa cosa.</div>
+    <div class="si">Sono due classificazioni diverse: una dice quanti fili, l'altra se c'è un clock.</div>
+  </div>
+  <aside class="notes">Ripasso prima della verifica: coprire la colonna destra e far correggere. Il primo errore è il più frequente in assoluto: insistere sulla b minuscola e sulla B maiuscola.</aside>
+</section>
+
+<section class="slide dark" data-es="15, 20">
+  <div class="head"><p class="kicker">Riepilogo</p><h2>Che cosa portiamo a casa</h2></div>
+  <div class="g" style="--c:2">
+    <div class="col">
+      <ul class="points">
+        <li>Sorgente, trasmettitore, canale, ricevitore, destinazione, più il rumore</li>
+        <li>Il digitale vince perché si rigenera</li>
+        <li>Seriale o parallela; sincrona o asincrona</li>
+        <li>Doppino, coassiale, fibra, onde radio</li>
+        <li>Mbps sono bit, MB sono byte: per 8</li>
+        <li>PAN, LAN, MAN, WAN; client-server e peer-to-peer</li>
+        <li>Switch, router, access point; stella; pacchetti; OSI 7, TCP/IP 4</li>
+      </ul>
+      <div class="callout hl small"><b>In verifica:</b> calcola un tempo di download, riconosci tipo di rete, dispositivo e topologia, e metti in ordine i livelli.</div>
+    </div>
+    <dl class="glossario">
+      <dt>Rumore</dt><dd>ciò che disturba il segnale</dd>
+      <dt>Digitale</dt><dd>pochi valori distinti, 0 e 1</dd>
+      <dt>Seriale</dt><dd>un bit dopo l'altro su un filo</dd>
+      <dt>Mbps</dt><dd>milioni di bit al secondo</dd>
+      <dt>LAN</dt><dd>la rete di un edificio</dd>
+      <dt>Router</dt><dd>collega reti diverse</dd>
+      <dt>MAC</dt><dd>indirizzo fisico della scheda</dd>
+      <dt>Pacchetto</dt><dd>pezzo di dati con intestazione</dd>
+    </dl>
+  </div>
+  <aside class="notes">Prossima lezione: gli indirizzi IP, cioè come fa un pacchetto a trovare il dispositivo giusto. Gli esercizi sono nel file a parte: ripasso, quiz, puzzle, un esempio da completare sui livelli, il lucchetto, domande da verifica, tre laboratori (ipconfig e ping al gateway, un programma Python, la rete del laboratorio in Draw) e un compito di realtà (la rete della nuova aula).</aside>
+</section>
+
+<script src="percorso.js"></script>
+</body>
+</html>

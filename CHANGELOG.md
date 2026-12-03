@@ -5,11 +5,11 @@ Every change to the app gets a new version here, newest first, and the same numb
 Versions follow MAJOR.MINOR.PATCH: MAJOR when the way students or the teacher use the app changes,
 MINOR for new features, PATCH for fixes. Each entry names any SQL in `aggiornamenti/` it needs.
 
-## 3.7.0 (3 Dec 2026): Nuovo percorso, waves 4 to 8 (60 more lessons)
+## 3.7.0 (3 Dec 2026): Nuovo percorso, waves 4 to 9 (72 more lessons)
 Needs `aggiornamenti/2026-12-03e-nuovo-percorso.sql`, applied only AFTER the release that publishes these decks
-(backup first). It is the wave-3 SQL (`2026-12-03d`) plus the 60 new decks (102 in all), additive and idempotent; of
+(backup first). It is the wave-3 SQL (`2026-12-03d`) plus the 72 new decks (114 in all), additive and idempotent; of
 the `2026-12-03x` files, apply only the one with the highest letter.
-- 60 new lessons, each with its separate exercise set and both PDFs, checked with `controlla.js` and slide by slide:
+- 72 new lessons, each with its separate exercise set and both PDFs, checked with `controlla.js` and slide by slide:
   - 1D/1E: Algoritmi e linguaggi, Flow chart e Flowgorithm, Selezione e iterazione con Flowgorithm
   - 3E: Il box model e i layout CSS, Immagini vettoriali e in movimento, Il suono digitale
   - 5F: Il progetto e il project management, Il ciclo di vita e l'avvio del progetto, Officina 3 · WBS, OBS e RACI
@@ -30,12 +30,19 @@ the `2026-12-03x` files, apply only the one with the highest letter.
   - 3E: Tipi di sistemi operativi e prestazioni, Processi e scheduling, Gli interrupt
   - 5F: Officina 6 · Business plan e pitch, Industria 4.0: digital twin e integrazione, Industrial IoT, cloud, big data e robotica
   - 5G: Lavoro e società digitale, L'Esame di Stato: la seconda prova, L'Esame di Stato: il colloquio
+  - 1D/1E: Telecomunicazioni e reti, Come si usano le reti: indirizzi IP, Sicurezza in rete e crittografia
+  - 3E: La memoria: fisica, virtuale, a partizioni, Paginazione e segmentazione, Il file system e lo spazio su disco
+  - 5F: Lo sviluppo del prodotto, Progettare il prodotto e il processo produttivo, Test, avviamento e laboratorio di prodotto
+  - 5G (optional extras): Cybersecurity avanzata 2 (XSS, CSRF e CSP), 3 (password, hash e salt), 4 (TLS e certificati)
 - The Esame di Stato lessons follow the 2025 reform and tell the teacher to check the yearly decree; the sample
   traccia is invented, its SQL and PHP were run on SQLite.
 - Cybersecurity labs are defensive and legal: CyberChef, MITRE ATT&CK, OverTheWire Bandit and OWASP Juice Shop run
   only on 127.0.0.1, with the rules of art. 615-ter c.p. stated before any practice.
 - C and Python code in the 1st-year lessons was compiled and run (gcc, python3); scheduling Gantt charts were simulated; CPM, PERT, costs, break-even, earned value and TCO
   figures (plus business plan, cash flow and CSS sizes) were recomputed.
+- Wave 9 checks: subnetting, Caesar and password-time figures, paging translations, FIFO/LRU/optimal page-fault
+  counts, block waste and FAT32 limits, BOM, FMEA, line balancing, MTBF and learning-curve figures were recomputed. The
+  5G web-security, password and TLS labs were run offline on 127.0.0.1 (a local test CA, invented passwords only).
 - One wording fix in the notes of Il Gantt e ProjectLibre: 30 €/h is the selling rate (cost, overheads and margin).
 - Kotlin console code in the 5G lessons was compiled and run; Android code was compiled against the Android 15
   platform classes (the teacher notes say to try it in Android Studio first).

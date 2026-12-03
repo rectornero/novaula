@@ -1,0 +1,417 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Paginazione e segmentazione · Novaula</title>
+<link rel="stylesheet" href="percorso.css">
+</head>
+<body data-accent="verde" data-esercizi="tpsi-paginazione-esercizi.html">
+
+<section class="slide cover">
+  <p class="kicker">TPSI · Il sistema operativo · Lezione 6</p>
+  <h1>Paginazione<br>e segmentazione</h1>
+  <div class="g" style="--c:2;gap:40px;max-width:1500px">
+    <p class="lead">Nella lezione scorsa ogni processo doveva stare tutto di fila, e la RAM si riempiva di buchi. Oggi lo tagliamo in <b>pagine</b> tutte uguali, da mettere in qualunque posto libero, e teniamo in RAM solo quelle che servono. È così che funziona la memoria di ogni PC e di ogni telefono.</p>
+    <div class="card" style="background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.12);color:var(--night-ink)">
+      <p class="tag" style="color:var(--hl)">Alla fine della lezione saprai</p>
+      <ul class="points small">
+        <li>tradurre un indirizzo con la tabella delle pagine</li>
+        <li>calcolare il costo della tabella e il ruolo del TLB</li>
+        <li>descrivere un page fault passo per passo</li>
+        <li>applicare FIFO, LRU e ottimo contando i page fault</li>
+        <li>spiegare l'anomalia di Belady e il thrashing</li>
+        <li>tradurre un indirizzo con la segmentazione</li>
+      </ul>
+    </div>
+  </div>
+  <aside class="notes">Durata: 4 ore di teoria più 2 di laboratorio, oltre agli esercizi a parte. Copre le lezioni del programma classico «L'allocazione non contigua a paginazione statica» (deck paginazione-statica), «La memoria virtuale a paginazione dinamica» (paginazione-dinamica) e «La memoria virtuale a segmentazione» (segmentazione-memoria). Sesta lezione dell'unità, dopo «La memoria: fisica, virtuale, a partizioni». Divisione consigliata: ora 1 slide 2-6 (pagine, traduzione in decimale ed esadecimale); ora 2 slide 7-9 (costo della tabella, TLB, page fault, sostituzione); ora 3 slide 10-12 (FIFO, LRU, ottimo, Belady, thrashing); ora 4 slide 13-17 (segmentazione, pagine da 16 KB, errori, riepilogo). Laboratori: esercizi 17 e 18. Prossima lezione: «Il file system e lo spazio su disco».</aside>
+</section>
+
+<section class="slide" data-es="1">
+  <div class="head"><p class="kicker">Da dove ripartiamo</p><h2>Sappiamo tradurre un indirizzo con base e limite, e sappiamo che la RAM tutta di fila si riempie di buchi: oggi la dividiamo in pezzi uguali</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+    <div class="col">
+      <div class="card soft">
+        <p class="tag">Che cosa sappiamo già</p>
+        <ul class="points small">
+          <li>Il programma usa indirizzi <b>logici</b>; la <b>MMU</b> li traduce in fisici.</li>
+          <li>Con base e limite il processo deve stare <b>tutto di fila</b>.</li>
+          <li>Le partizioni variabili lasciano <b>frammentazione esterna</b>; la compattazione costa.</li>
+          <li>Il <b>page fault</b> è un'eccezione: il kernel carica la parte mancante.</li>
+        </ul>
+      </div>
+      <div class="card bad">
+        <p class="tag">Che cosa non sappiamo ancora</p>
+        <p class="small">Come si traduce un indirizzo se il processo è sparso in tanti pezzi? E quando la RAM è piena, quale pezzo si manda sul disco per far posto?</p>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card">
+        <p class="tag">Che cosa vediamo oggi</p>
+        <table class="data compact">
+          <tr><th>Domanda</th><th>Slide</th></tr>
+          <tr><td>Come si traduce un indirizzo a pagine?</td><td class="mono">3-6</td></tr>
+          <tr><td>Quanto costa la tabella?</td><td class="mono">7</td></tr>
+          <tr><td>Che cosa succede in un page fault?</td><td class="mono">8</td></tr>
+          <tr><td>Quale pagina esce?</td><td class="mono">9-12</td></tr>
+          <tr><td>E se i pezzi avessero un significato?</td><td class="mono">13-14</td></tr>
+        </table>
+      </div>
+      <div class="callout"><b>Il punto di partenza:</b> la paginazione elimina la frammentazione esterna, e la memoria virtuale nasce quando le pagine possono stare anche sul disco.</div>
+    </div>
+  </div>
+  <aside class="notes">Collegamenti: lezione 4 (eccezione 14, page fault), lezione 5 (indirizzi, MMU, frammentazione interna ed esterna, swapping). L'esercizio 1 ripassa la lezione 5.</aside>
+</section>
+
+<section class="slide" data-es="2">
+  <div class="head"><p class="kicker">L'idea</p><h2>Il processo si taglia in pagine e la RAM in frame della stessa misura: ogni pagina va in un frame libero qualunque, e una tabella ricorda dove</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+    <div class="col">
+      <div class="def" data-label="Pagina"><b>Un pezzo del processo</b> di dimensione fissa, di solito 4 KB = 4096 byte.</div>
+      <div class="def" data-label="Frame"><b>Un pezzo della RAM</b> della stessa dimensione, che può ospitare una pagina.</div>
+      <div class="def" data-label="Tabella delle pagine"><b>Per ogni pagina, il frame</b> in cui si trova. Ogni processo ha la sua, e il kernel la cambia nel cambio di contesto.</div>
+    </div>
+    <div class="col">
+      <div class="card">
+        <p class="tag">Un processo da 10 000 byte, pagine da 4096</p>
+        <p class="small">Servono 10 000 ÷ 4096 = 2,44, quindi <b>3 pagine</b>. La terza è usata per 10 000 − 8192 = 1808 byte: si sprecano 4096 − 1808 = <b>2288 byte</b>. È frammentazione interna, ma solo nell'ultima pagina.</p>
+      </div>
+      <div class="callout small"><b>Niente più buchi esterni</b>: qualunque frame libero va bene, anche se è isolato. Non serve più la compattazione.</div>
+      <p class="nota-ai">I server dei chatbot dividono la memoria di ogni conversazione in blocchi, come pagine (PagedAttention, 2023): così non serve un pezzo contiguo per ogni utente, e entrano molte più conversazioni nella stessa GPU.</p>
+    </div>
+  </div>
+  <aside class="notes">Pagina = pezzo logico del processo; frame = pezzo fisico della RAM: è la coppia di termini da fissare subito. Lo spreco medio è mezza pagina per ogni zona del processo (codice, dati, stack…), cioè circa 2 KB: poco rispetto a processi da centinaia di MB. PagedAttention è la tecnica del sistema vLLM (Kwon e altri, 2023) per la cache delle conversazioni nei modelli linguistici: gli autori la presentano proprio come la memoria virtuale a pagine applicata alle GPU. Esercizio 2.</aside>
+</section>
+
+<section class="slide" data-es="3">
+  <div class="head"><p class="kicker">La traduzione</p><h2>Un indirizzo logico si divide in numero di pagina e offset; la tabella sostituisce la pagina con il frame, e l'offset resta uguale</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+    <div class="col">
+      <div class="formula" style="font-size:30px"><small>dall'indirizzo logico</small>p = logico ÷ dimensione (parte intera)<br>d = resto della divisione</div>
+      <div class="formula" style="font-size:30px"><small>all'indirizzo fisico</small>fisico = frame × dimensione + d</div>
+    </div>
+    <div class="col">
+      <div class="def" data-label="Offset"><b>La posizione dentro la pagina</b>: da 0 a dimensione − 1. È uguale nella pagina e nel frame.</div>
+      <div class="card">
+        <p class="tag">Perché pagine da potenze di 2</p>
+        <p class="small">Con pagine da 4096 = 2<sup>12</sup> byte, gli ultimi <b>12 bit</b> dell'indirizzo sono l'offset e gli altri il numero di pagina. La MMU non divide: <b>taglia i bit</b>, e lo fa in un istante.</p>
+      </div>
+      <div class="callout small">Se la tabella non ha la pagina richiesta, o la pagina non è del processo, la MMU genera un'<b>eccezione</b>: page fault, oppure violazione di protezione.</div>
+    </div>
+  </div>
+  <aside class="notes">In decimale si usano divisione intera e resto (in Calc: QUOZIENTE e RESTO; in Java: / e % tra interi). In binario o esadecimale la divisione diventa un taglio: lo vediamo nella slide 6. Esercizio 3.</aside>
+</section>
+
+<section class="slide" data-es="4, 17">
+  <div class="head"><p class="kicker">Esempio svolto</p><h2>Con pagine da 4096 byte l'indirizzo logico 20 500 è nella pagina 5, che sta nel frame 9: il fisico è 36 884</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1.3fr) minmax(0,.7fr)">
+    <div class="col"><svg viewBox="0 0 1100 420" style="width:100%;max-width:1100px;height:auto;background:#fff;border:2px solid var(--line);border-radius:16px" role="img" aria-label="Traduzione con pagine da 4096 byte: l'indirizzo logico 20500 diventa pagina 5 e offset 20; la tabella porta la pagina 5 nel frame 9; l'indirizzo fisico è 9 per 4096 più 20, cioè 36884"><g font-family="Verdana, Arial, sans-serif"><defs><marker id="tpsi-paginazione-fr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="#374151"/></marker></defs><text x="175" y="38" text-anchor="middle" font-size="21" font-weight="700" fill="#374151">Indirizzo logico</text><rect x="20" y="52" width="310" height="60" rx="10" fill="#f3f4f6" stroke="#374151" stroke-width="2"/><text x="175" y="93" text-anchor="middle" font-size="30" font-weight="700" fill="#111827">20500</text><text x="175" y="146" text-anchor="middle" font-size="19" fill="#4b5563">20500 ÷ 4096 = 5, resto 20</text><rect x="20" y="165" width="130" height="64" rx="8" fill="#dcefff" stroke="#0b5d8f" stroke-width="2.5"/><text x="85" y="207" text-anchor="middle" font-size="25" font-weight="700" fill="#0b5d8f">p = 5</text><rect x="150" y="165" width="180" height="64" rx="8" fill="#fff4e0" stroke="#9a5b00" stroke-width="2.5"/><text x="240" y="207" text-anchor="middle" font-size="25" font-weight="700" fill="#9a5b00">d = 20</text><text x="540" y="38" text-anchor="middle" font-size="21" font-weight="700" fill="#374151">Tabella delle pagine</text><rect x="440" y="52" width="200" height="40" fill="#e5e7eb" stroke="#9ca3af" stroke-width="2"/><text x="490" y="79" text-anchor="middle" font-size="18" font-weight="700" fill="#374151">pagina</text><text x="590" y="79" text-anchor="middle" font-size="18" font-weight="700" fill="#374151">frame</text><rect x="440" y="92" width="200" height="40" fill="#fff" stroke="#9ca3af" stroke-width="2"/><line x1="540" y1="92" x2="540" y2="132" stroke="#9ca3af" stroke-width="2"/><text x="490" y="120" text-anchor="middle" font-size="20" font-weight="400" fill="#111827">0</text><text x="590" y="120" text-anchor="middle" font-size="20" font-weight="400" fill="#111827">2</text><rect x="440" y="132" width="200" height="40" fill="#fff" stroke="#9ca3af" stroke-width="2"/><line x1="540" y1="132" x2="540" y2="172" stroke="#9ca3af" stroke-width="2"/><text x="490" y="160" text-anchor="middle" font-size="20" font-weight="400" fill="#111827">1</text><text x="590" y="160" text-anchor="middle" font-size="20" font-weight="400" fill="#111827">7</text><rect x="440" y="172" width="200" height="40" fill="#fff" stroke="#9ca3af" stroke-width="2"/><line x1="540" y1="172" x2="540" y2="212" stroke="#9ca3af" stroke-width="2"/><text x="490" y="200" text-anchor="middle" font-size="20" font-weight="400" fill="#111827">2</text><text x="590" y="200" text-anchor="middle" font-size="20" font-weight="400" fill="#111827">0</text><rect x="440" y="212" width="200" height="40" fill="#fff" stroke="#9ca3af" stroke-width="2"/><line x1="540" y1="212" x2="540" y2="252" stroke="#9ca3af" stroke-width="2"/><text x="490" y="240" text-anchor="middle" font-size="20" font-weight="400" fill="#111827">3</text><text x="590" y="240" text-anchor="middle" font-size="20" font-weight="400" fill="#111827">11</text><rect x="440" y="252" width="200" height="40" fill="#fff" stroke="#9ca3af" stroke-width="2"/><line x1="540" y1="252" x2="540" y2="292" stroke="#9ca3af" stroke-width="2"/><text x="490" y="280" text-anchor="middle" font-size="20" font-weight="400" fill="#111827">4</text><text x="590" y="280" text-anchor="middle" font-size="20" font-weight="400" fill="#111827">4</text><rect x="440" y="292" width="200" height="40" fill="#dcf5e8" stroke="#9ca3af" stroke-width="2"/><line x1="540" y1="292" x2="540" y2="332" stroke="#9ca3af" stroke-width="2"/><text x="490" y="320" text-anchor="middle" font-size="20" font-weight="700" fill="#111827">5</text><text x="590" y="320" text-anchor="middle" font-size="20" font-weight="700" fill="#0b5e43">9</text><rect x="440" y="332" width="200" height="40" fill="#fff" stroke="#9ca3af" stroke-width="2"/><line x1="540" y1="332" x2="540" y2="372" stroke="#9ca3af" stroke-width="2"/><text x="490" y="360" text-anchor="middle" font-size="20" font-weight="400" fill="#111827">6</text><text x="590" y="360" text-anchor="middle" font-size="20" font-weight="400" fill="#111827">3</text><text x="920" y="38" text-anchor="middle" font-size="21" font-weight="700" fill="#374151">Indirizzo fisico</text><rect x="760" y="52" width="320" height="60" rx="10" fill="#f3f4f6" stroke="#374151" stroke-width="2"/><text x="920" y="93" text-anchor="middle" font-size="30" font-weight="700" fill="#111827">36884</text><text x="920" y="146" text-anchor="middle" font-size="19" fill="#4b5563">9 × 4096 + 20 = 36884</text><rect x="760" y="165" width="130" height="64" rx="8" fill="#11845f" stroke="#0b5e43" stroke-width="2.5"/><text x="825" y="207" text-anchor="middle" font-size="25" font-weight="700" fill="#fff">f = 9</text><rect x="890" y="165" width="190" height="64" rx="8" fill="#fff4e0" stroke="#9a5b00" stroke-width="2.5"/><text x="985" y="207" text-anchor="middle" font-size="25" font-weight="700" fill="#9a5b00">d = 20</text><path d="M85 231 L85 312 L436 312" stroke="#374151" stroke-width="2.5" fill="none" marker-end="url(#tpsi-paginazione-fr)"/><path d="M642 312 L825 312 L825 233" stroke="#374151" stroke-width="2.5" fill="none" marker-end="url(#tpsi-paginazione-fr)"/><path d="M240 231 L240 398 L985 398 L985 233" stroke="#374151" stroke-width="2.5" fill="none" marker-end="url(#tpsi-paginazione-fr)"/><text x="830" y="388" text-anchor="middle" font-size="18" fill="#374151">l'offset d non cambia</text></g></svg>
+      <div class="card"><p class="tag">Con la stessa tabella</p><p class="small">Logico 4095: pagina 0, offset 4095, frame 2 → 12 287. Logico 4096: pagina 1, offset 0, frame 7 → 28 672. Due byte vicini nel programma finiscono lontani nella RAM. Logico 30 000: pagina 7, che non è nella tabella: <b>eccezione</b>.</p></div>
+    </div>
+    <div class="esempio">
+      <p class="es-tit">In tre passi</p>
+      <ol>
+        <li><b>Dividi</b>: 20 500 ÷ 4096 = 5 con resto 20, perché 5 × 4096 = 20 480. Pagina 5, offset 20.</li>
+        <li><b>Cerca</b> la pagina 5 nella tabella: frame <b>9</b>.</li>
+        <li><b>Ricomponi</b>: 9 × 4096 + 20 = 36 864 + 20 = <b>36 884</b>.</li>
+      </ol>
+      <p class="es-ris">L'offset non cambia mai</p>
+    </div>
+  </div>
+  <aside class="notes">Errore tipico: moltiplicare la pagina invece del frame, cioè scrivere 5 × 4096 + 20 = 20 500 e ritrovare l'indirizzo logico. Il laboratorio dell'esercizio 17 costruisce in Calc questa stessa MMU, con questa tabella. Esercizio 4 con pagine da 1 KB.</aside>
+</section>
+
+<section class="slide" data-es="5">
+  <div class="head"><p class="kicker">Esempio svolto</p><h2>In esadecimale, con pagine da 4 KB, le ultime tre cifre sono l'offset: per tradurre basta sostituire le cifre davanti</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr)">
+    <div class="esempio">
+      <p class="es-tit">Logico 0x3A7F2, la tabella dice: pagina 0x3A → frame 0x15</p>
+      <ol>
+        <li>4 KB = 4096 = 16<sup>3</sup>: l'offset occupa <b>3 cifre</b> esadecimali.</li>
+        <li>Taglia: 0x3A | 7F2. Pagina <b>0x3A</b>, offset <b>0x7F2</b>.</li>
+        <li>Sostituisci la pagina con il frame: 0x15 | 7F2.</li>
+        <li>Fisico = <b>0x157F2</b>. Nessuna divisione, nessuna moltiplicazione.</li>
+      </ol>
+      <p class="es-ris">Pagine da potenze di 2: la traduzione è un taglia e incolla</p>
+    </div>
+    <div class="col">
+      <table class="data compact">
+        <tr><th>Pagine da</th><th>Bit di offset</th><th>Cifre esadecimali</th></tr>
+        <tr><td class="mono">4 KB = 2<sup>12</sup></td><td class="mono">12</td><td class="mono">3</td></tr>
+        <tr><td class="mono">64 KB = 2<sup>16</sup></td><td class="mono">16</td><td class="mono">4</td></tr>
+        <tr><td class="mono">2 MB = 2<sup>21</sup></td><td class="mono">21</td><td>5 e un bit</td></tr>
+      </table>
+      <div class="card soft"><p class="tag">Verifica in decimale</p><p class="small">0x3A = 58, 0x7F2 = 2034, 0x15 = 21. Fisico = 21 × 4096 + 2034 = 88 050 = 0x157F2.</p></div>
+    </div>
+  </div>
+  <aside class="notes">Ogni cifra esadecimale vale 4 bit: 12 bit di offset sono 3 cifre. Con pagine da 2 MB (le «pagine grandi» di x86-64) 21 bit non sono un numero intero di cifre: si torna al calcolo in binario. Gli indirizzi che si vedono nei messaggi di errore e nel debugger sono in esadecimale proprio per questo. Esercizio 5.</aside>
+</section>
+
+<section class="slide" data-es="6">
+  <div class="head"><p class="kicker">Il costo della tabella</p><h2>La tabella delle pagine occupa memoria e rallenta ogni accesso: i processori la dividono in livelli e tengono le traduzioni recenti nel TLB</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+    <div class="col">
+      <div class="card">
+        <p class="tag">Quanto è grande</p>
+        <p class="small">Indirizzi a 32 bit, pagine da 4 KB: 2<sup>32</sup> ÷ 2<sup>12</sup> = 2<sup>20</sup>, circa un milione di pagine. Con 4 byte per voce: <b>4 MB</b> di tabella per ogni processo.</p>
+        <p class="small">A 64 bit i PC usano 48 bit di indirizzo (256 TB): una tabella piatta avrebbe 2<sup>36</sup> voci. Per questo è divisa in <b>4 livelli</b>, e si creano solo i pezzi che servono.</p>
+      </div>
+      <div class="def" data-label="TLB"><b>Translation Lookaside Buffer</b>: una piccola cache nella MMU con le traduzioni pagina → frame usate di recente.</div>
+    </div>
+    <div class="col">
+      <div class="formula" style="font-size:28px"><small>tempo medio di accesso, tabella a un livello</small>h × 100 ns + (1 − h) × 200 ns</div>
+      <div class="esempio">
+        <p class="es-tit">RAM da 100 ns, TLB che trova la traduzione nel 90% dei casi</p>
+        <ol>
+          <li>Trovata (90%): un accesso, 100 ns.</li>
+          <li>Non trovata (10%): uno per la tabella e uno per il dato, 200 ns.</li>
+          <li>0,9 × 100 + 0,1 × 200 = 90 + 20 = <b>110 ns</b>.</li>
+        </ol>
+        <p class="es-ris">Il TLB riduce il costo della tabella al 10%</p>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">Nei programmi reali il TLB trova la traduzione ben oltre il 99% delle volte, grazie alla località. Con 4 livelli una mancanza nel TLB costerebbe fino a 4 accessi in più, ma anche le voci della tabella finiscono in cache. I processori recenti per server hanno 5 livelli e 57 bit di indirizzo. Il TLB va svuotato (o marcato) a ogni cambio di processo: anche questo fa parte del costo del cambio di contesto. Esercizio 6.</aside>
+</section>
+
+<section class="slide" data-es="7, 8">
+  <div class="head"><p class="kicker">Paginazione dinamica</p><h2>Con la memoria virtuale una pagina può essere sul disco: la MMU lo scopre dal bit di validità e genera un page fault, e il kernel la carica</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr)">
+    <div class="card">
+      <p class="tag">Un page fault, passo per passo</p>
+      <ol class="small" style="margin:0;padding-left:30px;display:flex;flex-direction:column;gap:8px;font-size:25px">
+        <li>La MMU trova nella tabella il <b>bit di validità</b> a 0: eccezione, <b>page fault</b>.</li>
+        <li>Il kernel controlla che l'indirizzo sia del processo; se no, lo chiude.</li>
+        <li>Cerca un <b>frame libero</b>; se non c'è, ne libera uno con l'algoritmo di sostituzione.</li>
+        <li>Legge la pagina dal disco. Intanto il processo è in <b>attesa</b> e la CPU va a un altro.</li>
+        <li>Aggiorna la tabella: frame e bit di validità a 1. Il processo torna <b>pronto</b>.</li>
+        <li>Quando riparte, <b>ripete l'istruzione</b>, che ora funziona.</li>
+      </ol>
+    </div>
+    <div class="col">
+      <div class="formula" style="font-size:27px"><small>tempo medio con i page fault</small>(1 − f) × 100 ns + f × tempo del disco</div>
+      <div class="card">
+        <p class="tag">Un page fault ogni 1000 accessi, SSD da 100 µs</p>
+        <p class="small">0,999 × 100 + 0,001 × 100 000 = 99,9 + 100 = <b>199,9 ns</b>: la memoria sembra <b>due volte</b> più lenta. Con un page fault ogni 100 000 accessi: circa 101 ns.</p>
+      </div>
+      <div class="callout small">Si chiama paginazione <b>dinamica</b> (o su richiesta) perché una pagina entra in RAM solo la prima volta che serve.</div>
+    </div>
+  </div>
+  <aside class="notes">È il punto in cui si uniscono le lezioni 3 (stati), 4 (eccezione 14, interrupt del disco che sveglia il processo) e 5 (memoria virtuale). Il conto usa 100 µs per una lettura da SSD, un ordine di grandezza; con un disco magnetico da 8 ms lo stesso tasso di page fault porta il tempo medio a circa 8100 ns, 81 volte più lento. Per questo i page fault devono essere rarissimi. Esercizi 7 e 8.</aside>
+</section>
+
+<section class="slide" data-es="10">
+  <div class="head"><p class="kicker">Sostituzione</p><h2>Quando la RAM è piena, una pagina deve uscire: FIFO toglie la più vecchia, LRU la meno usata di recente, l'ottimo quella che servirà più tardi</h2></div>
+  <div class="g" style="--c:3">
+    <div class="card">
+      <p class="tag">FIFO</p>
+      <p class="small">Esce la pagina <b>entrata per prima</b>, come in una coda.</p>
+      <p class="small"><b>Pro</b>: facilissimo. <b>Contro</b>: può buttare fuori una pagina usata in continuazione, solo perché è vecchia.</p>
+    </div>
+    <div class="card">
+      <p class="tag">LRU</p>
+      <p class="small">Least Recently Used: esce la pagina <b>usata meno di recente</b>, guardando indietro.</p>
+      <p class="small"><b>Pro</b>: sfrutta la località, va quasi come l'ottimo. <b>Contro</b>: ricordare l'ultimo uso di ogni pagina costa.</p>
+    </div>
+    <div class="card">
+      <p class="tag">Ottimo (OPT)</p>
+      <p class="small">Esce la pagina che <b>servirà più tardi</b>, o mai più, guardando avanti.</p>
+      <p class="small"><b>Pro</b>: il minimo possibile di page fault. <b>Contro</b>: bisogna conoscere il futuro; si usa solo per confronto.</p>
+    </div>
+  </div>
+  <div class="callout small" style="margin-top:20px">Se la pagina che esce è stata <b>modificata</b> (bit «dirty» a 1), prima va scritta sul disco; se no, basta sovrascriverla. I sistemi veri usano approssimazioni di LRU, con un <b>bit di riferimento</b> che la MMU accende a ogni uso.</div>
+  <aside class="notes">L'algoritmo dell'orologio (seconda possibilità) è l'approssimazione di LRU più nota: scorre le pagine in cerchio e salva quelle con il bit di riferimento a 1, azzerandolo. Linux e Windows usano varianti più complesse, ma l'idea è questa. Esercizio 10.</aside>
+</section>
+
+<section class="slide" data-es="9">
+  <div class="head"><p class="kicker">Esempio svolto</p><h2>FIFO con 3 frame sulla sequenza 1 3 0 3 5 6 3 1 6 5 2 3: dieci page fault su dodici riferimenti</h2></div>
+  <svg viewBox="0 0 1362 314" style="width:100%;max-width:1362px;height:auto;background:#fff;border:2px solid var(--line);border-radius:16px" role="img" aria-label="FIFO con 3 frame sulla sequenza 1 3 0 3 5 6 3 1 6 5 2 3: 10 page fault"><g font-family="Verdana, Arial, sans-serif"><text x="134" y="47.0" text-anchor="end" font-size="20" font-weight="700" fill="#374151">pagina</text><text x="134" y="105.0" text-anchor="end" font-size="20" fill="#374151">frame 0</text><text x="134" y="163.0" text-anchor="end" font-size="20" fill="#374151">frame 1</text><text x="134" y="221.0" text-anchor="end" font-size="20" fill="#374151">frame 2</text><text x="134" y="279.0" text-anchor="end" font-size="20" font-weight="700" fill="#b42318">fault</text><rect x="153" y="14" width="94" height="50" rx="8" fill="#0f172a"/><text x="200.0" y="48.0" text-anchor="middle" font-size="26" font-weight="700" fill="#fff">1</text><rect x="153" y="71" width="94" height="52" rx="6" fill="#fde2e1" stroke="#cbd5e1" stroke-width="2"/><text x="200.0" y="106.0" text-anchor="middle" font-size="25" font-weight="700" fill="#b42318">1</text><rect x="153" y="129" width="94" height="52" rx="6" fill="#fff" stroke="#cbd5e1" stroke-width="2"/><rect x="153" y="187" width="94" height="52" rx="6" fill="#fff" stroke="#cbd5e1" stroke-width="2"/><text x="200.0" y="281.0" text-anchor="middle" font-size="28" font-weight="700" fill="#b42318">×</text><rect x="253" y="14" width="94" height="50" rx="8" fill="#0f172a"/><text x="300.0" y="48.0" text-anchor="middle" font-size="26" font-weight="700" fill="#fff">3</text><rect x="253" y="71" width="94" height="52" rx="6" fill="#fff" stroke="#cbd5e1" stroke-width="2"/><text x="300.0" y="106.0" text-anchor="middle" font-size="25" font-weight="400" fill="#111827">1</text><rect x="253" y="129" width="94" height="52" rx="6" fill="#fde2e1" stroke="#cbd5e1" stroke-width="2"/><text x="300.0" y="164.0" text-anchor="middle" font-size="25" font-weight="700" fill="#b42318">3</text><rect x="253" y="187" width="94" height="52" rx="6" fill="#fff" stroke="#cbd5e1" stroke-width="2"/><text x="300.0" y="281.0" text-anchor="middle" font-size="28" font-weight="700" fill="#b42318">×</text><rect x="353" y="14" width="94" height="50" rx="8" fill="#0f172a"/><text x="400.0" y="48.0" text-anchor="middle" font-size="26" font-weight="700" fill="#fff">0</text><rect x="353" y="71" width="94" height="52" rx="6" fill="#fff" stroke="#cbd5e1" stroke-width="2"/><text x="400.0" y="106.0" text-anchor="middle" font-size="25" font-weight="400" fill="#111827">1</text><rect x="353" y="129" width="94" height="52" rx="6" fill="#fff" stroke="#cbd5e1" stroke-width="2"/><text x="400.0" y="164.0" text-anchor="middle" font-size="25" font-weight="400" fill="#111827">3</text><rect x="353" y="187" width="94" height="52" rx="6" fill="#fde2e1" stroke="#cbd5e1" stroke-width="2"/><text x="400.0" y="222.0" text-anchor="middle" font-size="25" font-weight="700" fill="#b42318">0</text><text x="400.0" y="281.0" text-anchor="middle" font-size="28" font-weight="700" fill="#b42318">×</text><rect x="453" y="14" width="94" height="50" rx="8" fill="#0f172a"/><text x="500.0" y="48.0" text-anchor="middle" font-size="26" font-weight="700" fill="#fff">3</text><rect x="453" y="71" width="94" height="52" rx="6" fill="#fff" stroke="#cbd5e1" stroke-width="2"/><text x="500.0" y="106.0" text-anchor="middle" font-size="25" font-weight="400" fill="#111827">1</text><rect x="453" y="129" width="94" height="52" rx="6" fill="#fff" stroke="#cbd5e1" stroke-width="2"/><text x="500.0" y="164.0" text-anchor="middle" font-size="25" font-weight="400" fill="#111827">3</text><rect x="453" y="187" width="94" height="52" rx="6" fill="#fff" stroke="#cbd5e1" stroke-width="2"/><text x="500.0" y="222.0" text-anchor="middle" font-size="25" font-weight="400" fill="#111827">0</text><rect x="553" y="14" width="94" height="50" rx="8" fill="#0f172a"/><text x="600.0" y="48.0" text-anchor="middle" font-size="26" font-weight="700" fill="#fff">5</text><rect x="553" y="71" width="94" height="52" rx="6" fill="#fde2e1" stroke="#cbd5e1" stroke-width="2"/><text x="600.0" y="106.0" text-anchor="middle" font-size="25" font-weight="700" fill="#b42318">5</text><rect x="553" y="129" width="94" height="52" rx="6" fill="#fff" stroke="#cbd5e1" stroke-width="2"/><text x="600.0" y="164.0" text-anchor="middle" font-size="25" font-weight="400" fill="#111827">3</text><rect x="553" y="187" width="94" height="52" rx="6" fill="#fff" stroke="#cbd5e1" stroke-width="2"/><text x="600.0" y="222.0" text-anchor="middle" font-size="25" font-weight="400" fill="#111827">0</text><text x="600.0" y="281.0" text-anchor="middle" font-size="28" font-weight="700" fill="#b42318">×</text><rect x="653" y="14" width="94" height="50" rx="8" fill="#0f172a"/><text x="700.0" y="48.0" text-anchor="middle" font-size="26" font-weight="700" fill="#fff">6</text><rect x="653" y="71" width="94" height="52" rx="6" fill="#fff" stroke="#cbd5e1" stroke-width="2"/><text x="700.0" y="106.0" text-anchor="middle" font-size="25" font-weight="400" fill="#111827">5</text><rect x="653" y="129" width="94" height="52" rx="6" fill="#fde2e1" stroke="#cbd5e1" stroke-width="2"/><text x="700.0" y="164.0" text-anchor="middle" font-size="25" font-weight="700" fill="#b42318">6</text><rect x="653" y="187" width="94" height="52" rx="6" fill="#fff" stroke="#cbd5e1" stroke-width="2"/><text x="700.0" y="222.0" text-anchor="middle" font-size="25" font-weight="400" fill="#111827">0</text><text x="700.0" y="281.0" text-anchor="middle" font-size="28" font-weight="700" fill="#b42318">×</text><rect x="753" y="14" width="94" height="50" rx="8" fill="#0f172a"/><text x="800.0" y="48.0" text-anchor="middle" font-size="26" font-weight="700" fill="#fff">3</text><rect x="753" y="71" width="94" height="52" rx="6" fill="#fff" stroke="#cbd5e1" stroke-width="2"/><text x="800.0" y="106.0" text-anchor="middle" font-size="25" font-weight="400" fill="#111827">5</text><rect x="753" y="129" width="94" height="52" rx="6" fill="#fff" stroke="#cbd5e1" stroke-width="2"/><text x="800.0" y="164.0" text-anchor="middle" font-size="25" font-weight="400" fill="#111827">6</text><rect x="753" y="187" width="94" height="52" rx="6" fill="#fde2e1" stroke="#cbd5e1" stroke-width="2"/><text x="800.0" y="222.0" text-anchor="middle" font-size="25" font-weight="700" fill="#b42318">3</text><text x="800.0" y="281.0" text-anchor="middle" font-size="28" font-weight="700" fill="#b42318">×</text><rect x="853" y="14" width="94" height="50" rx="8" fill="#0f172a"/><text x="900.0" y="48.0" text-anchor="middle" font-size="26" font-weight="700" fill="#fff">1</text><rect x="853" y="71" width="94" height="52" rx="6" fill="#fde2e1" stroke="#cbd5e1" stroke-width="2"/><text x="900.0" y="106.0" text-anchor="middle" font-size="25" font-weight="700" fill="#b42318">1</text><rect x="853" y="129" width="94" height="52" rx="6" fill="#fff" stroke="#cbd5e1" stroke-width="2"/><text x="900.0" y="164.0" text-anchor="middle" font-size="25" font-weight="400" fill="#111827">6</text><rect x="853" y="187" width="94" height="52" rx="6" fill="#fff" stroke="#cbd5e1" stroke-width="2"/><text x="900.0" y="222.0" text-anchor="middle" font-size="25" font-weight="400" fill="#111827">3</text><text x="900.0" y="281.0" text-anchor="middle" font-size="28" font-weight="700" fill="#b42318">×</text><rect x="953" y="14" width="94" height="50" rx="8" fill="#0f172a"/><text x="1000.0" y="48.0" text-anchor="middle" font-size="26" font-weight="700" fill="#fff">6</text><rect x="953" y="71" width="94" height="52" rx="6" fill="#fff" stroke="#cbd5e1" stroke-width="2"/><text x="1000.0" y="106.0" text-anchor="middle" font-size="25" font-weight="400" fill="#111827">1</text><rect x="953" y="129" width="94" height="52" rx="6" fill="#fff" stroke="#cbd5e1" stroke-width="2"/><text x="1000.0" y="164.0" text-anchor="middle" font-size="25" font-weight="400" fill="#111827">6</text><rect x="953" y="187" width="94" height="52" rx="6" fill="#fff" stroke="#cbd5e1" stroke-width="2"/><text x="1000.0" y="222.0" text-anchor="middle" font-size="25" font-weight="400" fill="#111827">3</text><rect x="1053" y="14" width="94" height="50" rx="8" fill="#0f172a"/><text x="1100.0" y="48.0" text-anchor="middle" font-size="26" font-weight="700" fill="#fff">5</text><rect x="1053" y="71" width="94" height="52" rx="6" fill="#fff" stroke="#cbd5e1" stroke-width="2"/><text x="1100.0" y="106.0" text-anchor="middle" font-size="25" font-weight="400" fill="#111827">1</text><rect x="1053" y="129" width="94" height="52" rx="6" fill="#fde2e1" stroke="#cbd5e1" stroke-width="2"/><text x="1100.0" y="164.0" text-anchor="middle" font-size="25" font-weight="700" fill="#b42318">5</text><rect x="1053" y="187" width="94" height="52" rx="6" fill="#fff" stroke="#cbd5e1" stroke-width="2"/><text x="1100.0" y="222.0" text-anchor="middle" font-size="25" font-weight="400" fill="#111827">3</text><text x="1100.0" y="281.0" text-anchor="middle" font-size="28" font-weight="700" fill="#b42318">×</text><rect x="1153" y="14" width="94" height="50" rx="8" fill="#0f172a"/><text x="1200.0" y="48.0" text-anchor="middle" font-size="26" font-weight="700" fill="#fff">2</text><rect x="1153" y="71" width="94" height="52" rx="6" fill="#fff" stroke="#cbd5e1" stroke-width="2"/><text x="1200.0" y="106.0" text-anchor="middle" font-size="25" font-weight="400" fill="#111827">1</text><rect x="1153" y="129" width="94" height="52" rx="6" fill="#fff" stroke="#cbd5e1" stroke-width="2"/><text x="1200.0" y="164.0" text-anchor="middle" font-size="25" font-weight="400" fill="#111827">5</text><rect x="1153" y="187" width="94" height="52" rx="6" fill="#fde2e1" stroke="#cbd5e1" stroke-width="2"/><text x="1200.0" y="222.0" text-anchor="middle" font-size="25" font-weight="700" fill="#b42318">2</text><text x="1200.0" y="281.0" text-anchor="middle" font-size="28" font-weight="700" fill="#b42318">×</text><rect x="1253" y="14" width="94" height="50" rx="8" fill="#0f172a"/><text x="1300.0" y="48.0" text-anchor="middle" font-size="26" font-weight="700" fill="#fff">3</text><rect x="1253" y="71" width="94" height="52" rx="6" fill="#fde2e1" stroke="#cbd5e1" stroke-width="2"/><text x="1300.0" y="106.0" text-anchor="middle" font-size="25" font-weight="700" fill="#b42318">3</text><rect x="1253" y="129" width="94" height="52" rx="6" fill="#fff" stroke="#cbd5e1" stroke-width="2"/><text x="1300.0" y="164.0" text-anchor="middle" font-size="25" font-weight="400" fill="#111827">5</text><rect x="1253" y="187" width="94" height="52" rx="6" fill="#fff" stroke="#cbd5e1" stroke-width="2"/><text x="1300.0" y="222.0" text-anchor="middle" font-size="25" font-weight="400" fill="#111827">2</text><text x="1300.0" y="281.0" text-anchor="middle" font-size="28" font-weight="700" fill="#b42318">×</text></g></svg>
+  <div class="g" style="grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);margin-top:18px">
+    <div class="esempio">
+      <p class="es-tit">Come si legge la tabella</p>
+      <ol>
+        <li>Ogni colonna è un riferimento; × segna un page fault, in rosso la pagina appena caricata.</li>
+        <li>1, 3, 0 riempiono i frame liberi: 3 page fault. 3 c'è già.</li>
+        <li>5 butta fuori 1 (il più vecchio), 6 butta fuori 3, poi 3 butta fuori 0…</li>
+      </ol>
+      <p class="es-ris">10 page fault: solo 3 e 6 al secondo giro si trovano in RAM</p>
+    </div>
+    <div class="card bad"><p class="tag">Il difetto di FIFO</p><p class="small">La pagina 3 è usata spesso (4 volte su 12), ma FIFO la butta fuori al riferimento 6 solo perché era entrata presto, e un attimo dopo deve ricaricarla.</p></div>
+  </div>
+  <aside class="notes">Svolgerlo alla lavagna con una colonna alla volta, tenendo accanto la coda FIFO dei frame (ordine di ingresso). Errore tipico: considerare «più vecchia» la pagina usata meno di recente, cioè fare LRU per sbaglio. Risultato verificato con uno script. Esercizio 9 con un'altra sequenza.</aside>
+</section>
+
+<section class="slide" data-es="19">
+  <div class="head"><p class="kicker">Esempio svolto</p><h2>Sulla stessa sequenza LRU fa 9 page fault e l'ottimo 7: guardare il passato aiuta, conoscere il futuro di più</h2></div>
+  <div class="g" style="--c:2">
+    <div class="col"><p class="tag" style="margin:0">LRU · 9 page fault</p><svg viewBox="0 0 834 314" style="width:100%;max-width:834px;height:auto;background:#fff;border:2px solid var(--line);border-radius:16px" role="img" aria-label="LRU con 3 frame sulla sequenza 1 3 0 3 5 6 3 1 6 5 2 3: 9 page fault"><g font-family="Verdana, Arial, sans-serif"><text x="134" y="47.0" text-anchor="end" font-size="20" font-weight="700" fill="#374151">pagina</text><text x="134" y="105.0" text-anchor="end" font-size="20" fill="#374151">frame 0</text><text x="134" y="163.0" text-anchor="end" font-size="20" fill="#374151">frame 1</text><text x="134" y="221.0" text-anchor="end" font-size="20" fill="#374151">frame 2</text><text x="134" y="279.0" text-anchor="end" font-size="20" font-weight="700" fill="#b42318">fault</text><rect x="153" y="14" width="50" height="50" rx="8" fill="#0f172a"/><text x="178.0" y="48.0" text-anchor="middle" font-size="26" font-weight="700" fill="#fff">1</text><rect x="153" y="71" width="50" height="52" rx="6" fill="#fde2e1" stroke="#cbd5e1" stroke-width="2"/><text x="178.0" y="106.0" text-anchor="middle" font-size="25" font-weight="700" fill="#b42318">1</text><rect x="153" y="129" width="50" height="52" rx="6" fill="#fff" stroke="#cbd5e1" stroke-width="2"/><rect x="153" y="187" width="50" height="52" rx="6" fill="#fff" stroke="#cbd5e1" stroke-width="2"/><text x="178.0" y="281.0" text-anchor="middle" font-size="28" font-weight="700" fill="#b42318">×</text><rect x="209" y="14" width="50" height="50" rx="8" fill="#0f172a"/><text x="234.0" y="48.0" text-anchor="middle" font-size="26" font-weight="700" fill="#fff">3</text><rect x="209" y="71" width="50" height="52" rx="6" fill="#fff" stroke="#cbd5e1" stroke-width="2"/><text x="234.0" y="106.0" text-anchor="middle" font-size="25" font-weight="400" fill="#111827">1</text><rect x="209" y="129" width="50" height="52" rx="6" fill="#fde2e1" stroke="#cbd5e1" stroke-width="2"/><text x="234.0" y="164.0" text-anchor="middle" font-size="25" font-weight="700" fill="#b42318">3</text><rect x="209" y="187" width="50" height="52" rx="6" fill="#fff" stroke="#cbd5e1" stroke-width="2"/><text x="234.0" y="281.0" text-anchor="middle" font-size="28" font-weight="700" fill="#b42318">×</text><rect x="265" y="14" width="50" height="50" rx="8" fill="#0f172a"/><text x="290.0" y="48.0" text-anchor="middle" font-size="26" font-weight="700" fill="#fff">0</text><rect x="265" y="71" width="50" height="52" rx="6" fill="#fff" stroke="#cbd5e1" stroke-width="2"/><text x="290.0" y="106.0" text-anchor="middle" font-size="25" font-weight="400" fill="#111827">1</text><rect x="265" y="129" width="50" height="52" rx="6" fill="#fff" stroke="#cbd5e1" stroke-width="2"/><text x="290.0" y="164.0" text-anchor="middle" font-size="25" font-weight="400" fill="#111827">3</text><rect x="265" y="187" width="50" height="52" rx="6" fill="#fde2e1" stroke="#cbd5e1" stroke-width="2"/><text x="290.0" y="222.0" text-anchor="middle" font-size="25" font-weight="700" fill="#b42318">0</text><text x="290.0" y="281.0" text-anchor="middle" font-size="28" font-weight="700" fill="#b42318">×</text><rect x="321" y="14" width="50" height="50" rx="8" fill="#0f172a"/><text x="346.0" y="48.0" text-anchor="middle" font-size="26" font-weight="700" fill="#fff">3</text><rect x="321" y="71" width="50" height="52" rx="6" fill="#fff" stroke="#cbd5e1" stroke-width="2"/><text x="346.0" y="106.0" text-anchor="middle" font-size="25" font-weight="400" fill="#111827">1</text><rect x="321" y="129" width="50" height="52" rx="6" fill="#fff" stroke="#cbd5e1" stroke-width="2"/><text x="346.0" y="164.0" text-anchor="middle" font-size="25" font-weight="400" fill="#111827">3</text><rect x="321" y="187" width="50" height="52" rx="6" fill="#fff" stroke="#cbd5e1" stroke-width="2"/><text x="346.0" y="222.0" text-anchor="middle" font-size="25" font-weight="400" fill="#111827">0</text><rect x="377" y="14" width="50" height="50" rx="8" fill="#0f172a"/><text x="402.0" y="48.0" text-anchor="middle" font-size="26" font-weight="700" fill="#fff">5</text><rect x="377" y="71" width="50" height="52" rx="6" fill="#fde2e1" stroke="#cbd5e1" stroke-width="2"/><text x="402.0" y="106.0" text-anchor="middle" font-size="25" font-weight="700" fill="#b42318">5</text><rect x="377" y="129" width="50" height="52" rx="6" fill="#fff" stroke="#cbd5e1" stroke-width="2"/><text x="402.0" y="164.0" text-anchor="middle" font-size="25" font-weight="400" fill="#111827">3</text><rect x="377" y="187" width="50" height="52" rx="6" fill="#fff" stroke="#cbd5e1" stroke-width="2"/><text x="402.0" y="222.0" text-anchor="middle" font-size="25" font-weight="400" fill="#111827">0</text><text x="402.0" y="281.0" text-anchor="middle" font-size="28" font-weight="700" fill="#b42318">×</text><rect x="433" y="14" width="50" height="50" rx="8" fill="#0f172a"/><text x="458.0" y="48.0" text-anchor="middle" font-size="26" font-weight="700" fill="#fff">6</text><rect x="433" y="71" width="50" height="52" rx="6" fill="#fff" stroke="#cbd5e1" stroke-width="2"/><text x="458.0" y="106.0" text-anchor="middle" font-size="25" font-weight="400" fill="#111827">5</text><rect x="433" y="129" width="50" height="52" rx="6" fill="#fff" stroke="#cbd5e1" stroke-width="2"/><text x="458.0" y="164.0" text-anchor="middle" font-size="25" font-weight="400" fill="#111827">3</text><rect x="433" y="187" width="50" height="52" rx="6" fill="#fde2e1" stroke="#cbd5e1" stroke-width="2"/><text x="458.0" y="222.0" text-anchor="middle" font-size="25" font-weight="700" fill="#b42318">6</text><text x="458.0" y="281.0" text-anchor="middle" font-size="28" font-weight="700" fill="#b42318">×</text><rect x="489" y="14" width="50" height="50" rx="8" fill="#0f172a"/><text x="514.0" y="48.0" text-anchor="middle" font-size="26" font-weight="700" fill="#fff">3</text><rect x="489" y="71" width="50" height="52" rx="6" fill="#fff" stroke="#cbd5e1" stroke-width="2"/><text x="514.0" y="106.0" text-anchor="middle" font-size="25" font-weight="400" fill="#111827">5</text><rect x="489" y="129" width="50" height="52" rx="6" fill="#fff" stroke="#cbd5e1" stroke-width="2"/><text x="514.0" y="164.0" text-anchor="middle" font-size="25" font-weight="400" fill="#111827">3</text><rect x="489" y="187" width="50" height="52" rx="6" fill="#fff" stroke="#cbd5e1" stroke-width="2"/><text x="514.0" y="222.0" text-anchor="middle" font-size="25" font-weight="400" fill="#111827">6</text><rect x="545" y="14" width="50" height="50" rx="8" fill="#0f172a"/><text x="570.0" y="48.0" text-anchor="middle" font-size="26" font-weight="700" fill="#fff">1</text><rect x="545" y="71" width="50" height="52" rx="6" fill="#fde2e1" stroke="#cbd5e1" stroke-width="2"/><text x="570.0" y="106.0" text-anchor="middle" font-size="25" font-weight="700" fill="#b42318">1</text><rect x="545" y="129" width="50" height="52" rx="6" fill="#fff" stroke="#cbd5e1" stroke-width="2"/><text x="570.0" y="164.0" text-anchor="middle" font-size="25" font-weight="400" fill="#111827">3</text><rect x="545" y="187" width="50" height="52" rx="6" fill="#fff" stroke="#cbd5e1" stroke-width="2"/><text x="570.0" y="222.0" text-anchor="middle" font-size="25" font-weight="400" fill="#111827">6</text><text x="570.0" y="281.0" text-anchor="middle" font-size="28" font-weight="700" fill="#b42318">×</text><rect x="601" y="14" width="50" height="50" rx="8" fill="#0f172a"/><text x="626.0" y="48.0" text-anchor="middle" font-size="26" font-weight="700" fill="#fff">6</text><rect x="601" y="71" width="50" height="52" rx="6" fill="#fff" stroke="#cbd5e1" stroke-width="2"/><text x="626.0" y="106.0" text-anchor="middle" font-size="25" font-weight="400" fill="#111827">1</text><rect x="601" y="129" width="50" height="52" rx="6" fill="#fff" stroke="#cbd5e1" stroke-width="2"/><text x="626.0" y="164.0" text-anchor="middle" font-size="25" font-weight="400" fill="#111827">3</text><rect x="601" y="187" width="50" height="52" rx="6" fill="#fff" stroke="#cbd5e1" stroke-width="2"/><text x="626.0" y="222.0" text-anchor="middle" font-size="25" font-weight="400" fill="#111827">6</text><rect x="657" y="14" width="50" height="50" rx="8" fill="#0f172a"/><text x="682.0" y="48.0" text-anchor="middle" font-size="26" font-weight="700" fill="#fff">5</text><rect x="657" y="71" width="50" height="52" rx="6" fill="#fff" stroke="#cbd5e1" stroke-width="2"/><text x="682.0" y="106.0" text-anchor="middle" font-size="25" font-weight="400" fill="#111827">1</text><rect x="657" y="129" width="50" height="52" rx="6" fill="#fde2e1" stroke="#cbd5e1" stroke-width="2"/><text x="682.0" y="164.0" text-anchor="middle" font-size="25" font-weight="700" fill="#b42318">5</text><rect x="657" y="187" width="50" height="52" rx="6" fill="#fff" stroke="#cbd5e1" stroke-width="2"/><text x="682.0" y="222.0" text-anchor="middle" font-size="25" font-weight="400" fill="#111827">6</text><text x="682.0" y="281.0" text-anchor="middle" font-size="28" font-weight="700" fill="#b42318">×</text><rect x="713" y="14" width="50" height="50" rx="8" fill="#0f172a"/><text x="738.0" y="48.0" text-anchor="middle" font-size="26" font-weight="700" fill="#fff">2</text><rect x="713" y="71" width="50" height="52" rx="6" fill="#fde2e1" stroke="#cbd5e1" stroke-width="2"/><text x="738.0" y="106.0" text-anchor="middle" font-size="25" font-weight="700" fill="#b42318">2</text><rect x="713" y="129" width="50" height="52" rx="6" fill="#fff" stroke="#cbd5e1" stroke-width="2"/><text x="738.0" y="164.0" text-anchor="middle" font-size="25" font-weight="400" fill="#111827">5</text><rect x="713" y="187" width="50" height="52" rx="6" fill="#fff" stroke="#cbd5e1" stroke-width="2"/><text x="738.0" y="222.0" text-anchor="middle" font-size="25" font-weight="400" fill="#111827">6</text><text x="738.0" y="281.0" text-anchor="middle" font-size="28" font-weight="700" fill="#b42318">×</text><rect x="769" y="14" width="50" height="50" rx="8" fill="#0f172a"/><text x="794.0" y="48.0" text-anchor="middle" font-size="26" font-weight="700" fill="#fff">3</text><rect x="769" y="71" width="50" height="52" rx="6" fill="#fff" stroke="#cbd5e1" stroke-width="2"/><text x="794.0" y="106.0" text-anchor="middle" font-size="25" font-weight="400" fill="#111827">2</text><rect x="769" y="129" width="50" height="52" rx="6" fill="#fff" stroke="#cbd5e1" stroke-width="2"/><text x="794.0" y="164.0" text-anchor="middle" font-size="25" font-weight="400" fill="#111827">5</text><rect x="769" y="187" width="50" height="52" rx="6" fill="#fde2e1" stroke="#cbd5e1" stroke-width="2"/><text x="794.0" y="222.0" text-anchor="middle" font-size="25" font-weight="700" fill="#b42318">3</text><text x="794.0" y="281.0" text-anchor="middle" font-size="28" font-weight="700" fill="#b42318">×</text></g></svg></div>
+    <div class="col"><p class="tag" style="margin:0">Ottimo · 7 page fault</p><svg viewBox="0 0 834 314" style="width:100%;max-width:834px;height:auto;background:#fff;border:2px solid var(--line);border-radius:16px" role="img" aria-label="OPT con 3 frame sulla sequenza 1 3 0 3 5 6 3 1 6 5 2 3: 7 page fault"><g font-family="Verdana, Arial, sans-serif"><text x="134" y="47.0" text-anchor="end" font-size="20" font-weight="700" fill="#374151">pagina</text><text x="134" y="105.0" text-anchor="end" font-size="20" fill="#374151">frame 0</text><text x="134" y="163.0" text-anchor="end" font-size="20" fill="#374151">frame 1</text><text x="134" y="221.0" text-anchor="end" font-size="20" fill="#374151">frame 2</text><text x="134" y="279.0" text-anchor="end" font-size="20" font-weight="700" fill="#b42318">fault</text><rect x="153" y="14" width="50" height="50" rx="8" fill="#0f172a"/><text x="178.0" y="48.0" text-anchor="middle" font-size="26" font-weight="700" fill="#fff">1</text><rect x="153" y="71" width="50" height="52" rx="6" fill="#fde2e1" stroke="#cbd5e1" stroke-width="2"/><text x="178.0" y="106.0" text-anchor="middle" font-size="25" font-weight="700" fill="#b42318">1</text><rect x="153" y="129" width="50" height="52" rx="6" fill="#fff" stroke="#cbd5e1" stroke-width="2"/><rect x="153" y="187" width="50" height="52" rx="6" fill="#fff" stroke="#cbd5e1" stroke-width="2"/><text x="178.0" y="281.0" text-anchor="middle" font-size="28" font-weight="700" fill="#b42318">×</text><rect x="209" y="14" width="50" height="50" rx="8" fill="#0f172a"/><text x="234.0" y="48.0" text-anchor="middle" font-size="26" font-weight="700" fill="#fff">3</text><rect x="209" y="71" width="50" height="52" rx="6" fill="#fff" stroke="#cbd5e1" stroke-width="2"/><text x="234.0" y="106.0" text-anchor="middle" font-size="25" font-weight="400" fill="#111827">1</text><rect x="209" y="129" width="50" height="52" rx="6" fill="#fde2e1" stroke="#cbd5e1" stroke-width="2"/><text x="234.0" y="164.0" text-anchor="middle" font-size="25" font-weight="700" fill="#b42318">3</text><rect x="209" y="187" width="50" height="52" rx="6" fill="#fff" stroke="#cbd5e1" stroke-width="2"/><text x="234.0" y="281.0" text-anchor="middle" font-size="28" font-weight="700" fill="#b42318">×</text><rect x="265" y="14" width="50" height="50" rx="8" fill="#0f172a"/><text x="290.0" y="48.0" text-anchor="middle" font-size="26" font-weight="700" fill="#fff">0</text><rect x="265" y="71" width="50" height="52" rx="6" fill="#fff" stroke="#cbd5e1" stroke-width="2"/><text x="290.0" y="106.0" text-anchor="middle" font-size="25" font-weight="400" fill="#111827">1</text><rect x="265" y="129" width="50" height="52" rx="6" fill="#fff" stroke="#cbd5e1" stroke-width="2"/><text x="290.0" y="164.0" text-anchor="middle" font-size="25" font-weight="400" fill="#111827">3</text><rect x="265" y="187" width="50" height="52" rx="6" fill="#fde2e1" stroke="#cbd5e1" stroke-width="2"/><text x="290.0" y="222.0" text-anchor="middle" font-size="25" font-weight="700" fill="#b42318">0</text><text x="290.0" y="281.0" text-anchor="middle" font-size="28" font-weight="700" fill="#b42318">×</text><rect x="321" y="14" width="50" height="50" rx="8" fill="#0f172a"/><text x="346.0" y="48.0" text-anchor="middle" font-size="26" font-weight="700" fill="#fff">3</text><rect x="321" y="71" width="50" height="52" rx="6" fill="#fff" stroke="#cbd5e1" stroke-width="2"/><text x="346.0" y="106.0" text-anchor="middle" font-size="25" font-weight="400" fill="#111827">1</text><rect x="321" y="129" width="50" height="52" rx="6" fill="#fff" stroke="#cbd5e1" stroke-width="2"/><text x="346.0" y="164.0" text-anchor="middle" font-size="25" font-weight="400" fill="#111827">3</text><rect x="321" y="187" width="50" height="52" rx="6" fill="#fff" stroke="#cbd5e1" stroke-width="2"/><text x="346.0" y="222.0" text-anchor="middle" font-size="25" font-weight="400" fill="#111827">0</text><rect x="377" y="14" width="50" height="50" rx="8" fill="#0f172a"/><text x="402.0" y="48.0" text-anchor="middle" font-size="26" font-weight="700" fill="#fff">5</text><rect x="377" y="71" width="50" height="52" rx="6" fill="#fff" stroke="#cbd5e1" stroke-width="2"/><text x="402.0" y="106.0" text-anchor="middle" font-size="25" font-weight="400" fill="#111827">1</text><rect x="377" y="129" width="50" height="52" rx="6" fill="#fff" stroke="#cbd5e1" stroke-width="2"/><text x="402.0" y="164.0" text-anchor="middle" font-size="25" font-weight="400" fill="#111827">3</text><rect x="377" y="187" width="50" height="52" rx="6" fill="#fde2e1" stroke="#cbd5e1" stroke-width="2"/><text x="402.0" y="222.0" text-anchor="middle" font-size="25" font-weight="700" fill="#b42318">5</text><text x="402.0" y="281.0" text-anchor="middle" font-size="28" font-weight="700" fill="#b42318">×</text><rect x="433" y="14" width="50" height="50" rx="8" fill="#0f172a"/><text x="458.0" y="48.0" text-anchor="middle" font-size="26" font-weight="700" fill="#fff">6</text><rect x="433" y="71" width="50" height="52" rx="6" fill="#fff" stroke="#cbd5e1" stroke-width="2"/><text x="458.0" y="106.0" text-anchor="middle" font-size="25" font-weight="400" fill="#111827">1</text><rect x="433" y="129" width="50" height="52" rx="6" fill="#fff" stroke="#cbd5e1" stroke-width="2"/><text x="458.0" y="164.0" text-anchor="middle" font-size="25" font-weight="400" fill="#111827">3</text><rect x="433" y="187" width="50" height="52" rx="6" fill="#fde2e1" stroke="#cbd5e1" stroke-width="2"/><text x="458.0" y="222.0" text-anchor="middle" font-size="25" font-weight="700" fill="#b42318">6</text><text x="458.0" y="281.0" text-anchor="middle" font-size="28" font-weight="700" fill="#b42318">×</text><rect x="489" y="14" width="50" height="50" rx="8" fill="#0f172a"/><text x="514.0" y="48.0" text-anchor="middle" font-size="26" font-weight="700" fill="#fff">3</text><rect x="489" y="71" width="50" height="52" rx="6" fill="#fff" stroke="#cbd5e1" stroke-width="2"/><text x="514.0" y="106.0" text-anchor="middle" font-size="25" font-weight="400" fill="#111827">1</text><rect x="489" y="129" width="50" height="52" rx="6" fill="#fff" stroke="#cbd5e1" stroke-width="2"/><text x="514.0" y="164.0" text-anchor="middle" font-size="25" font-weight="400" fill="#111827">3</text><rect x="489" y="187" width="50" height="52" rx="6" fill="#fff" stroke="#cbd5e1" stroke-width="2"/><text x="514.0" y="222.0" text-anchor="middle" font-size="25" font-weight="400" fill="#111827">6</text><rect x="545" y="14" width="50" height="50" rx="8" fill="#0f172a"/><text x="570.0" y="48.0" text-anchor="middle" font-size="26" font-weight="700" fill="#fff">1</text><rect x="545" y="71" width="50" height="52" rx="6" fill="#fff" stroke="#cbd5e1" stroke-width="2"/><text x="570.0" y="106.0" text-anchor="middle" font-size="25" font-weight="400" fill="#111827">1</text><rect x="545" y="129" width="50" height="52" rx="6" fill="#fff" stroke="#cbd5e1" stroke-width="2"/><text x="570.0" y="164.0" text-anchor="middle" font-size="25" font-weight="400" fill="#111827">3</text><rect x="545" y="187" width="50" height="52" rx="6" fill="#fff" stroke="#cbd5e1" stroke-width="2"/><text x="570.0" y="222.0" text-anchor="middle" font-size="25" font-weight="400" fill="#111827">6</text><rect x="601" y="14" width="50" height="50" rx="8" fill="#0f172a"/><text x="626.0" y="48.0" text-anchor="middle" font-size="26" font-weight="700" fill="#fff">6</text><rect x="601" y="71" width="50" height="52" rx="6" fill="#fff" stroke="#cbd5e1" stroke-width="2"/><text x="626.0" y="106.0" text-anchor="middle" font-size="25" font-weight="400" fill="#111827">1</text><rect x="601" y="129" width="50" height="52" rx="6" fill="#fff" stroke="#cbd5e1" stroke-width="2"/><text x="626.0" y="164.0" text-anchor="middle" font-size="25" font-weight="400" fill="#111827">3</text><rect x="601" y="187" width="50" height="52" rx="6" fill="#fff" stroke="#cbd5e1" stroke-width="2"/><text x="626.0" y="222.0" text-anchor="middle" font-size="25" font-weight="400" fill="#111827">6</text><rect x="657" y="14" width="50" height="50" rx="8" fill="#0f172a"/><text x="682.0" y="48.0" text-anchor="middle" font-size="26" font-weight="700" fill="#fff">5</text><rect x="657" y="71" width="50" height="52" rx="6" fill="#fde2e1" stroke="#cbd5e1" stroke-width="2"/><text x="682.0" y="106.0" text-anchor="middle" font-size="25" font-weight="700" fill="#b42318">5</text><rect x="657" y="129" width="50" height="52" rx="6" fill="#fff" stroke="#cbd5e1" stroke-width="2"/><text x="682.0" y="164.0" text-anchor="middle" font-size="25" font-weight="400" fill="#111827">3</text><rect x="657" y="187" width="50" height="52" rx="6" fill="#fff" stroke="#cbd5e1" stroke-width="2"/><text x="682.0" y="222.0" text-anchor="middle" font-size="25" font-weight="400" fill="#111827">6</text><text x="682.0" y="281.0" text-anchor="middle" font-size="28" font-weight="700" fill="#b42318">×</text><rect x="713" y="14" width="50" height="50" rx="8" fill="#0f172a"/><text x="738.0" y="48.0" text-anchor="middle" font-size="26" font-weight="700" fill="#fff">2</text><rect x="713" y="71" width="50" height="52" rx="6" fill="#fde2e1" stroke="#cbd5e1" stroke-width="2"/><text x="738.0" y="106.0" text-anchor="middle" font-size="25" font-weight="700" fill="#b42318">2</text><rect x="713" y="129" width="50" height="52" rx="6" fill="#fff" stroke="#cbd5e1" stroke-width="2"/><text x="738.0" y="164.0" text-anchor="middle" font-size="25" font-weight="400" fill="#111827">3</text><rect x="713" y="187" width="50" height="52" rx="6" fill="#fff" stroke="#cbd5e1" stroke-width="2"/><text x="738.0" y="222.0" text-anchor="middle" font-size="25" font-weight="400" fill="#111827">6</text><text x="738.0" y="281.0" text-anchor="middle" font-size="28" font-weight="700" fill="#b42318">×</text><rect x="769" y="14" width="50" height="50" rx="8" fill="#0f172a"/><text x="794.0" y="48.0" text-anchor="middle" font-size="26" font-weight="700" fill="#fff">3</text><rect x="769" y="71" width="50" height="52" rx="6" fill="#fff" stroke="#cbd5e1" stroke-width="2"/><text x="794.0" y="106.0" text-anchor="middle" font-size="25" font-weight="400" fill="#111827">2</text><rect x="769" y="129" width="50" height="52" rx="6" fill="#fff" stroke="#cbd5e1" stroke-width="2"/><text x="794.0" y="164.0" text-anchor="middle" font-size="25" font-weight="400" fill="#111827">3</text><rect x="769" y="187" width="50" height="52" rx="6" fill="#fff" stroke="#cbd5e1" stroke-width="2"/><text x="794.0" y="222.0" text-anchor="middle" font-size="25" font-weight="400" fill="#111827">6</text></g></svg></div>
+  </div>
+  <div class="g" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr);margin-top:18px">
+    <div class="card"><p class="tag">Arriva la pagina 5, con 1, 3, 0 in RAM</p><p class="small"><b>LRU</b> guarda indietro: 1 è stata usata per l'ultima volta prima delle altre, esce 1. <b>Ottimo</b> guarda avanti: 3 e 1 serviranno presto, 0 mai più: esce 0.</p></div>
+    <table class="data compact">
+      <tr><th>Algoritmo</th><th>Page fault</th><th>Si può realizzare?</th></tr>
+      <tr><td>FIFO</td><td class="mono">10</td><td>sì, facilmente</td></tr>
+      <tr><td>LRU</td><td class="mono">9</td><td>sì, in modo approssimato</td></tr>
+      <tr><td>Ottimo</td><td class="mono">7</td><td>no: serve il futuro</td></tr>
+    </table>
+  </div>
+  <aside class="notes">L'ottimo serve come metro di paragone: nessun algoritmo può fare meno di 7 page fault su questa sequenza con 3 frame. Per i primi 3 riferimenti tutti e tre gli algoritmi fanno page fault per forza (frame vuoti). A parità (pagine mai più usate), l'ottimo può scegliere una qualunque: il numero di page fault non cambia. Il compito di realtà (esercizio 19) chiede di scrivere in Java un contatore di page fault per FIFO e LRU.</aside>
+</section>
+
+<section class="slide" data-es="11">
+  <div class="head"><p class="kicker">Due sorprese</p><h2>Con FIFO più frame possono dare più page fault, e con troppi processi la CPU passa il tempo ad aspettare il disco</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+    <div class="col">
+      <div class="card">
+        <p class="tag">L'anomalia di Belady, 1969</p>
+        <p class="small">Sequenza 1 2 3 4 1 2 5 1 2 3 4 5 con FIFO: <b>9</b> page fault con 3 frame, <b>10</b> con 4 frame. Più RAM, più page fault.</p>
+        <p class="small">LRU e l'ottimo non hanno questa anomalia: con LRU la stessa sequenza scende da 10 a 8.</p>
+      </div>
+      <div class="callout small">László Bélády la scoprì all'IBM studiando proprio i sistemi a pagine: è il motivo per cui nessuno usa FIFO puro.</div>
+    </div>
+    <div class="col">
+      <div class="def" data-label="Thrashing"><b>Il sistema passa più tempo a spostare pagine che a lavorare</b>: ogni processo ha troppo pochi frame e fa page fault in continuazione.</div>
+      <div class="card bad">
+        <p class="tag">Come si riconosce</p>
+        <p class="small">Disco sempre al 100%, CPU quasi ferma, il computer non risponde. Aprire altri programmi peggiora le cose.</p>
+      </div>
+      <div class="card soft"><p class="tag">La cura</p><p class="small">Dare a ogni processo le pagine che usa in quel periodo (il suo <b>insieme di lavoro</b>), e sospendere qualche processo se non bastano. Oppure più RAM.</p></div>
+    </div>
+  </div>
+  <aside class="notes">Belady, Nelson e Shedler descrissero l'anomalia nel 1969. Il concetto di insieme di lavoro (working set) e l'analisi del thrashing sono di Peter Denning, 1968. Un caso familiare: un PC con 4 GB di RAM e decine di schede aperte, con il disco sempre occupato. Su Windows la colonna «Errori di pagina» di Gestione attività cresce velocissima. Esercizio 11.</aside>
+</section>
+
+<section class="slide" data-es="13, 18">
+  <div class="head"><p class="kicker">Segmentazione</p><h2>Con la segmentazione il processo si divide in parti con un significato, codice, dati, stack, ognuna con la sua base, il suo limite e i suoi permessi</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+    <div class="col">
+      <div class="def" data-label="Segmento"><b>Una parte logica del processo</b>, di dimensione variabile: il codice, i dati globali, lo stack, lo heap.</div>
+      <div class="formula" style="font-size:28px"><small>indirizzo logico = (segmento, offset)</small>se offset &lt; limite: fisico = base + offset</div>
+      <div class="callout small">È base e limite della lezione 5, ma con una coppia per ogni segmento, scritta nella <b>tabella dei segmenti</b>.</div>
+    </div>
+    <div class="col">
+      <table class="data compact">
+        <tr><th></th><th>Paginazione</th><th>Segmentazione</th></tr>
+        <tr><td>Pezzi</td><td>tutti uguali</td><td>di misura variabile</td></tr>
+        <tr><td>Significato</td><td>nessuno</td><td>codice, dati, stack</td></tr>
+        <tr><td>Frammentazione</td><td>interna, poca</td><td>esterna, come le partizioni</td></tr>
+        <tr><td>Protezione</td><td>per pagina</td><td>per segmento, naturale</td></tr>
+      </table>
+      <div class="card">
+        <p class="tag">Oggi</p>
+        <p class="small">I PC a 64 bit usano un modello <b>piatto</b>: i segmenti hanno base 0 e tutto il lavoro lo fa la paginazione. Codice, dati e stack restano, ma come zone di pagine con permessi diversi.</p>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">I permessi per zona sono ancora fondamentali: il codice è leggibile ed eseguibile ma non scrivibile, lo stack e i dati sono scrivibili ma non eseguibili (bit NX), e questo blocca molti attacchi. Con la segmentazione paginata (usata per esempio dai processori x86 a 32 bit) ogni segmento è a sua volta diviso in pagine. Il laboratorio dell'esercizio 18 mostra le zone di un processo Linux in /proc/self/maps. Esercizio 13.</aside>
+</section>
+
+<section class="slide" data-es="12">
+  <div class="head"><p class="kicker">Esempio svolto</p><h2>Con la tabella dei segmenti, (1, 2500) diventa 52 500, mentre (2, 2100) esce dallo stack e genera un'eccezione</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr)">
+    <div class="col">
+      <table class="data compact">
+        <tr><th>Segmento</th><th>Contenuto</th><th>Base</th><th>Limite</th></tr>
+        <tr><td class="mono">0</td><td>codice</td><td class="mono">20 000</td><td class="mono">6000</td></tr>
+        <tr><td class="mono">1</td><td>dati</td><td class="mono">50 000</td><td class="mono">3000</td></tr>
+        <tr><td class="mono">2</td><td>stack</td><td class="mono">8000</td><td class="mono">2000</td></tr>
+      </table>
+      <div class="card bad"><p class="tag">Due eccezioni diverse</p><p class="small">(2, 2100): offset oltre il limite. Scrivere nel segmento 0, il codice, che è solo leggibile: violazione dei permessi, anche con un offset valido.</p></div>
+    </div>
+    <div class="esempio">
+      <p class="es-tit">Quattro indirizzi logici</p>
+      <ol>
+        <li><b>(1, 2500)</b>: 2500 &lt; 3000. Fisico = 50 000 + 2500 = <b>52 500</b>.</li>
+        <li><b>(0, 5999)</b>: ultimo byte del codice. Fisico = 20 000 + 5999 = <b>25 999</b>.</li>
+        <li><b>(2, 1999)</b>: ultimo byte dello stack. Fisico = 8000 + 1999 = <b>9999</b>.</li>
+        <li><b>(2, 2100)</b>: 2100 ≥ 2000, fuori dallo stack: <b>eccezione</b>.</li>
+      </ol>
+      <p class="es-ris">Prima il controllo con il limite, poi la somma</p>
+    </div>
+  </div>
+  <aside class="notes">Uno stack che cresce oltre il suo limite è lo «stack overflow»: in Java la JVM lo segnala con StackOverflowError, per esempio con una ricorsione senza caso base. Errore tipico: sommare base e offset senza il controllo, e dare 10 100 come risultato del quarto indirizzo. Risultati verificati con uno script. Esercizio 12.</aside>
+</section>
+
+<section class="slide" data-es="14">
+  <div class="head"><p class="kicker">Esempio svolto · caso nuovo</p><h2>I Mac con processore Apple e i telefoni Android recenti usano pagine da 16 KB: la stessa traduzione, con un offset più lungo</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr)">
+    <div class="esempio">
+      <p class="es-tit">Logico 100 000, pagine da 16 KB = 16 384 byte</p>
+      <ol>
+        <li>100 000 ÷ 16 384 = 6 con resto 100 000 − 98 304 = <b>1696</b>.</li>
+        <li>Pagina 6 → frame 3 (dalla tabella).</li>
+        <li>Fisico = 3 × 16 384 + 1696 = 49 152 + 1696 = <b>50 848</b>.</li>
+        <li>16 KB = 2<sup>14</sup>: l'offset ha 14 bit invece di 12.</li>
+      </ol>
+      <p class="es-ris">Pagine 4 volte più grandi, tabella 4 volte più piccola</p>
+    </div>
+    <div class="col">
+      <table class="data compact">
+        <tr><th></th><th>Pagine da 4 KB</th><th>Pagine da 16 KB</th></tr>
+        <tr><td>Pagine con 48 bit</td><td class="mono">2<sup>36</sup></td><td class="mono">2<sup>34</sup></td></tr>
+        <tr><td>Memoria coperta dal TLB</td><td>x</td><td>4x</td></tr>
+        <tr><td>Spreco medio per zona</td><td class="mono">2 KB</td><td class="mono">8 KB</td></tr>
+      </table>
+      <div class="callout small">Da novembre 2025 Google Play chiede che le nuove app e gli aggiornamenti per Android 15 e successivi funzionino anche con pagine da 16 KB: le app che davano per scontati i 4 KB vanno ricompilate.</div>
+    </div>
+  </div>
+  <aside class="notes">Il vantaggio è che con lo stesso numero di voci il TLB copre più memoria, quindi meno mancanze, e le tabelle sono più piccole; lo svantaggio è più frammentazione interna. Lo spreco medio è mezza pagina per zona. I Mac con processori Apple usano pagine da 16 KB dal 2020. Il requisito di Google Play riguarda soprattutto le app con codice nativo (C o C++): un'app tutta in Java o Kotlin di solito funziona senza modifiche. La data è quella annunciata da Google per le app che puntano ad Android 15 o successivi; per alcune app era prevista una proroga su richiesta. Esercizio 14.</aside>
+</section>
+
+<section class="slide" data-es="15">
+  <div class="head"><p class="kicker">Attenzione</p><h2>Gli errori più comuni su pagine e segmenti</h2></div>
+  <div class="errori">
+    <div class="no">«Fisico = pagina × dimensione + offset.»</div>
+    <div class="si">Si moltiplica il frame, non la pagina.</div>
+    <div class="no">«Anche l'offset cambia nella traduzione.»</div>
+    <div class="si">L'offset resta identico: cambia solo pagina → frame.</div>
+    <div class="no">«La paginazione non spreca niente.»</div>
+    <div class="si">Niente fuori, ma l'ultima pagina è spesso mezza vuota.</div>
+    <div class="no">«Page fault = errore del programma.»</div>
+    <div class="si">È normale: la pagina era sul disco e il kernel la carica.</div>
+    <div class="no">«FIFO toglie la pagina usata meno di recente.»</div>
+    <div class="si">Quella entrata per prima; quella è LRU.</div>
+    <div class="no">«Più frame, sempre meno page fault.»</div>
+    <div class="si">Con FIFO no: anomalia di Belady.</div>
+    <div class="no">«L'ottimo si usa nei sistemi veri.»</div>
+    <div class="si">Serve il futuro: si usa solo come confronto.</div>
+    <div class="no">«Nella segmentazione si somma e basta.»</div>
+    <div class="si">Prima si controlla offset &lt; limite.</div>
+  </div>
+  <aside class="notes">Ripasso prima della verifica: coprire la colonna destra e far correggere a voce. L'esercizio 15 riprende alcuni errori nel riassunto di un compagno.</aside>
+</section>
+
+<section class="slide dark" data-es="16, 20">
+  <div class="head"><p class="kicker">Riepilogo</p><h2>Che cosa portiamo a casa</h2></div>
+  <div class="g" style="--c:2">
+    <ul class="points">
+      <li><b>Pagine</b> del processo in <b>frame</b> della RAM, in posti qualunque</li>
+      <li>p = logico ÷ dimensione, d = resto; fisico = frame × dimensione + d</li>
+      <li>Tabella a livelli e <b>TLB</b> per non rallentare</li>
+      <li><b>Page fault</b>: eccezione, lettura dal disco, istruzione ripetuta</li>
+      <li>FIFO, <b>LRU</b>, ottimo; anomalia di Belady con FIFO</li>
+      <li><b>Thrashing</b>: troppi page fault, niente lavoro</li>
+      <li><b>Segmenti</b> con base, limite e permessi</li>
+    </ul>
+    <div class="col">
+      <div class="callout hl small"><b>In verifica:</b> tradurre indirizzi a pagine in decimale ed esadecimale; calcolare il numero di pagine e lo spreco; il tempo medio con TLB e page fault; contare i page fault con FIFO, LRU e ottimo su una sequenza; spiegare Belady e thrashing; tradurre indirizzi con una tabella dei segmenti.</div>
+      <dl class="glossario">
+        <dt>Pagina</dt><dd>pezzo di dimensione fissa del processo</dd>
+        <dt>Frame</dt><dd>pezzo della RAM grande come una pagina</dd>
+        <dt>Offset</dt><dd>posizione dentro la pagina o il segmento</dd>
+        <dt>TLB</dt><dd>cache delle traduzioni recenti</dd>
+        <dt>Page fault</dt><dd>pagina non in RAM: la carica il kernel</dd>
+        <dt>LRU</dt><dd>esce la pagina usata meno di recente</dd>
+        <dt>Thrashing</dt><dd>più tempo a spostare pagine che a lavorare</dd>
+        <dt>Segmento</dt><dd>parte logica con base, limite e permessi</dd>
+      </dl>
+    </div>
+  </div>
+  <aside class="notes">Prossima lezione del percorso: «Il file system e lo spazio su disco», dove blocchi, tabelle e frammentazione tornano, ma sul disco. Gli esercizi sono nel file a parte: traduzioni in decimale ed esadecimale, costo della tabella e TLB, page fault, FIFO, LRU e ottimo, Belady e thrashing, segmentazione, pagine da 16 KB, un riassunto da correggere, domande da verifica, due laboratori e un compito di realtà in Java.</aside>
+</section>
+
+<script src="percorso.js"></script>
+</body>
+</html>
