@@ -17,6 +17,7 @@ Uso: python3 strumenti/percorso/genera.py [AAAA-MM-GG]
 """
 import json
 import os
+import re
 import sys
 import datetime
 
@@ -36,14 +37,24 @@ def rows():
         if key.startswith("_"):
             continue
         for cid in CLASSES.get(key, [key]):
-            for i, e in enumerate(items):
+            seq = 0
+            for e in items:
                 deck = e.get("deck")
+                if e.get("extra"):
+                    # Extra facoltativo: in fondo al Programma, come aggiornamenti/2026-12-03-5g-cyber-extra.sql
+                    n = re.match(r"^Cybersecurity avanzata ([0-9]):", e["t"])
+                    p = 1000 + (int(n.group(1)) if n else seq + 1) * 10
+                    descr = ("Extra facoltativo, fuori dalla sequenza del programma. " + e["d"]) if e.get("d") else None
+                else:
+                    seq += 1
+                    p = seq * 10
+                    descr = e.get("d")
                 pdf = None
                 if deck and os.path.exists(os.path.join(ROOT, "sito", "contenuti", "percorso", deck + ".pdf")):
                     pdf = "contenuti/percorso/" + deck + ".pdf"
                 if deck and not os.path.exists(os.path.join(ROOT, "sito", "contenuti", "percorso", deck + ".html")):
                     sys.exit("deck mancante: " + deck)
-                out.append({"c": cid, "p": (i + 1) * 10, "t": e["t"], "da": e["da"], "d": e.get("d"),
+                out.append({"c": cid, "p": p, "t": e["t"], "da": e["da"], "d": descr or None,
                             "url": ("contenuti/percorso/" + deck + ".html") if deck else None, "pdf": pdf})
     return out
 

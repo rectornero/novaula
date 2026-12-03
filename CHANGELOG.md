@@ -5,6 +5,16 @@ Every change to the app gets a new version here, newest first, and the same numb
 Versions follow MAJOR.MINOR.PATCH: MAJOR when the way students or the teacher use the app changes,
 MINOR for new features, PATCH for fixes. Each entry names any SQL in `aggiornamenti/` it needs.
 
+## 3.3.3 (3 Dec 2026): Nuovo percorso SQL keeps the 5G extras at the end; tools for the lesson writers
+`aggiornamenti/2026-12-02-nuovo-percorso.sql` is regenerated (still not applied; same rules: backup first, additive).
+- The 8 «Cybersecurity avanzata» lessons of 5G are marked as extras in `strumenti/percorso/programma.json`, so the
+  Nuovo percorso puts them at positions 1010-1080 with «Extra facoltativo» in front of their description, like
+  `2026-12-03-5g-cyber-extra.sql` does. The two SQL files now agree whichever runs first.
+- Nero chose parallel writers for the rest of the Nuovo percorso (desk, 3 Dec). New in `strumenti/percorso/`: the
+  writers' brief (`BRIEF.md`, with the approved WBS lesson as the quality bar), `fonti.json` (the classic decks
+  behind each new lesson), `controlla.js` (checks links, quizzes, ids, overflow and errors of a lesson and its
+  exercises) and `pdf.js` (makes the PDFs). No change to the app.
+
 ## 3.3.2 (3 Dec 2026): 5G advanced cyber lessons become extras
 Needs `aggiornamenti/2026-12-03-5g-cyber-extra.sql` (moves and renames rows, deletes nothing).
 - Nero's desk answer (3 Dec): "The advanced lessons aren't needed. Make them extras." The 8 «Cybersecurity avanzata»
