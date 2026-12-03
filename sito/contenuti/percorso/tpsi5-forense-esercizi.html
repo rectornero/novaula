@@ -1,0 +1,384 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Esercizi · Informatica forense · Novaula</title>
+<link rel="stylesheet" href="percorso.css">
+</head>
+<body data-accent="rosa" data-lezione="tpsi5-forense.html">
+
+<section class="slide dark">
+  <div class="head"><p class="kicker">Esercizi · Informatica forense</p><h2>Prima ripassa, poi allenati, poi mettiti alla prova</h2></div>
+  <p class="small" style="color:var(--night-muted)">Livelli: <b style="color:#7fe0b0">Base</b> ricordare e riconoscere · <b style="color:#9cbcff">Intermedio</b> applicare a un caso · <b style="color:#ffb98a">Avanzato</b> costruire da soli. Casi, persone, account e log sono inventati. Nei laboratori si lavora solo su un'immagine creata da te nella tua cartella: mai chiavette, telefoni o PC veri. Laboratori e compito di realtà si consegnano su Google Classroom.</p>
+  <ol class="indice-es" data-auto></ol>
+  <aside class="notes">Ordine consigliato: 1 a inizio lezione; 2-4 e 9, 11 nella prima ora; 5, 6, 10, 12 e 13 nella seconda; 7, 8 e 14 nella terza; 15 come ripasso o prova scritta. Laboratori: 16 nella prima ora, 17 nella seconda, 18 nella terza; 19 è il compito di realtà; 20 a fine lezione. Gli esercizi 1-15 e 20 si correggono da soli con «Controlla» o «Rivela». REGOLA: i laboratori 16 e 17 usano solo Python 3 (libreria standard) e scrivono solo nella cartella dello studente; il 18 usa LibreOffice Calc. Nessun programma forense da installare, nessun dispositivo vero, nessun collegamento a Internet. Script provati offline con Python 3; hash e tempi ricalcolati con uno script.</aside>
+</section>
+
+<section class="slide" data-rif="2">
+  <p class="liv" data-l="1">Base · Ripasso delle lezioni precedenti</p>
+  <h2>Ripasso: hash, e-mail e Wireshark</h2>
+  <div class="g" style="--c:3">
+    <div class="poll" data-id="tpsi5-forense-rip1" data-tipo="quiz" data-risposta="A">
+      <p class="q" style="font-size:26px">In un file da 1 GB cambi un solo bit. L'hash SHA-256…</p>
+      <ol style="grid-template-columns:1fr;gap:12px"><li>cambia completamente</li><li>cambia di un bit</li><li>resta uguale</li><li>diventa più lungo</li></ol>
+      <p class="why">Effetto valanga: cambia circa metà dei bit dell'hash. Per questo un hash uguale dice che la copia è identica.</p>
+    </div>
+    <div class="poll" data-id="tpsi5-forense-rip2" data-tipo="quiz" data-risposta="B">
+      <p class="q" style="font-size:26px">Le righe Received di una mail si leggono…</p>
+      <ol style="grid-template-columns:1fr;gap:12px"><li>dall'alto: la prima è il mittente</li><li>dal basso: la più bassa è il primo server</li><li>in ordine alfabetico</li><li>solo la prima</li></ol>
+      <p class="why">Ogni server aggiunge la sua riga in cima. Ogni riga ha la sua ora con il fuso: una piccola timeline.</p>
+    </div>
+    <div class="poll" data-id="tpsi5-forense-rip3" data-tipo="quiz" data-risposta="C">
+      <p class="q" style="font-size:26px">Catturare con Wireshark il traffico dei compagni sul Wi-Fi della scuola è…</p>
+      <ol style="grid-template-columns:1fr;gap:12px"><li>permesso, se non si leggono password</li><li>permesso in laboratorio</li><li>reato di intercettazione (art. 617-quater)</li><li>vietato solo di notte</li></ol>
+      <p class="why">Prendere conoscenza di comunicazioni altrui è reato. Anche chi indaga raccoglie solo ciò che è autorizzato a raccogliere.</p>
+    </div>
+  </div>
+  <aside class="notes">Ripasso distanziato di «Password, hash e salt», «Anatomia di un'e-mail» e «Wireshark». Il primo quesito prepara la slide 6, il secondo la slide 10.</aside>
+</section>
+
+<section class="slide" data-rif="4">
+  <p class="liv" data-l="1">Base · Metti in ordine</p>
+  <h2>Ordina dal più volatile al più stabile</h2>
+  <ol class="puzzle-ordina" data-id="tpsi5-forense-volatili">
+    <li>Registri e cache del processore</li>
+    <li>Memoria RAM, con le chiavi di cifratura</li>
+    <li>Tabella ARP e connessioni di rete</li>
+    <li>File temporanei</li>
+    <li>Disco</li>
+    <li>Log su un server remoto</li>
+    <li>Backup su nastro in archivio</li>
+  </ol>
+  <aside class="notes">Ordine dell'RFC 3227. Rilancio a voce: perché la RAM viene prima del disco anche se il disco contiene molti più dati? Perché si perde allo spegnimento, e con la cifratura contiene l'unica chiave per leggere il disco.</aside>
+</section>
+
+<section class="slide" data-rif="5">
+  <p class="liv" data-l="1">Base · Dividi in categorie</p>
+  <h2>Copia dei file o immagine forense?</h2>
+  <div class="puzzle-categorie" data-id="tpsi5-forense-copie" style="--cols:2">
+    <div class="cat"><h4>Copia dei file</h4><ul><li>trascinare le cartelle su un disco esterno</li><li>copia solo i file visibili</li><li>le date di creazione cambiano</li></ul></div>
+    <div class="cat"><h4>Immagine forense</h4><ul><li>copia tutti i settori, bit per bit</li><li>contiene anche i file cancellati</li><li>si verifica con l'hash</li><li>si fa attraverso un write blocker</li></ul></div>
+  </div>
+  <aside class="notes">Spunto: la copia dei file va benissimo per un backup, non per una prova. Il backup serve a ripartire, l'immagine a dimostrare.</aside>
+</section>
+
+<section class="slide" data-rif="6">
+  <p class="liv" data-l="2">Intermedio · Quiz a trabocchetto</p>
+  <h2>Che cosa prova un hash</h2>
+  <div class="g" style="--c:2">
+    <div class="poll" data-id="tpsi5-forense-hash" data-tipo="quiz" data-risposta="D">
+      <p class="q" style="font-size:26px">L'hash SHA-256 dell'immagine coincide con quello del disco originale. Che cosa è dimostrato?</p>
+      <ol style="grid-template-columns:1fr;gap:12px"><li>Che il proprietario del disco è colpevole</li><li>Che sul disco non ci sono virus</li><li>Che nessuno aveva mai toccato il disco prima del sequestro</li><li>Che la copia è identica al disco nel momento dell'acquisizione</li></ol>
+      <p class="why">L'hash prova l'identità tra copia e originale, e basta. Non dice chi ha scritto i file né che cosa è successo prima dell'acquisizione.</p>
+    </div>
+    <div class="poll" data-id="tpsi5-forense-md5" data-tipo="quiz" data-risposta="B">
+      <p class="q" style="font-size:26px">Un vecchio verbale usa solo MD5. Che cosa si fa oggi?</p>
+      <ol style="grid-template-columns:1fr;gap:12px"><li>Si usa solo MD5, per coerenza</li><li>Si calcola SHA-256, eventualmente affiancato a MD5</li><li>Non si calcola nessun hash: basta il sigillo</li><li>Si cifra l'immagine al posto dell'hash</li></ol>
+      <p class="why">Per MD5 si sanno costruire collisioni: da solo non basta più. SHA-256 è lo standard; MD5 si può affiancare per confronto con i vecchi documenti.</p>
+    </div>
+  </div>
+  <aside class="notes">Distrattore C del primo quesito: è il più insidioso, perché l'hash viene calcolato solo al momento dell'acquisizione. Per il prima servono la catena di custodia e le altre fonti.</aside>
+</section>
+
+<section class="slide" data-rif="10">
+  <p class="liv" data-l="1">Base · Abbina</p>
+  <h2>Abbina ogni traccia a ciò che racconta</h2>
+  <dl class="puzzle-abbina" data-id="tpsi5-forense-tracce">
+    <dt>Evento 4624</dt><dd>Accesso riuscito a Windows</dd>
+    <dt>Evento 4625</dt><dd>Accesso fallito</dd>
+    <dt>Evento 1102</dt><dd>Registro di sicurezza cancellato</dd>
+    <dt>Chiave USBSTOR</dt><dd>Chiavette USB collegate al PC</dd>
+    <dt>Righe Received</dt><dd>Il percorso di una mail tra i server</dd>
+    <dt>Ora con la Z</dt><dd>Un orario in UTC</dd>
+  </dl>
+  <aside class="notes">Rilancio: tanti 4625 di fila seguiti da un 4624 fanno pensare a un attacco a forza bruta riuscito. Un 1102 in mezzo alla notte è a sua volta una traccia.</aside>
+</section>
+
+<section class="slide" data-rif="9">
+  <p class="liv" data-l="2">Intermedio · Quiz</p>
+  <h2>Le date dei file</h2>
+  <div class="g" style="--c:2">
+    <div class="poll" data-id="tpsi5-forense-firma" data-tipo="quiz" data-risposta="C">
+      <p class="q" style="font-size:26px">Su una chiavetta, RELAZIONE.ODT ha modifica 05/03/2026 16:20 e creazione 09/03/2026 08:02. Che cosa è più probabile?</p>
+      <ol style="grid-template-columns:1fr;gap:12px"><li>L'orologio del PC era rotto</li><li>Il file è stato falsificato</li><li>Il file è stato copiato sulla chiavetta il 9 marzo</li><li>Il file è stato scritto il 9 marzo e modificato il 5</li></ol>
+      <p class="why">La creazione è quella della copia sul nuovo volume; la modifica resta quella del file di partenza. È la firma della copia.</p>
+    </div>
+    <div class="poll" data-id="tpsi5-forense-fat2s" data-tipo="quiz" data-risposta="A">
+      <p class="q" style="font-size:26px">Su una chiavetta FAT due file salvati a un secondo di distanza hanno la stessa ora di modifica. Perché?</p>
+      <ol style="grid-template-columns:1fr;gap:12px"><li>FAT salva la modifica con una precisione di 2 secondi</li><li>FAT salva solo le ore e i minuti</li><li>È un segno di timestomping</li><li>La chiavetta è guasta</li></ol>
+      <p class="why">FAT conserva i secondi divisi per 2: due istanti vicini possono finire sulla stessa ora. Si annota come limite, non è un indizio.</p>
+    </div>
+  </div>
+  <aside class="notes">File e date inventati. Nel secondo quesito il distrattore C è il più insidioso: un'anomalia si spiega prima con il funzionamento del file system, poi con le ipotesi.</aside>
+</section>
+
+<section class="slide" data-rif="13">
+  <p class="liv" data-l="1">Base · Abbina</p>
+  <h2>Chi fa che cosa</h2>
+  <dl class="puzzle-abbina" data-id="tpsi5-forense-figure">
+    <dt>Perito</dt><dd>Nominato dal giudice</dd>
+    <dt>Consulente tecnico del PM</dt><dd>Nominato dal pubblico ministero</dd>
+    <dt>Consulente tecnico di parte</dt><dd>Nominato dall'indagato o dalla persona offesa</dd>
+    <dt>Garante per la protezione dei dati</dt><dd>Riceve la notifica di una violazione entro 72 ore</dd>
+    <dt>Polizia Postale</dt><dd>Polizia giudiziaria per i reati informatici</dd>
+  </dl>
+  <aside class="notes">Rilancio: in un accertamento non ripetibile (art. 360 c.p.p.) chi va avvisato? Le parti, che possono nominare i loro consulenti e partecipare.</aside>
+</section>
+
+<section class="slide" data-rif="13">
+  <p class="liv" data-l="2">Intermedio · Dividi in categorie</p>
+  <h2>Corretto o vietato?</h2>
+  <div class="puzzle-categorie" data-id="tpsi5-forense-lecito" style="--cols:2">
+    <div class="cat"><h4>Corretto e lecito</h4><ul><li>analizzare l'immagine creata da te in laboratorio</li><li>conservare i log del server aziendale dopo un incidente</li><li>consegnare il reperto con verbale e due firme</li><li>lavorare su una copia di cui conosci l'hash</li></ul></div>
+    <div class="cat"><h4>Vietato o scorretto</h4><ul><li>entrare nella mail di un collega per cercare prove</li><li>usare la password di un compagno «solo per controllare»</li><li>aprire la chiavetta trovata sul PC di classe per vedere di chi è</li><li>catturare il traffico del Wi-Fi della scuola</li></ul></div>
+  </div>
+  <aside class="notes">La mail del collega e la password del compagno ricadono nell'art. 615-ter; il Wi-Fi nell'art. 617-quater. La chiavetta trovata non è un reato, ma altera la prova e mette a rischio il PC: una chiavetta sconosciuta si consegna a chi ne è responsabile.</aside>
+</section>
+
+<section class="slide" data-rif="6">
+  <p class="liv" data-l="2">Intermedio · Calcola a mano</p>
+  <h2>Quanto dura l'acquisizione?</h2>
+  <div class="puzzle-completa" style="font-size:28px;line-height:2.2;background:var(--card);border:2px solid var(--line);border-radius:18px;padding:16px 28px">
+    <p>1. Un SSD da 512 GB letto a 400 MB/s: <span class="blank" data-risposta="1280|1.280|1 280" style="--w:6ch"></span> s, cioè <span class="blank" data-risposta="21" style="--w:3ch"></span> min <span class="blank" data-risposta="20" style="--w:3ch"></span> s.</p>
+    <p>2. Con la verifica, che rilegge tutto: <span class="blank" data-risposta="42" style="--w:3ch"></span> min <span class="blank" data-risposta="40" style="--w:3ch"></span> s.</p>
+    <p>3. Un disco da 2 TB a 250 MB/s: <span class="blank" data-risposta="8000|8.000|8 000" style="--w:6ch"></span> s, cioè 2 h <span class="blank" data-risposta="13" style="--w:3ch"></span> min 20 s.</p>
+    <p>4. Una chiavetta da 64 GB a 40 MB/s: <span class="blank" data-risposta="1600|1.600|1 600" style="--w:6ch"></span> s.</p>
+  </div>
+  <aside class="notes">Unità decimali: 1 GB = 1000 MB, 1 TB = 1 000 000 MB. Verificati con uno script: 512 000 ÷ 400 = 1280 s = 21 min 20 s, doppio 2560 s = 42 min 40 s; 2 000 000 ÷ 250 = 8000 s = 2 h 13 min 20 s; 64 000 ÷ 40 = 1600 s = 26 min 40 s.</aside>
+</section>
+
+<section class="slide" data-rif="8">
+  <p class="liv" data-l="3">Avanzato · Decodifica</p>
+  <h2>Leggi la voce di directory di VERBALE.TXT</h2>
+  <pre class="code" style="font-size:24px;line-height:1.5;padding:12px 18px">56 45 52 42 41 4C 45 20 54 58 54 20 00 00 10 91
+4C 5C 4C 5C 00 00 E0 A9 4A 5C <span class="s">03 00</span> <span class="hl">E0 01 00 00</span></pre>
+  <div class="puzzle-completa" style="font-size:26px;line-height:2.1;background:var(--card);border:2px solid var(--line);border-radius:18px;padding:12px 24px;margin-top:14px">
+    <p>1. Byte 26-27, primo cluster: <span class="blank" data-risposta="3" style="--w:3ch"></span>. Byte 28-31, dimensione: <span class="blank" data-risposta="480" style="--w:5ch"></span> byte.</p>
+    <p>2. Con cluster da 512 byte occupa <span class="blank" data-risposta="1" style="--w:3ch"></span> cluster. Area dati dal settore 7, cluster 2: i dati sono all'offset <span class="blank" data-risposta="4096|4.096|4 096" style="--w:6ch"></span>.</p>
+    <p>3. Byte 22-23, ora di modifica 0xA9E0: ore <span class="blank" data-risposta="21" style="--w:3ch"></span>, minuti <span class="blank" data-risposta="15" style="--w:3ch"></span>. Il primo byte non è E5: il file <span class="blank" data-risposta="non è cancellato|non e cancellato|esiste" style="--w:16ch"></span>.</p>
+  </div>
+  <aside class="notes">Byte reali della prima voce di directory dell'immagine FAT12 della slide 8. Soluzioni verificate con uno script: 0x0003 = 3; 0x000001E0 = 480; 480 ≤ 512, un cluster; settore 7 + (3 − 2) = 8, 8 × 512 = 4096; 0xA9E0: ore = 0xA9E0 ≫ 11 = 21, minuti = (0xA9E0 ≫ 5) & 63 = 15, secondi 0. Data di modifica 0x5C4A = 10/02/2026. Aiuto per chi si blocca: i numeri sono little endian, si leggono da destra.</aside>
+</section>
+
+<section class="slide" data-rif="7">
+  <p class="liv" data-l="2">Intermedio · Metti in ordine</p>
+  <h2>Ordina i passi, dalla chiavetta trovata alla copia di lavoro</h2>
+  <ol class="puzzle-ordina" data-id="tpsi5-forense-custodia">
+    <li>Fotografare la chiavetta dov'è e annotare l'ora</li>
+    <li>Metterla in una busta, sigillarla e firmare il verbale di consegna</li>
+    <li>Collegarla attraverso un write blocker</li>
+    <li>Creare l'immagine e calcolare l'hash di originale e copia</li>
+    <li>Risigillare l'originale e registrare il passaggio</li>
+    <li>Analizzare una copia di lavoro dell'immagine</li>
+  </ol>
+  <aside class="notes">Rilancio: dove si scrive l'hash? Nel verbale di acquisizione e nella catena di custodia, così chi verifica dopo mesi può ricalcolarlo.</aside>
+</section>
+
+<section class="slide" data-rif="11">
+  <p class="liv" data-l="2">Intermedio · Quiz</p>
+  <h2>Fusi orari e file sospetti</h2>
+  <div class="g" style="--c:3">
+    <div class="poll" data-id="tpsi5-forense-utc1" data-tipo="quiz" data-risposta="B">
+      <p class="q" style="font-size:26px">Un log dice 2026-07-03T22:30:05Z. In Italia erano…</p>
+      <ol style="grid-template-columns:1fr;gap:12px"><li>le 23:30:05 del 3 luglio</li><li>le 00:30:05 del 4 luglio</li><li>le 20:30:05 del 3 luglio</li><li>le 22:30:05 del 3 luglio</li></ol>
+      <p class="why">A luglio c'è l'ora legale: UTC + 2. Si passa la mezzanotte e cambia anche il giorno.</p>
+    </div>
+    <div class="poll" data-id="tpsi5-forense-utc2" data-tipo="quiz" data-risposta="C">
+      <p class="q" style="font-size:26px">E 2026-03-10T23:15:00Z?</p>
+      <ol style="grid-template-columns:1fr;gap:12px"><li>01:15 dell'11 marzo</li><li>23:15 del 10 marzo</li><li>00:15 dell'11 marzo</li><li>22:15 del 10 marzo</li></ol>
+      <p class="why">Il 10 marzo l'ora legale non è ancora iniziata (dal 29 marzo): UTC + 1.</p>
+    </div>
+    <div class="poll" data-id="tpsi5-forense-deepfake" data-tipo="quiz" data-risposta="D">
+      <p class="q" style="font-size:26px">Un audio con la voce di un dirigente chiede un bonifico urgente. Che cosa pesa di più?</p>
+      <ol style="grid-template-columns:1fr;gap:12px"><li>Un sito che dice «falso al 95%»</li><li>La qualità dell'audio</li><li>Il formato del file</li><li>Chi l'ha inviato e quando, i metadati, una conferma per un altro canale</li></ol>
+      <p class="why">I rilevatori sbagliano. Contano le fonti indipendenti e la verifica per un canale diverso.</p>
+    </div>
+  </div>
+  <aside class="notes">Conversioni verificate con uno script. Nel 2026 l'ora legale va dal 29 marzo al 25 ottobre. Il terzo quesito richiama la nota sull'IA della slide 14: un audio sintetico va trattato come qualsiasi altro reperto, confrontandolo con le altre fonti.</aside>
+</section>
+
+<section class="slide" data-rif="11">
+  <p class="liv" data-l="2">Intermedio · Esempio da completare</p>
+  <h2>Completa i conti della timeline della polisportiva</h2>
+  <div class="puzzle-completa" style="font-size:28px;line-height:2.2;background:var(--card);border:2px solid var(--line);border-radius:18px;padding:16px 28px">
+    <p>1. La riga del NAS 17:08:33Z, il 12 febbraio, in ora locale: <span class="blank" data-risposta="18:08:33|18.08.33" style="--w:9ch"></span>.</p>
+    <p>2. Il badge B-114 entra alle 17:55:03 ed esce alle 18:21:40: dentro per <span class="blank" data-risposta="26" style="--w:3ch"></span> min <span class="blank" data-risposta="37" style="--w:3ch"></span> s.</p>
+    <p>3. Dalla chiavetta collegata (18:07:55) al primo file creato (18:08:30) passano <span class="blank" data-risposta="35" style="--w:3ch"></span> s.</p>
+    <p>4. La sessione di «segreteria2», dalle 18:02:11 alle 18:19:02, dura <span class="blank" data-risposta="16" style="--w:3ch"></span> min <span class="blank" data-risposta="51" style="--w:3ch"></span> s.</p>
+  </div>
+  <aside class="notes">Dati della slide 11, tutti inventati. Calcoli verificati con uno script. Il punto 1 è l'errore più comune: chi non converte mette le letture del NAS un'ora prima del collegamento della chiavetta, e la timeline diventa impossibile.</aside>
+</section>
+
+<section class="slide" data-rif="12">
+  <p class="liv" data-l="3">Avanzato · Trova l'errore</p>
+  <h2>Una relazione tecnica: tre frasi da correggere</h2>
+  <div class="g" style="grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr)">
+    <div class="card">
+      <p style="font-size:24px;margin:0 0 10px"><b>(1)</b> «Il reperto R-01 è stato acquisito il 13/02/2026 alle 09:40 con write blocker; l'hash SHA-256 dell'immagine è nel verbale.»</p>
+      <p style="font-size:24px;margin:0 0 10px"><b>(2)</b> «Per fare prima ho analizzato direttamente la chiavetta originale.»</p>
+      <p style="font-size:24px;margin:0 0 10px"><b>(3)</b> «L'hash MD5 dell'immagine coincide: è quindi certo che segreteria2 ha copiato i file.»</p>
+      <p style="font-size:24px;margin:0 0 10px"><b>(4)</b> «Le righe del NAS, in UTC, sono state portate in ora locale aggiungendo un'ora.»</p>
+      <p style="font-size:24px;margin:0 0 10px"><b>(5)</b> «PROGETTO.TXT è stato cancellato alle 18:19, come risulta dalla voce FAT.»</p>
+      <p style="font-size:24px;margin:0"><b>(6)</b> «Non è stato possibile stabilire chi usasse il PC.»</p>
+    </div>
+    <div class="col">
+      <p class="small">Trova le frasi sbagliate e riscrivile, una per una.</p>
+      <details class="soluzione"><summary>Soluzione</summary>(1) Giusta. (2) Sbagliata: si analizza una copia verificata; l'originale resta sigillato. (3) Sbagliata due volte: serve SHA-256, e un hash prova solo l'identità della copia, non chi ha agito; meglio «i dati sono compatibili con una copia avvenuta durante la sessione di segreteria2». (4) Giusta: a febbraio UTC + 1. (5) Sbagliata: FAT non registra l'ora della cancellazione; si scrive «in un momento non determinabile». (6) Giusta: è un limite dichiarato.</details>
+    </div>
+  </div>
+  <aside class="notes">Relazione inventata sul caso della slide 11. Le frasi 2, 3 e 5 riprendono gli errori della slide 15 della lezione.</aside>
+</section>
+
+<section class="slide" data-rif="16">
+  <p class="liv" data-l="2">Intermedio · Domande da verifica</p>
+  <h2>Rispondi, poi confronta con la soluzione</h2>
+  <div class="g" style="--c:2">
+    <div class="col">
+      <p class="small"><b>1.</b> Elenca le fasi di un'indagine forense e la regola che vale in tutte.</p>
+      <details class="soluzione"><summary>Soluzione</summary>Identificare, acquisire, conservare, analizzare, presentare. Regola: si documenta ogni azione e si lavora su una copia verificata con l'hash, mai sull'originale.</details>
+      <p class="small"><b>2.</b> Un PC acceso con il disco cifrato: perché non si spegne subito?</p>
+      <details class="soluzione"><summary>Soluzione</summary>La chiave di cifratura è in RAM, il dato più volatile: spegnendo si perde, e senza chiave di ripristino il disco resta illeggibile. Prima si raccolgono i dati volatili.</details>
+      <p class="small"><b>3.</b> Che differenza c'è tra copia dei file e immagine forense?</p>
+      <details class="soluzione"><summary>Soluzione</summary>La copia dei file prende solo i file visibili e può cambiare le date; l'immagine copia tutti i settori, compresi cancellati e spazio libero, e si verifica con l'hash.</details>
+    </div>
+    <div class="col">
+      <p class="small"><b>4.</b> Quanto dura l'acquisizione di un disco da 1 TB a 200 MB/s, con la verifica?</p>
+      <details class="soluzione"><summary>Soluzione</summary>1 000 000 ÷ 200 = 5000 s = 1 h 23 min 20 s; con la verifica il doppio, 2 h 46 min 40 s.</details>
+      <p class="small"><b>5.</b> Che cosa dicono la L. 48/2008 e l'art. 360 c.p.p. sul modo di trattare le prove digitali?</p>
+      <details class="soluzione"><summary>Soluzione</summary>La L. 48/2008 chiede misure tecniche per conservare i dati originali e impedirne l'alterazione, e copie conformi e immodificabili. L'art. 360: se l'accertamento non è ripetibile, le parti vanno avvisate e possono partecipare con i loro consulenti.</details>
+    </div>
+  </div>
+  <aside class="notes">Calcolo verificato con uno script. Punteggio indicativo: 2 punti per domanda.</aside>
+</section>
+
+<section class="slide lab" data-rif="6">
+  <p class="lab-tag">Al computer <span class="time">· 35 minuti</span></p>
+  <p class="liv" data-l="3">Avanzato · Laboratorio</p>
+  <h2>Una chiavetta finta, la sua copia e i due hash</h2>
+  <div class="cols-2">
+    <ol class="steps small">
+      <li>Nella tua cartella crea <b>reperto.py</b> con il codice qui accanto ed eseguilo.</li>
+      <li>Lo script crea <b>chiavetta.img</b>: 64 settori da 512 byte, con due testi inventati agli offset 4096 e 10240.</li>
+      <li>Poi calcola l'hash, fa la copia <b>copia.img</b> e ricalcola: i due hash devono coincidere.</li>
+      <li>Controprova da terminale: in PowerShell <span class="mono">Get-FileHash chiavetta.img</span>, su Linux o macOS <span class="mono">sha256sum chiavetta.img</span>.</li>
+      <li>Scrivi un verbale di acquisizione di 6 righe: data e ora, strumento e versione di Python, dimensione, hash.</li>
+    </ol>
+    <div class="stack">
+      <pre class="code" style="font-size:17px;line-height:1.4;padding:10px 14px">import hashlib, shutil
+img = bytearray(32768)
+img[4096:4129] = b"Lista squadre: Falchi, Lupi, Orsi"
+img[10240:10269] = b"Preventivo riservato palestra"
+open("chiavetta.img", "wb").write(img)
+
+def sha256(nome):
+    h = hashlib.sha256()
+    with open(nome, "rb") as f:
+        for blocco in iter(lambda: f.read(65536), b""):
+            h.update(blocco)
+    return h.hexdigest()
+
+print("originale", sha256("chiavetta.img"))
+shutil.copyfile("chiavetta.img", "copia.img")
+print("copia    ", sha256("copia.img"))</pre>
+      <div class="check"><b>Controllo:</b> entrambi gli hash iniziano con <span class="mono">69a6e1f5</span> e finiscono con <span class="mono">155db3</span>; il file pesa 32 768 byte.</div>
+    </div>
+  </div>
+  <aside class="notes">Script provato offline con Python 3: hash 69a6e1f5891559cdf0a1502f24f9f7549ae5c18a79f14ffec8950bf133155db3, uguale a quello di sha256sum. PowerShell mostra l'hash in maiuscolo: è lo stesso numero. Gli intervalli 4096:4129 e 10240:10269 sono lunghi quanto i testi (33 e 29 byte): se l'intervallo non è lungo esattamente quanto il testo, Python allunga o accorcia il file e l'hash cambia: una buona occasione per parlare di precisione. Chi scrive un testo diverso ottiene un hash diverso: va bene, purché originale e copia coincidano. Consegna su Classroom: reperto.py e verbale.pdf.</aside>
+</section>
+
+<section class="slide lab" data-rif="8">
+  <p class="lab-tag">Al computer <span class="time">· 35 minuti</span></p>
+  <p class="liv" data-l="3">Avanzato · Laboratorio</p>
+  <h2>«Cancella» un file nella copia e ritrovalo</h2>
+  <div class="cols-2">
+    <ol class="steps small">
+      <li>Nella stessa cartella del laboratorio 16 crea <b>analisi.py</b> ed eseguilo: lavora solo su <b>copia.img</b>.</li>
+      <li>Lo script scrive E5 al posto del primo byte del testo, come fa FAT quando cancella.</li>
+      <li>Poi confronta i due file byte per byte, cerca i testi leggibili (come il comando strings) e mostra 16 byte in esadecimale.</li>
+      <li>Annota: quale byte è cambiato, che cosa si legge ancora, come cambia l'hash della copia.</li>
+      <li>Ricalcola dal terminale l'hash di <b>chiavetta.img</b> (non rieseguire reperto.py, che la ricrea): deve essere ancora quello di prima.</li>
+    </ol>
+    <div class="stack">
+      <pre class="code" style="font-size:17px;line-height:1.4;padding:10px 14px">import hashlib, re
+orig = open("chiavetta.img", "rb").read()
+copia = bytearray(open("copia.img", "rb").read())
+copia[4096] = 0xE5          <span class="c"># FAT «cancella» così</span>
+open("copia.img", "wb").write(copia)
+
+print("diversi:", [i for i in range(len(orig))
+                   if orig[i] != copia[i]])
+for m in re.finditer(rb"[ -~]{6,}", copia):
+    print(m.start(), m.group().decode())
+print(copia[4096:4112].hex(" "))
+print("nuovo hash", hashlib.sha256(copia).hexdigest())</pre>
+      <div class="check"><b>Controllo:</b> un solo byte diverso, il 4096; si legge ancora «ista squadre: Falchi, Lupi, Orsi» dall'offset 4097; la riga esadecimale inizia con <span class="mono">e5 69 73 74 61</span>; il nuovo hash inizia con <span class="mono">9efd5adb</span>.</div>
+    </div>
+  </div>
+  <aside class="notes">Script provato offline con Python 3; risultati identici a cmp, strings e od su Linux. Il messaggio: un solo byte cambia tutto l'hash, per questo si lavora su una copia di lavoro e l'originale resta come era. Nell'immagine non c'è un vero file system, solo i dati: nella slide 8 della lezione la stessa idea è mostrata su una vera voce FAT. Se si esegue lo script due volte, il byte è già E5: il risultato non cambia. Consegna su Classroom: analisi.py e un file di testo con le risposte.</aside>
+</section>
+
+<section class="slide lab" data-rif="11">
+  <p class="lab-tag">Al computer <span class="time">· 40 minuti</span></p>
+  <p class="liv" data-l="3">Avanzato · Laboratorio</p>
+  <h2>La timeline del bilancio modificato in LibreOffice Calc</h2>
+  <div class="cols-2">
+    <div class="stack">
+      <table class="data compact" style="font-size:19px">
+        <tr><th>Fonte</th><th>Data e ora, 2026</th><th>Fuso</th><th>Evento</th></tr>
+        <tr><td>Allarme</td><td class="mono" style="white-space:nowrap">03/07 22:01:30</td><td>locale</td><td>sede aperta, codice 2</td></tr>
+        <tr><td style="white-space:nowrap">PC-CASSA</td><td class="mono" style="white-space:nowrap">03/07 22:05:12</td><td>locale</td><td>4624, accesso «volontario3»</td></tr>
+        <tr><td>Cloud</td><td class="mono" style="white-space:nowrap">03/07 20:12:47</td><td>UTC</td><td>bilancio.ods, versione 7</td></tr>
+        <tr><td>Cloud</td><td class="mono" style="white-space:nowrap">03/07 22:30:05</td><td>UTC</td><td>bilancio.ods, versione 8</td></tr>
+        <tr><td>File</td><td class="mono" style="white-space:nowrap">04/07 00:29:58</td><td>locale</td><td>bilancio.ods, ultima modifica</td></tr>
+        <tr><td style="white-space:nowrap">PC-CASSA</td><td class="mono" style="white-space:nowrap">04/07 00:31:10</td><td>locale</td><td>4634, disconnessione</td></tr>
+        <tr><td>Allarme</td><td class="mono" style="white-space:nowrap">04/07 00:34:00</td><td>locale</td><td>sede chiusa, codice 2</td></tr>
+      </table>
+    </div>
+    <div class="stack">
+    <ol class="steps small">
+      <li>In <b>timeline.ods</b> ricopia la tabella, con l'anno 2026 nelle date.</li>
+      <li>Aggiungi la colonna «Ora locale»: per le righe UTC <code>=B2+TEMPO(2;0;0)</code> (luglio, ora legale), per le altre <code>=B2</code>.</li>
+      <li>Ordina tutto per ora locale (Dati, Ordina).</li>
+      <li>Calcola la durata della sessione su PC-CASSA e il tempo tra l'ultima modifica e la versione 8, con formato [HH]:MM:SS.</li>
+      <li>Scrivi sotto tre righe: che cosa è compatibile con i dati, che cosa non si può sapere, che cosa chiederesti ancora.</li>
+    </ol>
+    <div class="check"><b>Controllo:</b> versione 7 alle 22:12:47 del 3 luglio, versione 8 alle 00:30:05 del 4, 7 s dopo l'ultima modifica; sessione di 2:25:58; sede aperta per 2:32:30.</div>
+    </div>
+  </div>
+  <aside class="notes">Caso inventato: un'associazione di volontariato, il PC della cassa, un foglio di bilancio sincronizzato in cloud. Tutti i valori verificati con uno script. Chi dimentica la conversione mette la versione 8 alle 22:30 del 3 luglio, due ore prima dell'ultima modifica: un'incoerenza che deve far tornare indietro. Che cosa non si sa: chi ha usato il codice 2 dell'allarme e l'account volontario3 (possono essere condivisi), e che cosa è cambiato tra le versioni 7 e 8 (si chiede al servizio cloud la cronologia delle versioni). Consegna su Classroom: timeline.ods.</aside>
+</section>
+
+<section class="slide lab" data-rif="12">
+  <p class="lab-tag">Compito di realtà <span class="time">· a coppie, due settimane</span></p>
+  <p class="liv" data-l="4">Avanzato · Compito di realtà</p>
+  <h2>Il caso della chiavetta ritrovata</h2>
+  <p class="small">Ogni coppia prepara un caso inventato per un'altra coppia: crea l'immagine, la consegna con hash e catena di custodia, e analizza quella ricevuta. Poi scrive la relazione e la difende in un controesame.</p>
+  <div class="g" style="--c:3">
+    <div class="card"><p class="tag">1 · Pratica: realizza</p><p class="small">Un'immagine creata con Python con testi inventati e un testo «cancellato» (E5); il verbale di consegna con l'hash; la timeline da tre fonti inventate, una in UTC.</p>
+      <table class="data compact"><tr><td>Immagine e hash verificabili</td><td class="mono">2</td></tr><tr><td>Catena di custodia completa</td><td class="mono">2</td></tr><tr><td>Timeline corretta</td><td class="mono">2</td></tr></table></div>
+    <div class="card"><p class="tag">2 · Scritta: relaziona</p><p class="small">Una relazione tecnica di due pagine sul caso ricevuto, con le sei sezioni della slide 12.</p>
+      <table class="data compact"><tr><td>Metodo ripetibile</td><td class="mono">1</td></tr><tr><td>Fatti separati dalle ipotesi</td><td class="mono">1</td></tr><tr><td>Limiti dichiarati</td><td class="mono">1</td></tr></table></div>
+    <div class="card"><p class="tag">3 · Orale: difendi</p><p class="small">Un controesame di 5 minuti: la coppia che ha creato il caso fa il consulente dell'altra parte e prova a smontare la relazione.</p>
+      <table class="data compact"><tr><td>Risposte sull'hash e la custodia</td><td class="mono">1</td></tr><tr><td>Uso dei termini giusti</td><td class="mono">1</td></tr><tr><td>Chiarezza</td><td class="mono">1</td></tr></table></div>
+  </div>
+  <aside class="notes">Tre valutazioni: pratica su 6, scritta su 3, orale su 3, da riportare in decimi secondo le griglie del dipartimento. Regole: solo immagini create con Python a partire dai laboratori 16 e 17, solo testi e log inventati, nessun nome di persone reali, nessun dispositivo vero. Le immagini si scambiano su Classroom insieme all'hash: chi riceve per prima cosa lo ricalcola. Consegna su Classroom: immagine, verbale, timeline e relazione in PDF.</aside>
+</section>
+
+<section class="slide" data-rif="16">
+  <p class="liv" data-l="1">Base · Biglietto d'uscita</p>
+  <h2>Completa prima di uscire</h2>
+  <div class="puzzle-trascina" data-id="tpsi5-forense-uscita" data-extra="MD5|modifica|locale">
+    <p>Prima si raccolgono i dati più <span class="slot" data-risposta="volatili"></span>.</p>
+    <p>Il <span class="slot" data-risposta="write blocker"></span> lascia leggere ma blocca le scritture.</p>
+    <p>Ogni passaggio del reperto va nella catena di <span class="slot" data-risposta="custodia"></span>.</p>
+    <p>Se la data di <span class="slot" data-risposta="creazione"></span> viene dopo l'ultima modifica, il file è stato copiato.</p>
+    <p>La Z in fondo a un orario vuol dire <span class="slot" data-risposta="UTC"></span>.</p>
+  </div>
+  <div class="timer" data-min="3"></div>
+  <aside class="notes">Tre minuti. Distrattori: MD5 (un hash da non usare da solo), modifica (il contrario di creazione nella firma della copia), locale (il contrario di UTC).</aside>
+</section>
+
+<script src="percorso.js"></script>
+</body>
+</html>

@@ -1,0 +1,401 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Informatica forense · Novaula</title>
+<link rel="stylesheet" href="percorso.css">
+</head>
+<body data-accent="rosa" data-esercizi="tpsi5-forense-esercizi.html">
+
+<section class="slide cover">
+  <p class="kicker">TPSI · Cybersecurity avanzata · Lezione 8 di 8</p>
+  <h1>Informatica<br>forense</h1>
+  <div class="g" style="--c:2;gap:40px;max-width:1560px">
+    <p class="lead">Dopo un incidente qualcuno deve dire che cosa è successo, e dirlo in modo che regga davanti a un giudice. L'informatica forense raccoglie le tracce digitali senza alterarle, lo dimostra con un hash e una catena di custodia, e rimette i fatti in ordine. Oggi lo facciamo su una chiavetta finta, creata da noi.</p>
+    <div class="card" style="background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.12);color:var(--night-ink)">
+      <p class="tag" style="color:var(--hl)">Alla fine della lezione saprai</p>
+      <ul class="points small">
+        <li>spiegare le fasi di un'indagine e la regola d'oro: l'originale non si tocca</li>
+        <li>decidere in che ordine raccogliere i dati volatili</li>
+        <li>fare una copia forense e verificarla con SHA-256</li>
+        <li>compilare una catena di custodia e un verbale</li>
+        <li>leggere una voce di directory FAT e le date di un file</li>
+        <li>costruire una timeline da fonti diverse, convertendo l'UTC</li>
+        <li>citare le regole italiane: L. 48/2008, art. 615-ter, art. 360 c.p.p.</li>
+      </ul>
+    </div>
+  </div>
+  <aside class="notes">Durata: 3 ore più gli esercizi a parte. Corrisponde a Cybersecurity avanzata 8 del programma classico (lezione «Informatica forense»), di cui riprende fasi, ordine di volatilità, copia forense e write blocker, hash, catena di custodia, date dei file, log e quadro normativo. Divisione consigliata: ora 1 slide 2-7 (fasi, volatilità, copia, hash, custodia) con il laboratorio 16; ora 2 slide 8-11 (dentro la chiavetta, date, log, timeline) con il laboratorio 17; ora 3 slide 12-15 (relazione, legge, privacy e lavoro, errori) con il laboratorio 18. REGOLA DEI LABORATORI: si lavora solo su un'immagine disco creata dallo studente con Python nella propria cartella, con file e testi inventati; mai chiavette, telefoni o PC veri, mai dispositivi o dati di altri, nessun programma forense da installare. L'immagine FAT della slide 8 è stata generata dall'autore con uno script Python, con file inventati; tutti i byte, le date e i tempi sono stati ricalcolati con uno script. I laboratori sono stati provati offline con Python 3. Lezione precedente: «Cybersecurity avanzata 7: Wireshark, leggere il traffico». Con questa lezione si chiude il blocco Cybersecurity avanzata.</aside>
+</section>
+
+<section class="slide" data-es="1">
+  <div class="head"><p class="kicker">Da dove ripartiamo</p><h2>Sapete già produrre e leggere tracce digitali; oggi impariamo a raccoglierle come prove</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1.25fr 1fr">
+    <div class="col">
+      <table class="data compact">
+        <tr><th>Già visto</th><th>Dove</th><th>Oggi</th></tr>
+        <tr><td>Un bit cambiato cambia tutto l'hash SHA-256</td><td>Password, hash e salt</td><td>l'hash prova che la copia è identica</td></tr>
+        <tr><td>Le righe Received si leggono dal basso, con l'ora di ogni server</td><td>Anatomia di un'e-mail</td><td>gli header come prova, i fusi orari</td></tr>
+        <tr><td>Una cattura mostra il traffico; intercettare è reato (art. 617-quater)</td><td>Wireshark</td><td>i log di rete nella timeline</td></tr>
+        <tr><td>Falla, exploit, patch, divulgazione coordinata</td><td>Dalla falla al CVE</td><td>dopo l'attacco: che cosa è successo</td></tr>
+      </table>
+      <div class="callout small">Domanda guida della lezione: come si dimostra, mesi dopo, che una prova digitale non è stata toccata da nessuno?</div>
+    </div>
+    <div class="col">
+      <div class="def" data-label="Informatica forense">La disciplina che identifica, acquisisce, conserva, analizza e presenta prove digitali in modo che siano valide in un processo. In inglese digital forensics.</div>
+      <div class="def" data-label="Reperto">Il supporto o il dato raccolto: un disco, una chiavetta, un telefono, un file di log, una mail.</div>
+      <div class="card soft"><p class="tag">Dove si usa</p><p class="small">Indagini della polizia giudiziaria, cause di lavoro, risposta agli incidenti in azienda, assicurazioni, controversie tra imprese.</p></div>
+    </div>
+  </div>
+  <aside class="notes">Ripasso distanziato di «Password, hash e salt» (effetto valanga), «Anatomia di un'e-mail» (Received e orari), «Wireshark» (art. 617-quater) e «Dalla falla al CVE». L'esercizio 1 riprende i primi tre punti. In azienda la parte forense è spesso unita alla risposta agli incidenti: DFIR, digital forensics and incident response.</aside>
+</section>
+
+<section class="slide" data-es="15">
+  <div class="head"><p class="kicker">Il metodo</p><h2>Un'indagine segue cinque fasi, e in tutte vale la stessa regola: si lavora su una copia verificata, mai sull'originale</h2></div>
+  <div class="g" style="--c:5;gap:14px">
+    <div class="card"><p class="tag">1 · Identificare</p><p class="small">Quali dispositivi e dati possono contenere tracce; foto della scena.</p></div>
+    <div class="card"><p class="tag">2 · Acquisire</p><p class="small">Prima i dati volatili, poi la copia forense con hash.</p></div>
+    <div class="card"><p class="tag">3 · Conservare</p><p class="small">Sigilli, catena di custodia, originale al sicuro.</p></div>
+    <div class="card"><p class="tag">4 · Analizzare</p><p class="small">Sulla copia: file, date, log, timeline.</p></div>
+    <div class="card"><p class="tag">5 · Presentare</p><p class="small">Relazione tecnica, fatti separati dalle ipotesi.</p></div>
+  </div>
+  <div class="g" style="--c:2;margin-top:22px">
+    <div class="col">
+      <div class="callout hl small"><b>Regola d'oro.</b> Ogni azione si documenta: chi, quando, con che strumento. L'originale si conserva intatto e si analizza una copia di cui si conosce l'hash.</div>
+      <div class="def" data-label="Ripetibilità">Un altro esperto, con la stessa copia e gli stessi passi, deve arrivare agli stessi risultati. È ciò che rende la prova difficile da contestare.</div>
+    </div>
+    <div class="col">
+      <div class="def" data-label="Principio di interscambio">Chi agisce su una scena lascia qualcosa e porta via qualcosa. È l'idea del criminologo francese <b>Edmond Locard</b> (1920), alla base di ogni indagine sulle tracce.</div>
+      <div class="callout small">Vale anche nel digitale: un accesso lascia log, una copia lascia date, una chiavetta lascia un numero di serie nel registro di sistema.</div>
+    </div>
+  </div>
+  <aside class="notes">Le fasi seguono la norma ISO/IEC 27037 (identificazione, raccolta, acquisizione, conservazione) più analisi e presentazione. Il «principio di interscambio» nasce dal libro di Locard «L'enquête criminelle et les méthodes scientifiques» (1920); la formula breve «ogni contatto lascia una traccia» è una sintesi posteriore, non una frase di Locard: meglio non attribuirgliela. Esercizio 15, domanda 1.</aside>
+</section>
+
+<section class="slide" data-es="2">
+  <div class="head"><p class="kicker">Ordine di volatilità</p><h2>Quello che sparisce prima si raccoglie prima: dalla memoria al disco, dal più fragile al più stabile</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr)">
+    <table class="data compact">
+      <tr><th>#</th><th>Dove</th><th>Quanto dura</th></tr>
+      <tr><td>1</td><td>Registri e cache del processore</td><td>nanosecondi</td></tr>
+      <tr><td>2</td><td>Memoria RAM: processi, connessioni aperte, chiavi di cifratura</td><td>fino allo spegnimento</td></tr>
+      <tr><td>3</td><td>Stato della rete: tabella ARP, routing, connessioni</td><td>secondi o minuti</td></tr>
+      <tr><td>4</td><td>File temporanei, file di paging</td><td>fino al riavvio</td></tr>
+      <tr><td>5</td><td>Disco</td><td>anni, ma si sovrascrive</td></tr>
+      <tr><td>6</td><td>Log su server remoti, backup</td><td>quanto dice la conservazione</td></tr>
+      <tr><td>7</td><td>Supporti d'archivio, carta, configurazione fisica</td><td>anni</td></tr>
+    </table>
+    <div class="col">
+      <div class="card bad"><p class="tag">Staccare la spina?</p><p class="small">Se il PC è acceso e il disco è cifrato (BitLocker, FileVault), la chiave è in RAM: spegnendo, il disco diventa illeggibile senza la chiave di ripristino.</p></div>
+      <div class="card soft"><p class="tag">Spento o telefono</p><p class="small">Un PC spento resta spento. Un telefono va isolato dalla rete (modalità aereo o busta schermata) per evitare la cancellazione da remoto.</p></div>
+      <div class="callout small">Prima di toccare qualsiasi cosa: fotografare lo schermo e annotare l'ora, letta da un orologio affidabile.</div>
+    </div>
+  </div>
+  <aside class="notes">L'ordine viene dall'RFC 3227 (2002), «Guidelines for Evidence Collection and Archiving», ancora citato nelle norme tecniche. La memoria RAM si acquisisce con strumenti specifici da parte di esperti: in classe non si fa. La busta schermata blocca i segnali radio (gabbia di Faraday). Esercizio 2.</aside>
+</section>
+
+<section class="slide" data-es="3">
+  <div class="head"><p class="kicker">La copia forense</p><h2>Una copia forense non copia i file: copia ogni settore del disco, anche quelli «vuoti», attraverso un blocco di scrittura</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr)">
+    <div class="col">
+      <table class="data compact">
+        <tr><th></th><th>Copia dei file</th><th>Immagine forense</th></tr>
+        <tr><td><b>Che cosa copia</b></td><td>i file visibili</td><td>tutti i settori, bit per bit</td></tr>
+        <tr><td><b>Cancellati e spazio libero</b></td><td>no</td><td>sì</td></tr>
+        <tr><td><b>Date dei file</b></td><td>possono cambiare</td><td>intatte</td></tr>
+        <tr><td><b>Verifica</b></td><td>nessuna</td><td>hash dell'originale e della copia</td></tr>
+        <tr><td><b>Formato</b></td><td>cartelle</td><td>.dd o .img (grezzo), .E01 (con metadati)</td></tr>
+      </table>
+      <div class="card soft"><p class="tag">Strumenti liberi</p><p class="small">dc3dd e Guymager su Linux per acquisire; Autopsy per analizzare; CAINE, una distribuzione Linux forense nata in Italia, li raccoglie insieme.</p></div>
+    </div>
+    <div class="col">
+      <div class="def" data-label="Write blocker">Un dispositivo (o un software) tra il reperto e il computer di analisi: lascia passare le letture e blocca ogni scrittura.</div>
+      <div class="card bad"><p class="tag">Perché serve</p><p class="small">Basta collegare un disco a un sistema operativo perché ci scriva: indicizzazione, cartelle di sistema, aggiornamento delle date. La prova cambia, e l'hash non torna più.</p></div>
+      <div class="callout small">Non basta il permesso di sola lettura sui file: l'amministratore lo ignora. Il blocco va messo sotto il sistema operativo.</div>
+    </div>
+  </div>
+  <aside class="notes">Il formato .E01 (Expert Witness) contiene l'immagine compressa più i dati del caso e gli hash interni; il formato grezzo è la sequenza di byte del disco, quella che si crea nel laboratorio 16. I write blocker hardware si collegano tra disco e PC (SATA, USB, NVMe). In classe non si usano dischi veri: l'immagine si crea con Python. Esercizio 3.</aside>
+</section>
+
+<section class="slide" data-es="4, 9, 16">
+  <div class="head"><p class="kicker">Hash e tempi</p><h2>L'hash è l'impronta della copia: si calcola subito su originale e copia, e deve coincidere fino all'ultima cifra</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr)">
+    <div class="col">
+      <pre class="code" style="font-size:19px;line-height:1.5;padding:12px 16px"><span class="c"># laboratorio 16: chiavetta finta da 32 768 byte</span>
+originale <span class="s">69a6e1f5891559cdf0a1502f24f9f7549ae5c18a79f14ffec8950bf133155db3</span>
+copia     <span class="s">69a6e1f5891559cdf0a1502f24f9f7549ae5c18a79f14ffec8950bf133155db3</span>
+<span class="c"># un solo byte cambiato nella copia</span>
+copia     <span class="hl">9efd5adbd97baa5e72670c39e68c34842992ad05676e3f4915ac685ea7991bca</span></pre>
+      <div class="esempio">
+        <p class="es-tit">Quanto dura l'acquisizione di un disco da 1 TB a 200 MB/s?</p>
+        <ol>
+          <li>1 TB = 1 000 000 MB; 1 000 000 ÷ 200 = <b>5000 s</b> = 1 h 23 min 20 s.</li>
+          <li>La verifica rilegge tutto per l'hash: il tempo raddoppia, <b>2 h 46 min 40 s</b>.</li>
+        </ol>
+        <p class="es-ris">Si pianifica: un disco da 1 TB occupa quasi tre ore</p>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card"><p class="tag">Quale hash</p><p class="small">SHA-256. Per MD5 e SHA-1 si sanno costruire collisioni: si affiancano solo per compatibilità con vecchi verbali, mai da soli.</p></div>
+      <div class="callout hl small"><b>Trabocchetto.</b> Hash uguali provano che la copia è identica all'originale nel momento dell'acquisizione. Non dicono chi ha scritto i file, né che l'originale non fosse già stato alterato prima.</div>
+      <div class="callout small">L'hash si scrive nel verbale e si ricalcola a ogni passaggio: se torna, la copia è la stessa.</div>
+    </div>
+  </div>
+  <aside class="notes">Gli hash sono quelli reali del laboratorio 16 e 17 (immagine di 64 settori da 512 byte con due testi inventati agli offset 4096 e 10240), verificati con Python e con sha256sum. Tempi con unità decimali (1 TB = 10^12 byte, 1 MB = 10^6 byte), verificati con uno script; nella realtà la velocità dipende dal disco più lento e dal collegamento. Esercizi 4, 9 e 16.</aside>
+</section>
+
+<section class="slide" data-es="11">
+  <div class="head"><p class="kicker">Catena di custodia</p><h2>La catena di custodia racconta ogni passaggio del reperto: chi l'ha avuto, quando, dove e perché, senza buchi</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr)">
+    <div class="card">
+      <p class="tag">Modulo inventato · Reperto R-01</p>
+      <p class="small">Chiavetta USB 16 GB, blu, senza etichetta; numero di serie annotato. Busta sigillata n. 0042. SHA-256 dell'immagine: 69a6e1f5…155db3.</p>
+      <table class="data compact">
+        <tr><th>Data e ora</th><th>Da</th><th>A</th><th>Motivo</th></tr>
+        <tr><td>13/02 09:10</td><td>collaboratore scolastico</td><td>tecnico T1</td><td>consegna del reperto</td></tr>
+        <tr><td>13/02 09:40</td><td>tecnico T1</td><td>laboratorio</td><td>acquisizione con write blocker</td></tr>
+        <tr><td>13/02 11:05</td><td>laboratorio</td><td>armadio chiuso</td><td>conservazione in busta sigillata</td></tr>
+        <tr><td>20/02 15:00</td><td>armadio chiuso</td><td>tecnico T2</td><td>verifica dell'hash</td></tr>
+      </table>
+      <p class="small" style="margin-top:10px">Ogni riga ha due firme: chi consegna e chi riceve.</p>
+    </div>
+    <div class="col">
+      <ul class="points small">
+        <li>ogni passaggio registrato, con data, ora e firme</li>
+        <li>sigilli e fotografie del reperto, prima e dopo</li>
+        <li>hash scritto nel verbale e ricontrollato</li>
+        <li>accesso solo alle persone autorizzate</li>
+      </ul>
+      <div class="card bad"><p class="tag">Un buco nella catena</p><p class="small">Tre giorni senza traccia di dove fosse la chiavetta: la difesa può sostenere che qualcuno l'abbia modificata, e la prova perde forza.</p></div>
+      <div class="callout small">Il verbale di acquisizione: data e ora, strumenti e versioni, numero di serie, hash, persone presenti.</div>
+    </div>
+  </div>
+  <aside class="notes">Il modulo e i nomi T1, T2 sono inventati. Nella realtà la catena di custodia è un documento che segue il reperto e si allega alla relazione. Esercizio 11.</aside>
+</section>
+
+<section class="slide" data-es="10, 17">
+  <div class="head"><p class="kicker">Dentro la chiavetta</p><h2>Cancellare un file in FAT cambia un solo byte del nome: i dati restano dove sono finché qualcuno non li sovrascrive</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr)">
+    <div class="col">
+      <pre class="code" style="font-size:22px;line-height:1.5;padding:12px 16px"><span class="hl">E5</span> 52 4F 47 45 54 54 4F <span class="s">54 58 54</span> 20 00 00 <span class="k">11 91</span>
+<span class="k">4C 5C</span> 4C 5C 00 00 <span class="k">C0 4B 34 5C</span> <span class="s">04 00</span> <span class="hl">14 05 00 00</span></pre>
+      <table class="data compact">
+        <tr><th>Byte</th><th>Valore</th><th>Significato</th></tr>
+        <tr><td>0</td><td class="mono">E5</td><td>voce cancellata (prima era «P»)</td></tr>
+        <tr><td>1-10</td><td class="mono">ROGETTO TXT</td><td>resto del nome ed estensione</td></tr>
+        <tr><td>14-17</td><td class="mono">0x9111 0x5C4C</td><td>creazione: 12/02/2026 18:08:34</td></tr>
+        <tr><td>22-25</td><td class="mono">0x4BC0 0x5C34</td><td>modifica: 20/01/2026 09:30:00</td></tr>
+        <tr><td>26-27</td><td class="mono">0x0004</td><td>primo cluster: 4</td></tr>
+        <tr><td>28-31</td><td class="mono">0x00000514</td><td>dimensione: 1300 byte</td></tr>
+      </table>
+    </div>
+    <div class="col">
+      <div class="esempio">
+        <p class="es-tit">Dove sono i dati di PROGETTO.TXT?</p>
+        <ol>
+          <li>I numeri sono al contrario (little endian): <span class="mono">14 05</span> → 0x0514 = 1300 byte.</li>
+          <li>Cluster da 512 byte: servono 3 cluster (1536 byte), 236 di spazio residuo.</li>
+          <li>L'area dati parte dal settore 7, con il cluster 2: il cluster 4 è nel settore 7 + 2 = 9, offset 9 × 512 = <b>4608</b>.</li>
+        </ol>
+        <p class="es-ris">Se i cluster non sono stati riusati, il file si recupera intero</p>
+      </div>
+      <div class="callout small">Su un SSD il comando TRIM fa azzerare presto i blocchi liberati: lì recuperare i cancellati è molto più difficile.</div>
+    </div>
+  </div>
+  <aside class="notes">Byte reali di una voce di directory, presi da un'immagine FAT12 di 128 KB generata dall'autore con uno script Python (256 settori da 512 byte, un settore riservato, due FAT da un settore, 64 voci di directory in 4 settori, quindi area dati dal settore 1 + 2 + 4 = 7), con tre file inventati. Dopo la «cancellazione» il file è stato riletto dai cluster 4-6 e il suo hash coincide con l'originale. Decodifica delle date: ora = bit 15-11, minuti = bit 10-5, secondi = bit 4-0 per 2; data = anno dal 1980 nei bit 15-9, mese nei bit 8-5, giorno nei bit 4-0. Nella catena FAT anche i cluster 4-6 tornano liberi: con file frammentati il recupero è più difficile. Esercizi 10 e 17.</aside>
+</section>
+
+<section class="slide" data-es="6">
+  <div class="head"><p class="kicker">Le date dei file</p><h2>Ogni file ha più orologi: confrontarli dice se è stato creato, copiato o ritoccato</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr)">
+    <div class="col">
+      <table class="data compact">
+        <tr><th>Data</th><th>Che cosa la cambia</th></tr>
+        <tr><td><b>M</b> · modifica</td><td>un nuovo contenuto salvato</td></tr>
+        <tr><td><b>A</b> · ultimo accesso</td><td>un'apertura; spesso non aggiornata, per risparmiare scritture</td></tr>
+        <tr><td><b>C</b> · cambio dei metadati</td><td>rinomina, permessi (NTFS, ext4)</td></tr>
+        <tr><td><b>B</b> · creazione (nascita)</td><td>la creazione del file su quel volume, anche per copia</td></tr>
+      </table>
+      <table class="data compact">
+        <tr><th>File system</th><th>Ora salvata</th><th>Precisione</th></tr>
+        <tr><td>FAT</td><td>locale, senza fuso</td><td>modifica a 2 s</td></tr>
+        <tr><td>NTFS</td><td>UTC</td><td>100 ns</td></tr>
+        <tr><td>ext4</td><td>UTC</td><td>nanosecondi</td></tr>
+      </table>
+    </div>
+    <div class="col">
+      <div class="esempio">
+        <p class="es-tit">La firma della copia</p>
+        <ol>
+          <li>PROGETTO.TXT: modifica 20/01/2026 09:30:00, creazione 12/02/2026 18:08:34.</li>
+          <li>Creato dopo l'ultima modifica: copiando, la creazione è nuova, la modifica resta quella del file di partenza.</li>
+        </ol>
+        <p class="es-ris">È stato scritto altrove a gennaio e copiato sulla chiavetta il 12 febbraio</p>
+      </div>
+      <div class="card bad"><p class="tag">Timestomping</p><p class="small">Le date si cambiano con un comando. Una data da sola non prova niente: si confronta con log e altre fonti.</p></div>
+    </div>
+  </div>
+  <aside class="notes">MACB è la sigla usata negli strumenti di timeline. In NTFS ogni file ha anche una seconda serie di date nel record della MFT, più difficile da alterare: il confronto tra le due serie è un indizio di timestomping. La «firma della copia» vale per le copie fatte con Esplora file di Windows e con la maggior parte dei programmi; alcuni strumenti conservano anche la data di creazione. Esercizio 6.</aside>
+</section>
+
+<section class="slide" data-es="5">
+  <div class="head"><p class="kicker">Log e altre fonti</p><h2>I log sono testimoni, ognuno con il suo orologio: prima di metterli insieme si annota il fuso di ciascuno</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr)">
+    <table class="data compact">
+      <tr><th>Fonte</th><th>Che cosa registra</th></tr>
+      <tr><td><b>Registro di sicurezza di Windows</b></td><td>4624 accesso riuscito, 4625 accesso fallito, 4634 disconnessione, 4720 utente creato, 1102 registro cancellato</td></tr>
+      <tr><td><b>Chiavette USB su Windows</b></td><td>chiave di registro USBSTOR e file setupapi.dev.log: modello, numero di serie, primo collegamento</td></tr>
+      <tr><td><b>Server, NAS, cloud</b></td><td>chi ha letto o scritto quale file, da quale indirizzo, spesso in UTC</td></tr>
+      <tr><td><b>Firewall e router</b></td><td>connessioni e indirizzi, con l'ora del dispositivo</td></tr>
+      <tr><td><b>Badge e allarmi</b></td><td>ingressi e uscite, in ora locale</td></tr>
+      <tr><td><b>Posta</b></td><td>righe Received con l'offset, per esempio +0100</td></tr>
+    </table>
+    <div class="col">
+      <div class="formula">Ora italiana = UTC + 1<br><small>con l'ora legale (dal 29 marzo al 25 ottobre 2026) UTC + 2</small></div>
+      <div class="card"><p class="tag">La Z</p><p class="small"><span class="mono">2026-02-12T17:08:29Z</span>: Z vuol dire UTC. A Roma erano le 18:08:29.</p></div>
+      <div class="callout small">Cancellare un log lascia una traccia (evento 1102), e i log copiati in tempo reale su un altro server non si cancellano dal PC attaccato. I log ruotano: si chiede subito di conservarli.</div>
+    </div>
+  </div>
+  <aside class="notes">Il visualizzatore eventi di Windows mostra l'ora locale, ma nel file l'evento è salvato in UTC. I numeri degli eventi sono quelli del registro di sicurezza (Security); il 4624 compare solo se il controllo degli accessi è attivo, come avviene di norma. Le date dell'ora legale 2026: ultima domenica di marzo (29) e ultima domenica di ottobre (25). Esercizio 5.</aside>
+</section>
+
+<section class="slide" data-es="12, 13, 18">
+  <div class="head"><p class="kicker">La timeline</p><h2>La timeline mette tutte le tracce su un solo orologio: lì i fatti si leggono in ordine</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr)">
+    <table class="data compact">
+      <tr><th>Ora locale</th><th>Fonte</th><th>Evento</th></tr>
+      <tr><td class="mono">17:55:03</td><td>badge</td><td>B-114 entra</td></tr>
+      <tr><td class="mono">18:02:11</td><td>PC-SEGR2</td><td>4624, accesso di «segreteria2»</td></tr>
+      <tr><td class="mono">18:07:55</td><td>PC-SEGR2</td><td>chiavetta R-01 collegata</td></tr>
+      <tr><td class="mono">18:08:29</td><td>NAS (17:08:29Z)</td><td>letto SQUADRE.CSV</td></tr>
+      <tr><td class="mono">18:08:30</td><td>chiavetta</td><td>SQUADRE.CSV creato</td></tr>
+      <tr><td class="mono">18:08:31</td><td>NAS (17:08:31Z)</td><td>letto VERBALE.TXT</td></tr>
+      <tr><td class="mono">18:08:32</td><td>chiavetta</td><td>VERBALE.TXT creato</td></tr>
+      <tr><td class="mono">18:08:33</td><td>NAS (17:08:33Z)</td><td>letto PROGETTO.TXT</td></tr>
+      <tr><td class="mono">18:08:34</td><td>chiavetta</td><td>PROGETTO.TXT creato</td></tr>
+      <tr><td class="mono">18:19:02</td><td>PC-SEGR2</td><td>4634, disconnessione</td></tr>
+      <tr><td class="mono">18:21:40</td><td>badge</td><td>B-114 esce</td></tr>
+    </table>
+    <div class="col">
+      <div class="card"><p class="tag">Caso inventato · 12/02/2026</p><p class="small">Il giorno dopo, nella palestra di una polisportiva, si trova la chiavetta R-01 con PROGETTO.TXT cancellato.</p></div>
+      <div class="card soft"><p class="tag">Che cosa si legge</p><p class="small">Tre file letti dal NAS e creati sulla chiavetta in 5 secondi, 35 secondi dopo il collegamento; scarto costante di circa 1 s tra NAS e PC; tutto mentre il badge B-114 era dentro.</p></div>
+      <div class="card bad"><p class="tag">Che cosa non si legge</p><p class="small">Chi sedeva al PC. Account e badge si possono condividere o prestare.</p></div>
+    </div>
+  </div>
+  <aside class="notes">Caso, nomi di account e codici inventati. Le righe del NAS sono in UTC (febbraio, quindi + 1 ora); le date della chiavetta sono quelle della voce FAT della slide 8, scritte nell'ora locale del PC. Lo scarto di un secondo tra le due fonti è tipico di orologi non sincronizzati e dell'arrotondamento di FAT: si annota, non si corregge di nascosto. Calcoli verificati con uno script (presenza del badge 26 min 37 s, sessione 16 min 51 s, 35 s dal collegamento alla prima copia). Esercizi 12, 13 e 18.</aside>
+</section>
+
+<section class="slide" data-es="14, 19">
+  <div class="head"><p class="kicker">La relazione tecnica</p><h2>La relazione tecnica separa i fatti dalle interpretazioni e dice anche che cosa non si può sapere</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr)">
+    <div class="col">
+      <table class="data compact">
+        <tr><th>#</th><th>Sezione</th></tr>
+        <tr><td>1</td><td>Incarico e quesito: che cosa mi è stato chiesto</td></tr>
+        <tr><td>2</td><td>Reperti e catena di custodia</td></tr>
+        <tr><td>3</td><td>Metodo: strumenti con versione, passi, hash</td></tr>
+        <tr><td>4</td><td>Risultati, con la timeline e le fonti</td></tr>
+        <tr><td>5</td><td>Conclusioni, con il grado di certezza</td></tr>
+        <tr><td>6</td><td>Limiti: che cosa non è stato possibile verificare</td></tr>
+      </table>
+      <div class="callout small">Parole del mestiere: «compatibile con», «non si può escludere», «non è stato possibile determinare».</div>
+    </div>
+    <div class="col">
+      <div class="card bad"><p class="tag">Da non scrivere</p><p class="small">«L'utente segreteria2 ha rubato il progetto e poi ha cercato di nascondere le prove.»</p></div>
+      <div class="card soft"><p class="tag">Da scrivere</p><p class="small">«I dati sono compatibili con la copia di tre file dal NAS alla chiavetta R-01 tra le 18:08:29 e le 18:08:34 del 12/02/2026, durante una sessione dell'account segreteria2. Non è stato possibile stabilire chi usasse il PC. PROGETTO.TXT risulta cancellato dopo la copia, in un momento non determinabile dalla voce FAT.»</p></div>
+      <div class="callout hl small">Il tecnico risponde al quesito con i dati. Le responsabilità le decide il giudice.</div>
+    </div>
+  </div>
+  <aside class="notes">La frase da non scrivere mescola un fatto (l'account) con due interpretazioni (furto, intenzione di nascondere). FAT non registra l'ora della cancellazione: la data di modifica della voce resta quella del file. Esercizi 14 e 19.</aside>
+</section>
+
+<section class="slide" data-es="7, 8">
+  <div class="head"><p class="kicker">La legge in Italia</p><h2>Dal 2008 la legge chiede di conservare i dati originali, impedirne l'alterazione e fare copie conformi</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr)">
+    <div class="col">
+      <div class="def" data-label="L. 48/2008">Ratifica la Convenzione di Budapest sulla criminalità informatica (2001) e cambia il codice di procedura penale: servono «misure tecniche dirette ad assicurare la conservazione dei dati originali e ad impedirne l'alterazione» e copie che assicurino «la conformità della copia all'originale e la sua immodificabilità».</div>
+      <div class="def" data-label="Art. 615-ter c.p.">Accesso abusivo a un sistema informatico: entrare in un sistema protetto da misure di sicurezza, o restarci contro la volontà di chi ha il diritto di escluderti. È reato anche se «non si tocca niente».</div>
+      <div class="card"><p class="tag">Altre norme</p><p class="small">Art. 615-quater c.p.: diffondere codici d'accesso. D.Lgs. 231/2001, art. 24-bis: anche l'azienda risponde dei reati informatici commessi nel suo interesse. Norma tecnica ISO/IEC 27037.</p></div>
+    </div>
+    <div class="col">
+      <table class="data compact">
+        <tr><th>Figura</th><th>Chi è</th></tr>
+        <tr><td><b>Perito</b></td><td>esperto nominato dal giudice</td></tr>
+        <tr><td><b>Consulente tecnico del PM</b></td><td>nominato dal pubblico ministero</td></tr>
+        <tr><td><b>Consulente tecnico di parte</b></td><td>nominato dall'indagato o dalla persona offesa</td></tr>
+        <tr><td><b>Polizia giudiziaria</b></td><td>raccoglie le prove; per i reati informatici spesso la Polizia Postale</td></tr>
+      </table>
+      <div class="callout hl small"><b>Accertamento non ripetibile</b> (art. 360 c.p.p.): se l'analisi altera o consuma il reperto, le parti vanno avvisate e possono partecipare con i loro consulenti. Lavorare su copie verificate rende l'analisi ripetibile.</div>
+    </div>
+  </div>
+  <aside class="notes">Le due citazioni sono dal codice di procedura penale come modificato dalla L. 48/2008 (art. 247, comma 1-bis, e art. 260, comma 2; formule analoghe negli artt. 244, 352 e 354). Le pene dell'art. 615-ter sono state aumentate dalla L. 90/2024: non si danno numeri in classe, perché le norme cambiano e le aggravanti sono molte. Il caso base è procedibile a querela della persona offesa. La L. 48/2008 ha inserito anche l'art. 24-bis nel D.Lgs. 231/2001. Esercizi 7 e 8.</aside>
+</section>
+
+<section class="slide" data-es="12">
+  <div class="head"><p class="kicker">Privacy, lavoro, Europa</p><h2>Anche chi indaga ha dei limiti: lavoratori, dati personali e prove all'estero seguono regole proprie</h2></div>
+  <div class="g" style="--c:2">
+    <div class="card"><p class="tag">Violazione di dati personali</p><p class="small">GDPR art. 33: il titolare notifica al Garante entro 72 ore da quando se ne accorge, se c'è un rischio per le persone. Art. 34: se il rischio è elevato, avvisa anche gli interessati. L'analisi forense dice che cosa è uscito e da dove.</p></div>
+    <div class="card"><p class="tag">Lavoratori</p><p class="small">Statuto dei lavoratori, art. 4: i dati di PC e posta aziendali si possono usare solo se i lavoratori sono stati informati prima, in modo chiaro, su come si usano gli strumenti e come si controllano, nel rispetto del GDPR.</p></div>
+    <div class="card"><p class="tag">Prove all'estero</p><p class="small">Regolamento (UE) 2023/1543 «e-evidence», applicato dal 18 agosto 2026: un'autorità giudiziaria può ordinare a un fornitore di servizi di un altro Stato UE di consegnare o conservare dati.</p></div>
+    <div class="card bad"><p class="tag">Nessuna scorciatoia</p><p class="small">Neppure chi indaga può entrare negli account altrui senza titolo: le buone intenzioni non escludono l'art. 615-ter.</p></div>
+  </div>
+  <p class="nota-ai" style="margin-top:20px">Immagini, audio e video generati con l'IA rendono più difficile fidarsi di un file: l'analisi guarda metadati, provenienza (credenziali di contenuto C2PA) e altre fonti. Un rilevatore di deepfake da solo non è una prova.</p>
+  <aside class="notes">Il termine delle 72 ore decorre da quando il titolare è venuto a conoscenza della violazione; se la notifica è tardiva va motivato il ritardo. L'art. 4 dello Statuto, come modificato nel 2015, esclude dall'accordo sindacale gli strumenti usati per lavorare, ma richiede l'informativa. Le credenziali C2PA sono metadati firmati che dicono come è stato prodotto e modificato un contenuto; possono essere tolte, quindi la loro assenza non prova nulla. Esercizio 12.</aside>
+</section>
+
+<section class="slide" data-es="14">
+  <div class="head"><p class="kicker">Attenzione</p><h2>Gli errori più comuni nell'informatica forense</h2></div>
+  <div class="errori">
+    <div class="no">«Accendo il PC per vedere che cosa c'è.»</div>
+    <div class="si">Si fotografa, poi si acquisisce con write blocker.</div>
+    <div class="no">«Copio i file su un disco esterno.»</div>
+    <div class="si">Immagine di tutti i settori, con hash.</div>
+    <div class="no">«Spengo subito tutto.»</div>
+    <div class="si">Prima i dati volatili: con la cifratura si perde la chiave.</div>
+    <div class="no">«Hash uguali: il colpevole è lui.»</div>
+    <div class="si">Provano solo che la copia è identica.</div>
+    <div class="no">«Le ore dei log sono tutte uguali.»</div>
+    <div class="si">Si annota il fuso: UTC o ora locale.</div>
+    <div class="no">«Creato dopo l'ultima modifica? Impossibile.»</div>
+    <div class="si">È la firma di una copia.</div>
+    <div class="no">«Il file cancellato non c'è più.»</div>
+    <div class="si">In FAT cambia un byte; su SSD con TRIM spesso sì.</div>
+    <div class="no">«Nella relazione scrivo chi è stato.»</div>
+    <div class="si">Fatti, «compatibile con», limiti.</div>
+  </div>
+  <aside class="notes">Ripasso prima della verifica: coprire la colonna destra e far correggere a voce. L'esercizio 14 chiede di trovare alcuni di questi errori in una relazione.</aside>
+</section>
+
+<section class="slide dark" data-es="15, 20">
+  <div class="head"><p class="kicker">Riepilogo</p><h2>Che cosa portiamo a casa</h2></div>
+  <div class="g" style="--c:2">
+    <ul class="points">
+      <li>Cinque fasi; regola d'oro: l'<b>originale</b> non si tocca</li>
+      <li>Ordine di <b>volatilità</b>: RAM e rete prima del disco</li>
+      <li><b>Immagine forense</b> con write blocker, verificata con SHA-256</li>
+      <li><b>Catena di custodia</b>: ogni passaggio, senza buchi</li>
+      <li>FAT: cancellare cambia il primo byte in E5; i dati restano</li>
+      <li>Date MACB: creazione dopo modifica = copia; FAT in ora locale</li>
+      <li><b>Timeline</b>: un solo orologio, UTC convertito, scarti annotati</li>
+      <li>L. 48/2008, art. 615-ter, art. 360 c.p.p.; GDPR 72 ore</li>
+    </ul>
+    <div class="col">
+      <div class="callout hl small"><b>In verifica:</b> ordinare i dati per volatilità; spiegare che cosa prova un hash e che cosa no; calcolare un tempo di acquisizione; decodificare una voce FAT; costruire una timeline convertendo l'UTC; riconoscere le figure del processo e le norme principali.</div>
+      <dl class="glossario">
+        <dt>Write blocker</dt><dd>lascia leggere, blocca le scritture</dd>
+        <dt>Immagine</dt><dd>copia di tutti i settori, bit per bit</dd>
+        <dt>Hash</dt><dd>impronta che prova l'identità della copia</dd>
+        <dt>Catena di custodia</dt><dd>registro di chi ha avuto il reperto</dd>
+        <dt>MACB</dt><dd>modifica, accesso, cambio, creazione</dd>
+        <dt>UTC</dt><dd>tempo coordinato; Z nei log</dd>
+        <dt>CTP</dt><dd>consulente tecnico di parte</dd>
+      </dl>
+    </div>
+  </div>
+  <aside class="notes">Gli esercizi sono nel file a parte: ordine di volatilità, copia normale e forense, hash, tracce, date dei file, figure del processo, che cosa si può fare, tempi di acquisizione, voce FAT, catena di custodia, fusi orari, timeline, relazione da correggere, domande da verifica, tre laboratori in Python e Calc su un'immagine creata dallo studente e su log inventati, e un compito di realtà. Con questa lezione si chiude il blocco Cybersecurity avanzata.</aside>
+</section>
+
+<script src="percorso.js"></script>
+</body>
+</html>
