@@ -1,0 +1,483 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sistemi di numerazione: basi, ottale ed esadecimale · Novaula</title>
+<link rel="stylesheet" href="percorso.css">
+</head>
+<body data-accent="verde" data-esercizi="tpsi-numerazione-esercizi.html">
+
+<section class="slide cover">
+  <p class="kicker">TPSI · Codifica delle informazioni · Lezione 5</p>
+  <h1>Sistemi di numerazione:<br>basi, ottale ed esadecimale</h1>
+  <div class="g" style="--c:2;gap:40px;max-width:1500px">
+    <p class="lead">Binario ed esadecimale li sai già convertire. Oggi scopriamo la regola che vale per qualsiasi base, facciamo i conti direttamente in binario e in esadecimale e vediamo dove le basi lavorano davvero: permessi di Linux, indirizzi, impronte dei file, programmi Java.</p>
+    <div class="card" style="background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.12);color:var(--night-ink)">
+      <p class="tag" style="color:var(--hl)">Alla fine della lezione saprai</p>
+      <ul class="points small">
+        <li>convertire tra una base qualsiasi e il decimale, nei due sensi</li>
+        <li>calcolare quante cifre servono in una base per N valori</li>
+        <li>passare tra binario, ottale ed esadecimale raggruppando i bit</li>
+        <li>sommare, sottrarre e moltiplicare in binario, sommare in esadecimale</li>
+        <li>leggere permessi Linux, indirizzi MAC e numeri BCD</li>
+        <li>scrivere e convertire numeri in base 2, 8 e 16 in Java</li>
+      </ul>
+    </div>
+  </div>
+  <aside class="notes">Durata: 3 ore di teoria più 2 di laboratorio, oltre agli esercizi a parte. Copre le lezioni del programma classico «I sistemi di numerazione» e «Altri sistemi di numerazione» (deck basi-di-numerazione e ottale-ed-esadecimale, con le parti utili di numeri-binari, esadecimale e conversioni-con-calc). Non ripete le conversioni di base già fatte (pesi, divisioni per 2 e per 16, gruppi di 4 bit, colori #RRGGBB): le dà per note e va oltre. Divisione consigliata: ora 1 slide 2-7 (posizionale, base b, due metodi, quante cifre, gruppi di bit); ora 2 slide 8-11 (aritmetica binaria ed esadecimale, ottale nei permessi, esadecimale nei sistemi); ora 3 slide 12-15 (basi in Java, BCD, errori, riepilogo); laboratori: esercizi 17 e 18. Strumenti: onlinegdb.com (Java), bellard.org/jslinux, entrambi senza account. Prossima lezione del percorso: i numeri interi relativi e i numeri reali.</aside>
+</section>
+
+<section class="slide" data-es="1">
+  <div class="head"><p class="kicker">Da dove ripartiamo</p><h2>Sappiamo convertire tra binario, decimale ed esadecimale; ora la regola diventa generale e impariamo a fare i conti</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+    <div class="col">
+      <div class="card soft">
+        <p class="tag">Che cosa sappiamo già</p>
+        <ul class="points small">
+          <li>In binario i pesi raddoppiano: 1, 2, 4, 8, 16… Si sommano i pesi dove c'è un 1.</li>
+          <li>Dal decimale: si divide per 2 (o per 16) e si leggono i <b>resti dal basso</b>.</li>
+          <li>Una cifra esadecimale vale <b>4 bit</b>; un byte va da 00 a FF.</li>
+          <li>Abbiamo già usato i byte nei colori <code>#RRGGBB</code>, nei caratteri UTF-8 e nella firma dei file.</li>
+        </ul>
+      </div>
+      <div class="formula" style="font-size:36px"><small>lo stesso numero, quattro scritture</small>2026 = 11111101010<sub>2</sub> = 3752<sub>8</sub> = 7EA<sub>16</sub></div>
+    </div>
+    <div class="col">
+      <div class="card">
+        <p class="tag">Che cosa manca, e dove lo vediamo oggi</p>
+        <table class="data compact">
+          <tr><th>Domanda</th><th>Slide</th></tr>
+          <tr><td>Che cosa hanno in comune tutte le basi, anche 3, 5, 12 o 60?</td><td class="mono">3-6</td></tr>
+          <tr><td>Perché si usano 8 e 16 e non, per esempio, 10 o 12?</td><td class="mono">7</td></tr>
+          <tr><td>Come si somma e si sottrae senza tornare al decimale?</td><td class="mono">8-9</td></tr>
+          <tr><td>Dove si usano davvero ottale ed esadecimale?</td><td class="mono" style="white-space:nowrap">10-11</td></tr>
+          <tr><td>Come si scrivono le basi in un programma Java?</td><td class="mono">12</td></tr>
+        </table>
+      </div>
+      <div class="callout small"><b>Perché conta.</b> Un tecnico informatico legge ogni giorno numeri in base 2, 8 e 16: in un messaggio di errore, nella configurazione di una rete, nei permessi di un server.</div>
+    </div>
+  </div>
+  <aside class="notes">Ripasso lampo alla lavagna, svolto dal docente: 45 in binario con le divisioni (101101) e ritorno con i pesi (32 + 8 + 4 + 1); 2D in decimale (2 · 16 + 13 = 45). La riga 2026 riassume dove arriveremo: alla fine della prima ora gli studenti devono saperla ricostruire in due minuti. Collegamenti: lezione sul CSS (colori), sulla codifica dei caratteri (UTF-8 in esadecimale) e sulle immagini raster (firme dei file).</aside>
+</section>
+
+<section class="slide" data-es="2">
+  <div class="head"><p class="kicker">Posizionale o no</p><h2>Nei numeri romani ogni simbolo vale sempre lo stesso; nei sistemi posizionali conta il posto, e per tenerlo serve lo zero</h2></div>
+  <div class="g" style="--c:2">
+    <div class="col">
+      <div class="card">
+        <p class="tag">Non posizionale: i numeri romani</p>
+        <p class="mono" style="font-size:44px;font-weight:700">MM XX VI</p>
+        <p class="small">1000 + 1000 + 10 + 10 + 5 + 1 = <b>2026</b>. Ogni simbolo ha un valore fisso e i valori si sommano (con la piccola regola della sottrazione: IV = 5 − 1).</p>
+        <ul class="points small">
+          <li>Non esiste lo zero.</li>
+          <li>I numeri grandi diventano lunghissimi: 3888 = MMMDCCCLXXXVIII.</li>
+          <li>Moltiplicare MMXXVI × XLIV in colonna è impossibile: per i conti i Romani usavano l'abaco.</li>
+        </ul>
+      </div>
+      <div class="def" data-label="Sistema posizionale">Un sistema in cui il valore di una cifra dipende dalla sua <b>posizione</b>: ogni posto ha un <b>peso</b>, che è una potenza della base.</div>
+    </div>
+    <div class="col">
+      <div class="card">
+        <p class="tag">Posizionale: le cifre indo-arabe</p>
+        <table class="data compact" style="text-align:center">
+          <tr><th>10<sup>3</sup> = 1000</th><th>10<sup>2</sup> = 100</th><th>10<sup>1</sup> = 10</th><th>10<sup>0</sup> = 1</th></tr>
+          <tr class="mono" style="font-size:34px;font-weight:700"><td>2</td><td>0</td><td>2</td><td>6</td></tr>
+        </table>
+        <p class="small">Il 2 di sinistra vale 2000, quello in mezzo vale 20. Lo <b>zero</b> tiene il posto vuoto: senza zero, 25 e 205 si scriverebbero allo stesso modo.</p>
+      </div>
+      <p class="cit">«Con queste nove cifre, e con questo segno 0, che in arabo si chiama zephirum, si scrive qualsiasi numero.» <span>Leonardo Pisano, detto Fibonacci, Liber Abaci, 1202</span></p>
+      <div class="callout small">Tutto quello che vediamo oggi, in qualsiasi base, funziona solo perché il sistema è <b>posizionale</b>.</div>
+    </div>
+  </div>
+  <aside class="notes">Traduzione nostra dal latino del capitolo 1 del Liber Abaci: «Cum his itaque novem figuris, et cum hoc signo 0, quod arabice zephirum appellatur, scribitur quilibet numerus». Le cifre sono indiane, arrivate in Europa attraverso i matematici arabi; Fibonacci le aveva imparate da ragazzo a Bugia, in Algeria, dove lavorava il padre mercante. Da zephirum vengono le parole zero e cifra. Altri sistemi non posizionali: le tacche per contare (sistema unario), i geroglifici egizi. Il sessagesimale dei Babilonesi invece era posizionale, e lo usiamo ancora per ore, minuti e gradi.</aside>
+</section>
+
+<section class="slide" data-es="3, 4">
+  <div class="head"><p class="kicker">La regola generale</p><h2>In base b le cifre vanno da 0 a b − 1, e ogni posto vale b volte quello alla sua destra</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr)">
+    <div class="col">
+      <table class="data compact" style="font-size:22px">
+        <tr><th>Base</th><th>Cifre</th><th>Pesi, da destra</th><th>Dove la incontri</th></tr>
+        <tr><td class="mono" style="white-space:nowrap">2</td><td class="mono" style="white-space:nowrap">0 1</td><td class="mono" style="white-space:nowrap">1 · 2 · 4 · 8 · 16</td><td>dentro i circuiti</td></tr>
+        <tr><td class="mono" style="white-space:nowrap">5</td><td class="mono" style="white-space:nowrap">0 … 4</td><td class="mono" style="white-space:nowrap">1 · 5 · 25 · 125</td><td>esercizi, per allenare la regola</td></tr>
+        <tr><td class="mono" style="white-space:nowrap">8</td><td class="mono" style="white-space:nowrap">0 … 7</td><td class="mono" style="white-space:nowrap">1 · 8 · 64 · 512</td><td>permessi dei file in Linux</td></tr>
+        <tr><td class="mono" style="white-space:nowrap">12</td><td class="mono" style="white-space:nowrap">0 … 9 A B</td><td class="mono" style="white-space:nowrap">1 · 12 · 144</td><td>dozzine, mesi, ore dell'orologio</td></tr>
+        <tr><td class="mono" style="white-space:nowrap">16</td><td class="mono" style="white-space:nowrap">0 … 9, A … F</td><td class="mono" style="white-space:nowrap">1 · 16 · 256 · 4096</td><td>byte, indirizzi, colori</td></tr>
+        <tr><td class="mono" style="white-space:nowrap">36</td><td class="mono" style="white-space:nowrap">0 … 9 A … Z</td><td class="mono" style="white-space:nowrap">1 · 36 · 1296</td><td>codici brevi di lettere e cifre</td></tr>
+        <tr><td class="mono" style="white-space:nowrap">60</td><td>60 «cifre»</td><td class="mono" style="white-space:nowrap">1 · 60 · 3600</td><td>ore, minuti, secondi, gradi</td></tr>
+      </table>
+      <div class="formula" style="font-size:34px"><small>un numero di quattro cifre in base b vale</small>c<sub>3</sub>·b<sup>3</sup> + c<sub>2</sub>·b<sup>2</sup> + c<sub>1</sub>·b + c<sub>0</sub></div>
+    </div>
+    <div class="col">
+      <div class="def" data-label="Base">Il numero di cifre diverse che un sistema posizionale usa. È anche il fattore tra il peso di un posto e quello alla sua destra.</div>
+      <div class="esempio" style="padding:16px 24px">
+        <p class="es-tit">2301 in base 5</p>
+        <ol>
+          <li>Pesi da destra: 1, 5, 25, 125.</li>
+          <li>2 · 125 + 3 · 25 + 0 · 5 + 1 · 1 = 250 + 75 + 0 + 1.</li>
+        </ol>
+        <p class="es-ris">2301<sub>5</sub> = 326</p>
+      </div>
+      <div class="callout hl small"><b>«10» vale sempre la base.</b> 10<sub>2</sub> = 2, 10<sub>5</sub> = 5, 10<sub>16</sub> = 16. E «11» in base b vale b + 1. Senza la base, una fila di cifre non ha un valore: per questo si scrive il pedice.</div>
+    </div>
+  </div>
+  <aside class="notes">Due conseguenze da far ricavare: in base b le cifre sono b, da 0 a b − 1 (in base 5 la cifra 5 non esiste, in base 8 non esistono 8 e 9); il resto di una divisione per b è sempre minore di b, ed è per questo che le divisioni successive danno cifre valide. Il cronometro 1:30:00 è un numero in base 60: 1 · 3600 + 30 · 60 = 5400 secondi. Base 36: Java la supporta fino in fondo, Integer.toString(n, 36) (Character.MAX_RADIX vale 36). Esempio veloce: 20 in base 8 è 16 in decimale, il «10» in base 12 è una dozzina.</aside>
+</section>
+
+<section class="slide" data-es="5, 9, 17">
+  <div class="head"><p class="kicker">Due metodi</p><h2>Verso il decimale si moltiplica e si somma; dal decimale si divide per la base e si leggono i resti dal basso</h2></div>
+  <div class="g" style="--c:2">
+    <div class="card">
+      <p class="tag">Verso il decimale: lo schema di Horner</p>
+      <p class="small">Si leggono le cifre da sinistra. A ogni cifra: <b>valore = valore × b + cifra</b>. Niente potenze da calcolare.</p>
+      <table class="data compact" style="text-align:center">
+        <tr><th>Cifra di 7EA<sub>16</sub></th><th>Calcolo</th><th>Valore</th></tr>
+        <tr><td class="mono">7</td><td class="mono">0 × 16 + 7</td><td class="mono">7</td></tr>
+        <tr><td class="mono">E = 14</td><td class="mono">7 × 16 + 14</td><td class="mono">126</td></tr>
+        <tr><td class="mono">A = 10</td><td class="mono">126 × 16 + 10</td><td class="mono"><b>2026</b></td></tr>
+      </table>
+      <div class="def" data-label="Schema di Horner" style="font-size:24px">Un modo di calcolare il valore di un numero in base b leggendo le cifre una alla volta da sinistra: si moltiplica per la base e si aggiunge la cifra.</div>
+    </div>
+    <div class="card">
+      <p class="tag">Dal decimale: le divisioni successive</p>
+      <p class="small">Si divide per <b>b</b>, si annota il resto, si ripete con il quoziente fino a 0. Il resto è sempre tra 0 e b − 1: è una cifra valida.</p>
+      <table class="data compact" style="text-align:center">
+        <tr><th>Divisione</th><th>Quoziente</th><th>Resto</th></tr>
+        <tr><td class="mono">100 : 3</td><td class="mono">33</td><td class="mono">1</td></tr>
+        <tr><td class="mono">33 : 3</td><td class="mono">11</td><td class="mono">0</td></tr>
+        <tr><td class="mono">11 : 3</td><td class="mono">3</td><td class="mono">2</td></tr>
+        <tr><td class="mono">3 : 3</td><td class="mono">1</td><td class="mono">0</td></tr>
+        <tr><td class="mono">1 : 3</td><td class="mono">0</td><td class="mono">1</td></tr>
+      </table>
+      <p class="small">Resti dal basso: <b>100 = 10201<sub>3</sub></b>. Controllo con Horner: 1 → 3 → 3·3 + 2 = 11 → 33 → 33·3 + 1 = 100 ✓</p>
+    </div>
+  </div>
+  <aside class="notes">Perché le divisioni funzionano: il resto della divisione per b è la cifra delle unità in base b, come in decimale il resto della divisione per 10 è l'ultima cifra; il quoziente è il numero «senza l'ultima cifra». Horner fa il contrario: moltiplicare per b sposta tutto di un posto a sinistra, poi si aggiunge la nuova cifra. Sono i due algoritmi che gli studenti scriveranno in Java nel laboratorio (esercizio 17) e nel compito di realtà. Horner è utile anche a mano per i numeri lunghi: con 5 cifre esadecimali evita di calcolare 16⁴ = 65&nbsp;536.</aside>
+</section>
+
+<section class="slide" data-es="6">
+  <div class="head"><p class="kicker">Esempio svolto</p><h2>Con n cifre in base b si scrivono b<sup>n</sup> numeri, da 0 a b<sup>n</sup> − 1: così si decide quante cifre servono</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr)">
+    <div class="col">
+      <table class="data compact" style="text-align:center">
+        <tr><th>Cifre</th><th>Base 2</th><th>Base 8</th><th>Base 16</th><th>Base 36</th></tr>
+        <tr><td class="mono">1</td><td class="mono">2</td><td class="mono">8</td><td class="mono">16</td><td class="mono">36</td></tr>
+        <tr><td class="mono">2</td><td class="mono">4</td><td class="mono">64</td><td class="mono">256</td><td class="mono">1&nbsp;296</td></tr>
+        <tr><td class="mono">3</td><td class="mono">8</td><td class="mono">512</td><td class="mono">4&nbsp;096</td><td class="mono">46&nbsp;656</td></tr>
+        <tr><td class="mono">4</td><td class="mono">16</td><td class="mono">4&nbsp;096</td><td class="mono">65&nbsp;536</td><td class="mono">1&nbsp;679&nbsp;616</td></tr>
+      </table>
+      <div class="callout hl small"><b>La regola.</b> Per scrivere N numeri diversi (da 0 a N − 1) serve il più piccolo n con <b>b<sup>n</sup> ≥ N</b>. Per i bit: 2<sup>10</sup> = 1024 è il riferimento da ricordare.</div>
+      <p class="small muted">È la stessa domanda della lezione sui caratteri: quanti bit per N simboli. Qui la base può essere qualsiasi.</p>
+    </div>
+    <div class="esempio">
+      <p class="es-tit">Le tessere della biblioteca della scuola: 1&nbsp;200 iscritti, numerati da 0 a 1&nbsp;199</p>
+      <ol>
+        <li><b>In bit:</b> 2<sup>10</sup> = 1&nbsp;024 non basta, 2<sup>11</sup> = 2&nbsp;048 sì → <b>11 bit</b>.</li>
+        <li><b>In esadecimale:</b> 16<sup>2</sup> = 256 è poco, 16<sup>3</sup> = 4&nbsp;096 basta → <b>3 cifre</b>.</li>
+        <li><b>In base 36</b> (cifre e lettere): 36<sup>2</sup> = 1&nbsp;296 ≥ 1&nbsp;200 → bastano <b>2 caratteri</b>.</li>
+        <li><b>La tessera 1&nbsp;199 in esadecimale:</b> 1199 : 16 = 74 resto 15 (F); 74 : 16 = 4 resto 10 (A); 4 : 16 = 0 resto 4. Dal basso: <b>4AF</b>. Controllo: 4·256 + 10·16 + 15 = 1&nbsp;199 ✓</li>
+      </ol>
+      <p class="es-ris">11 bit, 3 cifre esadecimali o 2 caratteri in base 36; la tessera 1&nbsp;199 è 4AF<sub>16</sub></p>
+    </div>
+  </div>
+  <aside class="notes">Esempio nuovo, non presente nel libro. Più grande è la base, più corto è il codice: è il motivo per cui i codici di prenotazione e i link accorciati usano lettere e cifre insieme. Il prezzo: in base 36 si confondono facilmente O e 0, I e 1, per questo molti codici reali tolgono quei caratteri. Domanda con risposta: e con 1&nbsp;300 iscritti? In base 36 non bastano più 2 caratteri (1&nbsp;296 < 1&nbsp;300), ne servono 3. Collegamento con la lezione sui caratteri: 2⁷ = 128 caratteri per ASCII.</aside>
+</section>
+
+<section class="slide" data-es="10">
+  <div class="head"><p class="kicker">Basi potenze di 2</p><h2>Tra basi che sono potenze di 2 si passa raggruppando i bit da destra, senza nessuna divisione</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr)">
+    <div class="col">
+      <p class="tag">2026 in binario, raggruppato in tre modi</p>
+      <table class="data compact mono" style="text-align:center;font-size:24px">
+        <tr><th style="font-family:var(--body)">Base</th><th style="font-family:var(--body)">Gruppi di bit, da destra</th><th style="font-family:var(--body)">Cifre</th></tr>
+        <tr><td>4 = 2<sup>2</sup></td><td>01 · 11 · 11 · 10 · 10 · 10</td><td><b>133222</b></td></tr>
+        <tr><td>8 = 2<sup>3</sup></td><td>011 · 111 · 101 · 010</td><td><b>3752</b></td></tr>
+        <tr><td>16 = 2<sup>4</sup></td><td>0111 · 1110 · 1010</td><td><b>7EA</b></td></tr>
+      </table>
+      <div class="card soft">
+        <p class="tag">Da ottale a esadecimale: si passa dal binario</p>
+        <div class="flow" style="gap:26px;font-size:22px">
+          <div class="card"><b class="mono">755<sub>8</sub></b><span>ottale</span></div>
+          <div class="card"><b class="mono">111 101 101</b><span>3 bit per cifra</span></div>
+          <div class="card"><b class="mono">1 1110 1101</b><span>gruppi di 4 da destra</span></div>
+          <div class="card fill"><b class="mono">1ED<sub>16</sub></b><span>esadecimale</span></div>
+        </div>
+        <p class="small">Controllo: 7·64 + 5·8 + 5 = 493 e 1·256 + 14·16 + 13 = 493 ✓</p>
+      </div>
+    </div>
+    <div class="col">
+      <div class="def" data-label="Perché funziona">8 = 2<sup>3</sup> e 16 = 2<sup>4</sup>: ogni cifra ottale copre <b>esattamente 3 bit</b>, ogni cifra esadecimale <b>esattamente 4</b>, senza resti. 10 invece non è una potenza di 2: tra binario e decimale servono sempre i conti.</div>
+      <ul class="points small">
+        <li>Si raggruppa sempre <b>da destra</b>; gli zeri si aggiungono solo <b>a sinistra</b>.</li>
+        <li>Ogni gruppo si legge con i pesi interni: 4 2 1 per l'ottale, 8 4 2 1 per l'esadecimale.</li>
+        <li>Nel verso opposto, ogni cifra si «srotola» in 3 o 4 bit, compresi gli zeri: 3<sub>16</sub> = <span class="mono">0011</span>, non 11.</li>
+      </ul>
+      <div class="callout small"><b>La strada corta per i numeri grandi:</b> dal decimale all'esadecimale con le divisioni per 16 (poche), poi al binario e all'ottale con i gruppi di bit.</div>
+    </div>
+  </div>
+  <aside class="notes">Il 2026 era nella slide 2: ora si vede perché le tre scritture sono collegate. Esercizio a voce: 17₈ = 001 111 = 0000 1111 = F₁₆ (cioè 15); FF₁₆ = 1111 1111 = 11 111 111 = 377₈. Errore tipico: rigruppare da sinistra (1 1110 1101 letto come 1111 0110 1 dà un numero diverso). La base 4 non si usa quasi mai da sola, ma il DNA si codifica con 4 basi azotate in 2 bit ciascuna: un esempio di «base 4» naturale. La base 32 (5 bit per carattere) si usa in alcuni codici, per esempio nei codici delle app di autenticazione a due fattori.</aside>
+</section>
+
+<section class="slide" data-es="11">
+  <div class="head"><p class="kicker">Aritmetica binaria</p><h2>In binario si somma, si sottrae e si moltiplica in colonna come in decimale, con due sole cifre</h2></div>
+  <div class="g" style="--c:3">
+    <div class="card">
+      <p class="tag">Somma: 1 + 1 = 10</p>
+      <pre class="mono" style="font-size:28px;line-height:1.45;margin:0">    111      riporti
+     1011    (11)
+   + 0110    (6)
+   ──────
+    10001    (17)</pre>
+      <p class="small">0+0 = 0 · 0+1 = 1 · 1+1 = <b>0, riporto 1</b> · 1+1+1 = <b>1, riporto 1</b></p>
+    </div>
+    <div class="card">
+      <p class="tag">Sottrazione: 0 − 1 chiede un prestito</p>
+      <pre class="mono" style="font-size:28px;line-height:1.45;margin:0">    101101   (45)
+  − 001011   (11)
+  ────────
+    100010   (34)</pre>
+      <p class="small">Quando sopra c'è 0 e sotto 1, si prende in prestito 1 dalla colonna a sinistra: qui vale <b>2</b>, quindi 2 − 1 = 1.</p>
+    </div>
+    <div class="card">
+      <p class="tag">Moltiplicazione: sposta e somma</p>
+      <pre class="mono" style="font-size:28px;line-height:1.45;margin:0">     1011    (11)
+   ×  101    (5)
+   ──────
+     1011
+ + 101100
+   ──────
+   110111    (55)</pre>
+      <p class="small">Ogni 1 del moltiplicatore copia il primo numero, spostato di un posto per ogni colonna. Gli 0 non aggiungono niente.</p>
+    </div>
+  </div>
+  <div class="g" style="--c:2">
+    <div class="callout hl small"><b>Spostare = moltiplicare o dividere per 2.</b> Uno spostamento a sinistra di k posti moltiplica per 2<sup>k</sup>; a destra divide per 2<sup>k</sup> e butta il resto. In Java: <code>5 &lt;&lt; 1</code> vale 10, <code>100 &gt;&gt; 2</code> vale 25.</div>
+    <div class="callout small"><b>Il processore fa così.</b> Un circuito sommatore somma due bit e il riporto; mettendone in fila 32 o 64 si sommano numeri interi. La moltiplicazione è fatta di spostamenti e somme.</div>
+  </div>
+  <aside class="notes">Fare le tre operazioni alla lavagna, colonna per colonna da destra, ad alta voce. Sottrazione: colonna 0: 1 − 1 = 0; colonna 1: 0 − 1, prestito dalla colonna 2 (che diventa 0): 10 − 1 = 1; colonna 2: 0 − 0 = 0; colonna 3: 1 − 1 = 0; colonna 4: 0 − 0 = 0; colonna 5: 1 − 0 = 1. Risultato 100010 = 34. Nella prossima lezione la sottrazione diventerà una somma, con il complemento a 2: è così che la fa davvero il processore. Gli spostamenti verso destra in Java: &gt;&gt; mantiene il segno, &gt;&gt;&gt; inserisce zeri; la differenza si vede solo con i negativi.</aside>
+</section>
+
+<section class="slide" data-es="12">
+  <div class="head"><p class="kicker">Esempio svolto</p><h2>In esadecimale si somma in colonna: quando una colonna arriva a 16 si scrive il resto e si riporta 1</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr)">
+    <div class="col">
+      <div class="card soft">
+        <p class="tag">La regola di ogni colonna</p>
+        <ul class="points small">
+          <li>Si sommano le due cifre (e il riporto) <b>in decimale</b>.</li>
+          <li>Se il totale è <b>15 o meno</b>, si scrive la cifra: 9 + 3 = 12 → <b>C</b>.</li>
+          <li>Se è <b>16 o più</b>, si toglie 16, si scrive il resto e si riporta 1: E + 8 = 22 → 22 − 16 = 6, riporto 1.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <p class="tag">Un altro caso: gli indirizzi</p>
+        <pre class="mono" style="font-size:26px;line-height:1.45;margin:0">      11     riporti
+   0x3A7F
+ + 0x01C5
+ ────────
+   0x3C44</pre>
+        <p class="small">F + 5 = 20 → 4, riporto 1; 7 + C + 1 = 20 → 4, riporto 1; A + 1 + 1 = 12 → C; 3 + 0 = 3.</p>
+      </div>
+    </div>
+    <div class="esempio">
+      <p class="es-tit">Il sito del torneo di pallavolo: schiarire il blu delle maglie #1E5AA0 aggiungendo 28<sub>16</sub> a ogni canale</p>
+      <ol>
+        <li><b>Rosso 1E + 28:</b> E + 8 = 22 → scrivo 6, riporto 1; 1 + 2 + 1 = 4 → <b>46</b>.</li>
+        <li><b>Verde 5A + 28:</b> A + 8 = 18 → scrivo 2, riporto 1; 5 + 2 + 1 = 8 → <b>82</b>.</li>
+        <li><b>Blu A0 + 28:</b> 0 + 8 = 8; A + 2 = 12 → C → <b>C8</b>, nessun riporto.</li>
+        <li><b>Controllo in decimale:</b> 1E = 30, 30 + 40 = 70 = 46<sub>16</sub> ✓; 5A = 90, 90 + 40 = 130 = 82<sub>16</sub> ✓; A0 = 160, 160 + 40 = 200 = C8<sub>16</sub> ✓</li>
+      </ol>
+      <p class="es-ris">#1E5AA0 + 28 per canale = #4682C8, lo stesso blu più chiaro</p>
+      <div style="display:flex;gap:16px;margin-top:12px">
+        <div style="flex:1;height:52px;border-radius:10px;background:#1E5AA0;color:#fff;font:700 22px var(--mono);display:grid;place-items:center">#1E5AA0</div>
+        <div style="flex:1;height:52px;border-radius:10px;background:#4682C8;color:#fff;font:700 22px var(--mono);display:grid;place-items:center">#4682C8</div>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">Esempio nuovo, collegato alla lezione sul CSS. Aggiungere la stessa quantità ai tre canali schiarisce il colore senza cambiarne molto la tinta. Se un canale supera FF (per esempio F0 + 28 = 118), il colore «satura»: nel CSS il valore si ferma a FF, non si può scrivere 118. Controllo dell'indirizzo: 0x3A7F = 14&nbsp;975, 0x01C5 = 453, somma 15&nbsp;428 = 0x3C44. Somme di indirizzi così si fanno davvero in HexEd.it e nei debugger: indirizzo di partenza più spostamento (offset).</aside>
+</section>
+
+<section class="slide" data-es="7, 18">
+  <div class="head"><p class="kicker">L'ottale al lavoro</p><h2>L'ottale sopravvive nei permessi di Linux: tre bit per tre permessi, una cifra per ogni tipo di utente</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr)">
+    <div class="col">
+      <pre class="code" style="font-size:24px;padding:14px 22px"><span class="c">$ ls -l prova.sh</span>
+<span class="hl">-rwxr-xr--</span> 1 utente classe 120 dic 3 10:15 prova.sh</pre>
+      <table class="data compact" style="text-align:center">
+        <tr><th></th><th>Proprietario</th><th>Gruppo</th><th>Altri</th></tr>
+        <tr><td>Lettere</td><td class="mono">rwx</td><td class="mono">r-x</td><td class="mono">r--</td></tr>
+        <tr><td>Bit</td><td class="mono">111</td><td class="mono">101</td><td class="mono">100</td></tr>
+        <tr><td>Ottale</td><td class="mono" style="font-size:34px;font-weight:700">7</td><td class="mono" style="font-size:34px;font-weight:700">5</td><td class="mono" style="font-size:34px;font-weight:700">4</td></tr>
+      </table>
+      <p class="small">Il comando <code>chmod 754 prova.sh</code> imposta proprio questi permessi. Il trattino vuol dire bit a 0.</p>
+    </div>
+    <div class="col">
+      <div class="g" style="--c:3;gap:12px">
+        <div class="card soft" style="text-align:center;padding:12px"><b class="mono" style="font-size:36px">r = 4</b><p class="tiny">read, leggere</p></div>
+        <div class="card soft" style="text-align:center;padding:12px"><b class="mono" style="font-size:36px">w = 2</b><p class="tiny">write, scrivere</p></div>
+        <div class="card soft" style="text-align:center;padding:12px"><b class="mono" style="font-size:36px">x = 1</b><p class="tiny">execute, eseguire</p></div>
+      </div>
+      <table class="data compact">
+        <tr><th>Ottale</th><th>Permessi</th><th>Uso tipico</th></tr>
+        <tr><td class="mono">755</td><td class="mono">rwxr-xr-x</td><td>programmi e cartelle</td></tr>
+        <tr><td class="mono">644</td><td class="mono">rw-r--r--</td><td>file normali, pagine web</td></tr>
+        <tr><td class="mono">700</td><td class="mono">rwx------</td><td>cartella privata</td></tr>
+        <tr><td class="mono">600</td><td class="mono">rw-------</td><td>file con password o chiavi</td></tr>
+      </table>
+      <div class="callout small"><b>Su un server web</b> un file con 777 (tutti scrivono) è un rischio di sicurezza: chiunque può modificare la pagina.</div>
+    </div>
+  </div>
+  <aside class="notes">Unix nasce nel 1969 ai Bell Labs con Ken Thompson e Dennis Ritchie; i primi computer su cui girò (i PDP della Digital) usavano molto l'ottale, e i permessi a 3 bit si prestano benissimo. Il primo carattere di ls -l dice il tipo: - file, d cartella. Un file nuovo nasce di solito 644 perché la maschera predefinita (umask 022) toglie la scrittura a gruppo e altri. Le chiavi SSH private devono essere 600 o 400: se sono più aperte, il client SSH rifiuta di usarle. Nome utente e gruppo nell'esempio sono inventati. Il laboratorio con JSLinux (esercizio 18) fa provare questi comandi in un Linux vero dentro il browser.</aside>
+</section>
+
+<section class="slide" data-es="13">
+  <div class="head"><p class="kicker">L'esadecimale al lavoro</p><h2>L'esadecimale è il modo standard di scrivere i byte: indirizzi di memoria, schede di rete, impronte dei file</h2></div>
+  <div class="g" style="--c:3">
+    <div class="card">
+      <h3>Memoria</h3>
+      <p class="small">Ogni byte della RAM ha un <b>indirizzo</b>. 16 GiB = 2<sup>34</sup> byte: gli indirizzi vanno da <span class="mono">0x0</span> a <span class="mono">0x3FFFFFFFF</span>.</p>
+      <p class="small">Un indirizzo a 64 bit si scrive con <b>16 cifre</b> esadecimali. I debugger e i messaggi di errore li mostrano così.</p>
+    </div>
+    <div class="card">
+      <h3>Scheda di rete (MAC)</h3>
+      <p class="mono" style="font-size:28px;font-weight:700">3C-52-82-1A-9F-04</p>
+      <p class="small">48 bit = 6 byte = 12 cifre. I primi 3 byte indicano il produttore. Telefoni e PC sul Wi-Fi usano spesso un MAC <b>casuale</b>, per la privacy.</p>
+    </div>
+    <div class="card">
+      <h3>Impronte dei file</h3>
+      <p class="mono" style="font-size:20px;word-break:break-all">e3b0c44298fc1c149afbf4c8996fb924…</p>
+      <p class="small">Un'impronta <b>SHA-256</b> ha 256 bit = <b>64 cifre</b>. Se cambia un solo bit del file, cambia tutta: serve a controllare un download.</p>
+    </div>
+  </div>
+  <div class="g" style="grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr)">
+    <div class="card soft">
+      <p class="tag">Un bit che svela il MAC casuale</p>
+      <p class="small">La seconda cifra contiene i 4 bit più bassi del primo byte. Il penultimo bit a 1 vuol dire «indirizzo assegnato localmente»: per un MAC casuale la seconda cifra è <b>2, 6, A</b> o <b>E</b>.</p>
+      <p class="mono" style="font-size:24px">2 = 00<b style="color:var(--accent)">1</b>0 · 6 = 01<b style="color:var(--accent)">1</b>0 · A = 10<b style="color:var(--accent)">1</b>0 · E = 11<b style="color:var(--accent)">1</b>0</p>
+    </div>
+    <div class="callout hl small"><b>Sempre la stessa regola:</b> 2 cifre esadecimali = 1 byte = 8 bit. Un indirizzo IPv6 ha 128 bit, cioè 32 cifre: <span class="mono">2001:db8::1</span> è la sua forma abbreviata.</div>
+  </div>
+  <aside class="notes">Il MAC dell'esempio è inventato, solo per il formato. Nel primo byte del MAC il bit meno significativo indica unicast (0) o multicast (1), il penultimo se l'indirizzo è universale (0, assegnato dal produttore) o locale (1). iOS e Android usano per default un indirizzo Wi-Fi privato diverso per ogni rete. L'impronta mostrata è l'inizio dello SHA-256 di un file vuoto. Su Windows: Get-FileHash nomefile in PowerShell; su Linux: sha256sum. Anche Git identifica ogni versione salvata con un'impronta di 40 cifre esadecimali (SHA-1). 2001:db8:: è il prefisso IPv6 riservato agli esempi; i «::» sostituiscono una serie di gruppi a zero. Colori e firme dei file li abbiamo già visti nelle lezioni sul CSS e sulle immagini raster.</aside>
+</section>
+
+<section class="slide" data-es="14, 19">
+  <div class="head"><p class="kicker">Le basi nei programmi</p><h2>Nei programmi la base si scrive con un prefisso, e le librerie convertono in una riga</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr)">
+    <div class="col">
+      <pre class="code" style="font-size:22px;padding:16px 22px">int n = <span class="s">2026</span>;
+System.out.println(Integer.<span class="k">toBinaryString</span>(n));  <span class="c">// 11111101010</span>
+System.out.println(Integer.<span class="k">toHexString</span>(n));     <span class="c">// 7ea</span>
+System.out.println(Integer.<span class="k">toString</span>(n, <span class="s">5</span>));     <span class="c">// 31101</span>
+System.out.println(Integer.<span class="k">parseInt</span>(<span class="s">"7EA"</span>, <span class="s">16</span>)); <span class="c">// 2026</span>
+System.out.println(<span class="s">0b1111</span> + <span class="s">0x10</span>);            <span class="c">// 31</span>
+System.out.println(<span class="hl">017</span>);                      <span class="c">// 15 !</span></pre>
+      <p class="small">I metodi <code>to…String</code> restituiscono un <b>testo</b>, non un numero: <code>"7ea"</code>. <code>toString(n, b)</code> funziona con ogni base da 2 a 36.</p>
+    </div>
+    <div class="col">
+      <table class="data compact">
+        <tr><th></th><th>Java</th><th>Python</th><th>JavaScript</th></tr>
+        <tr><td>binario</td><td class="mono">0b1011</td><td class="mono">0b1011</td><td class="mono">0b1011</td></tr>
+        <tr><td>ottale</td><td class="mono" style="color:var(--bad)"><b>017</b></td><td class="mono">0o17</td><td class="mono">0o17</td></tr>
+        <tr><td>esadecimale</td><td class="mono">0x7EA</td><td class="mono">0x7EA</td><td class="mono">0x7EA</td></tr>
+      </table>
+      <div class="card soft">
+        <p class="tag">Due trappole</p>
+        <p class="small"><b>Lo zero davanti.</b> In Java <code>017</code> è un numero <b>ottale</b>: vale 15. Mai mettere zeri davanti a un intero «per allinearlo».</p>
+        <p class="small"><b>La cifra non valida.</b> <code>Integer.parseInt("102", 2)</code> in Java lancia un errore (NumberFormatException). In JavaScript <code>parseInt("102", 2)</code> si ferma in silenzio al 2 e restituisce 2.</p>
+      </div>
+      <p class="nota-ai">Un assistente AI scrive un convertitore in pochi secondi. Prima di usarlo, provalo con 0, con un numero negativo e con una cifra non valida: è lì che sbaglia più spesso.</p>
+    </div>
+  </div>
+  <aside class="notes">Verificati: Integer.toString(2026, 5) = 31101; 0b1111 + 0x10 = 15 + 16 = 31; 017 = 1·8 + 7 = 15. I prefissi 0b (Java 7 in poi) e 0x sono comuni a molti linguaggi; l'ottale con lo zero iniziale è un'eredità del linguaggio C. In Python 3 scrivere 017 dà proprio un errore di sintassi, per evitare la trappola. Con i negativi, toBinaryString e toHexString mostrano i 32 bit del complemento a 2 (Integer.toHexString(-1) = ffffffff), mentre toString(-1, 2) mette il segno davanti: lo spiegheremo nella prossima lezione. Il programma si prova in OnlineGDB, linguaggio Java.</aside>
+</section>
+
+<section class="slide" data-es="8">
+  <div class="head"><p class="kicker">Un codice diverso</p><h2>Il BCD scrive ogni cifra decimale con 4 bit: comodo per orologi e display, ma spreca combinazioni</h2></div>
+  <div class="g" style="--c:2">
+    <div class="col">
+      <div class="def" data-label="BCD (Binary Coded Decimal)">Un codice in cui ogni <b>cifra decimale</b>, da 0 a 9, si scrive separatamente con 4 bit. Non è un'altra base: è un modo diverso di usare i bit.</div>
+      <table class="data compact" style="text-align:center">
+        <tr><th>2026</th><th>Bit</th><th>Quanti</th></tr>
+        <tr><td>in BCD</td><td class="mono">0010&nbsp;0000 0010 0110</td><td class="mono">16</td></tr>
+        <tr><td>in binario</td><td class="mono">111 1110 1010</td><td class="mono">11</td></tr>
+      </table>
+      <div class="esempio" style="padding:14px 22px">
+        <p class="es-tit">L'orologio del laboratorio segna 23:59</p>
+        <ol>
+          <li>Ore 23 → <span class="mono">0010 0011</span>; minuti 59 → <span class="mono">0101 1001</span>.</li>
+          <li>Letti in esadecimale i byte sono <span class="mono">0x23</span> e <span class="mono">0x59</span>: le stesse cifre dell'ora.</li>
+        </ol>
+        <p class="es-ris">In BCD l'esadecimale «si legge» come il decimale</p>
+      </div>
+    </div>
+    <div class="col">
+      <div class="g" style="--c:2;gap:16px">
+        <div class="card"><h3>Vantaggi</h3><p class="small">Ogni cifra va direttamente a un display a 7 segmenti, senza divisioni. Nessun errore di conversione con i decimali: per questo si usa in orologi, calcolatrici e alcuni sistemi di cassa.</p></div>
+        <div class="card"><h3>Svantaggi</h3><p class="small">Delle 16 combinazioni di 4 bit se ne usano solo 10: <span class="mono">1010</span>… <span class="mono">1111</span> non sono valide. Servono più bit e i conti vanno corretti.</p></div>
+      </div>
+      <div class="card soft">
+        <p class="tag">Una somma da correggere: 5 + 7</p>
+        <p class="mono" style="font-size:24px">0101 + 0111 = 1100 <span style="color:var(--bad)">(non valido)</span><br>1100 + 0110 = 1 0010 → <b>0001 0010</b> = 12 ✓</p>
+        <p class="small">Se una cifra supera 9, si aggiunge 6 (le 6 combinazioni saltate) e si passa il riporto alla cifra successiva.</p>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">I chip orologio (RTC, Real-Time Clock) usati con Arduino e in molti dispositivi tengono secondi, minuti e ore in BCD: il registro dei secondi a 59 contiene proprio 0x59. I processori x86 avevano istruzioni apposite per correggere le somme BCD (come DAA), rimaste per compatibilità. Collegamento con la lezione sui caratteri: un codice è una regola per trasformare informazioni in bit; ASCII, UTF-8 e BCD sono codici diversi. Nei programmi gestionali i soldi si trattano spesso in decimale esatto per lo stesso motivo: lo vedremo con i numeri reali.</aside>
+</section>
+
+<section class="slide" data-es="15">
+  <div class="head"><p class="kicker">Attenzione</p><h2>Gli errori più comuni nelle verifiche sui sistemi di numerazione</h2></div>
+  <div class="errori">
+    <div class="no">«709<sub>8</sub> è un numero ottale.»</div>
+    <div class="si">In base 8 le cifre vanno da 0 a 7: il 9 non esiste. In base b, cifre da 0 a b − 1.</div>
+    <div class="no">«10<sub>5</sub> vale dieci.»</div>
+    <div class="si">«10» vale sempre la base: 10<sub>5</sub> = 5. Scrivi sempre il pedice.</div>
+    <div class="no">Raggruppare i bit da sinistra: 1011011 → 1011 · 011 → B3.</div>
+    <div class="si">Sempre da destra, con zeri a sinistra: 0101 · 1011 → 5B.</div>
+    <div class="no">«17<sub>8</sub> in esadecimale è 17: le cifre restano uguali.»</div>
+    <div class="si">Si passa dal binario: 001 111 → 0000 1111 → F. 17<sub>8</sub> = 15 = F<sub>16</sub>.</div>
+    <div class="no">In esadecimale 8 + 8 = 16.</div>
+    <div class="si">8 + 8 = sedici = 10<sub>16</sub>: si scrive 0 e si riporta 1. E 9 + 3 = C, non 12.</div>
+    <div class="no">Nella sottrazione binaria 0 − 1 = 1, senza prestito.</div>
+    <div class="si">Si prende 1 dalla colonna a sinistra (che cala di 1): 10<sub>2</sub> − 1 = 1.</div>
+    <div class="no">«In Java <code>int x = 010;</code> vale dieci.»</div>
+    <div class="si">Lo zero davanti indica l'ottale: vale 8.</div>
+    <div class="no">«25 in BCD è 11001, come in binario.»</div>
+    <div class="si">In BCD ogni cifra ha i suoi 4 bit: 0010 0101.</div>
+  </div>
+  <aside class="notes">Ripasso prima della verifica: coprire la colonna destra e far correggere ad alta voce. L'esercizio 15 «Trova l'errore» riprende cinque di questi casi. L'errore dei gruppi da sinistra è il più frequente nei compiti scritti: far controllare sempre tornando al decimale.</aside>
+</section>
+
+<section class="slide dark" data-es="16, 20">
+  <div class="head"><p class="kicker">Riepilogo</p><h2>Che cosa portiamo a casa</h2></div>
+  <div class="g" style="--c:2">
+    <ul class="points">
+      <li>Posizionale: il valore dipende dal posto; lo <b>zero</b> tiene il posto</li>
+      <li>Base b: cifre da 0 a b − 1, pesi 1, b, b<sup>2</sup>, b<sup>3</sup>…</li>
+      <li>Verso il decimale: <b>Horner</b>; dal decimale: <b>divisioni</b>, resti dal basso</li>
+      <li>n cifre in base b: b<sup>n</sup> valori, da 0 a b<sup>n</sup> − 1</li>
+      <li>3 bit = 1 cifra ottale, 4 bit = 1 cifra esadecimale, <b>da destra</b></li>
+      <li>In binario e in esadecimale si fanno i conti in colonna</li>
+      <li>Java: <code>0b</code>, <code>0x</code>, <code>017</code> è ottale; <code>toString(n, b)</code>, <code>parseInt(s, b)</code></li>
+    </ul>
+    <div class="col">
+      <div class="callout hl small"><b>In verifica:</b> conversioni tra basi qualsiasi con il procedimento scritto e il controllo in decimale, una somma o sottrazione in binario, una somma in esadecimale, un permesso Linux o un BCD da leggere.</div>
+      <dl class="glossario">
+        <dt>Sistema posizionale</dt><dd>il valore di una cifra dipende dal posto</dd>
+        <dt>Base</dt><dd>quante cifre usa il sistema</dd>
+        <dt>Peso</dt><dd>potenza della base di un posto</dd>
+        <dt>Schema di Horner</dt><dd>valore = valore × b + cifra</dd>
+        <dt>Riporto, prestito</dt><dd>l'1 che passa tra le colonne</dd>
+        <dt>Ottale</dt><dd>base 8, 3 bit per cifra</dd>
+        <dt>Esadecimale</dt><dd>base 16, 4 bit per cifra</dd>
+        <dt>BCD</dt><dd>4 bit per ogni cifra decimale</dd>
+      </dl>
+    </div>
+  </div>
+  <aside class="notes">Prossima lezione del percorso: i numeri interi relativi e i numeri reali. Il segno meno non esiste nei bit: il complemento a 2 trasformerà la sottrazione in una somma, e la virgola mobile spiegherà perché 0,1 + 0,2 non fa 0,3. Gli esercizi sono nel file a parte: quiz, conversioni, conti in binario ed esadecimale, domande da verifica, due laboratori (convertitore in Java, permessi in JSLinux) e un compito di realtà (il convertitore universale).</aside>
+</section>
+
+<script src="percorso.js"></script>
+</body>
+</html>

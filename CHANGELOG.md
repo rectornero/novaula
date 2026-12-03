@@ -5,6 +5,19 @@ Every change to the app gets a new version here, newest first, and the same numb
 Versions follow MAJOR.MINOR.PATCH: MAJOR when the way students or the teacher use the app changes,
 MINOR for new features, PATCH for fixes. Each entry names any SQL in `aggiornamenti/` it needs.
 
+## 3.6.0 (3 Dec 2026): Nuovo percorso, wave 3 (12 more lessons)
+Needs `aggiornamenti/2026-12-03d-nuovo-percorso.sql`, applied only AFTER the release that publishes these decks
+(backup first). It is the wave-2 SQL (`2026-12-03b`) plus the 12 new decks, additive and idempotent; of the
+`2026-12-03x` files, apply only the one with the highest letter.
+- 12 new lessons, each with its separate exercise set and both PDFs, checked with `controlla.js` and slide by slide:
+  - 1D/1E: I grafici dei fogli di calcolo, I database Access e Base, Creare con l'AI: immagini e documenti
+  - 3E: Sistemi di numerazione, Numeri interi relativi e numeri reali, Laboratorio: il debugger e le variabili
+  - 5F: Struttura organizzativa e sistemi informativi, ICT, nuovi modelli e lean production, Sostenibilità
+  - 5G: Il ping e il controllo della rete, Socket e WebSocket: la chat, Il mobile e Android
+- Inline code marked `.mono` now uses the code font everywhere in the Nuovo percorso, not only inside tables
+  (`percorso.css`); every existing deck was rechecked for overflow.
+- No classic deck, topic or homework changes.
+
 ## 3.5.0 (3 Dec 2026): Nuovo percorso, wave 2 (12 more lessons)
 Needs `aggiornamenti/2026-12-03b-nuovo-percorso.sql`, applied only AFTER the release that publishes these decks
 (backup first). It is the wave-1 SQL (`2026-12-03-nuovo-percorso.sql`) plus the 12 new decks, additive and

@@ -1,0 +1,453 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Laboratorio: il debugger e le variabili · Novaula</title>
+<link rel="stylesheet" href="percorso.css">
+</head>
+<body data-accent="verde" data-esercizi="tpsi-debugger-esercizi.html">
+
+<section class="slide cover">
+  <p class="kicker">TPSI · Codifica delle informazioni · Lezione 7</p>
+  <h1>Laboratorio:<br>il debugger e le variabili</h1>
+  <div class="g" style="--c:2;gap:40px;max-width:1500px">
+    <p class="lead">Nelle ultime due lezioni abbiamo visto come il computer scrive interi e reali in bit. Oggi li guardiamo dal vivo dentro un programma Java: fermiamo l'esecuzione riga per riga, leggiamo ogni variabile e diamo la caccia ai bug con un metodo.</p>
+    <div class="card" style="background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.12);color:var(--night-ink)">
+      <p class="tag" style="color:var(--hl)">Alla fine della lezione saprai</p>
+      <ul class="points small">
+        <li>scegliere il tipo primitivo Java adatto e dire quanti bit usa</li>
+        <li>distinguere errori di compilazione, di esecuzione e di logica</li>
+        <li>seguire un programma con la tabella di traccia e con Java Tutor</li>
+        <li>usare breakpoint, step over, step into, step out e watch</li>
+        <li>riconoscere divisione intera, overflow, arrotondamenti e casting</li>
+        <li>trovare un bug con un metodo, senza cambiare cose a caso</li>
+      </ul>
+    </div>
+  </div>
+  <aside class="notes">Durata: 2 ore di spiegazione al computer più 2 di laboratorio, oltre agli esercizi a parte. Copre la lezione del programma classico «Laboratorio: il debugger e le variabili» (deck debugger-variabili-java) e va oltre: tutti gli otto tipi primitivi, visibilità delle variabili, i tre tipi di errore, il metodo per il debug, step into e step out con lo stack delle chiamate, watch, breakpoint condizionali in VS Code. Divisione consigliata: ora 1 slide 2-7 (tipi, variabili, tipi di errore, tabella di traccia, esempio della media); ora 2 slide 8-9 e laboratorio 16 (il debugger, l'esempio del torneo); ora 3 slide 10-12 e laboratori 15 e 17 (limiti di int, double e char, casting); ora 4 slide 13-15 e avvio del compito di realtà. Strumenti, tutti gratuiti e senza account: pythontutor.com/java.html (Java Tutor), onlinegdb.com, VS Code con l'estensione «Extension Pack for Java» e un JDK installato. Prima della lezione: provare che i due siti siano raggiungibili dalla rete della scuola e che VS Code esegua un programma Java. Fallback per eseguire: programiz.com/java-programming/online-compiler; per il passo passo il docente proietta il proprio debugger.</aside>
+</section>
+
+<section class="slide" data-es="1">
+  <div class="head"><p class="kicker">Da dove ripartiamo</p><h2>Sappiamo come diventano bit interi, reali e caratteri; ora li guardiamo dentro un programma che gira</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+    <div class="col">
+      <div class="card soft">
+        <p class="tag">Che cosa sappiamo già</p>
+        <ul class="points small">
+          <li>Gli <b>interi</b> sono in complemento a 2: l'overflow fa il giro e torna ai negativi.</li>
+          <li>I <b>reali</b> sono in IEEE 754: 0,1 non è esatto e gli errori si sommano.</li>
+          <li>I <b>caratteri</b> sono codici: 'A' è 65, cioè 41 in esadecimale.</li>
+          <li>Dalla lezione sul web: un bug si cerca con un metodo e con gli strumenti giusti (là i DevTools).</li>
+        </ul>
+      </div>
+      <div class="formula" style="font-size:30px;line-height:1.35"><small>in Java, gli stessi concetti hanno un nome</small>int → 32 bit in complemento a 2<br>double → 64 bit in IEEE 754<br>char → 16 bit, un codice</div>
+    </div>
+    <div class="col">
+      <div class="card">
+        <p class="tag">Che cosa manca, e dove lo vediamo oggi</p>
+        <table class="data compact">
+          <tr><th>Domanda</th><th>Slide</th></tr>
+          <tr><td>Quali tipi offre Java e come si sceglie?</td><td class="mono">3-4</td></tr>
+          <tr><td>Che tipi di errore esistono e come si cercano?</td><td class="mono">5-7</td></tr>
+          <tr><td>Come si ferma un programma per guardarci dentro?</td><td class="mono">8-9</td></tr>
+          <tr><td>Che cosa fanno overflow, 0,1 e i caratteri in un programma vero?</td><td class="mono" style="white-space:nowrap">10-11</td></tr>
+          <tr><td>Come si passa da un tipo all'altro senza sorprese?</td><td class="mono">12</td></tr>
+        </table>
+      </div>
+      <div class="callout small"><b>Perché conta.</b> Chi programma passa più tempo a capire perché il codice non fa quello che deve che a scriverlo. Il debugger è lo strumento che si usa di più dopo l'editor.</div>
+    </div>
+  </div>
+  <aside class="notes">Collegare ogni riga della formula alle due lezioni precedenti e alla lezione sulla codifica dei caratteri. Char a 16 bit: Java salva i caratteri in UTF-16; le lettere comuni occupano una sola unità da 16 bit, le emoji due. Il metodo per il debug visto in tpsi-web (riprodurre, isolare, correggere, verificare) qui si applica a Java.</aside>
+</section>
+
+<section class="slide" data-es="2">
+  <div class="head"><p class="kicker">I tipi primitivi</p><h2>Java ha otto tipi primitivi: il tipo dice quanti bit usare e come leggerli</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1.25fr) minmax(0,.75fr)">
+    <table class="data compact" style="font-size:24px">
+      <tr><th>Tipo</th><th>Bit</th><th>Codifica</th><th>Intervallo o precisione</th><th>Letterale</th></tr>
+      <tr><td class="mono">byte</td><td>8</td><td>complemento a 2</td><td>da −128 a 127</td><td class="mono">(byte) 5</td></tr>
+      <tr><td class="mono">short</td><td>16</td><td>complemento a 2</td><td>da −32&nbsp;768 a 32&nbsp;767</td><td class="mono">(short) 5</td></tr>
+      <tr><td class="mono">int</td><td>32</td><td>complemento a 2</td><td>circa ±2,1 miliardi</td><td class="mono">42</td></tr>
+      <tr><td class="mono">long</td><td>64</td><td>complemento a 2</td><td>circa ±9,2 × 10<sup>18</sup></td><td class="mono">42L</td></tr>
+      <tr><td class="mono">float</td><td>32</td><td>IEEE 754 singola</td><td>circa 7 cifre esatte</td><td class="mono">4.2f</td></tr>
+      <tr><td class="mono">double</td><td>64</td><td>IEEE 754 doppia</td><td>circa 16 cifre esatte</td><td class="mono">4.2</td></tr>
+      <tr><td class="mono">char</td><td>16</td><td>unità UTF-16</td><td>da 0 a 65&nbsp;535</td><td class="mono">'J'</td></tr>
+      <tr><td class="mono">boolean</td><td>–</td><td>vero o falso</td><td>solo true e false</td><td class="mono">true</td></tr>
+    </table>
+    <div class="col">
+      <div class="def" data-label="Variabile">Una zona di memoria con un <b>nome</b>, un <b>tipo</b> e un <b>valore</b>. In Java il tipo si sceglie quando la dichiari e non cambia più.</div>
+      <div class="card">
+        <p class="tag">Stessi bit, tipo diverso</p>
+        <p class="small">I 32 bit <code>0x41C80000</code> letti come <code>int</code> valgono <b>1&nbsp;103&nbsp;626&nbsp;240</b>; letti come <code>float</code> valgono <b>25.0</b>. I bit da soli non dicono niente: conta il tipo.</p>
+      </div>
+      <div class="callout small"><b>'J' non è "J".</b> Con gli apici è un <code>char</code>, un solo carattere. Con le virgolette è una <code>String</code>, un oggetto e non un tipo primitivo.</div>
+    </div>
+  </div>
+  <aside class="notes">Il float 41C80000 è proprio i 25,0 °C del sensore della serra della lezione precedente: in Java Float.intBitsToFloat(0x41C80000) dà 25.0, mentre il numero 0x41C80000 stampato come int dà 1103626240. La dimensione di boolean non è fissata dalla specifica del linguaggio: per questo il trattino. Senza la L finale, 3000000000 non compila («integer number too large»), anche se va in un long: il letterale da solo è un int. Il punto, non la virgola, separa i decimali nel codice.</aside>
+</section>
+
+<section class="slide" data-es="12">
+  <div class="head"><p class="kicker">Dichiarare e usare</p><h2>Una variabile si dichiara, si inizializza e vive solo dentro il blocco in cui nasce</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr)">
+    <div class="col">
+      <pre class="code" style="font-size:22px;padding:16px 24px">int voti;                     <span class="c">// dichiarazione</span>
+voti = <span class="s">0</span>;                     <span class="c">// assegnamento</span>
+double media = <span class="s">7.5</span>;           <span class="c">// tutte e due insieme</span>
+<span class="k">final</span> int MAX_VOTI = <span class="s">10</span>;      <span class="c">// costante</span>
+
+<span class="k">for</span> (int i = <span class="s">1</span>; i &lt;= <span class="s">3</span>; i++) {
+    int doppio = i * <span class="s">2</span>;       <span class="c">// vive solo qui</span>
+}
+System.out.println(doppio);   <span class="c">// errore!</span></pre>
+      <div class="def" data-label="Visibilità (scope)">La parte di codice in cui una variabile esiste: dalla dichiarazione alla <b>}</b> che chiude il suo blocco. Anche la <code>i</code> del <code>for</code> sparisce dopo il ciclo.</div>
+    </div>
+    <div class="col">
+      <table class="data compact" style="font-size:22px">
+        <tr><th>Il compilatore dice</th><th>Vuol dire</th></tr>
+        <tr><td class="mono">cannot find symbol</td><td>usi un nome che lì non esiste: fuori dal blocco, o scritto male</td></tr>
+        <tr><td class="mono">variable somma might not have been initialized</td><td>leggi una variabile locale prima di darle un valore</td></tr>
+        <tr><td class="mono">possible lossy conversion from double to int</td><td>metti un valore in un tipo più piccolo: serve un cast</td></tr>
+      </table>
+      <div class="callout hl small"><b>Le variabili locali non partono da 0.</b> Un contatore o una somma vanno sempre inizializzati: <code>int somma = 0;</code></div>
+      <p class="small">Nomi: <code>mediaVoti</code> in camelCase per le variabili, <code>MAX_VOTI</code> in maiuscolo per le costanti.</p>
+    </div>
+  </div>
+  <aside class="notes">I messaggi del compilatore sono in inglese anche con il sistema in italiano: conviene imparare a riconoscere i tre più frequenti. Il messaggio sull'inizializzazione compare solo se non ci sono altri errori prima, perché il compilatore controlla le inizializzazioni in una fase successiva. Le variabili di classe (campi) invece partono da 0, false o null: lo vedrete con gli oggetti. final: assegnare di nuovo MAX_VOTI dà «cannot assign a value to final variable».</aside>
+</section>
+
+<section class="slide" data-es="4, 10">
+  <div class="head"><p class="kicker">Tre tipi di errore</p><h2>Il compilatore trova alcuni errori, la macchina virtuale altri; quelli di logica li trovi solo tu</h2></div>
+  <div class="g" style="--c:3">
+    <div class="card"><h3>Di compilazione</h3><p class="small">Il programma <b>non parte</b>. Il compilatore indica riga e motivo.</p><p style="font-family:var(--mono);font-size:24px;font-variant-ligatures:none">int x = 3.5;</p><p class="tiny muted">possible lossy conversion from double to int</p></div>
+    <div class="card"><h3>Di esecuzione</h3><p class="small">Il programma parte e <b>si ferma</b> con un'eccezione.</p><p style="font-family:var(--mono);font-size:24px;font-variant-ligatures:none">int r = voti / n;  <span style="color:var(--muted)">// n = 0</span></p><p class="tiny muted">ArithmeticException: / by zero</p></div>
+    <div class="card bad"><h3>Di logica</h3><p class="small">Il programma parte, finisce e <b>sbaglia il risultato</b>. Nessuno ti avvisa.</p><p style="font-family:var(--mono);font-size:24px;font-variant-ligatures:none">for (i = 1; i &lt; n; i++)</p><p class="tiny muted">un giro in meno: il risultato è sbagliato in silenzio</p></div>
+  </div>
+  <div class="flow" style="gap:30px;font-size:22px">
+    <div class="card soft"><b>1 · Riproduci</b><span>trova un input che fa sbagliare sempre</span></div>
+    <div class="card soft"><b>2 · Isola</b><span>restringi la zona: fin dove i valori sono giusti?</span></div>
+    <div class="card"><b>3 · Osserva</b><span>fermati lì e confronta le variabili con le attese</span></div>
+    <div class="card"><b>4 · Correggi</b><span>una cosa sola, sapendo perché</span></div>
+    <div class="card fill"><b>5 · Verifica</b><span>stesso input, poi i casi limite</span></div>
+  </div>
+  <p class="cit">«Il collaudo dei programmi può mostrare la presenza di errori, mai la loro assenza.» <span>Edsger W. Dijkstra, Notes on Structured Programming, 1970</span></p>
+  <aside class="notes">Il passo che si salta più spesso è il primo: senza un input che riproduce il bug non si sa se la correzione ha funzionato. Sul nome «bug»: il 9 settembre 1947 gli operatori del calcolatore Harvard Mark II trovarono una falena incastrata in un relè e la attaccarono nel registro con la nota «First actual case of bug being found»; il registro è conservato allo Smithsonian. La parola «bug» per un guasto era però già in uso da decenni (la usava Edison): la falena era una battuta. Grace Hopper raccontava spesso la storia, ma non fu lei a trovarla. La citazione di Dijkstra è nel testo EWD249 del 1970, tradotta.</aside>
+</section>
+
+<section class="slide" data-es="6, 15">
+  <div class="head"><p class="kicker">La tabella di traccia</p><h2>Prima del debugger c'è la carta: una riga per ogni passo, una colonna per ogni variabile</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr)">
+    <div class="col">
+      <pre class="code" style="font-size:23px;padding:16px 24px">int n = <span class="s">2026</span>, somma = <span class="s">0</span>;
+<span class="k">while</span> (n &gt; <span class="s">0</span>) {
+    somma = somma + n % <span class="s">10</span>;   <span class="c">// l'ultima cifra</span>
+    n = n / <span class="s">10</span>;               <span class="c">// la toglie</span>
+}
+System.out.println(somma);</pre>
+      <table class="data compact" style="font-size:23px">
+        <tr><th>Giro</th><th>n % 10</th><th>somma</th><th>n</th><th>n &gt; 0?</th></tr>
+        <tr><td>prima</td><td>–</td><td class="mono">0</td><td class="mono">2026</td><td>sì</td></tr>
+        <tr><td>1</td><td class="mono">6</td><td class="mono">6</td><td class="mono">202</td><td>sì</td></tr>
+        <tr><td>2</td><td class="mono">2</td><td class="mono">8</td><td class="mono">20</td><td>sì</td></tr>
+        <tr><td>3</td><td class="mono">0</td><td class="mono">8</td><td class="mono">2</td><td>sì</td></tr>
+        <tr><td>4</td><td class="mono">2</td><td class="mono"><b>10</b></td><td class="mono">0</td><td>no: esce</td></tr>
+      </table>
+    </div>
+    <div class="col">
+      <div class="def" data-label="Tabella di traccia">Si esegue il programma «a mano» e si scrive il valore di ogni variabile dopo ogni passo. Serve a prevedere: poi il computer conferma o smentisce.</div>
+      <div class="card">
+        <p class="tag">Java Tutor fa la tabella da solo</p>
+        <ul class="points small">
+          <li><b>pythontutor.com/java.html</b>, nessun account</li>
+          <li>incolla il codice, premi <b>Visualize Execution</b></li>
+          <li><b>Next</b> e <b>Prev</b>: avanti e anche <b>indietro</b></li>
+          <li>freccia verde: riga appena eseguita; rossa: la prossima</li>
+        </ul>
+      </div>
+      <div class="callout small"><b>Lo riconosci?</b> È l'algoritmo delle divisioni successive, in base 10. Con <code>% 2</code> e <code>/ 2</code> scrive il numero in binario.</div>
+    </div>
+  </div>
+  <aside class="notes">Far compilare la tabella su carta prima di aprire Java Tutor, poi confrontare. Java Tutor esegue l'intero programma sul server e poi mostra i passi: per questo può tornare indietro, ma non accetta input da tastiera (niente Scanner) e ha un limite di passi. % è il resto della divisione intera; / tra int tronca. Collegamento con la lezione sui sistemi di numerazione: lo stesso ciclo con 2 al posto di 10 dà i resti della conversione in binario, letti dal basso.</aside>
+</section>
+
+<section class="slide" data-es="3">
+  <div class="head"><p class="kicker">Esempio svolto</p><h2>La media tra 7 e 6 viene 6.0: seguiamo il metodo per trovare dove si perde il mezzo voto</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr)">
+    <div class="esempio">
+      <p class="es-tit">Un programma per il registro calcola la media tra il voto scritto (7) e l'orale (6). Stampa 6.0, ma la media è 6,5.</p>
+      <ol>
+        <li><b>Riproduci</b>: con 7 e 6 stampa sempre 6.0. Atteso: 6.5.</li>
+        <li><b>Isola</b>: in Java Tutor, dopo la riga 3 <code>somma</code> vale 13. Fin lì è giusto.</li>
+        <li><b>Osserva</b>: dopo la riga 4 <code>media</code> vale <b>6.0</b>. Il mezzo voto si perde qui.</li>
+        <li><b>Capisci</b>: <code>somma</code> e <code>2</code> sono int, quindi la divisione è intera: 13 / 2 = 6. Solo dopo 6 diventa 6.0.</li>
+        <li><b>Correggi e verifica</b>: con <code>somma / 2.0</code> stampa 6.5.</li>
+      </ol>
+      <p class="es-ris">double media = somma / 2.0; → 6.5</p>
+    </div>
+    <div class="col">
+      <pre class="code" style="font-size:22px;padding:14px 22px"><span class="c">1</span>  int scritto = <span class="s">7</span>;
+<span class="c">2</span>  int orale = <span class="s">6</span>;
+<span class="c">3</span>  int somma = scritto + orale;
+<span class="c">4</span>  <span class="hl">double media = somma / 2;</span>
+<span class="c">5</span>  System.out.println(media);</pre>
+      <table class="data compact" style="font-size:23px">
+        <tr><th>Scrittura</th><th>Risultato</th></tr>
+        <tr><td class="mono">somma / 2</td><td class="mono">6.0</td></tr>
+        <tr><td class="mono">somma / 2.0</td><td class="mono">6.5</td></tr>
+        <tr><td class="mono">(double) somma / 2</td><td class="mono">6.5</td></tr>
+        <tr><td class="mono">(double) (somma / 2)</td><td class="mono">6.0 <span style="color:var(--bad)">✗</span></td></tr>
+      </table>
+      <div class="callout small"><b>I test vanno scelti.</b> Con 8 e 6 il programma sbagliato stampa 7.0, che è giusto: il bug si vede solo quando la somma è dispari.</div>
+    </div>
+  </div>
+  <aside class="notes">Il cast (double) ha la precedenza sulla divisione: (double) somma / 2 converte prima somma in 13.0, poi divide. Nell'ultima riga invece le parentesi fanno fare prima la divisione intera: il cast arriva troppo tardi. Morale della callout: un caso di test che «passa» non dimostra niente (è la frase di Dijkstra della slide 5). Il laboratorio 15 riprende questo programma in Java Tutor con altre conversioni.</aside>
+</section>
+
+<section class="slide" data-es="5">
+  <div class="head"><p class="kicker">Il debugger</p><h2>Il debugger mette in pausa il programma vero e mostra tutte le variabili, senza aggiungere una riga di codice</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr)">
+    <div class="col">
+      <div style="background:var(--night);border-radius:16px;overflow:hidden;color:#e6ebf5">
+        <div style="font-family:var(--mono);display:flex;justify-content:space-between;background:var(--night-2);padding:8px 18px;font-size:17px;color:#a9b3cc"><span><b style="color:#e6ebf5">Pagella.java</b> · in pausa</span><span>▶ continua · ↷ over · ↓ into · ↑ out · ■ stop</span></div>
+        <div style="display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr)">
+          <div style="font-family:var(--mono);font-variant-ligatures:none;font-size:20px;line-height:1.6;padding:10px 0;white-space:pre"><div><span style="display:inline-block;width:26px"></span><span style="color:#6b7690">1 </span>public class Pagella {</div><div><span style="display:inline-block;width:26px"></span><span style="color:#6b7690">2 </span>  static double media(int a, int b) {</div><div><span style="display:inline-block;width:26px"></span><span style="color:#6b7690">3 </span>    return (a + b) / 2.0;</div><div><span style="display:inline-block;width:26px"></span><span style="color:#6b7690">4 </span>  }</div><div><span style="display:inline-block;width:26px"></span><span style="color:#6b7690">5 </span>  public static void main(String[] args) {</div><div><span style="display:inline-block;width:26px"></span><span style="color:#6b7690">6 </span>    int scritto = 7;</div><div><span style="display:inline-block;width:26px"></span><span style="color:#6b7690">7 </span>    int orale = 6;</div><div style="background:rgba(255,228,92,.2);box-shadow:inset 4px 0 var(--hl)"><span style="display:inline-block;width:26px;text-align:center;color:#f04438">●</span><span style="color:#6b7690">8 </span>    double m = media(scritto, orale);</div><div><span style="display:inline-block;width:26px"></span><span style="color:#6b7690">9 </span>    boolean ok = m &gt;= 6;</div><div><span style="display:inline-block;width:26px"></span><span style="color:#6b7690">10</span>    System.out.println(m + " " + ok);</div><div><span style="display:inline-block;width:26px"></span><span style="color:#6b7690">11</span>  }</div><div><span style="display:inline-block;width:26px"></span><span style="color:#6b7690">12</span>}</div></div>
+          <div style="background:var(--night-2);padding:10px 16px;font-size:19px;line-height:1.5">
+            <p style="font-size:15px;letter-spacing:.08em;color:#a9b3cc;margin:0">VARIABILI</p>
+            <p style="font-family:var(--mono);font-size:19px;margin:0">args = String[0]<br>scritto = 7<br>orale = 6</p>
+            <p style="font-size:15px;letter-spacing:.08em;color:#a9b3cc;margin:10px 0 0">WATCH</p>
+            <p style="font-family:var(--mono);font-size:19px;margin:0">scritto + orale = 13</p>
+            <p style="font-size:15px;letter-spacing:.08em;color:#a9b3cc;margin:10px 0 0">CALL STACK</p>
+            <p style="font-family:var(--mono);font-size:19px;margin:0">main · riga 8</p>
+          </div>
+        </div>
+      </div>
+      <p class="small">Il <b>breakpoint</b> (●) ferma il programma <b>prima</b> della riga 8: <code>m</code> ancora non esiste. Con <b>step over</b> la riga si esegue tutta e compare <code>m = 6.5</code>; con <b>step into</b> si entra in <code>media</code> e lo stack diventa <code>media ← main</code>.</p>
+    </div>
+    <div class="col">
+      <table class="data compact" style="font-size:22px">
+        <tr><th>Comando</th><th>VS Code</th><th>Che cosa fa</th></tr>
+        <tr><td>Breakpoint</td><td class="mono">F9</td><td>ferma prima di quella riga</td></tr>
+        <tr><td>Continua</td><td class="mono">F5</td><td>riparte fino al prossimo stop</td></tr>
+        <tr><td>Step over</td><td class="mono">F10</td><td>esegue la riga, metodi compresi</td></tr>
+        <tr><td>Step into</td><td class="mono">F11</td><td>entra nel metodo della riga</td></tr>
+        <tr><td>Step out</td><td class="mono" style="white-space:nowrap">⇧ F11</td><td>finisce il metodo e torna su</td></tr>
+      </table>
+      <div class="def" data-label="Watch">Un'espressione scelta da te che il debugger ricalcola a ogni passo, per esempio <code>totale + punti</code> o <code>f &lt; 0</code>.</div>
+      <div class="def" data-label="Call stack">L'elenco dei metodi in corso, dall'ultimo chiamato al <code>main</code>: dice <b>come</b> si è arrivati a quella riga.</div>
+    </div>
+  </div>
+  <aside class="notes">Lo schermo riproduce in modo semplificato la vista Debug di VS Code; OnlineGDB, IntelliJ, Eclipse e NetBeans hanno gli stessi comandi con tasti diversi (in OnlineGDB: clic a sinistra del numero di riga, poi Debug invece di Run; pannelli «Local Variables» e «Call Stack»). In VS Code: estensione «Extension Pack for Java», poi Run and Debug, oppure il link «Debug» sopra il main. Il pannello variabili mostra anche args, il parametro del main (vuoto). Step over e step into si comportano allo stesso modo su una riga senza chiamate a metodi. Sui metodi delle librerie (println, nextInt) step into entra nel codice di Java: si esce con step out.</aside>
+</section>
+
+<section class="slide" data-es="11, 16">
+  <div class="head"><p class="kicker">Esempio svolto</p><h2>Il totale dei punti di un torneo esce sbagliato: con un breakpoint e un watch il bug si vede al secondo giro</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+    <div class="esempio">
+      <p class="es-tit">La squadra di pallavolo della scuola gioca 5 partite (3 punti per una vittoria netta, 2 al tie-break, 1 per una sconfitta al tie-break). Con i punti 3 1 3 0 3 il programma stampa 3, ma il totale è 10.</p>
+      <ol>
+        <li><b>Riproduci</b>: in OnlineGDB, Run con 3 1 3 0 3 → «Totale: 3».</li>
+        <li><b>Isola</b>: 3 è proprio l'ultimo punteggio. Sospetta la riga 7.</li>
+        <li><b>Osserva</b>: breakpoint sulla riga 7, Debug, watch su <code>totale</code>. Dopo il 1° giro vale 3; dopo il 2° vale <b>1</b>, non 4.</li>
+        <li><b>Capisci</b>: la riga <b>sostituisce</b> il totale invece di aggiungere.</li>
+        <li><b>Correggi e verifica</b>: <code>totale = totale + punti;</code> → 10. Poi prova cinque sconfitte: 0.</li>
+      </ol>
+      <p class="es-ris">totale = totale + punti; → «Totale: 10»</p>
+    </div>
+    <div class="col">
+      <pre class="code" style="font-size:22px;padding:16px 22px"><span class="c">1</span>  Scanner in = <span class="k">new</span> Scanner(System.in);
+<span class="c">2</span>  int totale = <span class="s">0</span>;
+<span class="c">3</span>  <span class="k">for</span> (int g = <span class="s">1</span>; g &lt;= <span class="s">5</span>; g++) {
+<span class="c">4</span>      System.out.print(<span class="s">"Punti partita "</span> + g + <span class="s">": "</span>);
+<span class="c">5</span>      int punti = in.nextInt();
+<span class="c">6</span>      <span class="c">// breakpoint sulla riga sotto</span>
+<span class="c">7</span>      <span class="hl">totale = punti;</span>
+<span class="c">8</span>  }
+<span class="c">9</span>  System.out.println(<span class="s">"Totale: "</span> + totale);</pre>
+      <table class="data compact" style="font-size:24px">
+        <tr><th>g</th><th>punti</th><th>totale atteso</th><th>totale nel debugger</th></tr>
+        <tr><td class="mono">1</td><td class="mono">3</td><td class="mono">3</td><td class="mono">3</td></tr>
+        <tr><td class="mono">2</td><td class="mono">1</td><td class="mono">4</td><td class="mono" style="color:var(--bad);font-weight:700">1</td></tr>
+        <tr><td class="mono">3</td><td class="mono">3</td><td class="mono">7</td><td class="mono">3</td></tr>
+      </table>
+    </div>
+  </div>
+  <aside class="notes">Esempio nuovo rispetto al deck classico (che usa la somma fino a n). Regole della pallavolo: 3 punti per una vittoria 3-0 o 3-1, 2 per una vittoria 3-2, 1 per una sconfitta 2-3, 0 per 0-3 o 1-3. Con lo Scanner, in OnlineGDB l'input si scrive nella console in basso, anche durante il debug. Il punto chiave del metodo: confrontare a ogni giro il valore visto con quello atteso, scritto prima. Il primo giro non basta (3 è giusto per caso): il bug si vede al secondo. Il caso di verifica «cinque sconfitte» controlla che il totale parta da 0. Variante equivalente della correzione: totale += punti.</aside>
+</section>
+
+<section class="slide" data-es="8, 17">
+  <div class="head"><p class="kicker">Gli interi ai limiti</p><h2>Il fattoriale in un int sbaglia già a 13!, ma il risultato resta positivo fino a 17!</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr)">
+    <div class="col">
+      <pre class="code" style="font-size:26px;padding:16px 24px">int f = <span class="s">1</span>;
+<span class="k">for</span> (int i = <span class="s">1</span>; i &lt;= <span class="s">17</span>; i++) {
+    f = f * i;
+    System.out.println(i + <span class="s">"! = "</span> + f);
+}</pre>
+      <table class="data compact" style="font-size:26px">
+        <tr><th>i</th><th>f nell'int</th><th>valore vero</th></tr>
+        <tr><td class="mono">12</td><td class="mono">479&nbsp;001&nbsp;600</td><td class="mono">479&nbsp;001&nbsp;600 ✓</td></tr>
+        <tr><td class="mono">13</td><td class="mono" style="color:var(--bad)">1&nbsp;932&nbsp;053&nbsp;504</td><td class="mono">6&nbsp;227&nbsp;020&nbsp;800</td></tr>
+        <tr><td class="mono">14</td><td class="mono" style="color:var(--bad)">1&nbsp;278&nbsp;945&nbsp;280</td><td class="mono">87&nbsp;178&nbsp;291&nbsp;200</td></tr>
+        <tr><td class="mono">17</td><td class="mono" style="color:var(--bad)">−288&nbsp;522&nbsp;240</td><td class="mono">355&nbsp;687&nbsp;428&nbsp;096&nbsp;000</td></tr>
+      </table>
+    </div>
+    <div class="col">
+      <div class="card">
+        <p class="tag">Perché a 13 non diventa negativo?</p>
+        <p class="small">Java tiene solo i <b>32 bit bassi</b> del prodotto: 6&nbsp;227&nbsp;020&nbsp;800 − 4&nbsp;294&nbsp;967&nbsp;296 = 1&nbsp;932&nbsp;053&nbsp;504. Il bit di segno è 0 per caso. Cercare «il valore negativo» non basta.</p>
+      </div>
+      <div class="card soft">
+        <p class="tag">Tre modi per accorgersene</p>
+        <ul class="points small">
+          <li><b>Breakpoint condizionale</b> sulla riga 3 con <code>i == 13</code> e un watch su <code>(long) f * i</code>: si confronta prima del passo.</li>
+          <li><code>f = Math.multiplyExact(f, i);</code> lancia «integer overflow».</li>
+          <li><code>long f</code>: giusto fino a 20!, poi sbaglia anche lui.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">Conti: 2³² = 4 294 967 296. 13! = 6 227 020 800 supera il massimo di int (2 147 483 647); togliendo una volta 2³² resta 1 932 053 504, che ha il primo bit a 0. Il primo risultato negativo è 17!. Con long: 20! = 2 432 902 008 176 640 000; 21! stampa −4249290049419214848. In VS Code il breakpoint condizionale si mette con il tasto destro sul margine, «Add Conditional Breakpoint», poi si scrive l'espressione. Il watch (long) f * i calcola il prodotto a 64 bit, quindi mostra il valore che f dovrebbe ricevere: se è diverso da quello che f riceve dopo lo step, c'è overflow. Laboratorio 17.</aside>
+</section>
+
+<section class="slide" data-es="7">
+  <div class="head"><p class="kicker">Double e char dal vivo</p><h2>Nel pannello delle variabili il double mostra il valore vero e il char si rivela un numero</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr)">
+    <div class="col">
+      <pre class="code" style="font-size:22px;padding:14px 22px">double z = <span class="s">0.1</span> + <span class="s">0.2</span>;
+boolean uguale = z == <span class="s">0.3</span>;
+char c = <span class="s">'A'</span>;
+int codice = c + <span class="s">1</span>;
+c++;
+char d = (char) (c + <span class="s">2</span>);
+int cifra = <span class="s">'7'</span> - <span class="s">'0'</span>;</pre>
+      <div style="background:var(--night-2);color:#e6ebf5;border-radius:16px;padding:12px 22px;font-size:21px;line-height:1.55">
+        <p style="font-size:15px;letter-spacing:.08em;color:#a9b3cc;margin:0">VARIABILI · alla fine</p>
+        <p style="font-family:var(--mono);font-size:23px;margin:0">z = 0.30000000000000004<br>uguale = false<br>c = 'B' &nbsp;<span style="color:#a9b3cc">(66)</span><br>codice = 66<br>d = 'D' &nbsp;<span style="color:#a9b3cc">(68)</span><br>cifra = 7</p>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card">
+        <p class="tag">Il double</p>
+        <p class="small">Il debugger mostra <b>tutte</b> le cifre: 0,1 + 0,2 non è 0,3. Per confrontare si usa <code>Math.abs(z − 0.3) &lt; 1e-9</code>.</p>
+      </div>
+      <div class="card">
+        <p class="tag">Il char è un numero</p>
+        <p class="small"><code>'A' + 1</code> fa <b>66</b>: nel conto il char diventa int. Per tornare a un carattere serve <code>(char)</code>. Invece <code>c++</code> resta un char: da 'A' a 'B'.</p>
+      </div>
+      <div class="card soft">
+        <p class="tag">Cifre e lettere</p>
+        <p class="small"><code>'7' − '0'</code> = 55 − 48 = <b>7</b>: così si trasforma una cifra in numero. Attenzione: <code>'a' + 'b'</code> fa 195, mentre <code>"" + 'a' + 'b'</code> fa "ab".</p>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">Si prova in Java Tutor o nel debugger di VS Code, che per i char mostra anche il codice numerico. Codici: 'A' = 65, 'a' = 97, '0' = 48, come nella tabella ASCII della lezione sui caratteri (in Java il char è un'unità UTF-16, che per questi caratteri coincide con ASCII). Le lettere sono consecutive: per passare da minuscola a maiuscola si sottrae 32, (char) ('a' − 32) = 'A'. c++ e c += 2 contengono un cast implicito, per questo restano char. Il caso 'a' + 'b' = 97 + 98 = 195 è un errore classico quando si vogliono unire due caratteri.</aside>
+</section>
+
+<section class="slide" data-es="9, 13">
+  <div class="head"><p class="kicker">Il casting</p><h2>Verso un tipo più grande la conversione è automatica; verso uno più piccolo serve il cast, e i bit in più si perdono</h2></div>
+  <div class="flow" style="gap:30px;font-size:24px">
+    <div class="card soft"><b>byte</b><span>8 bit</span></div>
+    <div class="card soft"><b>short</b><span>16 bit</span></div>
+    <div class="card soft"><b>int</b><span>32 bit · anche char</span></div>
+    <div class="card soft"><b>long</b><span>64 bit</span></div>
+    <div class="card soft"><b>float</b><span>32 bit</span></div>
+    <div class="card fill"><b>double</b><span>64 bit</span></div>
+  </div>
+  <div class="g" style="grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr)">
+    <table class="data compact" style="font-size:23px">
+      <tr><th>Espressione</th><th>Risultato</th><th>Perché</th></tr>
+      <tr><td class="mono">(int) 6.9</td><td class="mono">6</td><td>tronca, non arrotonda</td></tr>
+      <tr><td class="mono">(int) -6.9</td><td class="mono">−6</td><td>tronca verso lo zero</td></tr>
+      <tr><td class="mono">Math.round(6.5)</td><td class="mono">7</td><td>arrotonda (e dà un long)</td></tr>
+      <tr><td class="mono">Math.round(-6.5)</td><td class="mono">−6</td><td>somma 0,5 e scende all'intero</td></tr>
+      <tr><td class="mono">(byte) 200</td><td class="mono">−56</td><td>tiene gli 8 bit bassi: 1100 1000</td></tr>
+      <tr><td class="mono">(short) 40000</td><td class="mono">−25536</td><td>40&nbsp;000 − 65&nbsp;536</td></tr>
+    </table>
+    <div class="col">
+      <div class="def" data-label="Casting">Conversione esplicita di un valore in un altro tipo: <code>(tipo) valore</code>. Verso destra nella catena Java lo fa da solo (allargamento); verso sinistra lo chiedi tu (restringimento) e ti prendi il rischio.</div>
+      <div class="card bad">
+        <p class="tag">byte + byte non è un byte</p>
+        <p class="small"><code>byte c = a + b;</code> non compila: i conti si fanno almeno in int. Serve <code>(byte) (a + b)</code>. Invece <code>c += 1;</code> compila: contiene un cast nascosto.</p>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">Da long a float l'allargamento è automatico ma può perdere precisione (il float ha 24 bit significativi): è la conversione «automatica» meno innocente. Il char si allarga a int (e oltre) da solo, ma non a short né da short. Math.round(double) restituisce un long: per metterlo in un int serve (int) Math.round(x). Math.round(x) equivale a Math.floor(x + 0.5): per questo −6,5 dà −6 e non −7. (byte) 200: 200 = 1100 1000, letto in complemento a 2 vale −128 + 64 + 8 = −56. Messaggio di byte c = a + b: «possible lossy conversion from int to byte».</aside>
+</section>
+
+<section class="slide" data-es="18">
+  <div class="head"><p class="kicker">Gli strumenti a confronto</p><h2>Il debugger non è l'unico modo di cercare un bug: ogni tecnica ha il suo momento</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1.25fr) minmax(0,.75fr)">
+    <table class="data compact" style="font-size:23px">
+      <tr><th>Tecnica</th><th>Quando aiuta</th><th>Il limite</th></tr>
+      <tr><td><b>println</b> di controllo</td><td>ovunque, anche su un server senza editor</td><td>sporca il codice e va tolta dopo</td></tr>
+      <tr><td><b>Debugger</b></td><td>cicli, metodi, molte variabili insieme</td><td>serve un input che riproduce il bug</td></tr>
+      <tr><td><b>Logpoint</b></td><td>un messaggio a ogni passaggio, senza fermarsi e senza toccare il codice</td><td>solo dentro l'editor</td></tr>
+      <tr><td><b>Spiegare a voce</b> riga per riga, anche a una paperella</td><td>quando «sembra tutto giusto»</td><td>serve calma, non strumenti</td></tr>
+      <tr><td><b>Test</b> con i casi limite: 0, 1, negativo, massimo</td><td>prima e dopo ogni correzione</td><td>dicono che c'è un bug, non dove</td></tr>
+      <tr><td><b>Assistente AI</b></td><td>messaggi d'errore lunghi, ipotesi da provare</td><td>può sbagliare con sicurezza</td></tr>
+    </table>
+    <div class="col">
+      <div class="card">
+        <p class="tag">Un bug alla volta</p>
+        <p class="small">Si cambia <b>una cosa sola</b> e si riprova. Se ne cambi tre e funziona, non sai quale serviva; se non funziona, non sai quale ha peggiorato.</p>
+      </div>
+      <p class="nota-ai">Un assistente AI propone una causa in pochi secondi, ma a volte la inventa. Trattala come un'ipotesi: riproduci il bug, guarda le variabili nel debugger, poi correggi. Nel codice che incolli non ci devono essere password, chiavi o dati di persone.</p>
+    </div>
+  </div>
+  <aside class="notes">La «papera di gomma» (rubber duck debugging) viene dal libro The Pragmatic Programmer (1999): spiegando il codice ad alta voce a qualcuno, o a qualcosa, ci si accorge di quello che il codice fa davvero. Logpoint in VS Code: tasto destro sul margine, «Add Logpoint», si scrive per esempio «g = {g}, totale = {totale}». Per chi è curioso: esistono debugger che registrano l'esecuzione e permettono di tornare indietro nel tempo, come rr su Linux o il Time Travel Debugging di WinDbg; Java Tutor ne dà un'idea con il tasto Prev. Il compito di realtà (esercizio 18) chiede di usare almeno due di queste tecniche e di dire quale ha trovato il bug.</aside>
+</section>
+
+<section class="slide">
+  <div class="head"><p class="kicker">Attenzione</p><h2>Gli errori più comuni con variabili, tipi e debugger</h2></div>
+  <div class="errori">
+    <div class="no">«13 / 2 fa 6,5 perché il risultato va in un double.»</div>
+    <div class="si">Prima si divide tra int (13 / 2 = 6), poi 6 diventa 6.0. Serve un operando reale: 13 / 2.0.</div>
+    <div class="no">«Il breakpoint ferma il programma dopo la riga.»</div>
+    <div class="si">Si ferma prima: la riga evidenziata deve ancora essere eseguita.</div>
+    <div class="no">«Se compila, il programma è giusto.»</div>
+    <div class="si">Il compilatore trova sintassi e tipi; gli errori di logica li trovano test e debugger.</div>
+    <div class="no">«Con l'overflow Java si ferma con un errore.»</div>
+    <div class="si">Fa il giro in silenzio. Si ferma solo con Math.addExact o Math.multiplyExact.</div>
+    <div class="no">«(int) 6.9 arrotonda a 7.»</div>
+    <div class="si">Tronca: 6. Per arrotondare si usa Math.round.</div>
+    <div class="no">«'A' + 1 dà 'B'.»</div>
+    <div class="si">Dà 66, un int. Per avere 'B' serve (char) ('A' + 1).</div>
+    <div class="no">«Step over salta la riga.»</div>
+    <div class="si">La esegue tutta, metodi compresi, e si ferma alla riga dopo.</div>
+    <div class="no">Cambiare tre cose insieme «finché va».</div>
+    <div class="si">Una modifica alla volta, poi lo stesso input di prima e i casi limite.</div>
+  </div>
+  <aside class="notes">Ripasso prima della verifica: coprire la colonna destra e far correggere. L'esercizio 12 «Trova l'errore» riprende alcuni di questi casi dentro un programma.</aside>
+</section>
+
+<section class="slide dark" data-es="14, 19">
+  <div class="head"><p class="kicker">Riepilogo</p><h2>Che cosa portiamo a casa</h2></div>
+  <div class="g" style="--c:2">
+    <ul class="points">
+      <li>Otto tipi primitivi: int e long in <b>complemento a 2</b>, float e double in <b>IEEE 754</b>, char a 16 bit</li>
+      <li>Le variabili locali vanno <b>inizializzate</b> e vivono solo nel loro blocco</li>
+      <li>Errori di compilazione, di esecuzione, di <b>logica</b>: gli ultimi non avvisano</li>
+      <li>Metodo: riproduci, isola, osserva, correggi, verifica</li>
+      <li>Il breakpoint ferma <b>prima</b> della riga; over, into, out per avanzare</li>
+      <li>13 / 2 = 6; (int) tronca; l'overflow fa il giro in silenzio</li>
+    </ul>
+    <div class="col">
+      <div class="callout hl small"><b>In verifica:</b> il tipo giusto per un dato, una tabella di traccia da completare, che cosa stampa un'espressione con divisioni, char o cast, un errore da classificare e correggere, e la differenza tra step over e step into.</div>
+      <dl class="glossario">
+        <dt>Tipo primitivo</dt><dd>int, double, char, boolean e gli altri quattro</dd>
+        <dt>Visibilità</dt><dd>dove una variabile esiste</dd>
+        <dt>Tabella di traccia</dt><dd>i valori passo per passo, a mano</dd>
+        <dt>Breakpoint</dt><dd>punto in cui il programma si ferma</dd>
+        <dt>Watch</dt><dd>espressione ricalcolata a ogni passo</dd>
+        <dt>Call stack</dt><dd>i metodi in corso, fino al main</dd>
+        <dt>Casting</dt><dd>conversione esplicita di tipo</dd>
+        <dt>Errore di logica</dt><dd>il programma gira ma sbaglia</dd>
+      </dl>
+    </div>
+  </div>
+  <aside class="notes">Prossima lezione del percorso: il box model e i layout CSS. Il debugger tornerà con i DevTools del browser (pannello Sources, con breakpoint e watch identici) quando arriverà JavaScript. Gli esercizi sono nel file a parte: quiz, una tabella di traccia, un esempio da completare, un programma con quattro errori, domande da verifica, tre laboratori (Java Tutor, OnlineGDB, VS Code) e un compito di realtà a coppie (la caccia ai bug).</aside>
+</section>
+
+<script src="percorso.js"></script>
+</body>
+</html>

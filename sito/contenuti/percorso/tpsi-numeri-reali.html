@@ -1,0 +1,497 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Numeri interi relativi e numeri reali · Novaula</title>
+<link rel="stylesheet" href="percorso.css">
+</head>
+<body data-accent="verde" data-esercizi="tpsi-numeri-reali-esercizi.html">
+
+<section class="slide cover">
+  <p class="kicker">TPSI · Codifica delle informazioni · Lezione 6</p>
+  <h1>Numeri interi relativi<br>e numeri reali</h1>
+  <div class="g" style="--c:2;gap:40px;max-width:1500px">
+    <p class="lead">Nei bit non c'è un segno meno e non c'è una virgola. Eppure il termometro mostra −5 °C, la cassa del bar 2,50 € e un videogioco calcola posizioni con dieci decimali. Vediamo come si scrivono i negativi e i numeri con la virgola, e perché a volte i conti escono sbagliati.</p>
+    <div class="card" style="background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.12);color:var(--night-ink)">
+      <p class="tag" style="color:var(--hl)">Alla fine della lezione saprai</p>
+      <ul class="points small">
+        <li>scrivere e leggere un intero in complemento a 2 su 8 bit</li>
+        <li>sommare e sottrarre in complemento a 2 e riconoscere l'overflow</li>
+        <li>convertire numeri con la virgola tra decimale e binario</li>
+        <li>scrivere e decodificare un float IEEE 754 a 32 bit</li>
+        <li>spiegare gli errori di arrotondamento e i valori speciali</li>
+        <li>scegliere il tipo Java giusto per contatori, misure e soldi</li>
+      </ul>
+    </div>
+  </div>
+  <aside class="notes">Durata: 3 ore di teoria più 2 di laboratorio, oltre agli esercizi a parte. Copre le lezioni del programma classico «Rappresentazione dei numeri interi relativi», «Rappresentazione dei numeri reali» e «Laboratorio: la codifica dei numeri» (deck numeri-interi-relativi, numeri-reali-virgola-mobile, laboratorio-codifica-numeri). Divisione consigliata: ora 1 slide 2-7 (modulo e segno, complemento a 2, somme, overflow); ora 2 slide 8-12 (frazioni binarie, virgola fissa, IEEE 754, due esempi); ora 3 slide 13-17 (precisione, valori speciali, codice vero, errori, riepilogo); laboratori: esercizi 17 e 18. Strumenti: Calcolatrice di Windows (Programmatore), onlinegdb.com (Java), h-schmidt.net/FloatConverter, tutti senza account. Prossima lezione del percorso: il laboratorio sul debugger, dove questi tipi si vedono «dal vivo» dentro un programma Java.</aside>
+</section>
+
+<section class="slide" data-es="1">
+  <div class="head"><p class="kicker">Da dove ripartiamo</p><h2>Con n bit scriviamo 2<sup>n</sup> numeri naturali; mancano ancora i negativi e i numeri con la virgola</h2></div>
+  <div class="g" style="--c:2">
+    <div class="col">
+      <div class="card soft">
+        <p class="tag">Che cosa sappiamo già</p>
+        <ul class="points small">
+          <li>Con 8 bit: 2<sup>8</sup> = 256 combinazioni, i numeri da 0 a 255.</li>
+          <li>Si somma e si sottrae in colonna in binario; uno spostamento a sinistra raddoppia.</li>
+          <li>32 bit si scrivono comodamente con 8 cifre esadecimali.</li>
+        </ul>
+      </div>
+      <p class="tag">Un byte senza segno</p>
+      <div class="mono" style="display:grid;grid-template-columns:repeat(8,58px);gap:6px;text-align:center;font-size:30px;width:max-content"><div style=""><div style="height:58px;line-height:54px;border-radius:8px;background:var(--accent);border:2px solid var(--accent);color:#fff;font-weight:700">1</div><small style="display:block;font-size:17px;line-height:1.6;color:var(--muted)">128</small></div><div style=""><div style="height:58px;line-height:54px;border-radius:8px;background:var(--accent);border:2px solid var(--accent);color:#fff;font-weight:700">1</div><small style="display:block;font-size:17px;line-height:1.6;color:var(--muted)">64</small></div><div style=""><div style="height:58px;line-height:54px;border-radius:8px;background:var(--accent);border:2px solid var(--accent);color:#fff;font-weight:700">1</div><small style="display:block;font-size:17px;line-height:1.6;color:var(--muted)">32</small></div><div style=""><div style="height:58px;line-height:54px;border-radius:8px;background:var(--accent);border:2px solid var(--accent);color:#fff;font-weight:700">1</div><small style="display:block;font-size:17px;line-height:1.6;color:var(--muted)">16</small></div><div style=""><div style="height:58px;line-height:54px;border-radius:8px;background:var(--accent);border:2px solid var(--accent);color:#fff;font-weight:700">1</div><small style="display:block;font-size:17px;line-height:1.6;color:var(--muted)">8</small></div><div style=""><div style="height:58px;line-height:54px;border-radius:8px;background:var(--accent);border:2px solid var(--accent);color:#fff;font-weight:700">1</div><small style="display:block;font-size:17px;line-height:1.6;color:var(--muted)">4</small></div><div style=""><div style="height:58px;line-height:54px;border-radius:8px;background:var(--accent);border:2px solid var(--accent);color:#fff;font-weight:700">1</div><small style="display:block;font-size:17px;line-height:1.6;color:var(--muted)">2</small></div><div style=""><div style="height:58px;line-height:54px;border-radius:8px;background:var(--accent);border:2px solid var(--accent);color:#fff;font-weight:700">1</div><small style="display:block;font-size:17px;line-height:1.6;color:var(--muted)">1</small></div></div>
+      <p class="small">1111 1111 = 128 + 64 + … + 1 = <b>255</b>, il massimo. E −1? E 0,5?</p>
+    </div>
+    <div class="col">
+      <div class="card">
+        <p class="tag">I numeri di oggi</p>
+        <table class="data compact">
+          <tr><th>Dove</th><th>Numero</th><th>Che cosa serve</th></tr>
+          <tr><td>termometro della serra</td><td class="mono">−5</td><td>il segno</td></tr>
+          <tr><td>saldo della tessera del bar</td><td class="mono">−15</td><td>il segno e i conti</td></tr>
+          <tr><td>prezzo di un panino</td><td class="mono">2,50</td><td>la virgola, esatta</td></tr>
+          <tr><td>temperatura dal sensore</td><td class="mono">22,5</td><td>la virgola</td></tr>
+          <tr><td>distanza Terra-Sole in metri</td><td class="mono">1,5 × 10<sup>11</sup></td><td>numeri enormi</td></tr>
+        </table>
+      </div>
+      <div class="def" data-label="Intero relativo">Un numero intero con il segno: …, −2, −1, 0, +1, +2, … Nel computer si sceglie prima quanti bit usare: 8, 16, 32 o 64.</div>
+    </div>
+  </div>
+  <aside class="notes">Collegamenti: la lezione sui sistemi di numerazione (somme e sottrazioni in colonna, spostamenti), quella sulla codifica dei caratteri (2ⁿ combinazioni) e quella sulle immagini raster (byte senza segno da 0 a 255 nei pixel). La tabella annuncia i casi della lezione: tutti torneranno, il saldo nell'esempio svolto della slide 6, il sensore nella slide 12, il prezzo nella slide 15.</aside>
+</section>
+
+<section class="slide" data-es="2">
+  <div class="head"><p class="kicker">Primi tentativi</p><h2>Usare il primo bit come segno sembra naturale, ma lascia due zeri e rende difficili le somme</h2></div>
+  <div class="g" style="--c:2">
+    <div class="card">
+      <p class="tag">Modulo e segno</p>
+      <p class="small">Il primo bit è il segno (0 più, 1 meno); gli altri 7 sono il valore assoluto.</p>
+      <div class="mono" style="display:grid;grid-template-columns:repeat(8,52px);gap:6px;text-align:center;font-size:27px;width:max-content"><div style=""><div style="height:52px;line-height:48px;border-radius:8px;background:var(--bad);border:2px solid var(--bad);color:#fff;font-weight:700">1</div><small style="display:block;font-size:17px;line-height:1.6;color:var(--bad)">segno</small></div><div style=""><div style="height:52px;line-height:48px;border-radius:8px;background:var(--card);border:2px solid var(--line);color:var(--muted);font-weight:700">0</div><small style="display:block;font-size:17px;line-height:1.6;color:var(--muted)">64</small></div><div style=""><div style="height:52px;line-height:48px;border-radius:8px;background:var(--card);border:2px solid var(--line);color:var(--muted);font-weight:700">0</div><small style="display:block;font-size:17px;line-height:1.6;color:var(--muted)">32</small></div><div style=""><div style="height:52px;line-height:48px;border-radius:8px;background:var(--card);border:2px solid var(--line);color:var(--muted);font-weight:700">0</div><small style="display:block;font-size:17px;line-height:1.6;color:var(--muted)">16</small></div><div style=""><div style="height:52px;line-height:48px;border-radius:8px;background:var(--card);border:2px solid var(--line);color:var(--muted);font-weight:700">0</div><small style="display:block;font-size:17px;line-height:1.6;color:var(--muted)">8</small></div><div style=""><div style="height:52px;line-height:48px;border-radius:8px;background:var(--accent);border:2px solid var(--accent);color:#fff;font-weight:700">1</div><small style="display:block;font-size:17px;line-height:1.6;color:var(--muted)">4</small></div><div style=""><div style="height:52px;line-height:48px;border-radius:8px;background:var(--card);border:2px solid var(--line);color:var(--muted);font-weight:700">0</div><small style="display:block;font-size:17px;line-height:1.6;color:var(--muted)">2</small></div><div style=""><div style="height:52px;line-height:48px;border-radius:8px;background:var(--accent);border:2px solid var(--accent);color:#fff;font-weight:700">1</div><small style="display:block;font-size:17px;line-height:1.6;color:var(--muted)">1</small></div></div>
+      <p class="small" style="margin-top:6px"><span class="mono">0000 0101</span> = +5 · <span class="mono">1000 0101</span> = −5 · intervallo da −127 a +127</p>
+      <div class="callout small" style="margin-top:6px"><b>Due difetti.</b> Ci sono <b>due zeri</b>: 0000 0000 e 1000 0000. E la somma con le regole normali sbaglia: 5 + (−5) = <span class="mono">1000 1010</span> = −10.</div>
+    </div>
+    <div class="card">
+      <p class="tag">Complemento a 1</p>
+      <p class="small">Per avere −N si invertono tutti i bit di N.</p>
+      <table class="data compact mono" style="text-align:center;font-size:26px">
+        <tr><td style="font-family:var(--body)">+5</td><td>0000 0101</td></tr>
+        <tr><td style="font-family:var(--body)">−5</td><td>1111 1010</td></tr>
+      </table>
+      <ul class="points small">
+        <li>Il primo bit indica ancora il segno.</li>
+        <li>Le somme quasi funzionano, ma a volte serve una correzione.</li>
+        <li>Gli zeri sono ancora due: 0000 0000 e 1111 1111.</li>
+      </ul>
+      <div class="callout hl small">Oggi il modulo e segno sopravvive nel <b>bit di segno</b> dei numeri reali; il complemento a 1 è un passo per calcolare il complemento a 2.</div>
+    </div>
+  </div>
+  <aside class="notes">Fare la somma 0000 0101 + 1000 0101 alla lavagna: viene 1000 1010, che in modulo e segno vale −10 invece di 0. Per sommare in modulo e segno servirebbe un circuito che guarda i segni e decide se sommare o sottrarre: più complicato e più lento. Il complemento a 1 era usato da alcuni computer storici (per esempio il CDC 6600, anni Sessanta): la correzione è il «riporto circolare», il riporto uscito a sinistra va risommato a destra.</aside>
+</section>
+
+<section class="slide" data-es="3">
+  <div class="head"><p class="kicker">La soluzione di tutti</p><h2>Nel complemento a 2 il primo bit pesa −128: un solo zero, e le somme funzionano con le regole normali</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+    <div class="col">
+      <div class="mono" style="display:grid;grid-template-columns:repeat(8,58px);gap:6px;text-align:center;font-size:30px;width:max-content"><div style=""><div style="height:58px;line-height:54px;border-radius:8px;background:var(--bad);border:2px solid var(--bad);color:#fff;font-weight:700">1</div><small style="display:block;font-size:17px;line-height:1.6;color:var(--bad)">−128</small></div><div style=""><div style="height:58px;line-height:54px;border-radius:8px;background:var(--accent);border:2px solid var(--accent);color:#fff;font-weight:700">1</div><small style="display:block;font-size:17px;line-height:1.6;color:var(--muted)">64</small></div><div style=""><div style="height:58px;line-height:54px;border-radius:8px;background:var(--accent);border:2px solid var(--accent);color:#fff;font-weight:700">1</div><small style="display:block;font-size:17px;line-height:1.6;color:var(--muted)">32</small></div><div style=""><div style="height:58px;line-height:54px;border-radius:8px;background:var(--accent);border:2px solid var(--accent);color:#fff;font-weight:700">1</div><small style="display:block;font-size:17px;line-height:1.6;color:var(--muted)">16</small></div><div style=""><div style="height:58px;line-height:54px;border-radius:8px;background:var(--accent);border:2px solid var(--accent);color:#fff;font-weight:700">1</div><small style="display:block;font-size:17px;line-height:1.6;color:var(--muted)">8</small></div><div style=""><div style="height:58px;line-height:54px;border-radius:8px;background:var(--card);border:2px solid var(--line);color:var(--muted);font-weight:700">0</div><small style="display:block;font-size:17px;line-height:1.6;color:var(--muted)">4</small></div><div style=""><div style="height:58px;line-height:54px;border-radius:8px;background:var(--accent);border:2px solid var(--accent);color:#fff;font-weight:700">1</div><small style="display:block;font-size:17px;line-height:1.6;color:var(--muted)">2</small></div><div style=""><div style="height:58px;line-height:54px;border-radius:8px;background:var(--accent);border:2px solid var(--accent);color:#fff;font-weight:700">1</div><small style="display:block;font-size:17px;line-height:1.6;color:var(--muted)">1</small></div></div>
+      <div class="formula" style="font-size:34px"><small>si sommano i pesi dove c'è un 1, come sempre</small>−128 + 64 + 32 + 16 + 8 + 2 + 1 = −5</div>
+      <div class="def" data-label="Complemento a 2">Codifica degli interi relativi su n bit in cui il bit più a sinistra pesa <b>−2<sup>n−1</sup></b> e gli altri hanno i pesi normali. Su 8 bit: da <b>−128</b> a <b>+127</b>.</div>
+    </div>
+    <div class="col">
+      <p class="tag">Su 4 bit si vede tutto: la ruota dei valori</p>
+      <table class="data compact mono" style="text-align:center;font-size:22px">
+        <tr><th style="font-family:var(--body)">Bit</th><th style="font-family:var(--body)">Senza segno</th><th style="font-family:var(--body)">Compl. a 2</th><th style="font-family:var(--body)">Bit</th><th style="font-family:var(--body)">Senza segno</th><th style="font-family:var(--body)">Compl. a 2</th></tr>
+        <tr><td>0000</td><td>0</td><td>0</td><td>1000</td><td>8</td><td style="color:var(--bad)"><b>−8</b></td></tr>
+        <tr><td>0001</td><td>1</td><td>1</td><td>1001</td><td>9</td><td style="color:var(--bad)">−7</td></tr>
+        <tr><td>0010</td><td>2</td><td>2</td><td>1010</td><td>10</td><td style="color:var(--bad)">−6</td></tr>
+        <tr><td>0011</td><td>3</td><td>3</td><td>1011</td><td>11</td><td style="color:var(--bad)">−5</td></tr>
+        <tr><td>0100</td><td>4</td><td>4</td><td>1100</td><td>12</td><td style="color:var(--bad)">−4</td></tr>
+        <tr><td>0101</td><td>5</td><td>5</td><td>1101</td><td>13</td><td style="color:var(--bad)">−3</td></tr>
+        <tr><td>0110</td><td>6</td><td>6</td><td>1110</td><td>14</td><td style="color:var(--bad)">−2</td></tr>
+        <tr><td>0111</td><td>7</td><td><b>7</b></td><td>1111</td><td>15</td><td style="color:var(--bad)">−1</td></tr>
+      </table>
+      <p class="small">I negativi sono i numeri senza segno meno 16: 1011 = 11 − 16 = −5. Dopo +7 viene −8, come un contachilometri che ricomincia.</p>
+    </div>
+  </div>
+  <aside class="notes">L'idea più semplice da ricordare: nel complemento a 2 il bit più a sinistra non vale +128 ma −128. Così 1000 0000 = −128, 0111 1111 = +127, 1111 1111 = −1. Il complemento a 2 è descritto già nel «First Draft of a Report on the EDVAC» di von Neumann (1945) e oggi lo usano praticamente tutti i processori. La tabella a 4 bit è la ruota: incollare idealmente il fondo della colonna destra all'inizio della sinistra; il salto da 0111 a 1000 è il punto dell'overflow (slide 7).</aside>
+</section>
+
+<section class="slide" data-es="4">
+  <div class="head"><p class="kicker">Il metodo</p><h2>Per scrivere −N si invertono i bit di N e si aggiunge 1; per allungare un numero si ripete il bit di segno</h2></div>
+  <div class="g" style="--c:3">
+    <div class="card">
+      <p class="tag">1 · Inverti e aggiungi 1</p>
+      <table class="data compact mono" style="font-size:24px">
+        <tr><td style="font-family:var(--body)">20</td><td>0001 0100</td></tr>
+        <tr><td style="font-family:var(--body)">inverti</td><td>1110 1011</td></tr>
+        <tr><td style="font-family:var(--body)">+ 1</td><td><b>1110 1100</b></td></tr>
+      </table>
+      <p class="small">Controllo: −128 + 64 + 32 + 8 + 4 = −20 ✓</p>
+    </div>
+    <div class="card">
+      <p class="tag">2 · La scorciatoia da destra</p>
+      <p class="small">Copia i bit da destra fino al <b>primo 1 compreso</b>, poi inverti tutti gli altri.</p>
+      <p class="mono" style="font-size:26px">0001 0<b style="color:var(--accent)">100</b><br>1110 1<b style="color:var(--accent)">100</b></p>
+      <p class="small">Utile a mano, per non sbagliare il +1.</p>
+    </div>
+    <div class="card">
+      <p class="tag">3 · Con il decimale</p>
+      <p class="small">Su 8 bit, −N si scrive come il numero senza segno <b>256 − N</b>.</p>
+      <p class="mono" style="font-size:26px">256 − 20 = 236<br>236 = 1110 1100</p>
+      <p class="small">Da qui il nome: si «complementa» rispetto a una potenza di 2.</p>
+    </div>
+  </div>
+  <div class="g" style="--c:2">
+    <div class="card soft">
+      <p class="tag">Al contrario: quanto vale 1111 1101?</p>
+      <p class="small">Il primo bit è 1, quindi è negativo. Inverti e aggiungi 1: 0000 0010 + 1 = 0000 0011 = 3. Il numero è <b>−3</b>. Oppure con i pesi: −128 + 125 = −3.</p>
+    </div>
+    <div class="def" data-label="Estensione del segno">Per passare da 8 a 16 bit si copia il bit di segno a sinistra: −20 = <span class="mono">1110 1100</span> diventa <span class="mono">1111 1111 1110 1100</span>. Il valore non cambia.</div>
+  </div>
+  <aside class="notes">Fare insieme −20, poi far provare −1 (1111 1111), −100 (1001 1100) e −128 (1000 0000: +128 non sta in 8 bit con segno, ma il metodo dà comunque il risultato giusto). L'estensione del segno spiega perché in Java Integer.toBinaryString(-5) stampa 29 uni seguiti da 011: è −5 esteso a 32 bit. Si vede anche nella Calcolatrice di Windows passando da BYTE a WORD a DWORD.</aside>
+</section>
+
+<section class="slide" data-es="8">
+  <div class="head"><p class="kicker">Esempio svolto</p><h2>Sottrarre è sommare l'opposto: il processore usa un solo circuito, e il riporto che esce a sinistra si scarta</h2></div>
+  <div class="g" style="--c:2">
+    <div class="esempio">
+      <p class="es-tit">La tessera del bar: credito 25 €, ordine da 40 €. Saldo su 8 bit?</p>
+      <ol>
+        <li>25 = <span class="mono">0001 1001</span>; 40 = <span class="mono">0010 1000</span>.</li>
+        <li>−40: inverto e aggiungo 1 → <span class="mono">1101 0111</span> + 1 = <span class="mono">1101 1000</span>.</li>
+        <li>Sommo in colonna:
+          <pre class="mono" style="font-size:24px;line-height:1.4;margin:6px 0 0">        11         riporti
+      0001 1001    (25)
+    + 1101 1000    (−40)
+    ───────────
+      1111 0001</pre></li>
+        <li>Primo bit 1: è negativo. Inverto e aggiungo 1: <span class="mono">0000 1111</span> = 15.</li>
+      </ol>
+      <p class="es-ris">Saldo −15 €, nessun riporto fuori e nessun overflow</p>
+    </div>
+    <div class="col">
+      <div class="esempio">
+        <p class="es-tit">100 − 45 con un riporto da scartare</p>
+        <pre class="mono" style="font-size:24px;line-height:1.4;margin:0">      0110 0100    (100)
+    + 1101 0011    (−45)
+    ───────────
+    <s style="color:var(--bad)">1</s> 0011 0111    (55)</pre>
+        <p class="es-ris">Il nono bit si butta: il risultato resta su 8 bit ed è giusto</p>
+      </div>
+      <div class="callout small"><b>Perché funziona.</b> Su 8 bit si conta «in tondo» fino a 256: 100 + 211 = 311 = 256 + 55. Togliere il 256 di troppo è proprio scartare il nono bit.</div>
+    </div>
+  </div>
+  <aside class="notes">Esempio nuovo, vicino agli studenti: un credito che diventa debito. Riporti della prima somma: colonna 3 (1 + 1 = 10) e colonna 4 (1 + 1 + 1 = 11), poi nessun riporto oltre l'ottavo bit. Controllo con i pesi: 1111 0001 = −128 + 64 + 32 + 16 + 1 = −15. Seconda somma: −45 = 256 − 45 = 211 = 1101 0011. Nella realtà i gestionali tengono i soldi in centesimi con interi a 32 o 64 bit: 8 bit servono solo per fare i conti a mano.</aside>
+</section>
+
+<section class="slide" data-es="5, 9, 17">
+  <div class="head"><p class="kicker">Quando i bit non bastano</p><h2>C'è overflow quando due numeri dello stesso segno danno un risultato di segno opposto</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr)">
+    <div class="col">
+      <pre class="mono" style="font-size:26px;line-height:1.4;margin:0;background:var(--card);border:2px solid var(--line);border-radius:14px;padding:12px 20px">    0110 0100    (100)
+  + 0011 0010    (50)
+  ───────────
+    1001 0110    (−106 ?!)</pre>
+      <p class="small">150 non sta tra −128 e +127: il risultato «invade» il bit di segno. Sommando numeri di segno <b>diverso</b> l'overflow non può mai capitare.</p>
+      <div class="def" data-label="Overflow">Il risultato di un'operazione esce dall'intervallo rappresentabile con i bit disponibili. Il processore lo segnala con un bit apposito, ma Java <b>non lo controlla</b>: il programma va avanti con il numero sbagliato.</div>
+    </div>
+    <div class="col">
+      <table class="data compact">
+        <tr><th>Tipo Java</th><th>Bit</th><th>Intervallo</th></tr>
+        <tr><td class="mono">byte</td><td class="mono">8</td><td class="mono">−128 … 127</td></tr>
+        <tr><td class="mono">short</td><td class="mono">16</td><td class="mono">−32&nbsp;768 … 32&nbsp;767</td></tr>
+        <tr><td class="mono">int</td><td class="mono">32</td><td class="mono">−2&nbsp;147&nbsp;483&nbsp;648 … 2&nbsp;147&nbsp;483&nbsp;647</td></tr>
+        <tr><td class="mono">long</td><td class="mono">64</td><td class="mono">circa ± 9,2 × 10<sup>18</sup></td></tr>
+      </table>
+      <div class="g" style="--c:2;gap:16px">
+        <div class="card"><h3>Ariane 5, 1996</h3><p class="small">Il software converte una velocità in un intero con segno a <b>16 bit</b>: il valore supera 32 767. Il razzo si autodistrugge circa 40 secondi dopo il decollo.</p></div>
+        <div class="card"><h3>Il contatore, 2014</h3><p class="small">«Gangnam Style» supera 2 147 483 647 visualizzazioni, il massimo di un <b>int</b>: YouTube passa a 64 bit.</p></div>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">Non confondere riporto e overflow: nella somma 100 − 45 della slide 6 c'era un riporto ma nessun overflow; qui c'è overflow senza riporto. Controllo: 150 − 256 = −106. Ariane 5, volo 501 del 4 giugno 1996: secondo il rapporto della commissione d'inchiesta dell'ESA, la conversione di un numero in virgola mobile a 64 bit in un intero con segno a 16 bit fallì; il codice veniva da Ariane 4, più lento, dove quel valore non superava il limite. YouTube annunciò il passaggio a 64 bit nel dicembre 2014. Altro limite famoso: il 19 gennaio 2038 alle 03:14:07 UTC i sistemi che contano i secondi dal 1970 con un int a 32 bit vanno in overflow; i sistemi moderni usano già 64 bit. In Java Math.addExact(a, b) lancia un'eccezione invece di «fare il giro».</aside>
+</section>
+
+<section class="slide" data-es="6">
+  <div class="head"><p class="kicker">Dopo la virgola</p><h2>Dopo la virgola i pesi continuano a dimezzarsi; per convertire la parte frazionaria si moltiplica per 2</h2></div>
+  <div class="g" style="--c:2">
+    <div class="col">
+      <table class="data compact mono" style="text-align:center;font-size:26px">
+        <tr><th>4</th><th>2</th><th>1</th><th style="font-family:var(--body)">,</th><th>0,5</th><th>0,25</th><th>0,125</th></tr>
+        <tr style="font-weight:700;font-size:32px"><td>1</td><td>0</td><td>1</td><td>,</td><td>1</td><td>0</td><td>1</td></tr>
+      </table>
+      <div class="formula" style="font-size:34px"><small>101,101 in base 2</small>4 + 1 + 0,5 + 0,125 = 5,625</div>
+      <p class="small">I pesi dopo la virgola sono 2<sup>−1</sup> = 0,5 · 2<sup>−2</sup> = 0,25 · 2<sup>−3</sup> = 0,125 · 2<sup>−4</sup> = 0,0625…</p>
+      <div class="callout hl small"><b>La regola.</b> Una frazione ha un numero finito di cifre binarie solo se il denominatore è una <b>potenza di 2</b>: 3/4 sì, 1/10 no (c'è il fattore 5).</div>
+    </div>
+    <div class="col">
+      <div class="card">
+        <p class="tag">0,375 in binario: moltiplicazioni successive</p>
+        <table class="data compact mono" style="text-align:center;font-size:24px">
+          <tr><th style="font-family:var(--body)">Calcolo</th><th style="font-family:var(--body)">Cifra</th></tr>
+          <tr><td>0,375 × 2 = 0,75</td><td><b>0</b></td></tr>
+          <tr><td>0,75 × 2 = 1,5</td><td><b>1</b></td></tr>
+          <tr><td>0,5 × 2 = 1,0</td><td><b>1</b> → fine</td></tr>
+        </table>
+        <p class="small">Le cifre si leggono <b>dall'alto</b>: 0,375 = <b>0,011<sub>2</sub></b>.</p>
+      </div>
+      <div class="card soft">
+        <p class="tag">0,1 non finisce mai</p>
+        <p class="mono" style="font-size:22px">0,1 → 0,2 → 0,4 → 0,8 → 1,6 → 1,2 → 0,4 → …</p>
+        <p class="small">0,1 = 0,0<b>0011</b>0011 0011…<sub>2</sub>: è <b>periodico</b>, come 1/3 = 0,333… in decimale. Il computer deve tagliarlo.</p>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">Stesso principio posizionale della lezione scorsa: ogni posto vale la metà di quello a sinistra, anche dopo la virgola. Attenzione al verso: nelle divisioni per la parte intera i resti si leggono dal basso, qui le cifre si leggono dall'alto, nell'ordine in cui escono. Si moltiplica solo la parte frazionaria; la parte intera (0 o 1) è la cifra. È il punto chiave della lezione: un numero «tondo» in decimale può non esserlo in binario. Altri casi a voce: 11,11₂ = 3,75; 0,625 = 0,101₂.</aside>
+</section>
+
+<section class="slide" data-es="10">
+  <div class="head"><p class="kicker">Primo modo</p><h2>Nella virgola fissa si decide prima quanti bit stanno a sinistra e quanti a destra della virgola</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr)">
+    <div class="col">
+      <p class="tag">8 bit: 4 per la parte intera, 4 dopo la virgola</p>
+      <div class="mono" style="display:grid;grid-template-columns:repeat(8,60px);gap:6px;text-align:center;font-size:31px;width:max-content"><div style=""><div style="height:60px;line-height:56px;border-radius:8px;background:var(--accent);border:2px solid var(--accent);color:#fff;font-weight:700">1</div><small style="display:block;font-size:17px;line-height:1.6;color:var(--muted)">8</small></div><div style=""><div style="height:60px;line-height:56px;border-radius:8px;background:var(--card);border:2px solid var(--line);color:var(--muted);font-weight:700">0</div><small style="display:block;font-size:17px;line-height:1.6;color:var(--muted)">4</small></div><div style=""><div style="height:60px;line-height:56px;border-radius:8px;background:var(--accent);border:2px solid var(--accent);color:#fff;font-weight:700">1</div><small style="display:block;font-size:17px;line-height:1.6;color:var(--muted)">2</small></div><div style=""><div style="height:60px;line-height:56px;border-radius:8px;background:var(--card);border:2px solid var(--line);color:var(--muted);font-weight:700">0</div><small style="display:block;font-size:17px;line-height:1.6;color:var(--muted)">1</small></div><div style="border-left:3px dashed var(--ink);padding-left:6px;"><div style="height:60px;line-height:56px;border-radius:8px;background:var(--accent);border:2px solid var(--accent);color:#fff;font-weight:700">1</div><small style="display:block;font-size:17px;line-height:1.6;color:var(--muted)">0,5</small></div><div style=""><div style="height:60px;line-height:56px;border-radius:8px;background:var(--accent);border:2px solid var(--accent);color:#fff;font-weight:700">1</div><small style="display:block;font-size:17px;line-height:1.6;color:var(--muted)">0,25</small></div><div style=""><div style="height:60px;line-height:56px;border-radius:8px;background:var(--card);border:2px solid var(--line);color:var(--muted);font-weight:700">0</div><small style="display:block;font-size:17px;line-height:1.6;color:var(--muted)">0,125</small></div><div style=""><div style="height:60px;line-height:56px;border-radius:8px;background:var(--card);border:2px solid var(--line);color:var(--muted);font-weight:700">0</div><small style="display:block;font-size:17px;line-height:1.6;color:var(--muted)">0,0625</small></div></div>
+      <div class="formula" style="font-size:34px"><small>1010,1100</small>8 + 2 + 0,5 + 0,25 = 10,75</div>
+      <div class="def" data-label="Virgola fissa">Rappresentazione in cui la posizione della virgola è <b>stabilita una volta per tutte</b>: i conti si fanno come con gli interi.</div>
+    </div>
+    <div class="col">
+      <div class="g" style="--c:2;gap:16px">
+        <div class="card"><h3>Pro</h3><p class="small">Semplice e veloce: il processore la tratta come un intero. Si usa nei microcontrollori senza unità per la virgola mobile e nell'audio digitale.</p></div>
+        <div class="card"><h3>Contro</h3><p class="small">Qui solo da 0 a 15,9375, a passi di 0,0625. Più bit a sinistra = numeri più grandi; più bit a destra = più precisione. Non tutte e due.</p></div>
+      </div>
+      <div class="esempio" style="padding:14px 22px">
+        <p class="es-tit">I soldi della cassa: interi di centesimi</p>
+        <ol>
+          <li>2,50 € si salva come l'intero <b>250</b>.</li>
+          <li>Tre panini: 3 × 250 = 750. Nessun arrotondamento.</li>
+          <li>Solo per stampare si divide per 100: 7,50 €.</li>
+        </ol>
+        <p class="es-ris">È una virgola fissa in base 10: due cifre dopo la virgola, sempre</p>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">Valore massimo con 4 + 4 bit: 1111,1111 = 15 + 0,9375 = 15,9375; il passo è 2⁻⁴ = 0,0625. I gestionali e i sistemi di pagamento lavorano così (o con tipi decimali esatti, come BigDecimal in Java). È il collegamento con il BCD della lezione scorsa: anche lì l'obiettivo era non perdere i decimali. Lo riprendiamo nella slide 15 e nel compito di realtà sulla cassa del bar.</aside>
+</section>
+
+<section class="slide" data-es="7">
+  <div class="head"><p class="kicker">Secondo modo</p><h2>Nella virgola mobile la virgola «galleggia»: segno, esponente e mantissa, come nella notazione scientifica</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr)">
+    <div class="col">
+      <div class="formula" style="font-size:34px"><small>notazione scientifica, in base 10</small>−1,5 × 10<sup>11</sup></div>
+      <ul class="points small">
+        <li><b>Segno</b>: più o meno.</li>
+        <li><b>Mantissa</b>: le cifre significative, 1,5.</li>
+        <li><b>Esponente</b>: dove va la virgola, 11 posti a destra.</li>
+      </ul>
+      <p class="small">Il computer fa lo stesso in base 2: <b>± 1,mantissa × 2<sup>esponente</sup></b>. Con pochi bit si scrivono numeri enormi e minuscoli.</p>
+      <div class="def" data-label="IEEE 754">Lo standard (1985, rivisto nel 2008 e nel 2019) che quasi tutti i processori seguono per i numeri in virgola mobile.</div>
+    </div>
+    <div class="col">
+      <p class="tag">Il float a 32 bit</p>
+      <div class="mono" style="display:flex;gap:8px;font-size:26px;width:max-content;max-width:100%"><div><div style="background:#fde4e1;border:2px solid #f3b8b0;border-radius:8px;padding:2px 10px;font-weight:700;color:var(--ink)">1</div><small style="display:block;font-family:var(--body);font-size:16px;color:var(--muted);text-align:center">segno · 1 bit</small></div><div><div style="background:var(--accent-soft);border:2px solid #a9dcc6;border-radius:8px;padding:2px 10px;font-weight:700;color:var(--ink)">10000001</div><small style="display:block;font-family:var(--body);font-size:16px;color:var(--muted);text-align:center">esponente · 8 bit</small></div><div><div style="background:#e3ecfc;border:2px solid #b9cdf3;border-radius:8px;padding:2px 10px;font-weight:700;color:var(--ink)">10100000000000000000000</div><small style="display:block;font-family:var(--body);font-size:16px;color:var(--muted);text-align:center">mantissa · 23 bit</small></div></div>
+      <div class="g" style="grid-template-columns:auto auto 1fr;gap:12px;font-size:22px">
+        <span class="chip" style="background:#fde4e1">S · 1 bit</span>
+        <span class="chip" style="background:var(--accent-soft)">esponente · 8 bit, si salva +127</span>
+        <span class="chip" style="background:#e3ecfc">mantissa · 23 bit, senza l'«1,» iniziale</span>
+      </div>
+      <div class="formula" style="font-size:30px"><small>il valore</small>(−1)<sup>S</sup> × 1,mantissa × 2<sup>esponente − 127</sup></div>
+      <table class="data compact">
+        <tr><th>Formato</th><th>Segno</th><th>Esp.</th><th>Mantissa</th><th>Cifre decimali sicure</th><th>Java</th></tr>
+        <tr><td>singola precisione</td><td class="mono">1</td><td class="mono">8</td><td class="mono">23</td><td>circa 7</td><td class="mono">float</td></tr>
+        <tr><td>doppia precisione</td><td class="mono">1</td><td class="mono">11</td><td class="mono">52</td><td>circa 15-16</td><td class="mono">double</td></tr>
+      </table>
+    </div>
+  </div>
+  <aside class="notes">Il segno è in modulo e segno (slide 3). L'esponente è salvato «con eccesso 127» (bias): si salva esponente + 127, così non serve il complemento a 2 e i float positivi si confrontano come interi. Un numero binario normalizzato inizia sempre con 1, quindi quell'1 non si salva: è il «bit nascosto», che regala un bit di precisione (24 bit effettivi). Nel double il bias è 1023. I bit mostrati sono quelli di −6,5, l'esempio della prossima slide. In Java i letterali con la virgola sono double; per un float serve la f: 3.14f.</aside>
+</section>
+
+<section class="slide" data-es="11">
+  <div class="head"><p class="kicker">Esempio svolto</p><h2>Per scrivere un float: segno, binario, normalizzazione, esponente più 127, mantissa senza l'«1,»</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+    <div class="esempio">
+      <p class="es-tit">−6,5 in float IEEE 754</p>
+      <ol>
+        <li><b>Segno</b>: negativo → S = 1.</li>
+        <li><b>In binario</b>: 6 = 110, 0,5 = 0,1 → 6,5 = 110,1.</li>
+        <li><b>Normalizza</b>: sposta la virgola dopo il primo 1 → 1,101 × 2<sup>2</sup>.</li>
+        <li><b>Esponente</b>: 2 + 127 = 129 = <span class="mono">1000 0001</span>.</li>
+        <li><b>Mantissa</b>: i bit dopo «1,» → <span class="mono">101</span> e poi 20 zeri.</li>
+        <li><b>Unisci</b> e leggi a gruppi di 4: <span class="mono">1100 0000 1101 0000 0000 …</span></li>
+      </ol>
+      <p class="es-ris">−6,5 = C0D00000 in esadecimale</p>
+    </div>
+    <div class="col">
+      <p class="tag">I 32 bit, colorati</p>
+      <div class="mono" style="display:flex;gap:8px;font-size:24px;width:max-content;max-width:100%"><div><div style="background:#fde4e1;border:2px solid #f3b8b0;border-radius:8px;padding:2px 10px;font-weight:700;color:var(--ink)">1</div><small style="display:block;font-family:var(--body);font-size:16px;color:var(--muted);text-align:center">segno · 1 bit</small></div><div><div style="background:var(--accent-soft);border:2px solid #a9dcc6;border-radius:8px;padding:2px 10px;font-weight:700;color:var(--ink)">10000001</div><small style="display:block;font-family:var(--body);font-size:16px;color:var(--muted);text-align:center">esponente · 8 bit</small></div><div><div style="background:#e3ecfc;border:2px solid #b9cdf3;border-radius:8px;padding:2px 10px;font-weight:700;color:var(--ink)">10100000000000000000000</div><small style="display:block;font-family:var(--body);font-size:16px;color:var(--muted);text-align:center">mantissa · 23 bit</small></div></div>
+      <table class="data compact mono" style="text-align:center;font-size:24px">
+        <tr><td>1100</td><td>0000</td><td>1101</td><td>0000</td><td>0000</td><td>0000</td><td>0000</td><td>0000</td></tr>
+        <tr style="font-weight:700;font-size:30px"><td>C</td><td>0</td><td>D</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>
+      </table>
+      <div class="card soft">
+        <p class="tag">Per allenarsi, con lo stesso metodo</p>
+        <p class="small">1 = 1,0 × 2<sup>0</sup> → esponente 127 → <span class="mono">3F800000</span> · 0,5 = 1,0 × 2<sup>−1</sup> → esponente 126 → <span class="mono">3F000000</span></p>
+      </div>
+      <div class="callout small"><b>Errore tipico:</b> sommare 127 prima di normalizzare. L'esponente si conosce solo dopo aver spostato la virgola.</div>
+    </div>
+  </div>
+  <aside class="notes">Fare l'esempio lentamente alla lavagna; poi far provare 12,75 a chi va più veloce: 12,75 = 1100,11 = 1,10011 × 2³; esponente 130 = 1000 0010; risultato 0x414C0000 (è l'esercizio 11). Leggere il risultato in esadecimale collega la lezione scorsa: 32 bit diventano 8 cifre. Verifica con il FloatConverter di h-schmidt.net o in Java: Integer.toHexString(Float.floatToIntBits(-6.5f)) stampa c0d00000.</aside>
+</section>
+
+<section class="slide" data-es="12, 18">
+  <div class="head"><p class="kicker">Esempio svolto</p><h2>Per leggere un float si fa il percorso al contrario: dall'esadecimale ai bit, poi segno, esponente e mantissa</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr)">
+    <div class="esempio">
+      <p class="es-tit">La centralina della casa intelligente riceve dal sensore della serra 4 byte: 41 C8 00 00. Che temperatura è?</p>
+      <ol>
+        <li><b>In bit</b>: <span class="mono">0100 0001 1100 1000 0000 0000 0000 0000</span>.</li>
+        <li><b>Segno</b>: il primo bit è 0 → positivo.</li>
+        <li><b>Esponente</b>: i bit 2-9 sono <span class="mono">1000 0011</span> = 131 → 131 − 127 = <b>4</b>.</li>
+        <li><b>Mantissa</b>: <span class="mono">1001 000…</span> → con l'1 nascosto: 1,1001.</li>
+        <li><b>Valore</b>: 1,1001 × 2<sup>4</sup> = 11001 = 16 + 8 + 1.</li>
+      </ol>
+      <p class="es-ris">41 C8 00 00 = 25,0 °C</p>
+    </div>
+    <div class="col">
+      <div class="mono" style="display:flex;gap:8px;font-size:24px;width:max-content;max-width:100%"><div><div style="background:#fde4e1;border:2px solid #f3b8b0;border-radius:8px;padding:2px 10px;font-weight:700;color:var(--ink)">0</div><small style="display:block;font-family:var(--body);font-size:16px;color:var(--muted);text-align:center">segno · 1 bit</small></div><div><div style="background:var(--accent-soft);border:2px solid #a9dcc6;border-radius:8px;padding:2px 10px;font-weight:700;color:var(--ink)">10000011</div><small style="display:block;font-family:var(--body);font-size:16px;color:var(--muted);text-align:center">esponente · 8 bit</small></div><div><div style="background:#e3ecfc;border:2px solid #b9cdf3;border-radius:8px;padding:2px 10px;font-weight:700;color:var(--ink)">10010000000000000000000</div><small style="display:block;font-family:var(--body);font-size:16px;color:var(--muted);text-align:center">mantissa · 23 bit</small></div></div>
+      <div class="card soft">
+        <p class="tag">Un'ora dopo arriva 41 B4 00 00</p>
+        <p class="small">Esponente ancora 131 → 4. Mantissa <span class="mono">0110 100…</span> → 1,01101 × 2<sup>4</sup> = 10110,1 = <b>22,5 °C</b>. Cambia solo la mantissa: la temperatura è nella stessa «fascia» tra 16 e 32.</p>
+      </div>
+      <div class="callout small"><b>Attenzione all'ordine dei byte.</b> Molti dispositivi mandano i 4 byte al contrario (00 00 C8 41, little-endian): prima di decodificare bisogna sapere in che ordine arrivano.</div>
+    </div>
+  </div>
+  <aside class="notes">Esempio nuovo, collegato al progetto della casa intelligente che la classe farà più avanti nell'anno. Con l'esponente 4 i float coprono l'intervallo da 16 a 32 (1,0 × 2⁴ fino a quasi 2 × 2⁴): tutte le temperature normali di una serra stanno in pochi esponenti. L'ordine dei byte (big-endian e little-endian) è lo stesso problema visto con i file PNG nella lezione sulle immagini raster. In Java: Float.intBitsToFloat(0x41C80000) restituisce 25.0.</aside>
+</section>
+
+<section class="slide" data-es="13">
+  <div class="head"><p class="kicker">Precisione</p><h2>I bit sono pochi e i numeri reali infiniti: ogni numero viene salvato come il float più vicino</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr)">
+    <div class="col">
+      <table class="data compact">
+        <tr><th>Scrivi</th><th>Il float salva davvero</th></tr>
+        <tr><td class="mono">0.1f</td><td class="mono">0,100000001490116119384765625</td></tr>
+        <tr><td class="mono">16777217f</td><td class="mono">16 777 216</td></tr>
+        <tr><td class="mono">0.5f</td><td class="mono">0,5 esatto</td></tr>
+      </table>
+      <ul class="points small">
+        <li>Il double ha più bit: 0,1 diventa 0,1000000000000000055…, molto più vicino ma <b>non esatto</b>.</li>
+        <li>I float rappresentabili sono <b>fitti vicino allo zero</b> e sempre più <b>radi</b> man mano che crescono: oltre 2<sup>24</sup> = 16 777 216 un float salta da un intero pari all'altro.</li>
+        <li>In doppia precisione <b>0,1 + 0,2 = 0,30000000000000004</b>: si sommano due valori già arrotondati, poi si arrotonda di nuovo.</li>
+      </ul>
+    </div>
+    <div class="col">
+      <div class="def" data-label="Errore di arrotondamento">La differenza tra il numero vero e quello salvato. È piccola, ma nei calcoli lunghi gli errori si <b>sommano</b>.</div>
+      <div class="card">
+        <h3>Dhahran, 25 febbraio 1991</h3>
+        <p class="small">Il sistema antimissile Patriot contava il tempo in decimi di secondo, salvando 0,1 in binario su 24 bit: un piccolo errore a ogni tic. Dopo circa <b>100 ore</b> accesa, l'orologio era indietro di <b>0,34 secondi</b>. Il missile in arrivo non fu intercettato: morirono 28 soldati.</p>
+      </div>
+      <div class="callout hl small"><b>Il computer non sbaglia il conto:</b> lavora su numeri che sono già leggermente diversi da quelli che abbiamo scritto.</div>
+    </div>
+  </div>
+  <aside class="notes">Fonte del caso Patriot: rapporto del GAO statunitense IMTEC-92-26 (febbraio 1992), «Patriot Missile Defense: Software Problem Led to System Failure at Dhahran». In 0,34 s un missile Scud percorre più di mezzo chilometro, abbastanza per uscire dalla zona in cui il radar lo cercava. 16 777 217 = 2²⁴ + 1: il float ha 24 bit significativi (23 più quello nascosto), quindi non lo rappresenta. Per il double lo stesso limite è 2⁵³ = 9 007 199 254 740 992: per questo in JavaScript, dove tutti i numeri sono double, gli interi grandi perdono le ultime cifre.</aside>
+</section>
+
+<section class="slide" data-es="14">
+  <div class="head"><p class="kicker">Valori speciali</p><h2>IEEE 754 ha anche infinito, «non un numero» e lo zero negativo: un float non va mai in errore</h2></div>
+  <div class="g" style="--c:3">
+    <div class="card"><p class="mono" style="font-size:30px;font-weight:700">1.0 / 0</p><h3>Infinity</h3><p class="small">Esponente tutto a 1, mantissa a 0. Esiste anche −Infinity. Con gli <b>int</b>, invece, <code>1 / 0</code> ferma il programma (ArithmeticException).</p></div>
+    <div class="card"><p class="mono" style="font-size:30px;font-weight:700">0.0 / 0</p><h3>NaN</h3><p class="small">«Not a Number»: il risultato non esiste. NaN non è uguale nemmeno a se stesso: si controlla con <code>Double.isNaN(x)</code>.</p></div>
+    <div class="card"><p class="mono" style="font-size:30px;font-weight:700">−0.0</p><h3>Lo zero negativo</h3><p class="small">Bit di segno a 1, tutto il resto a 0. È l'eredità del modulo e segno: <code>−0.0 == 0.0</code> è vero, ma <code>1 / −0.0</code> dà −Infinity.</p></div>
+  </div>
+  <div class="g" style="--c:2">
+    <div class="card soft">
+      <p class="tag">Overflow e underflow</p>
+      <p class="small"><b>Overflow</b>: il risultato supera il massimo (circa 3,4 × 10<sup>38</sup> per il float, 1,8 × 10<sup>308</sup> per il double) e diventa Infinity: <code>1e308 * 10</code>. <b>Underflow</b>: il risultato è più piccolo del minimo e diventa 0: <code>1e-200 * 1e-200</code> dà 0.0.</p>
+    </div>
+    <div class="def" data-label="Underflow">Il risultato è troppo vicino a zero per essere rappresentato: perde precisione e alla fine diventa 0. Con gli interi l'overflow «fa il giro»; con i float si ferma a infinito o a zero.</div>
+  </div>
+  <aside class="notes">Esponente tutto a 0: lo zero e i numeri «subnormali», più piccoli del minimo normale, che perdono via via precisione prima di arrivare a 0 (è l'underflow graduale). Esponente tutto a 1: infiniti (mantissa 0) e NaN (mantissa diversa da 0). Trappola Java: Double.MIN_VALUE non è il double più negativo, ma il più piccolo positivo (circa 4,9 × 10⁻³²⁴); il più negativo è −Double.MAX_VALUE. Con gli interi invece Integer.MIN_VALUE è proprio il più negativo. NaN nasce anche da Math.sqrt(-1).</aside>
+</section>
+
+<section class="slide" data-es="15, 19">
+  <div class="head"><p class="kicker">Nel codice vero</p><h2>Mai confrontare due double con ==, e mai tenere i soldi in un double: si usano una tolleranza e i centesimi</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr)">
+    <div class="col">
+      <pre class="code" style="font-size:21px;padding:14px 22px">double s = <span class="s">0</span>;
+<span class="k">for</span> (int i = <span class="s">0</span>; i &lt; <span class="s">10</span>; i++) s = s + <span class="s">0.1</span>;
+System.out.println(s);                         <span class="c">// 0.9999999999999999</span>
+System.out.println(s == <span class="s">1.0</span>);                  <span class="c">// false</span>
+System.out.println(Math.abs(s - <span class="s">1.0</span>) &lt; <span class="s">1e-9</span>);  <span class="c">// true</span>
+
+int centesimi = <span class="s">0</span>;
+<span class="k">for</span> (int i = <span class="s">0</span>; i &lt; <span class="s">10</span>; i++) centesimi = centesimi + <span class="s">10</span>;
+System.out.println(centesimi / <span class="s">100.0</span>);          <span class="c">// 1.0</span>
+System.out.println((int) <span class="s">2.99</span>);                <span class="c">// 2: tronca</span></pre>
+      <p class="nota-ai">I modelli di AI usano formati corti: <b>bfloat16</b> (1 + 8 + 7 bit) e interi a 8 bit. Un modello da 7 miliardi di pesi occupa 28 GB in float a 32 bit e 14 GB a 16 bit: si perde precisione, si guadagna memoria.</p>
+    </div>
+    <div class="col">
+      <table class="data compact">
+        <tr><th>Che cosa devi contare</th><th>Tipo</th></tr>
+        <tr><td>persone, voti, pezzi</td><td class="mono">int</td></tr>
+        <tr><td>millisecondi, visualizzazioni</td><td class="mono">long</td></tr>
+        <tr><td>misure: temperature, distanze</td><td class="mono">double</td></tr>
+        <tr><td>soldi (in centesimi)</td><td class="mono">long</td></tr>
+      </table>
+      <p class="small">Soldi: centesimi interi in un <code>long</code>, oppure <code>BigDecimal</code>, che lavora in decimale esatto.</p>
+      <div class="callout hl small"><b>Due regole.</b> Per confrontare reali: <code>Math.abs(a − b) &lt; tolleranza</code>, con la tolleranza scelta in base al problema. Per i soldi: interi di centesimi.</div>
+    </div>
+  </div>
+  <aside class="notes">Il programma si prova in OnlineGDB (Java). L'errore di ogni 0,1 si accumula: dopo dieci somme manca 1,1 × 10⁻¹⁶. La versione con i centesimi è la virgola fissa della slide 9. La tolleranza 1e-9 è un esempio: per misure in metri potrebbe bastare 1e-3. BigDecimal: attenzione a crearlo da una stringa, new BigDecimal("0.10"), perché new BigDecimal(0.1) eredita l'errore del double. bfloat16 (Google): 1 bit di segno, 8 di esponente come il float, 7 di mantissa: stesso intervallo del float con meno precisione, che per le reti neurali di solito basta. Conto: 7 × 10⁹ pesi × 4 byte = 28 GB; × 2 byte = 14 GB.</aside>
+</section>
+
+<section class="slide">
+  <div class="head"><p class="kicker">Attenzione</p><h2>Gli errori più comuni nelle verifiche su interi relativi e numeri reali</h2></div>
+  <div class="errori">
+    <div class="no">«−5 in complemento a 2 è 1000 0101.»</div>
+    <div class="si">Quello è il modulo e segno. In complemento a 2: inverti 0000 0101 e aggiungi 1 → 1111 1011.</div>
+    <div class="no">«Su 8 bit con segno si arriva da −127 a +127.»</div>
+    <div class="si">Nel complemento a 2 da −128 a +127: c'è un solo zero, quindi un negativo in più.</div>
+    <div class="no">«C'è un riporto fuori, quindi c'è overflow.»</div>
+    <div class="si">Il riporto si scarta. Overflow solo se due numeri dello stesso segno danno segno opposto.</div>
+    <div class="no">«0,1 in binario è 0,1.»</div>
+    <div class="si">0,1<sub>2</sub> vale 0,5. 0,1 in decimale è periodico in binario: 0,000110011…</div>
+    <div class="no">Nel float sommare 127 prima di normalizzare.</div>
+    <div class="si">Prima si porta in forma 1,… × 2<sup>e</sup>, poi si salva e + 127.</div>
+    <div class="no">Scrivere nella mantissa anche l'«1,» iniziale.</div>
+    <div class="si">L'1 è nascosto: nella mantissa vanno solo i bit dopo la virgola.</div>
+    <div class="no">«<code>if (a == 0.3)</code> funziona con i double.»</div>
+    <div class="si">Si usa una tolleranza: <code>Math.abs(a − 0.3) &lt; 1e-9</code>.</div>
+    <div class="no">«<code>Double.MIN_VALUE</code> è il double più negativo.»</div>
+    <div class="si">È il più piccolo <b>positivo</b>. Il più negativo è <code>−Double.MAX_VALUE</code>.</div>
+  </div>
+  <aside class="notes">Ripasso prima della verifica: coprire la colonna destra e far correggere ad alta voce. L'esercizio 15 «Trova l'errore» riprende alcuni di questi casi dentro un programma.</aside>
+</section>
+
+<section class="slide dark" data-es="16, 20">
+  <div class="head"><p class="kicker">Riepilogo</p><h2>Che cosa portiamo a casa</h2></div>
+  <div class="g" style="--c:2">
+    <ul class="points">
+      <li>Complemento a 2: il primo bit pesa <b>−2<sup>n−1</sup></b>; su 8 bit da −128 a +127</li>
+      <li>−N: <b>inverti i bit e aggiungi 1</b>; per allungare, ripeti il segno</li>
+      <li>Sottrarre = sommare l'opposto; il riporto fuori si scarta</li>
+      <li><b>Overflow</b>: stesso segno in entrata, segno opposto in uscita</li>
+      <li>Dopo la virgola i pesi sono 0,5 · 0,25 · 0,125…; 0,1 è periodico</li>
+      <li>Float: 1 + 8 + 23 bit, esponente + 127, «1,» nascosto</li>
+      <li>Mai == tra reali; i soldi in centesimi interi</li>
+    </ul>
+    <div class="col">
+      <div class="callout hl small"><b>In verifica:</b> un numero da scrivere in complemento a 2, una somma con la discussione dell'overflow, una frazione in binario, un float da scrivere o da decodificare in esadecimale, e una domanda sugli errori di arrotondamento.</div>
+      <dl class="glossario">
+        <dt>Complemento a 2</dt><dd>codifica dei relativi, primo bit negativo</dd>
+        <dt>Estensione del segno</dt><dd>copiare il bit di segno a sinistra</dd>
+        <dt>Overflow</dt><dd>risultato oltre l'intervallo</dd>
+        <dt>Underflow</dt><dd>risultato troppo vicino a zero</dd>
+        <dt>Virgola fissa</dt><dd>posizione della virgola stabilita prima</dd>
+        <dt>Virgola mobile</dt><dd>segno, esponente e mantissa</dd>
+        <dt>Bias</dt><dd>il 127 aggiunto all'esponente del float</dd>
+        <dt>NaN</dt><dd>«non un numero», come 0.0 / 0</dd>
+      </dl>
+    </div>
+  </div>
+  <aside class="notes">Prossima lezione del percorso: il laboratorio sul debugger, dove int, double, char e boolean si vedono riga per riga dentro un programma Java, compresi overflow e arrotondamenti. Gli esercizi sono nel file a parte: quiz, conversioni da completare, domande da verifica, due laboratori (gli interi ai limiti in Java, dentro un float) e un compito di realtà (la cassa del bar della scuola).</aside>
+</section>
+
+<script src="percorso.js"></script>
+</body>
+</html>
