@@ -103,10 +103,10 @@
     <dt>Un messaggio cifrato con una chiave troppo corta</dt><dd>Crypto</dd>
     <dt>Un'immagine che nasconde un file al suo interno</dt><dd>Forensics</dd>
     <dt>Un programma che chiede una password, senza sorgente</dt><dd>Reverse</dd>
-    <dt>Un binario in C che va in crash con un input lungo</dt><dd>Pwn</dd>
+    <dt>Un programma compilato in C che va in crash con un input lungo</dt><dd>Pwn</dd>
     <dt>Una lunga sequenza di comandi Linux da indovinare</dt><dd>Misc</dd>
   </dl>
-  <aside class="notes">Nascondere un file in un'immagine si chiama steganografia, di solito nella categoria forensics. Il crash con un input lungo è il sintomo classico di un buffer overflow, il tema della categoria pwn. Rilancio: in quale categoria rientra Bandit? Misc, la riga di comando.</aside>
+  <aside class="notes">Nascondere un file in un'immagine si chiama steganografia, di solito nella categoria forensics. Il crash con un input lungo è il sintomo classico di un buffer overflow (dati scritti oltre la fine dello spazio di memoria previsto), il tema della categoria pwn. Rilancio: in quale categoria rientra Bandit? Misc, la riga di comando.</aside>
 </section>
 
 <section class="slide" data-rif="13">
@@ -240,7 +240,7 @@
       <div class="check"><b>Controllo:</b> da Internet si raggiunge solo la DMZ sulla 443; Laboratori e Ospiti non raggiungono la Segreteria; la DMZ non apre connessioni verso le LAN; l'ultima regola è qualsiasi → qualsiasi: blocca. I tre pacchetti: bloccato, consentito, bloccato.</div>
     </div>
   </div>
-  <aside class="notes">Una soluzione possibile: 1) Internet → DMZ web, TCP 443, consenti; 2) Segreteria → Internet, web e DNS verso il resolver interno, consenti; 3) Laboratori → Internet, web, consenti (eventualmente tramite un proxy con filtro); 4) Ospiti → Internet, web e DNS, consenti; 5) PC dell'amministratore → DMZ web, SSH, consenti; 6) Laboratori e Ospiti → Segreteria, qualsiasi, blocca; 7) DMZ → LAN, qualsiasi, blocca; 8) qualsiasi → qualsiasi, blocca e registra. Errori tipici: una regola generale prima di una specifica; dimenticare il DNS; SSH aperto da Internet. È un esercizio su carta: nessuna regola va applicata ai PC o alla rete della scuola.</aside>
+  <aside class="notes">Una soluzione possibile: 1) Internet → DMZ web, TCP 443, consenti; 2) Segreteria → Internet, web e DNS verso il server DNS interno, consenti; 3) Laboratori → Internet, web, consenti (eventualmente tramite un proxy con filtro, un server intermedio che blocca i siti non ammessi); 4) Ospiti → Internet, web e DNS, consenti; 5) PC dell'amministratore → DMZ web, SSH, consenti; 6) Laboratori e Ospiti → Segreteria, qualsiasi, blocca; 7) DMZ → LAN, qualsiasi, blocca; 8) qualsiasi → qualsiasi, blocca e registra. Errori tipici: una regola generale prima di una specifica; dimenticare il DNS; SSH aperto da Internet. È un esercizio su carta: nessuna regola va applicata ai PC o alla rete della scuola.</aside>
 </section>
 
 <section class="slide lab" data-rif="8">
@@ -252,7 +252,7 @@
       <ol class="steps small">
         <li>Scarica da Classroom <b>Ordini.java</b>: un HttpServer su 127.0.0.1:8080 con due ordini, 1042 di cliente1 e 1043 di cliente2. L'utente arriva nell'header X-Utente.</li>
         <li>Esegui <code>java Ordini.java</code> e, in un altro Prompt, prova da cliente1 il suo ordine e quello di cliente2.</li>
-        <li>Aggiungi nel gestore il controllo della slide 8: senza utente 401; ordine assente o di un altro 404.</li>
+        <li>Aggiungi nel gestore il controllo della slide 8: senza utente 401 (non autenticato); ordine assente o di un altro 404.</li>
         <li>Riavvia e ripeti le tre prove. Scrivi in <b>idor.md</b> richieste, codici prima e dopo.</li>
       </ol>
     </div>
@@ -262,7 +262,7 @@
       <div class="check"><b>Controllo:</b> prima della correzione cliente1 legge l'ulivo di cliente2, con 200. Dopo: 1042 dà 200, 1043 dà 404, 9999 dà 404, senza header 401.</div>
     </div>
   </div>
-  <aside class="notes">Provato con JDK 21. Il server ascolta solo su 127.0.0.1: nessun altro PC lo raggiunge, e non serve toccare il firewall. Struttura del file da preparare: record Ordine(id, cliente, piante, euro) con un metodo json(); una Map.of con i due ordini; HttpServer.create(new InetSocketAddress("127.0.0.1", 8080), 0); il contesto /api/ordini/ che legge l'header X-Utente e l'id con substring(12) e risponde con il metodo rispondi, che imposta Content-Type e scrive i byte. Nella versione vulnerabile, un id inesistente lancia NullPointerException e curl riceve una risposta vuota: altro difetto da annotare. Il ^ è il «continua a capo» del Prompt; in PowerShell si usa il backtick o tutto su una riga. Discussione finale: l'header X-Utente se lo inventa chiunque; in un'app vera l'utente viene da una sessione verificata con cookie, o da un token: si vedrà in Cybersecurity avanzata 5. Chi finisce prima: aggiungere l'header X-Content-Type-Options: nosniff e controllarlo con curl.exe -I.</aside>
+  <aside class="notes">Provato con JDK 21. Il server ascolta solo su 127.0.0.1: nessun altro PC lo raggiunge, e non serve toccare il firewall. Struttura del file da preparare: record Ordine(id, cliente, piante, euro) con un metodo json(); una Map.of con i due ordini; HttpServer.create(new InetSocketAddress("127.0.0.1", 8080), 0); il contesto /api/ordini/ che legge l'header X-Utente e l'id con substring(12) e risponde con il metodo rispondi, che imposta Content-Type e scrive i byte. Nella versione vulnerabile, un id inesistente lancia NullPointerException e curl riceve una risposta vuota: altro difetto da annotare. Il ^ è il «continua a capo» del Prompt; in PowerShell si usa il backtick o tutto su una riga. Discussione finale: l'header X-Utente se lo inventa chiunque; in un'app vera l'utente viene da una sessione verificata con cookie, o da un token, un codice firmato dal server che prova chi sei: si vedrà in Cybersecurity avanzata 5. Chi finisce prima: aggiungere l'header X-Content-Type-Options: nosniff e controllarlo con curl.exe -I.</aside>
 </section>
 
 <section class="slide lab" data-rif="10">
@@ -273,7 +273,7 @@
     <div class="stack">
       <ol class="steps small">
         <li>Avvia Juice Shop con il comando della slide 10 e apri http://localhost:3000.</li>
-        <li><b>Score Board:</b> trova la pagina nascosta con la classifica delle sfide. Indizio: DevTools, scheda Sources, cerca «score» in main.js.</li>
+        <li><b>Score Board:</b> trova la pagina nascosta con la classifica delle sfide. Indizio: DevTools (gli strumenti per sviluppatori del browser, tasto F12), scheda Sources, cerca «score» in main.js.</li>
         <li><b>Header:</b> esegui <code>curl.exe -I http://localhost:3000</code> e annota quali header di sicurezza ci sono e quali mancano.</li>
         <li><b>Login Admin:</b> nel campo e-mail scrivi un apostrofo e leggi l'errore; poi <code>' OR 1=1--</code> con una password qualsiasi.</li>
         <li>In <b>juice.md</b> scrivi la query risultante, perché funziona e la correzione con PreparedStatement.</li>
@@ -305,7 +305,7 @@
       <div class="callout small">Bandit è un «wargame» gratuito, senza account, fatto apposta per imparare la riga di comando Linux.</div>
     </div>
   </div>
-  <aside class="notes">Flag verificata: novaula{prima_capire_poi_provare}. Ricetta: From Hex, poi From Base64 (le cifre 0-9 e a-f indicano l'esadecimale; dopo il primo passo compare una stringa che inizia con bm92, tipica di «nov» in Base64). Bandit: OpenSSH è incluso in Windows 10 e 11. Il trattino da solo indica lo standard input, per questo serve ./-. Verificare prima della lezione che la rete della scuola consenta SSH in uscita sulla porta 2220; se no, il docente mostra i primi livelli da un hotspot. OverTheWire chiede di non pubblicare le soluzioni: nella write-up si scrivono idee e comandi, non le password. I server sono condivisi con persone di tutto il mondo: nessuna azione che disturbi gli altri.</aside>
+  <aside class="notes">Flag verificata: novaula{prima_capire_poi_provare}. Ricetta: From Hex, poi From Base64 (le cifre 0-9 e a-f indicano l'esadecimale; dopo il primo passo compare una stringa che inizia con bm92, tipica di «nov» in Base64). Bandit: OpenSSH è incluso in Windows 10 e 11. Il trattino da solo indica lo standard input (l'ingresso da tastiera del programma), per questo serve ./-. Verificare prima della lezione che la rete della scuola consenta SSH in uscita sulla porta 2220; se no, il docente mostra i primi livelli da un hotspot. OverTheWire chiede di non pubblicare le soluzioni: nella write-up si scrivono idee e comandi, non le password. I server sono condivisi con persone di tutto il mondo: nessuna azione che disturbi gli altri.</aside>
 </section>
 
 <section class="slide lab" data-rif="12">

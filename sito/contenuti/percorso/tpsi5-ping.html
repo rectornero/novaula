@@ -162,7 +162,7 @@ Minimo = 2ms, Massimo = 7ms, Medio = 4ms</pre>
       <p class="small">Linux chiude con <code>rtt min/avg/max/mdev</code>: <b>mdev</b> è un'altra misura di quanto i tempi si allontanano dalla media.</p>
     </div>
   </div>
-  <aside class="notes">È la definizione di jitter che usiamo in laboratorio; la RFC 3550 (RTP, il protocollo delle chiamate VoIP) usa una media mobile che pesa di più i valori recenti. Domanda per la classe: con questi numeri, va bene per una videochiamata? Sì: perdita del 20% a parte, che va indagata. Una perdita così alta su una LAN fa pensare a un Wi-Fi disturbato o a un cavo difettoso. Le stesse tre formule diventano i metodi media, jitter e persi del laboratorio 17.</aside>
+  <aside class="notes">È la definizione di jitter che usiamo in laboratorio; la RFC 3550 (RTP, il protocollo delle chiamate VoIP, cioè via Internet) usa una media mobile che pesa di più i valori recenti. Domanda per la classe: con questi numeri, va bene per una videochiamata? Sì: perdita del 20% a parte, che va indagata. Una perdita così alta su una LAN fa pensare a un Wi-Fi disturbato o a un cavo difettoso. Le stesse tre formule diventano i metodi media, jitter e persi del laboratorio 17.</aside>
 </section>
 
 <section class="slide" data-es="9, 16">
@@ -194,7 +194,7 @@ Minimo = 2ms, Massimo = 7ms, Medio = 4ms</pre>
       <div class="callout hl small"><b>false</b> vuol dire soltanto «nessuna risposta utile entro il timeout». L'host può essere acceso dietro un firewall.</div>
     </div>
   </div>
-  <aside class="notes">Javadoc di InetAddress.isReachable: «A typical implementation will use ICMP ECHO REQUESTs if the privilege can be obtained, otherwise it will try to establish a TCP connection on port 7 (Echo) of the destination host.» Su Linux il privilegio è essere root o avere la capability CAP_NET_RAW; i JDK per Windows usano le API ICMP del sistema e di solito funzionano senza essere amministratore (verificare in laboratorio). Nel tentativo TCP anche un rifiuto della connessione conta come raggiungibile. nanoTime è il cronometro giusto per gli intervalli: currentTimeMillis è l'ora del giorno e può saltare se l'orologio viene corretto. 192.0.2.0/24 (TEST-NET-1, RFC 5737) è riservato alla documentazione: su Internet non porta a nessuno e va in timeout. Provato con JDK 21: 127.0.0.1 risponde in 0 ms, 192.0.2.1 nessuna risposta dopo 1001 ms. Con Java 21 java Ping.java compila ed esegue in un colpo solo.</aside>
+  <aside class="notes">Javadoc di InetAddress.isReachable: «A typical implementation will use ICMP ECHO REQUESTs if the privilege can be obtained, otherwise it will try to establish a TCP connection on port 7 (Echo) of the destination host.» Su Linux il privilegio è essere root (l'amministratore) o avere la capability CAP_NET_RAW (il permesso di mandare pacchetti costruiti a mano); i JDK per Windows usano le API ICMP del sistema e di solito funzionano senza essere amministratore (verificare in laboratorio). Nel tentativo TCP anche un rifiuto della connessione conta come raggiungibile. nanoTime è il cronometro giusto per gli intervalli: currentTimeMillis è l'ora del giorno e può saltare se l'orologio viene corretto. 192.0.2.0/24 (TEST-NET-1, RFC 5737) è riservato alla documentazione: su Internet non porta a nessuno e va in timeout. Provato con JDK 21: 127.0.0.1 risponde in 0 ms, 192.0.2.1 nessuna risposta dopo 1001 ms. Con Java 21 java Ping.java compila ed esegue in un colpo solo.</aside>
 </section>
 
 <section class="slide" data-es="10, 17">
@@ -218,7 +218,7 @@ List&lt;Double&gt; tempi = <span class="k">new</span> ArrayList&lt;&gt;();
 }
 p.waitFor();</pre>
     <div class="col">
-      <div class="card soft"><p class="tag">Perché il ping di sistema</p><p class="small">Usa ICMP vero anche senza privilegi. In cambio dipende dal sistema e dalla lingua: la regex accetta <code>time</code>, <code>durata</code>, <code>tempo</code> e la virgola.</p></div>
+      <div class="card soft"><p class="tag">Perché il ping di sistema</p><p class="small">Usa ICMP vero anche senza privilegi. In cambio dipende dal sistema e dalla lingua: la regex (l'espressione regolare che cerca il tempo nella riga) accetta <code>time</code>, <code>durata</code>, <code>tempo</code> e la virgola.</p></div>
       <div class="callout hl small">Argomenti <b>in una lista</b>, senza shell: un «host» come <code>8.8.8.8 &amp; del *.*</code> resta un nome sbagliato e non diventa un comando. È la difesa contro la <b>command injection</b>.</div>
     </div>
   </div>
@@ -238,11 +238,11 @@ p.waitFor();</pre>
     </div>
     <div class="col">
       <div class="def" data-label="Compito I/O-bound">Un compito che passa quasi tutto il tempo ad <b>aspettare</b> la rete o il disco, non a calcolare.</div>
-      <p class="small">Mentre un thread aspetta, la CPU è libera: altri thread possono lanciare altri controlli. Per questo il parallelismo accelera il ping multiplo <b>anche su un PC con pochi core</b>.</p>
+      <p class="small">Mentre un thread aspetta, la CPU è libera: altri thread possono lanciare altri controlli. Per questo il parallelismo accelera il ping multiplo <b>anche su un PC con pochi core</b> (le unità di calcolo della CPU).</p>
       <div class="callout small">Al contrario, un compito <b>CPU-bound</b> (calcolare numeri primi) non va più veloce con più thread che core.</div>
     </div>
   </div>
-  <aside class="notes">Una rete /24 ha 256 indirizzi, 254 assegnabili (si escludono l'indirizzo di rete e il broadcast). ⌈⌉ è la parte intera superiore: 254 ÷ 32 = 7,9, quindi 8 «giri» da 1 s. Il caso peggiore è quello con gli host spenti o filtrati: gli host accesi rispondono in pochi ms. Domanda per la classe: perché non 254 thread, uno per host? Si può, ma ogni thread della piattaforma riserva memoria per il proprio stack (di solito circa 1 MB): i virtual thread della slide 14 cambiano il discorso.</aside>
+  <aside class="notes">Una rete /24 ha 256 indirizzi, 254 assegnabili (si escludono l'indirizzo di rete e il broadcast, l'indirizzo che raggiunge tutti gli host). ⌈⌉ è la parte intera superiore: 254 ÷ 32 = 7,9, quindi 8 «giri» da 1 s. Il caso peggiore è quello con gli host spenti o filtrati: gli host accesi rispondono in pochi ms. Domanda per la classe: perché non 254 thread, uno per host? Si può, ma ogni thread della piattaforma riserva memoria per il proprio stack (di solito circa 1 MB): i virtual thread della slide 14 cambiano il discorso.</aside>
 </section>
 
 <section class="slide" data-es="12">
@@ -365,7 +365,7 @@ Tempo: 1015 ms</pre>
       <div class="callout hl small">Si controllano solo il proprio PC e gli host del laboratorio indicati dal docente. Una scansione di reti altrui è la prima fase di un attacco.</div>
     </div>
   </div>
-  <aside class="notes">Il TCP ping usa il three-way handshake invece di ICMP: funziona anche dove ICMP è bloccato e senza privilegi, e controlla il servizio vero (443 di un sito, 5432 di PostgreSQL, 5000 della chat della prossima lezione). La differenza tra refused (subito) e timeout è un'informazione preziosa: chi fa una scansione di porte la sfrutta, ed è per questo che i firewall preferiscono scartare in silenzio. Misure fatte da noi con JDK 21 su Linux, 4 core: su un altro sistema o un'altra versione del JDK i numeri possono cambiare, per questo nel laboratorio si misura. I virtual thread sono definitivi da Java 21 (JEP 444). Per la porta 8000 si usa jwebserver, il server web minimo incluso nel JDK da Java 18 (JEP 408). Regole: in Italia l'accesso abusivo a un sistema informatico è punito dall'art. 615-ter del codice penale; una scansione da sola non è un accesso, ma viola il regolamento d'istituto e fa scattare gli allarmi dei sistemi di difesa. Nel lavoro: solo dove si è autorizzati, per iscritto.</aside>
+  <aside class="notes">Il TCP ping usa il three-way handshake (i tre messaggi con cui TCP apre una connessione) invece di ICMP: funziona anche dove ICMP è bloccato e senza privilegi, e controlla il servizio vero (443 di un sito, 5432 del database PostgreSQL, 5000 della chat della prossima lezione). La differenza tra refused (subito) e timeout è un'informazione preziosa: chi fa una scansione di porte la sfrutta, ed è per questo che i firewall preferiscono scartare in silenzio. Misure fatte da noi con JDK 21 su Linux, 4 core: su un altro sistema o un'altra versione del JDK i numeri possono cambiare, per questo nel laboratorio si misura. I virtual thread sono definitivi da Java 21 (JEP 444). Per la porta 8000 si usa jwebserver, il server web minimo incluso nel JDK da Java 18 (JEP 408). Regole: in Italia l'accesso abusivo a un sistema informatico è punito dall'art. 615-ter del codice penale; una scansione da sola non è un accesso, ma viola il regolamento d'istituto e fa scattare gli allarmi dei sistemi di difesa. Nel lavoro: solo dove si è autorizzati, per iscritto.</aside>
 </section>
 
 <section class="slide" data-es="19">

@@ -5,6 +5,19 @@ Every change to the app gets a new version here, newest first, and the same numb
 Versions follow MAJOR.MINOR.PATCH: MAJOR when the way students or the teacher use the app changes,
 MINOR for new features, PATCH for fixes. Each entry names any SQL in `aggiornamenti/` it needs.
 
+## 3.7.1 (3 Dec 2026): Nuovo percorso, every concept explained
+No SQL needed. Nero's new rule for every deck: never mention a concept without explaining it ("you talk about quantum
+computers but don't explain what they are"). All 136 Nuovo percorso decks were checked against it, slides, teacher notes
+and exercise sets alike.
+- Every term, technology, acronym, law, standard or person mentioned now has a short plain-Italian explanation where it
+  appears, earlier in the same deck, or in an earlier lesson of the same class; name-drops not worth a sentence were
+  removed. Quantum computers are now explained in the 1st-year cryptography lesson.
+- Wrong "you already know this" claims were fixed (Taylor and PESTEL in 5F, SLA and REST in 5G), and 5G decks no
+  longer point to the 1st-year cryptography lesson.
+- Long quote attributions were shortened to who the author is, with the source moved to the teacher notes.
+- The rule is now in the writers' brief (`strumenti/percorso/BRIEF.md`). Every changed deck passed `controlla.js`
+  and its PDFs were rebuilt.
+
 ## 3.7.0 (3 Dec 2026): Nuovo percorso, waves 4 to 12 (94 more lessons)
 Needs `aggiornamenti/2026-12-03e-nuovo-percorso.sql`, applied only AFTER the release that publishes these decks
 (backup first). It is the wave-3 SQL (`2026-12-03d`) plus the 94 new decks (136 in all), additive and idempotent; of

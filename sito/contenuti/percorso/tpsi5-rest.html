@@ -178,7 +178,7 @@ Cache-Control: max-age=60
       <p class="es-ris">si capisce tutto senza conoscere il server</p>
     </div>
   </div>
-  <aside class="notes">Lo scambio è un esempio costruito sul BiblioServer di oggi, a cui sono stati aggiunti l'Authorization e il Cache-Control per mostrarli: il nostro server non li usa. Il token Bearer, spesso un JWT firmato, è ciò che permette l'autenticazione senza sessione sul server (approfondimento nella lezione di cybersecurity su OAuth e JWT). Lo stesso libro potrebbe arrivare in XML se il client mandasse Accept: application/xml e il server lo supportasse (negoziazione del contenuto). Errori JSON tipici: virgolette singole, virgola dopo l'ultimo elemento, chiavi senza virgolette: in JavaScript vanno bene, in JSON no.</aside>
+  <aside class="notes">Lo scambio è un esempio costruito sul BiblioServer di oggi, a cui sono stati aggiunti l'Authorization e il Cache-Control per mostrarli: il nostro server non li usa. Il token Bearer, spesso un JWT (un token che porta i dati dell'utente con una firma del server), è ciò che permette l'autenticazione senza sessione sul server (approfondimento nella lezione di cybersecurity su OAuth e JWT). Lo stesso libro potrebbe arrivare in XML se il client mandasse Accept: application/xml e il server lo supportasse (negoziazione del contenuto). Errori JSON tipici: virgolette singole, virgola dopo l'ultimo elemento, chiavi senza virgolette: in JavaScript vanno bene, in JSON no.</aside>
 </section>
 
 <section class="slide" data-es="12, 17">
@@ -235,7 +235,7 @@ Cache-Control: max-age=60
     <div class="card soft"><p class="tag">Livello 2</p><p class="small"><code>POST /api/libri/3/prestiti</code>, risposta <b>201</b> o <b>409</b></p></div>
     <div class="card soft"><p class="tag">Livello 3</p><p class="small">come il 2, ma il client trova l'URI nel link della risposta</p></div>
   </div>
-  <aside class="notes">Il modello è di Leonard Richardson (2008), reso famoso da un articolo di Martin Fowler del 2010. HATEOAS = Hypermedia As The Engine Of Application State: il client non deve conoscere gli URI in anticipo, li scopre nelle risposte, come un utente che clicca i link. Per Fielding, in senso stretto, le API di livello 2 non sono REST ma «API HTTP»: la frase viene dall'articolo «REST APIs must be hypertext-driven» (2008), traduzione nostra. All'esame basta saper dire che cosa aggiunge ogni livello e collocare un'API in un livello.</aside>
+  <aside class="notes">Il modello è dello sviluppatore americano Leonard Richardson (2008), reso famoso da un articolo di Martin Fowler del 2010 (lezione 2). HATEOAS = Hypermedia As The Engine Of Application State: il client non deve conoscere gli URI in anticipo, li scopre nelle risposte, come un utente che clicca i link. Per Fielding, in senso stretto, le API di livello 2 non sono REST ma «API HTTP»: la frase viene dall'articolo «REST APIs must be hypertext-driven» (2008), traduzione nostra. All'esame basta saper dire che cosa aggiunge ogni livello e collocare un'API in un livello.</aside>
 </section>
 
 <section class="slide" data-es="9">
@@ -250,12 +250,12 @@ Cache-Control: max-age=60
     <div class="card"><p class="tag">Spring Boot</p><pre class="code" style="font-size:18px;line-height:1.4;padding:10px 14px">@GetMapping("/libri/{id}")
 Libro uno(@PathVariable int id)</pre><p class="tiny">il framework più usato nelle aziende Java</p></div>
     <div class="card"><p class="tag">Jakarta REST</p><pre class="code" style="font-size:18px;line-height:1.4;padding:10px 14px">@GET @Path("/libri/{id}")
-Libro uno(@PathParam("id") int id)</pre><p class="tiny">lo standard di Jakarta EE, un tempo JAX-RS</p></div>
+Libro uno(@PathParam("id") int id)</pre><p class="tiny">lo standard di Jakarta EE, il Java per i server aziendali; un tempo JAX-RS</p></div>
     <div class="card"><p class="tag">Solo JDK, oggi</p><pre class="code" style="font-size:18px;line-height:1.4;padding:10px 14px">server.createContext("/api/libri",
     BiblioServer::gestisci);</pre><p class="tiny">routing, JSON e codici li scriviamo noi</p></div>
   </div>
-  <div class="callout hl small">I framework fanno con un'annotazione ciò che oggi scriviamo a mano. Scriverlo una volta serve a capire che cosa fanno per noi, e a leggere i loro errori.</div>
-  <aside class="notes">Il pacchetto com.sun.net.httpserver esiste dal JDK 6 ed è un modulo supportato (jdk.httpserver): non è pensato per carichi da produzione, ma è perfetto per prototipi, test e didattica, e non richiede Maven né librerie. Con i framework la conversione da oggetto Java a JSON la fa una libreria (Jackson in Spring Boot, JSON-B in Jakarta EE). Senza setExecutor il server usa un solo thread e serve una richiesta per volta; con un pool, o con i thread virtuali di Java 21, le richieste vanno in parallelo, e i dati condivisi diventano un problema (slide 15). Collegamento con la lezione su SOAP: anche Endpoint.publish usava questo stesso server.</aside>
+  <div class="callout hl small">I framework, librerie che danno già la struttura dell'applicazione, fanno con un'annotazione ciò che oggi scriviamo a mano. Scriverlo una volta serve a capire che cosa fanno per noi, e a leggere i loro errori.</div>
+  <aside class="notes">Il pacchetto com.sun.net.httpserver esiste dal JDK 6 ed è un modulo supportato (jdk.httpserver): non è pensato per carichi da produzione, ma è perfetto per prototipi, test e didattica, e non richiede Maven né librerie. Con i framework la conversione da oggetto Java a JSON la fa una libreria (Jackson in Spring Boot, JSON-B, la libreria standard per JSON, in Jakarta EE). Senza setExecutor il server usa un solo thread e serve una richiesta per volta; con un pool (un gruppo fisso di thread pronti), o con i thread virtuali di Java 21, le richieste vanno in parallelo, e i dati condivisi diventano un problema (slide 15). Collegamento con la lezione su SOAP: anche Endpoint.publish usava questo stesso server.</aside>
 </section>
 
 <section class="slide" data-es="8, 15">
@@ -443,7 +443,7 @@ Location: /api/libri/4
       <p class="nota-ai">Un agente AI scrive un server come questo in pochi secondi. Prima di fidarti, controlla: 201 e Location, -1 per il 204, input validato prima di salvare, escape del JSON, dati sicuri tra thread.</p>
     </div>
   </div>
-  <aside class="notes">Senza setExecutor HttpServer usa un solo thread e il problema non si vede: ma basta un pool, o i thread virtuali, perché le richieste vadano davvero in parallelo. La JVM non segnala le race condition: una HashMap modificata da più thread può perdere dati o corrompersi in silenzio. I thread virtuali sono definitivi da Java 21 (JEP 444, progetto Loom): vengono montati su pochi thread del sistema operativo solo quando lavorano, quindi un server ne regge migliaia. Sulla nota AI: collegamento con la lezione su Claude Code; gli errori elencati sono quelli che capitano spesso nel codice generato per questo tipo di server, ma non è una regola fissa: dipende dal modello e dalla richiesta, ed è per questo che si prova con curl.</aside>
+  <aside class="notes">Senza setExecutor HttpServer usa un solo thread e il problema non si vede: ma basta un pool, o i thread virtuali, perché le richieste vadano davvero in parallelo. La JVM non segnala le race condition (errori che dipendono da quale thread arriva prima): una HashMap modificata da più thread può perdere dati o corrompersi in silenzio. I thread virtuali sono definitivi da Java 21 (JEP 444, dal progetto Loom di OpenJDK): vengono montati su pochi thread del sistema operativo solo quando lavorano, quindi un server ne regge migliaia. Sulla nota AI: collegamento con la lezione su Claude Code; gli errori elencati sono quelli che capitano spesso nel codice generato per questo tipo di server, ma non è una regola fissa: dipende dal modello e dalla richiesta, ed è per questo che si prova con curl.</aside>
 </section>
 
 <section class="slide" data-es="4, 13">
@@ -490,7 +490,7 @@ Location: /api/libri/4
       <dt>HttpExchange</dt><dd>richiesta e risposta di uno scambio HTTP</dd>
     </dl>
   </div>
-  <aside class="notes">Prossima lezione: Usare e testare un servizio REST, con BiblioAPI acceso sulla porta 8000: un client Java con HttpClient, una pagina JSP su Tomcat, test con curl e Postman o Bruno, e una pagina web con fetch, dove incontreremo il CORS. Chiedere agli studenti di conservare la cartella biblioapi. Gli esercizi sono nel file a parte: quiz, puzzle su vincoli, URI e metodi, un'API da completare, un handler da correggere, domande da verifica, due laboratori (BiblioAPI in lettura, poi il CRUD completo) e un compito di realtà sul torneo di calcetto della scuola.</aside>
+  <aside class="notes">Prossima lezione: Usare e testare un servizio REST, con BiblioAPI acceso sulla porta 8000: un client Java con HttpClient, una pagina JSP (pagina web con codice Java) su Tomcat, test con curl e Postman o Bruno (programmi per provare le API), e una pagina web con fetch (la funzione JavaScript per le richieste HTTP), dove incontreremo il CORS (la regola del browser sulle richieste verso altri siti). Chiedere agli studenti di conservare la cartella biblioapi. Gli esercizi sono nel file a parte: quiz, puzzle su vincoli, URI e metodi, un'API da completare, un handler da correggere, domande da verifica, due laboratori (BiblioAPI in lettura, poi il CRUD completo) e un compito di realtà sul torneo di calcetto della scuola.</aside>
 </section>
 
 <script src="percorso.js"></script>
