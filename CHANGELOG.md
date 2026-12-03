@@ -6,6 +6,9 @@ Versions follow MAJOR.MINOR.PATCH: MAJOR when the way students or the teacher us
 MINOR for new features, PATCH for fixes. Each entry names any SQL in `aggiornamenti/` it needs.
 
 ## 3.7.3 (3 Dec 2026): Nuovo percorso, understandable with no prior knowledge
+Released 3 Dec 2026 together with 3.1.1 to 3.7.1 (first release since 3.3.0), after the Licensing audits. Then the SQL, pasted
+by Nero in this order: `2026-11-11-5f-officine-in-testa.sql`, `2026-12-03e-nuovo-percorso.sql` (supersedes the 12-02, 12-03,
+12-03b and 12-03d files), `2026-12-03-5g-cyber-extra.sql`.
 No SQL needed. Nero, after 3.7.1: the slide on cryptography and quantum computers "is still hard to understand without
 basics; change every slide like that in every deck". All 136 Nuovo percorso decks were reworked so a student who has
 seen only the earlier lessons of the class can follow every slide. (3.7.2 is the separate 5G cryptography lesson.)
