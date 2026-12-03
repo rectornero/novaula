@@ -48,6 +48,9 @@ What the sample does, and every lesson must do:
   with real author and source; only quotes you are sure are authentic, otherwise none) and at most one
   `p.nota-ai` (a two-line "today with AI" aside) per lesson, each inside a content slide.
 - **Core concepts must be crystal clear**, so Nero can go deep in class.
+- **No "alza la mano" engagement** (Nero, 2026-12-03: "it's cheap engagement"): no opinion polls or surveys with
+  no right answer, no "vote by show of hands", "chi di voi…?", "indovina…" warm-ups, in slides or in the notes.
+  Open a topic with content (what we know, what is missing, a real case), and practise with real exercises.
 - **Images**: none for now. Do not download anything. If a picture would really help, leave an empty
   `<figure class="img-slot" data-prompt="…Italian description…"><figcaption>…</figcaption></figure>` (it only shows with `?bozza`); at most two per
   lesson. Never hotlink anything from another site (the licensing audit fails).
