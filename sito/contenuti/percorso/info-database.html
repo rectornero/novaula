@@ -1,0 +1,445 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>I database Access e Base · Novaula</title>
+<link rel="stylesheet" href="percorso.css">
+</head>
+<body data-accent="viola" data-esercizi="info-database-esercizi.html">
+
+<section class="slide cover">
+  <p class="kicker">Informatica · Office automation · Lezione 11</p>
+  <h1>I database Access e Base</h1>
+  <div class="g" style="--c:2;gap:40px;max-width:1500px">
+    <p class="lead">Dietro il registro elettronico, una chat o un negozio online c'è una base di dati: tabelle in cui ogni dato ha il suo posto e il suo tipo, e a cui si fanno domande precise. Oggi costruiamo il database della biblioteca di classe con LibreOffice Base e impariamo a interrogarlo.</p>
+    <div class="card" style="background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.12);color:var(--night-ink)">
+      <p class="tag" style="color:var(--hl)">Alla fine della lezione saprai</p>
+      <ul class="points small">
+        <li>spiegare che cos'è una base di dati e in che cosa differisce da un foglio di calcolo</li>
+        <li>usare correttamente tabella, record, campo, tipo di dato e chiave primaria</li>
+        <li>creare una tabella in Base, inserire, ordinare e filtrare i dati</li>
+        <li>scrivere query di selezione con criteri, E e O, e leggerne l'SQL</li>
+        <li>spiegare perché si usano più tabelle collegate da chiavi esterne</li>
+      </ul>
+    </div>
+  </div>
+  <aside class="notes">Durata: 3 ore più gli esercizi a parte (i laboratori chiedono altre 2 ore). Copre l'argomento del programma classico «I database Access e Base». Divisione consigliata: ora 1 slide 2-6 (che cos'è, tabelle, tipi, chiave, Base); ora 2 slide 7-10 (dati, query, criteri, SQL); ora 3 slide 11-15 (più tabelle, relazioni, formulari e rapporti, errori, riepilogo). Base usa il motore integrato Firebird: verificare prima su un PC del laboratorio che si possa creare un database nuovo senza richieste di Java. Prossima lezione: l'intelligenza artificiale e i chatbot.</aside>
+</section>
+
+<section class="slide" data-es="2">
+  <div class="head"><p class="kicker">Da dove ripartiamo</p><h2>Il foglio di calcolo è fatto per calcolare; il database è fatto per conservare dati e cercarli</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1fr 1.1fr">
+    <div class="col">
+      <div class="def" data-label="Archivio">Una raccolta ordinata di informazioni sullo stesso argomento: lo schedario della biblioteca, la rubrica, l'elenco degli iscritti.</div>
+      <div class="def" data-label="Base di dati (database)">Un archivio <b>elettronico</b>, organizzato in <b>tabelle</b>, in cui i dati si cercano, si ordinano e si collegano in un attimo.</div>
+      <div class="def" data-label="DBMS">Il programma che gestisce il database (<b>D</b>ata<b>B</b>ase <b>M</b>anagement <b>S</b>ystem). Microsoft Access e LibreOffice Base sono due DBMS da ufficio.</div>
+    </div>
+    <div class="col">
+      <table class="data compact">
+        <tr><th></th><th>Foglio di calcolo</th><th>Database</th></tr>
+        <tr><td>Una cella o un campo</td><td>può contenere qualsiasi cosa</td><td>ha un <b>tipo</b>: in Anno non entra «boh»</td></tr>
+        <tr><td>Serve per</td><td>calcolare, fare grafici</td><td>conservare, cercare, collegare</td></tr>
+        <tr><td>Domande</td><td>filtri e formule</td><td><b>query</b>, anche in linguaggio SQL</td></tr>
+        <tr><td>Più persone insieme</td><td>difficile</td><td>è pensato per questo</td></tr>
+      </table>
+      <div class="esempio">
+        <p class="es-tit">Lo stesso errore, due esiti</p>
+        <ol>
+          <li>Nella colonna Anno di un foglio qualcuno scrive «2010 circa»: la cella lo accetta e una MEDIA dell'anno ignora quel dato senza avvisare.</li>
+          <li>Nel database il campo Anno è di tipo Intero: «2010 circa» viene <b>rifiutato</b> subito.</li>
+        </ol>
+        <p class="es-ris">il tipo del campo blocca il dato sbagliato prima che entri</p>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">Esempio storico: gli schedari a cassetti delle biblioteche, una scheda di cartone per ogni libro, ordinate per autore; per cercare per titolo serviva un secondo schedario. Con un database lo stesso dato si cerca in qualunque ordine. Con tanti dati il foglio diventa fragile, il database regge milioni di righe e molte tabelle. Le app usano DBMS come MySQL, PostgreSQL, Oracle o SQLite; Access e Base sono adatti a database piccoli, per un ufficio o una scuola. Collegamento con la lezione sui moduli: il campo data di un modulo fa la stessa cosa del tipo di un campo. Esercizio 2.</aside>
+</section>
+
+<section class="slide" data-es="2, 5">
+  <div class="head"><p class="kicker">Tabelle, record, campi</p><h2>Una tabella raccoglie i dati di un argomento: ogni riga è un record, ogni colonna un campo</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1.15fr 1fr">
+    <div class="col">
+      <p class="tag">Tabella Libri</p>
+      <table class="data compact">
+        <tr><th>ID</th><th>Titolo</th><th class="hl">Autore</th><th>Genere</th><th>Anno</th></tr>
+        <tr><td>1</td><td>Lo Hobbit</td><td class="hl">J.R.R. Tolkien</td><td>Fantasy</td><td>1937</td></tr>
+        <tr class="hl"><td>2</td><td>Io, robot</td><td>Isaac Asimov</td><td>Fantascienza</td><td>1950</td></tr>
+        <tr><td>3</td><td>Il GGG</td><td class="hl">Roald Dahl</td><td>Fantasy</td><td>1982</td></tr>
+        <tr><td>4</td><td>L'isola del tesoro</td><td class="hl">R.L. Stevenson</td><td>Avventura</td><td>1883</td></tr>
+      </table>
+      <div class="callout small">Evidenziati: un <b>record</b> (la riga di Io, robot) e un <b>campo</b> (la colonna Autore). Nel record 2 il valore del campo Anno è 1950.</div>
+    </div>
+    <div class="col">
+      <div class="def" data-label="Tabella">I dati su un solo argomento, in righe e colonne: i libri, gli studenti, i prestiti.</div>
+      <div class="def" data-label="Record">Una riga: tutti i dati di <b>un</b> elemento, qui un libro.</div>
+      <div class="def" data-label="Campo">Una colonna, con un nome e un tipo: per esempio Autore, di tipo testo.</div>
+      <div class="def" data-label="Chiave primaria">Il campo che distingue ogni record da tutti gli altri: qui <b>ID</b>.</div>
+    </div>
+  </div>
+  <aside class="notes">Trucco per ricordare: il record è orizzontale come una riga del registro; il campo è la colonna con il nome in alto. Due libri possono avere lo stesso titolo (edizioni diverse) ma non lo stesso ID. Domanda di controllo: in una tabella con 8 libri e 7 campi, quanti valori ci sono? (56.) Esercizi 2 (abbina) e 5 (completa).</aside>
+</section>
+
+<section class="slide" data-es="4, 10">
+  <div class="head"><p class="kicker">Tipi di dato</p><h2>Ogni campo ha un tipo che decide che cosa può contenere e che cosa si può fare con quel dato</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1.15fr 1fr">
+    <div class="col">
+      <table class="data compact">
+        <tr><th>Tipo in Base</th><th>Tipo in Access</th><th>Per</th><th>Esempio</th></tr>
+        <tr><td>Intero, valore automatico</td><td>Numerazione automatica</td><td>la chiave</td><td>1, 2, 3…</td></tr>
+        <tr><td>Testo [VARCHAR]</td><td>Testo breve</td><td>nomi, titoli</td><td>Lo Hobbit</td></tr>
+        <tr><td>Intero [INTEGER]</td><td>Numerico</td><td>quantità, anni</td><td>1937</td></tr>
+        <tr><td>Decimale [DECIMAL]</td><td>Valuta</td><td>prezzi</td><td>12,50</td></tr>
+        <tr><td>Data [DATE]</td><td>Data/ora</td><td>date</td><td>03/12/2026</td></tr>
+        <tr><td>Sì/No [BOOLEAN]</td><td>Sì/No</td><td>vero o falso</td><td>✓</td></tr>
+      </table>
+      <div class="callout small">Nomi dei campi <b>brevi</b>, senza spazi né accenti: <code>Anno</code>, non «Anno di pubblicazione». Un CAP o un numero di telefono sono <b>testo</b>: non si fanno conti e lo zero iniziale non deve sparire.</div>
+    </div>
+    <div class="esempio">
+      <p class="es-tit">Progettare la tabella Libri</p>
+      <ol>
+        <li><b>ID</b>: Intero con valore automatico, chiave primaria. Lo assegna Base.</li>
+        <li><b>Titolo</b>, <b>Autore</b>, <b>Genere</b>: Testo, lunghezza 100 basta.</li>
+        <li><b>Anno</b>: Intero. Serve per ordinare e per i criteri come «dopo il 1950».</li>
+        <li><b>Copie</b>: Intero. <b>Disponibile</b>: Sì/No, perché ha solo due valori.</li>
+      </ol>
+      <p class="es-ris">7 campi, ognuno con il tipo che blocca gli errori tipici</p>
+    </div>
+  </div>
+  <aside class="notes">In Base con il motore Firebird i nomi dei tipi compaiono come «Testo [VARCHAR]», «Intero [INTEGER]» e così via; tra parentesi il nome SQL. In Access il testo breve arriva a 255 caratteri; per testi lunghi c'è Testo lungo. Perché il CAP è testo: 00184 (Roma) come numero diventerebbe 184. Esercizi 4 (categorie) e 10 (esempio da completare).</aside>
+</section>
+
+<section class="slide" data-es="3">
+  <div class="head"><p class="kicker">La chiave primaria</p><h2>La chiave primaria identifica ogni record: è unica, non è mai vuota e non cambia nel tempo</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1fr 1.1fr">
+    <div class="col">
+      <div class="g" style="--c:3;gap:12px">
+        <div class="card soft"><p class="tag">Unica</p><p class="small">due record non hanno mai lo stesso valore</p></div>
+        <div class="card soft"><p class="tag">Mai vuota</p><p class="small">ogni record ce l'ha</p></div>
+        <div class="card soft"><p class="tag">Stabile</p><p class="small">non cambia quando cambiano gli altri dati</p></div>
+      </div>
+      <table class="data compact">
+        <tr><th>Candidato per la tabella Studenti</th><th>Va bene?</th></tr>
+        <tr><td>Cognome</td><td>no: si ripete</td></tr>
+        <tr><td>Cognome e nome</td><td>no: in una scuola grande gli omonimi ci sono</td></tr>
+        <tr><td>Classe</td><td>no: è comune a tutti i compagni</td></tr>
+        <tr><td>Codice fiscale</td><td>unico, ma è un dato personale delicato e si può sbagliare</td></tr>
+        <tr class="hl"><td><b>ID automatico</b></td><td><b>sì</b>: unico per costruzione, non cambia mai</td></tr>
+      </table>
+    </div>
+    <div class="esempio">
+      <p class="es-tit">Perché non «Cognome e nome»</p>
+      <ol>
+        <li>Nella tabella Studenti la chiave è Cognome+Nome. Arriva un secondo «Rossi Marco» in un'altra classe.</li>
+        <li>Base rifiuta il record: la chiave sarebbe ripetuta. Il nuovo studente non si può inserire.</li>
+        <li>Se poi una studentessa corregge il cognome scritto male, cambia la chiave: ogni prestito collegato al vecchio valore va aggiornato.</li>
+        <li>Con un ID automatico i due Marco Rossi hanno 41 e 57; correggere un cognome non tocca la chiave.</li>
+      </ol>
+      <p class="es-ris">la chiave non deve avere significato: deve solo essere unica e stabile</p>
+    </div>
+  </div>
+  <aside class="notes">In Base la chiave primaria si imposta in vista struttura: clic destro sul quadratino a sinistra della riga del campo › Chiave primaria; in basso, tra le proprietà del campo, Valore automatico: Sì. In Access: Crea › Struttura tabella e pulsante Chiave primaria. Il codice fiscale si può tenere come campo normale, solo se serve davvero (minimizzazione dei dati). Esercizio 3.</aside>
+</section>
+
+<section class="slide" data-es="15">
+  <div class="head"><p class="kicker">Creare un database in Base</p><h2>Un database di Base è un solo file .odb che contiene tabelle, query, formulari e rapporti</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1.05fr 1fr">
+    <div class="esempio">
+      <p class="es-tit">Il database della biblioteca, passo per passo</p>
+      <ol>
+        <li>Apri LibreOffice Base: <b>Crea un nuovo database</b>, motore integrato <b>Firebird</b>. Avanti, Fine, salva come <code>biblioteca.odb</code>.</li>
+        <li>Nel riquadro a sinistra scegli <b>Tabelle</b>, poi <b>Crea tabella in vista struttura</b>.</li>
+        <li>Una riga per campo: nome e tipo (slide 4). Sulla riga di ID: clic destro a sinistra › <b>Chiave primaria</b>; in basso <b>Valore automatico: Sì</b>.</li>
+        <li>Salva la tabella con il nome <b>Libri</b> e chiudi la vista struttura.</li>
+        <li>Doppio clic su Libri: si apre la <b>vista dati</b>, dove si scrivono i record.</li>
+      </ol>
+      <p class="es-ris">nel riquadro Tabelle compare Libri; accanto a ID c'è il simbolo della chiave</p>
+    </div>
+    <div class="col">
+      <div class="g" style="--c:2;gap:14px">
+        <div class="card soft"><p class="tag">Vista struttura</p><p class="small">Si progetta: nomi dei campi, tipi, chiave, proprietà. Non si vedono i dati.</p></div>
+        <div class="card soft"><p class="tag">Vista dati</p><p class="small">Si lavora sui record: inserire, correggere, ordinare, filtrare.</p></div>
+      </div>
+      <table class="data compact">
+        <tr><th></th><th>LibreOffice Base</th><th>Microsoft Access</th></tr>
+        <tr><td>File</td><td>.odb</td><td>.accdb</td></tr>
+        <tr><td>Dove gira</td><td>Windows, macOS, Linux, gratis</td><td>Windows, con alcune versioni di Office</td></tr>
+        <tr><td>Progettare</td><td>Vista struttura</td><td>Visualizzazione Struttura</td></tr>
+        <tr><td>Vedere i dati</td><td>doppio clic sulla tabella</td><td>Visualizzazione Foglio dati</td></tr>
+      </table>
+    </div>
+  </div>
+  <aside class="notes">Se all'avvio compare la richiesta di un ambiente Java, scegliere il motore Firebird integrato (non HSQLDB) e usare le viste struttura, non le procedure guidate. Il file .odb contiene tutto; le modifiche alla struttura vanno salvate con File › Salva, i dati invece si salvano da soli. Errore tipico: dimenticare la chiave primaria; Base al salvataggio propone di crearla, ma meglio farlo consapevolmente. In Access: File › Nuovo › Database vuoto, poi Crea › Struttura tabella. Laboratorio 15.</aside>
+</section>
+
+<section class="slide" data-es="16">
+  <div class="head"><p class="kicker">Inserire, ordinare, filtrare</p><h2>Ordinare e filtrare cambiano solo come vedi i dati; i record nella tabella restano gli stessi</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1.3fr 1fr">
+    <div class="col">
+      <p class="tag">I dati della biblioteca di classe</p>
+      <table class="data compact" style="font-size:19px">
+        <tr><th>Titolo</th><th>Autore</th><th>Genere</th><th>Anno</th><th>Copie</th><th>Disp.</th></tr>
+        <tr><td>Harry Potter e la pietra filosofale</td><td>J.K. Rowling</td><td>Fantasy</td><td>1997</td><td>3</td><td>Sì</td></tr>
+        <tr><td>Lo Hobbit</td><td>J.R.R. Tolkien</td><td>Fantasy</td><td>1937</td><td>2</td><td>No</td></tr>
+        <tr><td>Il GGG</td><td>Roald Dahl</td><td>Fantasy</td><td>1982</td><td>1</td><td>Sì</td></tr>
+        <tr><td>L'isola del tesoro</td><td>R.L. Stevenson</td><td>Avventura</td><td>1883</td><td>2</td><td>Sì</td></tr>
+        <tr><td>Il mastino dei Baskerville</td><td>Arthur Conan Doyle</td><td>Giallo</td><td>1902</td><td>1</td><td>No</td></tr>
+        <tr><td>E poi non rimase nessuno</td><td>Agatha Christie</td><td>Giallo</td><td>1939</td><td>2</td><td>Sì</td></tr>
+        <tr><td>Io, robot</td><td>Isaac Asimov</td><td>Fantascienza</td><td>1950</td><td>2</td><td>Sì</td></tr>
+        <tr><td>Hunger Games</td><td>Suzanne Collins</td><td>Fantascienza</td><td>2008</td><td>3</td><td>No</td></tr>
+      </table>
+    </div>
+    <div class="col">
+      <table class="data compact">
+        <tr><th>In vista dati</th><th>Come</th></tr>
+        <tr><td>Inserire</td><td>scrivi nell'ultima riga; ID lo mette Base</td></tr>
+        <tr><td>Ordinare</td><td>clic nella colonna, pulsante Ordina in modo crescente</td></tr>
+        <tr><td>Filtro automatico</td><td>clic su un valore («Giallo»), pulsante Filtro automatico</td></tr>
+        <tr><td>Togliere il filtro</td><td>pulsante Rimuovi filtro/ordinamento</td></tr>
+      </table>
+      <div class="esempio">
+        <p class="es-tit">Ordinare e filtrare i libri</p>
+        <ol>
+          <li>Ordinando per Anno crescente il primo è L'isola del tesoro (1883), l'ultimo Hunger Games (2008).</li>
+          <li>Con il filtro automatico su «Giallo» restano 2 record.</li>
+          <li>Tolto il filtro, i record sono di nuovo 8, con gli stessi ID.</li>
+        </ol>
+        <p class="es-ris">il filtro nasconde, non cancella</p>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">In Base ogni record si salva quando si passa alla riga successiva: non c'è un «Salva» per i dati. Anni della prima edizione in lingua originale. Totale copie: 16; libri disponibili: 5. Il filtro automatico è comodo ma vale per una volta; per una domanda da rifare spesso si scrive una query, che si salva. In Access: Home › Crescente e Home › Filtro. Laboratorio 16.</aside>
+</section>
+
+<section class="slide" data-es="6, 8, 17">
+  <div class="head"><p class="kicker">Le query</p><h2>Una query è una domanda salvata al database: quali campi, con quali criteri, in che ordine</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1.1fr 1fr">
+    <div class="col">
+      <p class="tag">Vista struttura della query</p>
+      <table class="data compact">
+        <tr><th>Campo</th><td>Titolo</td><td>Autore</td><td>Genere</td><td>Anno</td></tr>
+        <tr><th>Tabella</th><td>Libri</td><td>Libri</td><td>Libri</td><td>Libri</td></tr>
+        <tr><th>Ordinamento</th><td></td><td></td><td></td><td class="hl">crescente</td></tr>
+        <tr><th>Visibile</th><td>✓</td><td>✓</td><td>✓</td><td>✓</td></tr>
+        <tr><th>Criterio</th><td></td><td></td><td class="hl mono">'Fantasy'</td><td></td></tr>
+        <tr><th>Oppure</th><td></td><td></td><td></td><td></td></tr>
+      </table>
+      <div class="def" data-label="Query di selezione">Estrae dalla tabella i record che rispettano i <b>criteri</b>, mostrando solo i campi scelti. Non copia i dati: ogni volta che la apri, li cerca di nuovo.</div>
+    </div>
+    <div class="esempio">
+      <p class="es-tit">«Quali libri sono fantasy, dal più vecchio al più recente?»</p>
+      <ol>
+        <li>In <code>biblioteca.odb</code>: <b>Query › Crea query in vista struttura</b>, aggiungi la tabella Libri.</li>
+        <li>Doppio clic sui campi Titolo, Autore, Genere, Anno: entrano nelle colonne della griglia.</li>
+        <li>Criterio sotto Genere: <code>'Fantasy'</code>. Il testo va tra <b>apici</b>; i numeri no.</li>
+        <li>Ordinamento crescente sotto Anno. <b>F5</b> esegue la query.</li>
+        <li>Risultato: Lo Hobbit (1937), Il GGG (1982), Harry Potter (1997). Salva come <b>Fantasy</b>.</li>
+      </ol>
+      <p class="es-ris">una query salvata si riapre con un doppio clic e risponde con i dati di oggi</p>
+    </div>
+  </div>
+  <aside class="notes">È la griglia della vista struttura delle query di Base; Access ha una griglia quasi identica (Crea › Struttura query). Togliendo la spunta Visibile un campo si usa per il criterio senza mostrarlo. Se si aggiunge un nuovo libro fantasy alla tabella, la query lo mostra senza modifiche. Errore comune: salvare prima di eseguire e scoprire dopo che il criterio era sbagliato. Esercizi 6 (ordina), 8 (completa) e laboratorio 17.</aside>
+</section>
+
+<section class="slide" data-es="7, 12">
+  <div class="head"><p class="kicker">I criteri</p><h2>Criteri sulla stessa riga devono valere insieme (E); su righe diverse ne basta uno (O)</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1fr 1.1fr">
+    <div class="col">
+      <table class="data compact">
+        <tr><th>Criterio</th><th>Significa</th><th>Sulla biblioteca</th></tr>
+        <tr><td class="mono">'Giallo'</td><td>uguale a</td><td>2 libri</td></tr>
+        <tr><td class="mono">&lt;&gt; 'Fantasy'</td><td>diverso da</td><td>5 libri</td></tr>
+        <tr><td class="mono">&gt; 1950</td><td>maggiore di</td><td>3 libri</td></tr>
+        <tr><td class="mono">&gt;= 1950</td><td>maggiore o uguale</td><td>4 libri</td></tr>
+        <tr><td class="mono">&lt; 1900</td><td>minore di</td><td>1 libro</td></tr>
+        <tr><td class="mono">TRUE</td><td>campo Sì/No spuntato</td><td>5 libri</td></tr>
+      </table>
+      <div class="g" style="--c:2;gap:14px">
+        <div class="card soft"><p class="tag">Stessa riga · E</p><p class="small">Genere <code>'Fantasy'</code> e Anno <code>&gt; 1950</code>: Il GGG, Harry Potter.</p></div>
+        <div class="card soft"><p class="tag">Righe diverse · O</p><p class="small"><code>'Giallo'</code> in Criterio, <code>'Avventura'</code> in Oppure: 3 libri.</p></div>
+      </div>
+    </div>
+    <div class="esempio">
+      <p class="es-tit">I libri del Novecento</p>
+      <ol>
+        <li>Il Novecento va dal 1901 al 2000: servono <b>due</b> condizioni sull'Anno, vere insieme.</li>
+        <li>Aggiungi il campo Anno <b>due volte</b> alla griglia; nella seconda colonna togli Visibile.</li>
+        <li>Sulla <b>stessa</b> riga Criterio: <code>&gt;= 1901</code> nella prima, <code>&lt;= 2000</code> nella seconda.</li>
+        <li>Escono Il mastino (1902), Lo Hobbit (1937), E poi non rimase nessuno (1939), Io, robot (1950), Il GGG (1982), Harry Potter (1997).</li>
+      </ol>
+      <p class="es-ris">6 libri; con i due criteri su righe diverse uscirebbero tutti e 8</p>
+    </div>
+  </div>
+  <aside class="notes">Perché tutti e 8 con le righe diverse: ogni anno è maggiore o uguale a 1901 oppure minore o uguale a 2000. È lo stesso E e O della lezione sulla logica e della funzione SE di Calc; anche il tranello &gt; contro &gt;= è lo stesso. Per il campo Sì/No, nella griglia si scrive TRUE (o 1); se la versione di Base non lo accetta, provare =1. In SQL si può scrivere anche BETWEEN 1901 AND 2000. Esercizi 7 (quiz) e 12 (E e O).</aside>
+</section>
+
+<section class="slide" data-es="9">
+  <div class="head"><p class="kicker">Il linguaggio SQL</p><h2>Dietro la griglia c'è SQL: una frase in inglese semplice che dice che cosa vuoi, non come trovarlo</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1.1fr 1fr">
+    <div class="col">
+      <pre class="code">SELECT "Titolo", "Autore", "Anno"
+FROM "Libri"
+WHERE "Genere" = 'Fantasy'
+ORDER BY "Anno" ASC</pre>
+      <table class="data compact">
+        <tr><th>Parola</th><th>Significa</th><th>Nella griglia</th></tr>
+        <tr><td class="mono">SELECT</td><td>quali campi mostrare</td><td>Campo, Visibile</td></tr>
+        <tr><td class="mono">FROM</td><td>da quale tabella</td><td>Tabella</td></tr>
+        <tr><td class="mono">WHERE</td><td>con quale condizione</td><td>Criterio</td></tr>
+        <tr><td class="mono">ORDER BY</td><td>in che ordine (ASC, DESC)</td><td>Ordinamento</td></tr>
+      </table>
+    </div>
+    <div class="col">
+      <div class="def" data-label="SQL">Structured Query Language: il linguaggio standard dei database relazionali, nato all'IBM negli anni Settanta. Base e Access traducono la griglia in SQL.</div>
+      <div class="esempio">
+        <p class="es-tit">Leggere una query SQL</p>
+        <ol>
+          <li><code>SELECT "Titolo" FROM "Libri"</code><br><code>WHERE "Copie" &gt;= 2 AND "Disponibile" = TRUE</code></li>
+          <li>Mostra i titoli dei libri con almeno 2 copie <b>e</b> disponibili.</li>
+          <li>Harry Potter, L'isola del tesoro, E poi non rimase nessuno, Io, robot: 4 libri.</li>
+        </ol>
+        <p class="es-ris">AND = stessa riga della griglia; OR = righe diverse</p>
+      </div>
+      <p class="cit">«I futuri utenti di grandi banche dati devono essere protetti dal dover sapere come i dati sono organizzati nella macchina.» <span>Edgar F. Codd, 1970 (traduzione)</span></p>
+    </div>
+  </div>
+  <aside class="notes">In Base l'SQL di una query si vede con Visualizza › Attiva/disattiva vista struttura. Le virgolette doppie racchiudono i nomi di tabelle e campi, gli apici i testi. Originale di Codd, prima frase di «A Relational Model of Data for Large Shared Data Banks», Communications of the ACM, 1970: «Future users of large data banks must be protected from having to know how the data is organized in the machine». Codd ricevette il premio Turing nel 1981. «Protetti dal dover sapere» significa proprio questo: chiedi che cosa vuoi, il DBMS decide come trovarlo. Esercizio 9.</aside>
+</section>
+
+<section class="slide" data-es="11">
+  <div class="head"><p class="kicker">Più tabelle</p><h2>Ogni dato si scrive una volta sola: le tabelle si collegano con le chiavi invece di ripetere i dati</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1fr 1.1fr">
+    <div class="col">
+      <p class="tag" style="color:#c0392b">Una sola tabella dei prestiti</p>
+      <table class="data compact" style="font-size:19px">
+        <tr><th>Studente</th><th>Classe</th><th>Titolo</th><th>Autore</th><th>Data</th></tr>
+        <tr><td>Aldo</td><td>1D</td><td>Lo Hobbit</td><td>J.R.R. Tolkien</td><td>10/10</td></tr>
+        <tr><td>Bea</td><td>1E</td><td>Lo Hobbit</td><td>J.R.R. Tolkien</td><td>24/10</td></tr>
+        <tr><td>Aldo</td><td>1D</td><td>Il GGG</td><td>Roald Dahl</td><td>07/11</td></tr>
+        <tr><td>Ciro</td><td>1D</td><td>Lo Hobit</td><td>Tolkein</td><td>21/11</td></tr>
+      </table>
+      <div class="callout small">Titolo e autore si ripetono a ogni prestito. Nell'ultima riga sono scritti male: una query su «Lo Hobbit» non trova quel prestito.</div>
+    </div>
+    <div class="col">
+      <div class="flow" style="gap:30px;font-size:19px">
+        <div class="card soft" style="padding:10px 12px"><b>Studenti</b><span>ID · Nome · Classe</span></div>
+        <div class="card fill" style="padding:10px 12px"><b>Prestiti</b><span>ID · ID_Studente · ID_Libro · Data</span></div>
+        <div class="card soft" style="padding:10px 12px"><b>Libri</b><span>ID · Titolo · Autore · …</span></div>
+      </div>
+      <div class="def" data-label="Chiave esterna">Un campo che contiene la chiave primaria di un'altra tabella: in Prestiti, <b>ID_Libro</b> dice quale libro, senza riscriverne il titolo.</div>
+      <div class="esempio">
+        <p class="es-tit">Il titolo sbagliato si corregge una volta</p>
+        <ol>
+          <li>Lo Hobbit è il libro con ID 1. Ogni prestito dello Hobbit ha ID_Libro = 1.</li>
+          <li>Il titolo è scritto solo nella tabella Libri: se è sbagliato, lo correggi lì, una volta.</li>
+          <li>Prestato 30 volte, il titolo compare comunque una volta sola nel database.</li>
+        </ol>
+        <p class="es-ris">niente ripetizioni, niente versioni diverse dello stesso dato</p>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">Nomi e date inventati. La ripetizione dei dati si chiama ridondanza; le incoerenze che provoca (lo stesso libro scritto in due modi) si chiamano anomalie. Dividere i dati in tabelle collegate è il cuore del modello relazionale di Codd. Domanda di controllo: se Bea cambia classe, in quante righe va corretta la classe nella tabella unica? (In tutte le righe dei suoi prestiti; con le tabelle collegate, in una sola.) Esercizio 11.</aside>
+</section>
+
+<section class="slide" data-es="13, 18">
+  <div class="head"><p class="kicker">Relazioni</p><h2>Una relazione uno a molti collega un record a tanti record dell'altra tabella</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1fr 1.1fr">
+    <div class="col">
+      <div class="def" data-label="Relazione uno a molti">Un libro può comparire in <b>molti</b> prestiti; ogni prestito riguarda <b>un</b> libro. Lo stesso vale per studente e prestiti.</div>
+      <div class="def" data-label="Integrità referenziale">Una regola che il DBMS fa rispettare: in Prestiti non si può scrivere un ID_Libro che non esiste in Libri, né cancellare un libro che ha prestiti.</div>
+      <table class="data compact">
+        <tr><th></th><th>Base</th><th>Access</th></tr>
+        <tr><td>Disegnare le relazioni</td><td>Strumenti › Relazioni</td><td>Strumenti database › Relazioni</td></tr>
+        <tr><td>Collegare due campi</td><td colspan="2">trascinare la chiave primaria sulla chiave esterna</td></tr>
+      </table>
+    </div>
+    <div class="esempio">
+      <p class="es-tit">«Chi ha preso che cosa?» con una query su tre tabelle</p>
+      <ol>
+        <li>Crea query in vista struttura; aggiungi Studenti, Prestiti e Libri. Le linee delle relazioni compaiono da sole.</li>
+        <li>Campi: Nome e Classe da Studenti, Titolo da Libri, Data da Prestiti.</li>
+        <li>Il DBMS segue le chiavi: per ogni prestito prende lo studente con quell'ID e il libro con quell'ID.</li>
+        <li>Risultato: Aldo 1D Lo Hobbit 10/10; Bea 1E Lo Hobbit 24/10; Aldo 1D Il GGG 07/11…</li>
+      </ol>
+      <p class="es-ris">i dati sono separati, ma la risposta li rimette insieme</p>
+    </div>
+  </div>
+  <aside class="notes">In SQL questa query usa JOIN: basta sapere che esiste, non è richiesto in verifica al primo anno. Esistono anche relazioni uno a uno (rare) e molti a molti (studenti e libri, che si risolve proprio con la tabella Prestiti in mezzo). Non serve disegnare le relazioni in laboratorio per forza: il compito di realtà lo propone come livello avanzato. Esercizio 13 e compito di realtà 18.</aside>
+</section>
+
+<section class="slide" data-es="14">
+  <div class="head"><p class="kicker">Gli oggetti di un database</p><h2>Tabelle e query conservano e cercano; formulari e rapporti servono a chi inserisce e a chi legge</h2></div>
+  <div class="g" style="--c:4">
+    <div class="card"><p class="tag">Tabelle</p><p class="small">Contengono i dati. Si progettano in vista struttura.</p></div>
+    <div class="card"><p class="tag">Query</p><p class="small">Domande salvate: quali record, quali campi, che ordine.</p></div>
+    <div class="card"><p class="tag">Formulari</p><p class="small">Schermate per inserire un record alla volta, comode per chi non conosce le tabelle. In Access: <b>maschere</b>.</p></div>
+    <div class="card"><p class="tag">Rapporti</p><p class="small">Documenti da stampare o in PDF: l'elenco dei prestiti del mese. In Access: <b>report</b>.</p></div>
+  </div>
+  <div class="g" style="--c:2;grid-template-columns:1.05fr 1fr">
+    <div class="col">
+      <div class="callout hl small"><b>Dati personali.</b> Un database di studenti contiene dati personali: valgono le regole del <b>GDPR</b>. Si raccolgono solo i campi necessari (minimizzazione), si protegge il file, non si condivide. Negli esercizi usiamo solo nomi inventati.</div>
+      <div class="callout small">Le app sul telefono salvano messaggi, contatti e impostazioni in un piccolo database chiamato <b>SQLite</b>, incluso in Android, iOS e nei principali browser: lo usi decine di volte al giorno senza saperlo.</div>
+    </div>
+    <div class="col">
+      <p class="nota-ai">Alcuni assistenti AI trasformano una domanda in italiano in una query SQL: «libri fantasy dopo il 1950» diventa <code>SELECT … WHERE "Genere" = 'Fantasy' AND "Anno" &gt; 1950</code>. Comodo, ma va letta e controllata: un &gt; al posto di &gt;= cambia il risultato.</p>
+    </div>
+  </div>
+  <aside class="notes">In Base i formulari e i rapporti hanno procedure guidate (Crea formulario usando la procedura guidata; Crea rapporto usando la procedura guidata); i rapporti possono chiedere un componente Java su alcune installazioni: in quel caso basta mostrarli dal PC del docente. Nella lezione su Writer abbiamo visto la minimizzazione nei moduli: qui è la stessa idea applicata ai campi di una tabella. Esercizio 14 (domande da verifica).</aside>
+</section>
+
+<section class="slide">
+  <div class="head"><p class="kicker">Attenzione</p><h2>Gli errori più comuni con i database</h2></div>
+  <div class="errori">
+    <div class="no">Confondere record e campo.</div>
+    <div class="si">Record = una riga, un elemento; campo = una colonna, una caratteristica.</div>
+    <div class="no">Usare il cognome come chiave primaria.</div>
+    <div class="si">Un ID automatico: unico, mai vuoto, stabile.</div>
+    <div class="no">Anno, CAP e telefono tutti di tipo testo, o tutti numeri.</div>
+    <div class="si">Anno intero per ordinare e confrontare; CAP e telefono testo.</div>
+    <div class="no">Pensare che filtro e ordinamento cancellino o spostino i record.</div>
+    <div class="si">Cambiano solo la vista; la tabella resta uguale.</div>
+    <div class="no">Testo nel criterio senza apici, o confondere &gt; e &gt;=.</div>
+    <div class="si"><code>'Fantasy'</code> tra apici; &gt;= comprende il valore indicato.</div>
+    <div class="no">Due condizioni che devono valere insieme su righe diverse.</div>
+    <div class="si">Stessa riga = E; righe diverse (Oppure) = O.</div>
+    <div class="no">Riscrivere titolo e nome in ogni prestito.</div>
+    <div class="si">Tabelle collegate da chiavi esterne: ogni dato una volta.</div>
+  </div>
+  <aside class="notes">Ripasso prima della verifica: coprire la colonna destra e far correggere riga per riga. L'esercizio 11 «Trova l'errore» propone una tabella con cinque difetti di progettazione.</aside>
+</section>
+
+<section class="slide dark" data-es="19">
+  <div class="head"><p class="kicker">Riepilogo</p><h2>Che cosa portiamo a casa</h2></div>
+  <div class="g" style="--c:2">
+    <div class="col">
+      <ul class="points">
+        <li>Database = archivio elettronico in tabelle, gestito da un <b>DBMS</b></li>
+        <li>Tabella, <b>record</b> (riga), <b>campo</b> (colonna), chiave primaria</li>
+        <li>Ogni campo ha un <b>tipo</b> che blocca i dati sbagliati</li>
+        <li>Ordinare e filtrare non cambiano i dati</li>
+        <li><b>Query</b>: campi, criteri, ordinamento; stessa riga E, righe diverse O</li>
+        <li>SQL: SELECT, FROM, WHERE, ORDER BY</li>
+        <li>Tabelle collegate da <b>chiavi esterne</b>: ogni dato una volta</li>
+      </ul>
+      <div class="callout hl small"><b>In verifica:</b> per ogni campo che progetti, scrivi il tipo e perché; per ogni query, scrivi i criteri e quanti record ti aspetti.</div>
+    </div>
+    <dl class="glossario">
+      <dt>DBMS</dt><dd>programma che gestisce un database</dd>
+      <dt>Tabella</dt><dd>dati su un argomento</dd>
+      <dt>Record</dt><dd>una riga, un elemento</dd>
+      <dt>Campo</dt><dd>una colonna, con nome e tipo</dd>
+      <dt>Chiave primaria</dt><dd>identifica ogni record</dd>
+      <dt>Chiave esterna</dt><dd>chiave di un'altra tabella</dd>
+      <dt>Query</dt><dd>domanda salvata al database</dd>
+      <dt>Criterio</dt><dd>condizione che un record deve rispettare</dd>
+      <dt>SQL</dt><dd>linguaggio standard dei database</dd>
+      <dt>Relazione uno a molti</dt><dd>un libro, tanti prestiti</dd>
+      <dt>Formulario · rapporto</dt><dd>schermata per inserire · stampa dei dati</dd>
+    </dl>
+  </div>
+  <aside class="notes">Si chiude la parte di office automation: Writer, Impress, Calc, grafici, Base. Prossima lezione: l'intelligenza artificiale e i chatbot. Gli esercizi sono nel file a parte: ripasso, quiz, puzzle, un esempio da completare sulla progettazione, domande da verifica, tre laboratori (tabella, dati, query) e un compito di realtà (il prestito delle attrezzature sportive).</aside>
+</section>
+
+<script src="percorso.js"></script>
+</body>
+</html>

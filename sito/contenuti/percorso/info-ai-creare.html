@@ -1,0 +1,389 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Creare con l'AI: immagini e documenti · Novaula</title>
+<link rel="stylesheet" href="percorso.css">
+</head>
+<body data-accent="viola" data-esercizi="info-ai-creare-esercizi.html">
+
+<section class="slide cover">
+  <p class="kicker">Informatica · Intelligenza artificiale · Lezione 13</p>
+  <h1>Creare con l'AI:<br>immagini e documenti</h1>
+  <div class="g" style="--c:2;gap:40px;max-width:1500px">
+    <p class="lead">Una frase diventa un'immagine che prima non esisteva; un testo si scrive, si riassume e si corregge con un assistente. Oggi vediamo come nasce un'immagine dal rumore, come si scrive un prompt per immagini e quali regole valgono quando si pubblica quello che crea l'AI.</p>
+    <div class="card" style="background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.12);color:var(--night-ink)">
+      <p class="tag" style="color:var(--hl)">Alla fine della lezione saprai</p>
+      <ul class="points small">
+        <li>spiegare come un modello di diffusione crea un'immagine partendo dal rumore</li>
+        <li>usare prompt, prompt negativo, passi e seed, e calcolare il vantaggio dello spazio latente</li>
+        <li>controllare se un'immagine è generata, con fonte, contesto e credenziali</li>
+        <li>applicare le regole dell'AI Act e della legge 132/2025: consenso, deepfake, etichette</li>
+        <li>usare un assistente di scrittura restando l'autore: verificare, tracciare, dichiarare</li>
+      </ul>
+    </div>
+  </div>
+  <aside class="notes">Durata: 3 ore più gli esercizi a parte (i laboratori chiedono altre 2 ore). Raccoglie due lezioni del programma classico: Creazione di immagini con AI e Applicare l'intelligenza artificiale in Word. Divisione consigliata: ora 1 slide 2-6 (generare immagini), ora 2 slide 7-11 (riconoscere, regole, etichette, storia), ora 3 slide 12-16 (documenti, errori, riepilogo). Regola per tutta la lezione: gli studenti non usano generatori né chatbot con un account personale. Le immagini e i testi dell'AI li genera il docente sulla LIM, con l'account della scuola o con un generatore installato sul PC del docente, a partire da prompt scritti dalla classe; i laboratori si fanno con Calc e Writer, senza account. Provare il generatore la sera prima: i servizi gratuiti cambiano spesso. Prossima lezione: algoritmi e linguaggi.</aside>
+</section>
+
+<section class="slide" data-es="3">
+  <div class="head"><p class="kicker">Da dove ripartiamo</p><h2>L'AI della lezione 12 riconosce e prevede; l'AI generativa usa lo stesso addestramento per creare contenuti nuovi</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1fr 1.1fr">
+    <div class="col">
+      <div class="card soft">
+        <p class="tag">Dalla lezione 12</p>
+        <ul class="points small">
+          <li>Un modello impara dagli <b>esempi</b>, non da regole scritte.</li>
+          <li>Un chatbot <b>prevede</b> il pezzo di testo successivo: scrive testo plausibile, non controlla se è vero.</li>
+          <li>L'AI Act chiede <b>trasparenza</b>: i deepfake vanno dichiarati.</li>
+        </ul>
+      </div>
+      <p class="cit">«La macchina potrebbe comporre brani musicali elaborati e scientifici, di qualsiasi complessità o lunghezza.» <span>Ada Lovelace, 1843 (traduzione)</span></p>
+    </div>
+    <div class="col">
+      <table class="data compact">
+        <tr><th></th><th>AI che riconosce</th><th>AI generativa</th></tr>
+        <tr><td>Riceve</td><td>una foto</td><td>la frase «un gatto»</td></tr>
+        <tr><td>Restituisce</td><td>l'etichetta «gatto»</td><td>un'immagine nuova di un gatto</td></tr>
+        <tr><td>Esempi</td><td>sblocco con il volto, Teachable Machine</td><td>Stable Diffusion, i chatbot, la musica e le voci sintetiche</td></tr>
+      </table>
+      <div class="def" data-label="AI generativa">Un sistema che produce testi, immagini, suoni, video o codice <b>nuovi</b>, simili a quelli visti nell'addestramento ma non copiati da un archivio.</div>
+    </div>
+  </div>
+  <aside class="notes">La citazione viene dalla Nota A di Ada Lovelace alla sua traduzione dell'articolo di Luigi Federico Menabrea sulla macchina analitica di Charles Babbage (1843); originale: «the engine might compose elaborate and scientific pieces of music of any degree of complexity or extent». Lovelace poneva una condizione: che i rapporti tra i suoni si potessero esprimere in simboli e numeri. È esattamente ciò che fa un modello generativo con i pixel. In un'altra nota, la G, scrisse anche che la macchina «non ha alcuna pretesa di creare qualcosa»: le regole e i simboli li dà l'uomo. Oggi le regole il modello le ricava dai dati, ma lo scopo e le scelte restano di chi lo usa. Esercizio 3.</aside>
+</section>
+
+<section class="slide" data-es="3, 16">
+  <div class="head"><p class="kicker">Come nasce un'immagine</p><h2>Un modello di diffusione parte dal rumore e lo toglie un passo alla volta, guidato dal testo</h2></div>
+  <div class="card" style="padding:18px 22px"><svg viewBox="0 0 920 186" width="100%" style="max-width:920px;display:block;margin:0 auto;font-family:inherit" role="img" aria-label="Cinque passi dal rumore a una faccina"><rect x="0" y="0" width="152" height="152" rx="6" style="fill:var(--accent-soft)"/><rect x="0" y="0" width="19" height="19" style="fill:var(--ink)"/><rect x="19" y="0" width="19" height="19" style="fill:var(--ink)"/><rect x="38" y="0" width="19" height="19" style="fill:var(--ink)"/><rect x="76" y="0" width="19" height="19" style="fill:var(--ink)"/><rect x="114" y="0" width="19" height="19" style="fill:var(--ink)"/><rect x="0" y="19" width="19" height="19" style="fill:var(--ink)"/><rect x="38" y="19" width="19" height="19" style="fill:var(--ink)"/><rect x="57" y="19" width="19" height="19" style="fill:var(--ink)"/><rect x="76" y="19" width="19" height="19" style="fill:var(--ink)"/><rect x="133" y="19" width="19" height="19" style="fill:var(--ink)"/><rect x="0" y="38" width="19" height="19" style="fill:var(--ink)"/><rect x="38" y="38" width="19" height="19" style="fill:var(--ink)"/><rect x="57" y="38" width="19" height="19" style="fill:var(--ink)"/><rect x="19" y="57" width="19" height="19" style="fill:var(--ink)"/><rect x="38" y="57" width="19" height="19" style="fill:var(--ink)"/><rect x="76" y="57" width="19" height="19" style="fill:var(--ink)"/><rect x="0" y="76" width="19" height="19" style="fill:var(--ink)"/><rect x="19" y="76" width="19" height="19" style="fill:var(--ink)"/><rect x="57" y="76" width="19" height="19" style="fill:var(--ink)"/><rect x="114" y="76" width="19" height="19" style="fill:var(--ink)"/><rect x="133" y="76" width="19" height="19" style="fill:var(--ink)"/><rect x="19" y="95" width="19" height="19" style="fill:var(--ink)"/><rect x="57" y="95" width="19" height="19" style="fill:var(--ink)"/><rect x="133" y="95" width="19" height="19" style="fill:var(--ink)"/><rect x="57" y="114" width="19" height="19" style="fill:var(--ink)"/><rect x="76" y="114" width="19" height="19" style="fill:var(--ink)"/><rect x="133" y="114" width="19" height="19" style="fill:var(--ink)"/><rect x="0" y="133" width="19" height="19" style="fill:var(--ink)"/><rect x="38" y="133" width="19" height="19" style="fill:var(--ink)"/><rect x="57" y="133" width="19" height="19" style="fill:var(--ink)"/><rect x="76" y="133" width="19" height="19" style="fill:var(--ink)"/><text x="76" y="178" font-size="17" text-anchor="middle" style="fill:var(--muted)">rumore</text><path d="M158 76 l26 0 m-7 -6 l7 6 l-7 6" style="stroke:var(--accent);fill:none" stroke-width="2.5"/><rect x="192" y="0" width="152" height="152" rx="6" style="fill:var(--accent-soft)"/><rect x="230" y="0" width="19" height="19" style="fill:var(--ink)"/><rect x="249" y="0" width="19" height="19" style="fill:var(--ink)"/><rect x="268" y="0" width="19" height="19" style="fill:var(--ink)"/><rect x="287" y="0" width="19" height="19" style="fill:var(--ink)"/><rect x="306" y="0" width="19" height="19" style="fill:var(--ink)"/><rect x="211" y="19" width="19" height="19" style="fill:var(--ink)"/><rect x="249" y="19" width="19" height="19" style="fill:var(--ink)"/><rect x="211" y="38" width="19" height="19" style="fill:var(--ink)"/><rect x="268" y="38" width="19" height="19" style="fill:var(--ink)"/><rect x="325" y="38" width="19" height="19" style="fill:var(--ink)"/><rect x="306" y="57" width="19" height="19" style="fill:var(--ink)"/><rect x="325" y="57" width="19" height="19" style="fill:var(--ink)"/><rect x="192" y="76" width="19" height="19" style="fill:var(--ink)"/><rect x="230" y="76" width="19" height="19" style="fill:var(--ink)"/><rect x="249" y="76" width="19" height="19" style="fill:var(--ink)"/><rect x="268" y="76" width="19" height="19" style="fill:var(--ink)"/><rect x="306" y="76" width="19" height="19" style="fill:var(--ink)"/><rect x="325" y="76" width="19" height="19" style="fill:var(--ink)"/><rect x="192" y="95" width="19" height="19" style="fill:var(--ink)"/><rect x="211" y="95" width="19" height="19" style="fill:var(--ink)"/><rect x="230" y="95" width="19" height="19" style="fill:var(--ink)"/><rect x="249" y="95" width="19" height="19" style="fill:var(--ink)"/><rect x="268" y="95" width="19" height="19" style="fill:var(--ink)"/><rect x="325" y="95" width="19" height="19" style="fill:var(--ink)"/><rect x="211" y="114" width="19" height="19" style="fill:var(--ink)"/><rect x="249" y="114" width="19" height="19" style="fill:var(--ink)"/><rect x="306" y="114" width="19" height="19" style="fill:var(--ink)"/><rect x="249" y="133" width="19" height="19" style="fill:var(--ink)"/><rect x="306" y="133" width="19" height="19" style="fill:var(--ink)"/><rect x="325" y="133" width="19" height="19" style="fill:var(--ink)"/><text x="268" y="178" font-size="17" text-anchor="middle" style="fill:var(--muted)">passo 10</text><path d="M350 76 l26 0 m-7 -6 l7 6 l-7 6" style="stroke:var(--accent);fill:none" stroke-width="2.5"/><rect x="384" y="0" width="152" height="152" rx="6" style="fill:var(--accent-soft)"/><rect x="403" y="0" width="19" height="19" style="fill:var(--ink)"/><rect x="479" y="0" width="19" height="19" style="fill:var(--ink)"/><rect x="498" y="0" width="19" height="19" style="fill:var(--ink)"/><rect x="479" y="19" width="19" height="19" style="fill:var(--ink)"/><rect x="498" y="19" width="19" height="19" style="fill:var(--ink)"/><rect x="384" y="38" width="19" height="19" style="fill:var(--ink)"/><rect x="441" y="38" width="19" height="19" style="fill:var(--ink)"/><rect x="479" y="38" width="19" height="19" style="fill:var(--ink)"/><rect x="517" y="38" width="19" height="19" style="fill:var(--ink)"/><rect x="441" y="57" width="19" height="19" style="fill:var(--ink)"/><rect x="479" y="57" width="19" height="19" style="fill:var(--ink)"/><rect x="517" y="57" width="19" height="19" style="fill:var(--ink)"/><rect x="384" y="76" width="19" height="19" style="fill:var(--ink)"/><rect x="422" y="76" width="19" height="19" style="fill:var(--ink)"/><rect x="479" y="76" width="19" height="19" style="fill:var(--ink)"/><rect x="517" y="76" width="19" height="19" style="fill:var(--ink)"/><rect x="384" y="95" width="19" height="19" style="fill:var(--ink)"/><rect x="441" y="95" width="19" height="19" style="fill:var(--ink)"/><rect x="460" y="95" width="19" height="19" style="fill:var(--ink)"/><rect x="517" y="95" width="19" height="19" style="fill:var(--ink)"/><rect x="403" y="114" width="19" height="19" style="fill:var(--ink)"/><rect x="441" y="114" width="19" height="19" style="fill:var(--ink)"/><rect x="460" y="114" width="19" height="19" style="fill:var(--ink)"/><rect x="498" y="114" width="19" height="19" style="fill:var(--ink)"/><rect x="422" y="133" width="19" height="19" style="fill:var(--ink)"/><rect x="441" y="133" width="19" height="19" style="fill:var(--ink)"/><rect x="460" y="133" width="19" height="19" style="fill:var(--ink)"/><rect x="479" y="133" width="19" height="19" style="fill:var(--ink)"/><text x="460" y="178" font-size="17" text-anchor="middle" style="fill:var(--muted)">passo 20</text><path d="M542 76 l26 0 m-7 -6 l7 6 l-7 6" style="stroke:var(--accent);fill:none" stroke-width="2.5"/><rect x="576" y="0" width="152" height="152" rx="6" style="fill:var(--accent-soft)"/><rect x="614" y="0" width="19" height="19" style="fill:var(--ink)"/><rect x="633" y="0" width="19" height="19" style="fill:var(--ink)"/><rect x="652" y="0" width="19" height="19" style="fill:var(--ink)"/><rect x="671" y="0" width="19" height="19" style="fill:var(--ink)"/><rect x="595" y="19" width="19" height="19" style="fill:var(--ink)"/><rect x="690" y="19" width="19" height="19" style="fill:var(--ink)"/><rect x="576" y="38" width="19" height="19" style="fill:var(--ink)"/><rect x="614" y="38" width="19" height="19" style="fill:var(--ink)"/><rect x="671" y="38" width="19" height="19" style="fill:var(--ink)"/><rect x="709" y="38" width="19" height="19" style="fill:var(--ink)"/><rect x="576" y="57" width="19" height="19" style="fill:var(--ink)"/><rect x="709" y="57" width="19" height="19" style="fill:var(--ink)"/><rect x="576" y="76" width="19" height="19" style="fill:var(--ink)"/><rect x="614" y="76" width="19" height="19" style="fill:var(--ink)"/><rect x="633" y="76" width="19" height="19" style="fill:var(--ink)"/><rect x="671" y="76" width="19" height="19" style="fill:var(--ink)"/><rect x="709" y="76" width="19" height="19" style="fill:var(--ink)"/><rect x="576" y="95" width="19" height="19" style="fill:var(--ink)"/><rect x="633" y="95" width="19" height="19" style="fill:var(--ink)"/><rect x="652" y="95" width="19" height="19" style="fill:var(--ink)"/><rect x="709" y="95" width="19" height="19" style="fill:var(--ink)"/><rect x="595" y="114" width="19" height="19" style="fill:var(--ink)"/><rect x="690" y="114" width="19" height="19" style="fill:var(--ink)"/><rect x="614" y="133" width="19" height="19" style="fill:var(--ink)"/><rect x="633" y="133" width="19" height="19" style="fill:var(--ink)"/><rect x="652" y="133" width="19" height="19" style="fill:var(--ink)"/><text x="652" y="178" font-size="17" text-anchor="middle" style="fill:var(--muted)">passo 30</text><path d="M734 76 l26 0 m-7 -6 l7 6 l-7 6" style="stroke:var(--accent);fill:none" stroke-width="2.5"/><rect x="768" y="0" width="152" height="152" rx="6" style="fill:var(--accent-soft)"/><rect x="806" y="0" width="19" height="19" style="fill:var(--ink)"/><rect x="825" y="0" width="19" height="19" style="fill:var(--ink)"/><rect x="844" y="0" width="19" height="19" style="fill:var(--ink)"/><rect x="863" y="0" width="19" height="19" style="fill:var(--ink)"/><rect x="787" y="19" width="19" height="19" style="fill:var(--ink)"/><rect x="882" y="19" width="19" height="19" style="fill:var(--ink)"/><rect x="768" y="38" width="19" height="19" style="fill:var(--ink)"/><rect x="806" y="38" width="19" height="19" style="fill:var(--ink)"/><rect x="863" y="38" width="19" height="19" style="fill:var(--ink)"/><rect x="901" y="38" width="19" height="19" style="fill:var(--ink)"/><rect x="768" y="57" width="19" height="19" style="fill:var(--ink)"/><rect x="901" y="57" width="19" height="19" style="fill:var(--ink)"/><rect x="768" y="76" width="19" height="19" style="fill:var(--ink)"/><rect x="806" y="76" width="19" height="19" style="fill:var(--ink)"/><rect x="863" y="76" width="19" height="19" style="fill:var(--ink)"/><rect x="901" y="76" width="19" height="19" style="fill:var(--ink)"/><rect x="768" y="95" width="19" height="19" style="fill:var(--ink)"/><rect x="825" y="95" width="19" height="19" style="fill:var(--ink)"/><rect x="844" y="95" width="19" height="19" style="fill:var(--ink)"/><rect x="901" y="95" width="19" height="19" style="fill:var(--ink)"/><rect x="787" y="114" width="19" height="19" style="fill:var(--ink)"/><rect x="882" y="114" width="19" height="19" style="fill:var(--ink)"/><rect x="806" y="133" width="19" height="19" style="fill:var(--ink)"/><rect x="825" y="133" width="19" height="19" style="fill:var(--ink)"/><rect x="844" y="133" width="19" height="19" style="fill:var(--ink)"/><rect x="863" y="133" width="19" height="19" style="fill:var(--ink)"/><text x="844" y="178" font-size="17" text-anchor="middle" style="fill:var(--muted)">immagine</text></svg></div>
+  <div class="g" style="--c:2;grid-template-columns:1fr 1fr">
+    <div class="col">
+      <ol class="steps small">
+        <li><b>Rumore</b>: si parte da puntini casuali, come lo schermo di una TV senza segnale.</li>
+        <li><b>Togli un po'</b>: il modello stima quale parte è rumore e la toglie, spinto verso ciò che chiede il prompt.</li>
+        <li><b>Ripeti</b> 20, 30, 50 volte: le forme emergono.</li>
+      </ol>
+    </div>
+    <div class="col">
+      <div class="def" data-label="Addestramento">Il modello ha visto miliardi di immagini con la loro didascalia, sporcate di rumore a livelli diversi, e ha imparato a <b>togliere</b> quel rumore.</div>
+      <div class="callout small"><b>Non è un collage.</b> Il modello non contiene foto: contiene circa un miliardo di numeri (i pesi), qualche GB. Le immagini dell'addestramento occuperebbero centinaia di terabyte.</div>
+    </div>
+  </div>
+  <aside class="notes">Le cinque faccine sono un disegno 8×8 con diversi livelli di rumore: è lo stesso esperimento del laboratorio 16 in Calc, letto da destra verso sinistra (aggiungere rumore) e da sinistra verso destra (toglierlo, ciò che fa il modello). Analogia: lo scultore che toglie marmo finché resta la statua. Il testo viene trasformato in numeri da un codificatore (per Stable Diffusion, CLIP) e a ogni passo orienta la pulizia. Stable Diffusion è stato addestrato su sottoinsiemi di LAION-5B, circa 5,85 miliardi di coppie immagine-testo raccolte dal web: da qui le cause sul diritto d'autore. Precisazione onesta: per immagini ripetute moltissime volte nei dati, come quadri famosi, il modello può produrre copie molto simili all'originale. Esercizi 3 e laboratorio 16.</aside>
+</section>
+
+<section class="slide" data-es="2, 5">
+  <div class="head"><p class="kicker">Le impostazioni</p><h2>Prompt, prompt negativo, passi, seed e guidance decidono quale immagine esce</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1.1fr 1fr">
+    <table class="data compact">
+      <tr><th>Impostazione</th><th>Che cosa decide</th><th>Valori tipici</th></tr>
+      <tr><td><b>Prompt</b></td><td>che cosa vuoi vedere</td><td>una o due frasi</td></tr>
+      <tr><td><b>Prompt negativo</b></td><td>che cosa <b>non</b> vuoi vedere</td><td>scritte, sfocato</td></tr>
+      <tr><td><b>Passi</b></td><td>quante volte si toglie rumore</td><td>20-50</td></tr>
+      <tr><td><b>Seed</b> (seme)</td><td>il numero che decide il rumore di partenza</td><td>per esempio 4821</td></tr>
+      <tr><td><b>Guidance</b> (CFG)</td><td>quanto seguire alla lettera il prompt</td><td>circa 7</td></tr>
+    </table>
+    <div class="esempio">
+      <p class="es-tit">Stesso seed, stessa immagine</p>
+      <ol>
+        <li>Prompt «un faro su una scogliera, acquerello», 30 passi, guidance 7, seed 4821: esce un'immagine.</li>
+        <li>Rifai tutto uguale, stesso modello: esce la <b>stessa</b> immagine. Il rumore di partenza è identico e ogni passo è un calcolo.</li>
+        <li>Cambi solo il seed in 4822: stesso soggetto, composizione diversa.</li>
+      </ol>
+      <p class="es-ris">il «caso» del generatore è un numero: chi trova un'immagine riuscita annota il seed</p>
+    </div>
+  </div>
+  <aside class="notes">Molti pensano che l'AI sia imprevedibile per natura: in realtà è un calcolo deterministico, e il caso è pseudocasuale, generato dal seed. Su schede video o versioni diverse del software possono comparire piccolissime differenze. Guidance troppo alta dà colori bruciati, troppo bassa ignora il prompt. Più passi non vuol dire sempre meglio: oltre una certa soglia l'immagine cambia poco e il calcolo è più lento. Collegamento al laboratorio sul rumore: CASUALE() in Calc dà numeri nuovi a ogni F9. Esercizi 2 (abbina) e 5 (quiz).</aside>
+</section>
+
+<section class="slide" data-es="6">
+  <div class="head"><p class="kicker">Lo spazio latente</p><h2>Stable Diffusion toglie il rumore da una versione compressa dell'immagine, 48 volte più piccola</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1fr 1.1fr">
+    <div class="col">
+      <div class="def" data-label="Spazio latente">Una versione compressa dell'immagine: ogni blocco di 8×8 pixel diventa 4 numeri. Il modello lavora lì; alla fine un'altra rete (il VAE) ricostruisce i pixel.</div>
+      <table class="data compact">
+        <tr><th></th><th>Dimensioni</th><th>Numeri</th></tr>
+        <tr><td>Immagine RGB</td><td class="mono">512 × 512 × 3</td><td class="mono">786&nbsp;432</td></tr>
+        <tr class="hl"><td>Spazio latente</td><td class="mono">64 × 64 × 4</td><td class="mono">16&nbsp;384</td></tr>
+      </table>
+      <div class="callout small">Ogni pixel RGB ha <b>3</b> numeri: rosso, verde, blu. Meno numeri vuol dire meno calcoli e meno memoria: per questo Stable Diffusion gira anche su un PC con una buona scheda video.</div>
+    </div>
+    <div class="esempio">
+      <p class="es-tit">Quante volte più piccolo?</p>
+      <ol>
+        <li>Immagine: 512 × 512 = 262&nbsp;144 pixel, per 3 colori = <b>786&nbsp;432</b> numeri.</li>
+        <li>Latente: 512 ÷ 8 = 64, quindi 64 × 64 = 4&nbsp;096 blocchi, per 4 numeri = <b>16&nbsp;384</b>.</li>
+        <li>786&nbsp;432 ÷ 16&nbsp;384 = <b>48</b>.</li>
+        <li>A 1024 × 1024: 3&nbsp;145&nbsp;728 contro 128 × 128 × 4 = 65&nbsp;536. Il rapporto resta 48.</li>
+      </ol>
+      <p class="es-ris">48 volte meno numeri a ogni passo, per 30 passi</p>
+    </div>
+  </div>
+  <aside class="notes">Perché il rapporto non cambia: (8 × 8 × 3) ÷ 4 = 192 ÷ 4 = 48, qualunque sia la dimensione. È per questo che il metodo si chiama «latent diffusion» (Università di Monaco, 2022). Gli stessi conti sono nell'esercizio 6. Il numero dei pesi del modello (circa un miliardo) non va confuso con i numeri dell'immagine.</aside>
+</section>
+
+<section class="slide" data-es="11, 17">
+  <div class="head"><p class="kicker">Il prompt per immagini</p><h2>Un prompt per immagini descrive la scena come un regista: soggetto, azione, ambiente, stile, luce, inquadratura</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1fr 1.1fr">
+    <div class="col">
+      <table class="data compact">
+        <tr><th>Parte</th><th>Domanda</th><th>Esempio</th></tr>
+        <tr><td><b>Soggetto</b></td><td>chi o che cosa?</td><td>un robot bibliotecario</td></tr>
+        <tr><td><b>Azione</b></td><td>che cosa fa?</td><td>sistema i libri</td></tr>
+        <tr><td><b>Ambiente</b></td><td>dove?</td><td>in una biblioteca scolastica</td></tr>
+        <tr><td><b>Stile</b></td><td>con quale tecnica?</td><td>acquerello</td></tr>
+        <tr><td><b>Luce</b></td><td>che luce?</td><td>luce calda del tramonto</td></tr>
+        <tr><td><b>Inquadratura</b></td><td>da dove guardo?</td><td>vista dal basso</td></tr>
+      </table>
+      <div class="callout small">Stili e tecniche sì (acquerello, fumetto, pixel art); <b>nomi di artisti viventi no</b>. Mai persone reali, compagni o docenti, né marchi e loghi.</div>
+    </div>
+    <div class="esempio">
+      <p class="es-tit">La copertina del giornalino</p>
+      <ol>
+        <li>Idea vaga: «una copertina per il giornalino». Il modello sceglie tutto da solo.</li>
+        <li>Soggetto e azione: «una pianta che cresce da una pila di libri aperti».</li>
+        <li>Ambiente, stile, luce: «su un banco di scuola, illustrazione a matita colorata, luce del mattino dalla finestra».</li>
+        <li>Inquadratura: «vista frontale, spazio libero in alto per il titolo».</li>
+        <li>Prompt negativo: «scritte, persone, sfocato».</li>
+      </ol>
+      <p class="es-ris">sei parti più il negativo: il risultato è quello che avevi in mente</p>
+    </div>
+  </div>
+  <aside class="notes">Il prompt testuale della lezione 12 diceva chi deve essere il modello, che cosa fare, per chi, in che forma e con quali limiti; il prompt per immagini invece descrive una scena. «Scritte» nel negativo: i modelli scrivono male le parole, il titolo si aggiunge dopo in Writer. Molti modelli capiscono meglio l'inglese: se il risultato è strano, si può tradurre il prompt. «Nello stile di» un artista vivente è spesso legale, ma è proprio ciò di cui gli artisti si lamentano: a scuola si nominano tecniche, non persone. Esercizio 11 e laboratorio 17.</aside>
+</section>
+
+<section class="slide" data-es="13">
+  <div class="head"><p class="kicker">Vero o generato?</p><h2>Gli occhi non bastano più: un'immagine si controlla con la fonte, il contesto e le credenziali</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1fr 1.1fr">
+    <div class="col">
+      <div class="card soft">
+        <p class="tag">Un caso famoso</p>
+        <p class="small">Marzo 2023: la foto di papa Francesco con un lungo piumino bianco fa il giro del mondo. L'aveva creata un utente con Midjourney; in tanti l'hanno creduta vera, anche giornalisti.</p>
+      </div>
+      <div class="def" data-label="Content Credentials">Un'etichetta digitale, secondo lo standard aperto <b>C2PA</b>, che registra come è nata un'immagine e chi l'ha modificata. Molti generatori la aggiungono.</div>
+      <div class="def" data-label="Filigrana invisibile">Un segnale nascosto nei pixel, come <b>SynthID</b> di Google DeepMind (2023): l'occhio non lo vede, un programma sì.</div>
+    </div>
+    <div class="esempio">
+      <p class="es-tit">Controllare una foto che gira in chat</p>
+      <ol>
+        <li><b>Fonte</b>: chi l'ha pubblicata per primo? Un giornale, un'agenzia, un profilo sconosciuto?</li>
+        <li><b>Ricerca inversa</b> dell'immagine: dove compare, da quando, con quale didascalia.</li>
+        <li><b>Contesto</b>: ci sono altre foto o notizie dello stesso fatto?</li>
+        <li><b>Credenziali</b>: se il file è l'originale, un verificatore C2PA legge com'è nato.</li>
+        <li>Solo alla fine i <b>dettagli</b>: mani, scritte, ombre. Nei modelli recenti sono quasi perfetti.</li>
+      </ol>
+      <p class="es-ris">uno screenshot cancella le credenziali: l'assenza di etichetta non prova niente</p>
+    </div>
+  </div>
+  <aside class="notes">La foto del papa fu generata con Midjourney versione 5 e pubblicata su Reddit; è diventata il primo grande caso di immagine generata creduta vera da milioni di persone. Le sei dita e le scritte senza senso erano indizi utili nel 2022, oggi molto meno. Strumenti senza account, da mostrare dal PC del docente: la ricerca inversa per immagini dei motori di ricerca e il verificatore delle Content Credentials (contentcredentials.org/verify). Un risultato «nessuna credenziale» non dice che la foto sia vera: dice solo che l'etichetta non c'è. Esercizio 13.</aside>
+</section>
+
+<section class="slide" data-es="8">
+  <div class="head"><p class="kicker">AI Act, articolo 50</p><h2>Chi crea il generatore deve marcare i contenuti; chi li pubblica per lavoro deve dichiarare i deepfake</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1.2fr 1fr">
+    <table class="data compact">
+      <tr><th>Obbligo di trasparenza</th><th>Chi</th><th>Esempio</th></tr>
+      <tr><td>Dire che si sta parlando con una macchina</td><td>fornitore</td><td>il chatbot di un negozio si presenta come AI</td></tr>
+      <tr><td>Marcare i contenuti generati in modo <b>leggibile dalle macchine</b></td><td>fornitore</td><td>filigrane, Content Credentials</td></tr>
+      <tr class="hl"><td>Dichiarare i <b>deepfake</b>: immagini, audio, video realistici di persone, luoghi o fatti</td><td>deployer</td><td>uno spot con la voce clonata di un attore</td></tr>
+      <tr><td>Dichiarare i testi generati pubblicati per informare su temi di interesse pubblico</td><td>deployer</td><td>un articolo di cronaca scritto con l'AI, senza revisione di una redazione</td></tr>
+    </table>
+    <div class="col">
+      <div class="def" data-label="Fornitore (provider)">Chi sviluppa il sistema di AI e lo mette sul mercato: l'azienda del generatore.</div>
+      <div class="def" data-label="Deployer">Chi usa un sistema di AI per lavoro o per un'organizzazione: un giornale, un'azienda, una scuola. Non chi lo usa solo per sé.</div>
+      <div class="callout hl small">Per opere chiaramente artistiche, satiriche o di finzione basta dichiararlo in un modo che non rovini l'opera. <b>A scuola</b> la regola vale per tutti: un contenuto generato, se si pubblica, porta l'etichetta.</div>
+    </div>
+  </div>
+  <aside class="notes">Regolamento (UE) 2024/1689, art. 50, paragrafi 1 (chatbot), 2 (marcatura da parte dei fornitori), 4 (deepfake e testi di interesse pubblico da parte dei deployer). Per i testi l'obbligo cade se c'è stata una revisione umana e qualcuno ha la responsabilità editoriale. Data: secondo il testo del regolamento gli obblighi dell'art. 50 si applicano dal 2 agosto 2026; la Commissione ha proposto con il pacchetto «Digital Omnibus» alcuni periodi transitori, quindi conviene verificare lo stato aggiornato prima della lezione. La lezione 12 ha presentato i quattro livelli di rischio: qui si approfondisce solo il livello «limitato», quello della trasparenza. Esercizio 8.</aside>
+</section>
+
+<section class="slide" data-es="9, 10">
+  <div class="head"><p class="kicker">La legge italiana sull'AI</p><h2>La legge 132 del 2025 protegge le persone e gli autori: consenso, deepfake, diritto d'autore</h2></div>
+  <div class="g" style="--c:3">
+    <div class="card"><p class="tag">Età e consenso</p><p class="small">Sotto i <b>14 anni</b> serve il consenso dei genitori per usare servizi di AI. Molti servizi chiedono comunque almeno 13 anni, e ai minorenni il consenso dei genitori.</p></div>
+    <div class="card"><p class="tag">Deepfake: un reato</p><p class="small">Nuovo art. 612-quater del codice penale: chi diffonde senza consenso immagini, video o voci falsificati con l'AI e capaci di ingannare, causando un <b>danno ingiusto</b>, rischia la reclusione da <b>1 a 5 anni</b>.</p></div>
+    <div class="card"><p class="tag">Diritto d'autore</p><p class="small">Sono protette le opere dell'ingegno <b>umano</b>, anche create con l'aiuto dell'AI, purché siano il risultato del lavoro intellettuale dell'autore.</p></div>
+  </div>
+  <div class="g" style="--c:2;grid-template-columns:1.1fr 1fr">
+    <div class="card soft">
+      <p class="tag">Un caso: chi è l'autore?</p>
+      <p class="small">2022: Jason Allen vince il concorso di arte digitale della fiera del Colorado con «Théâtre D'opéra Spatial», fatta con Midjourney e ritoccata. Nel 2023 l'Ufficio del copyright degli Stati Uniti rifiuta di registrarla: la parte generata dall'AI non è opera umana.</p>
+    </div>
+    <div class="callout small">Un'immagine di un compagno, anche «solo per ridere», può diventare cyberbullismo e reato. Regola semplice: <b>nessuna persona reale</b> nei prompt e nelle foto caricate.</div>
+  </div>
+  <aside class="notes">Legge 23 settembre 2025, n. 132, in vigore dal 10 ottobre 2025. Art. 4: accesso dei minori di 14 anni alle tecnologie di AI con il consenso di chi esercita la responsabilità genitoriale. Il reato di illecita diffusione di contenuti generati o alterati con sistemi di intelligenza artificiale è l'art. 612-quater del codice penale, introdotto dalla stessa legge. La modifica alla legge sul diritto d'autore (L. 633/1941) precisa la tutela delle opere create con l'ausilio dell'AI. Un prompt da solo difficilmente basta a fare di qualcuno l'autore: conta quanto lavoro intellettuale umano c'è nelle scelte. Nel caso Allen, l'iscrizione al concorso diceva «via Midjourney», ma i giudici non sapevano che cosa fosse. Esercizi 9 e 10.</aside>
+</section>
+
+<section class="slide" data-es="7, 19">
+  <div class="head"><p class="kicker">Etichettare</p><h2>Un'etichetta onesta dice che cosa ha fatto l'AI, con quale strumento e che cosa ha fatto una persona</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1fr 1.1fr">
+    <div class="col">
+      <table class="data compact">
+        <tr><th>Dove</th><th>Etichetta</th></tr>
+        <tr><td>Sotto un'immagine</td><td>«Immagine generata con [strumento] dal prompt di [chi]; scelta e ritagliata da [chi].»</td></tr>
+        <tr><td>In fondo a un testo</td><td>«Fonti e uso dell'AI: ho usato [strumento] per [che cosa]; ho controllato [che cosa].»</td></tr>
+        <tr><td>Un video o un audio realistico</td><td>avviso visibile all'inizio, non solo nella descrizione</td></tr>
+      </table>
+      <div class="callout small">«Fatto con l'AI» da solo è poco: chi legge non sa <b>quale parte</b> è dell'AI e quale è tua.</div>
+    </div>
+    <div class="esempio">
+      <p class="es-tit">Etichettare la copertina del giornalino</p>
+      <ol>
+        <li>Il prompt l'ha scritto il gruppo; l'immagine l'ha generata il docente sulla LIM con Stable Diffusion, seed 4821.</li>
+        <li>Il gruppo ha scelto una delle tre varianti e in Writer ha aggiunto titolo e data.</li>
+        <li>Didascalia: «Illustrazione generata con Stable Diffusion dal prompt della redazione della 1D; titolo e impaginazione della redazione.»</li>
+      </ol>
+      <p class="es-ris">chi legge sa che cosa è dell'AI e che cosa è della classe</p>
+    </div>
+  </div>
+  <aside class="notes">Il seed nella nota interna (non nella didascalia) permette di rigenerare l'immagine. Un testo di finzione o un'illustrazione chiaramente non realistica non inganna nessuno, ma a scuola si etichetta lo stesso: è un'abitudine, come citare le fonti. Le Content Credentials del file originale vanno perse se si fa uno screenshot: per questo l'etichetta scritta conta. Esercizi 7 (categorie) e 19 (compito di realtà).</aside>
+</section>
+
+<section class="slide" data-es="4">
+  <div class="head"><p class="kicker">Un po' di storia</p><h2>L'arte fatta con le macchine ha più di cinquant'anni; l'AI generativa per tutti ne ha pochi</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1.2fr 1fr">
+    <table class="data compact">
+      <tr><th>Anno</th><th>Che cosa</th></tr>
+      <tr><td class="mono">1973</td><td>Il pittore Harold Cohen crea <b>AARON</b>, un programma che disegna con regole scritte da lui.</td></tr>
+      <tr><td class="mono">2014</td><td>Ian Goodfellow inventa le <b>GAN</b>: una rete genera immagini, un'altra giudica se sono false.</td></tr>
+      <tr><td class="mono">2018</td><td>Un ritratto fatto con una GAN, «Edmond de Belamy», viene venduto all'asta per 432&nbsp;500 dollari.</td></tr>
+      <tr><td class="mono">2021</td><td>OpenAI presenta <b>DALL·E</b>, che crea immagini da un testo.</td></tr>
+      <tr><td class="mono">2022</td><td>Esce <b>Stable Diffusion</b>, con i pesi scaricabili: funziona anche offline. A novembre arriva ChatGPT.</td></tr>
+      <tr><td class="mono">2024</td><td>OpenAI mostra <b>Sora</b>, che genera video da una frase.</td></tr>
+    </table>
+    <div class="col">
+      <div class="card soft"><p class="tag">Aperto o chiuso</p><p class="small">DALL·E e Midjourney si usano solo online, con un account. Stable Diffusion ha i pesi pubblici: chiunque può eseguirlo e modificarlo. Vantaggio per ricerca e privacy, rischio perché nessun filtro è obbligatorio.</p></div>
+      <p class="nota-ai">I generatori più recenti non solo creano: modificano una foto con istruzioni a parole («togli la persona sullo sfondo») e producono video con dialoghi e suoni, come Veo di Google e Sora di OpenAI. Più sono realistici, più contano fonte ed etichetta.</p>
+    </div>
+  </div>
+  <aside class="notes">AARON: Cohen ci lavorò dai primi anni Settanta fino alla morte nel 2016. GAN = Generative Adversarial Network. «Edmond de Belamy» del collettivo francese Obvious, venduto da Christie's nell'ottobre 2018. DALL·E: gennaio 2021. Stable Diffusion: agosto 2022, dal gruppo CompVis dell'Università di Monaco con Stability AI e Runway. Sora: presentato nel febbraio 2024. Il tranello dell'esercizio 4: l'arte con il computer non nasce con i chatbot; AARON ha più di cinquant'anni.</aside>
+</section>
+
+<section class="slide" data-es="15">
+  <div class="head"><p class="kicker">L'assistente di scrittura</p><h2>Un assistente fa bozze, riassunti, riscritture e revisioni; la responsabilità del testo resta di chi lo firma</h2></div>
+  <div class="g" style="--c:4">
+    <div class="card"><p class="tag">Bozza</p><p class="small">Propone una scaletta o un primo testo.</p><p class="small muted">Tu decidi che cosa tenere.</p></div>
+    <div class="card"><p class="tag">Riassunto</p><p class="small">Accorcia un testo lungo.</p><p class="small muted">Tu controlli che non manchi il punto chiave.</p></div>
+    <div class="card"><p class="tag">Riscrittura</p><p class="small">Cambia tono: più semplice, più formale.</p><p class="small muted">Tu controlli che il senso resti lo stesso.</p></div>
+    <div class="card"><p class="tag">Revisione</p><p class="small">Segnala errori e ripetizioni.</p><p class="small muted">Tu accetti o rifiuti ogni modifica.</p></div>
+  </div>
+  <div class="g" style="--c:2;grid-template-columns:1.1fr 1fr">
+    <table class="data compact">
+      <tr><th>Programma</th><th>Assistente</th><th>Serve</th></tr>
+      <tr><td>Microsoft Word</td><td>Copilot</td><td>account Microsoft, spesso un abbonamento</td></tr>
+      <tr><td>Google Documenti</td><td>Gemini</td><td>account Google</td></tr>
+      <tr><td>LibreOffice Writer</td><td>nessuno integrato</td><td>controllo con Traccia modifiche e commenti</td></tr>
+    </table>
+    <div class="callout hl small">In classe l'assistente lo usa <b>il docente</b>, dal suo PC; noi lavoriamo in Writer sul testo che produce. Tutto ciò che si incolla in un chatbot può restare sui server: <b>niente dati personali</b>, né tuoi né di altri.</div>
+  </div>
+  <aside class="notes">Il libro del programma classico cita anche un componente aggiuntivo per Word (Autopilot): non serve averlo, il ragionamento è lo stesso con qualsiasi assistente. Per la richiesta si usa il prompt in cinque parti della lezione 12 (chi, che cosa, per chi, in che forma, con quali limiti); per un riassunto il limite più utile è «senza aggiungere fatti che non sono nel testo», che riduce le invenzioni ma non le elimina. Esercizio 15 (domande da verifica).</aside>
+</section>
+
+<section class="slide" data-es="12, 18">
+  <div class="head"><p class="kicker">Il revisore umano</p><h2>Il testo dell'AI si controlla come quello di un compagno: ogni correzione tracciata, ogni dubbio in un commento</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1fr 1.15fr">
+    <div class="col">
+      <table class="data compact">
+        <tr><th>In Writer</th><th>Come</th></tr>
+        <tr><td>Registrare le modifiche</td><td>Modifica › Traccia modifiche › Registra (Ctrl+Maiusc+C)</td></tr>
+        <tr><td>Commentare</td><td>Inserisci › Commento (Ctrl+Alt+C)</td></tr>
+        <tr><td>Accettare o rifiutare</td><td>Modifica › Traccia modifiche › Gestisci</td></tr>
+      </table>
+      <p class="small muted">In Word: Revisione › Revisioni e Revisione › Nuovo commento.</p>
+      <div class="card soft"><p class="tag">Testo generato da un'AI</p><p class="small">«Grace Hopper (1906-1992) è stata un'informatica e ufficiale della Marina statunitense. Nel 1957 trovò una farfalla incastrata nel computer ENIAC e la incollò nel registro: da qui nasce la parola bug. In seguito inventò il linguaggio Python.»</p></div>
+    </div>
+    <div class="esempio">
+      <p class="es-tit">Quattro errori, quattro commenti</p>
+      <ol>
+        <li>«1957» → <b>1947</b>. Commento: data dal registro conservato allo Smithsonian.</li>
+        <li>«farfalla» → <b>falena</b> (moth nel registro originale).</li>
+        <li>«ENIAC» → <b>Harvard Mark II</b>.</li>
+        <li>«inventò il linguaggio Python» → <b>creò uno dei primi compilatori e contribuì al COBOL</b>. Python è di Guido van Rossum, 1991.</li>
+      </ol>
+      <p class="es-ris">testo plausibile, quattro errori: per questo la revisione è umana</p>
+    </div>
+  </div>
+  <aside class="notes">Sono gli stessi errori dell'esercizio del programma classico, utili perché sembrano credibili. Bonus per i curiosi: la parola bug per un guasto si usava già prima (anche Edison nell'Ottocento); la nota del registro dice «First actual case of bug being found», il primo caso reale di bug trovato. In alcune versioni di Writer il menu si chiama Modifica › Revisioni. Il docente può mostrare dal suo PC un assistente che corregge lo stesso testo e far notare quali correzioni propone e quali no. Esercizio 12 e laboratorio 18.</aside>
+</section>
+
+<section class="slide" data-es="14, 19">
+  <div class="head"><p class="kicker">Dichiarare l'uso</p><h2>Chi usa l'AI per un compito lo dichiara: quale strumento, per che cosa, che cosa ha controllato</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1fr 1.1fr">
+    <div class="col">
+      <div class="errori">
+        <div class="no">«Ho usato l'AI.»</div>
+        <div class="si">Dice troppo poco: quale, per che cosa?</div>
+        <div class="no">L'AI come coautrice sul frontespizio.</div>
+        <div class="si">Un autore risponde di ciò che scrive: l'AI non può.</div>
+        <div class="no">Nessuna riga, «tanto l'ho riscritto».</div>
+        <div class="si">Chi legge ha diritto di sapere come è nato il testo.</div>
+      </div>
+      <div class="callout small">Anche «Non ho usato strumenti di AI» è una dichiarazione valida.</div>
+    </div>
+    <div class="esempio">
+      <p class="es-tit">La sezione finale di una relazione</p>
+      <ol>
+        <li>Titolo dell'ultima parte, come Titolo 1: <b>Fonti e uso dell'AI</b>.</li>
+        <li>Fonti: «it.wikipedia.org, voce Grace Hopper, consultata il 3 dicembre 2026».</li>
+        <li>Uso dell'AI: «Il docente ha mostrato sulla LIM un riassunto generato da un assistente. L'ho confrontato con il mio e ho aggiunto un punto che mi mancava.»</li>
+        <li>Controllo: «Ho verificato le date su due fonti; ho corretto 4 errori nel testo generato, con Traccia modifiche.»</li>
+      </ol>
+      <p class="es-ris">strumento, uso, controllo: tre informazioni, quattro righe</p>
+    </div>
+  </div>
+  <aside class="notes">Lo schema della relazione (frontespizio, obiettivo, strumenti, svolgimento, risultati e conclusioni, fonti e uso dell'AI) è lo stesso della relazione di laboratorio di scienze ed è usato nel laboratorio 18. Molte riviste scientifiche vietano di indicare un'AI come autore per lo stesso motivo: non può prendersi la responsabilità. Esercizio 14 e compito di realtà 19.</aside>
+</section>
+
+<section class="slide">
+  <div class="head"><p class="kicker">Attenzione</p><h2>Gli errori più comuni sull'AI che crea</h2></div>
+  <div class="errori">
+    <div class="no">Pensare che il generatore faccia un collage di foto salvate.</div>
+    <div class="si">Parte dal rumore e lo toglie a passi: nel modello ci sono pesi, non foto.</div>
+    <div class="no">Credere che l'AI dia risultati imprevedibili per natura.</div>
+    <div class="si">Stesso seed e stesse impostazioni danno la stessa immagine.</div>
+    <div class="no">Fidarsi di un'immagine perché le mani sono giuste.</div>
+    <div class="si">Fonte, ricerca inversa, contesto, credenziali.</div>
+    <div class="no">Mettere nel prompt un compagno, un docente o un artista vivente.</div>
+    <div class="si">Nessuna persona reale; tecniche e stili sì, nomi no.</div>
+    <div class="no">Pubblicare un'immagine generata senza dirlo.</div>
+    <div class="si">Etichetta: strumento, prompt di chi, che cosa ha fatto una persona.</div>
+    <div class="no">Consegnare il testo dell'AI così com'è.</div>
+    <div class="si">Verifica, Traccia modifiche, sezione «Fonti e uso dell'AI».</div>
+  </div>
+  <aside class="notes">Ripasso prima della verifica: coprire la colonna destra e far correggere riga per riga. L'esercizio 12 «Trova l'errore» propone un testo generato su Ada Lovelace con quattro errori.</aside>
+</section>
+
+<section class="slide dark" data-es="15, 20">
+  <div class="head"><p class="kicker">Riepilogo</p><h2>Che cosa portiamo a casa</h2></div>
+  <div class="g" style="--c:2">
+    <div class="col">
+      <ul class="points">
+        <li>L'AI generativa crea contenuti <b>nuovi</b>, non incolla foto</li>
+        <li>Diffusione: dal <b>rumore</b> all'immagine, a passi, guidata dal prompt</li>
+        <li>Stesso <b>seed</b>, stesse impostazioni: stessa immagine</li>
+        <li>Lo spazio latente ha 48 volte meno numeri</li>
+        <li>Vero o generato: fonte, contesto, credenziali</li>
+        <li>AI Act art. 50 e legge 132: trasparenza, consenso, deepfake reato</li>
+        <li>L'assistente scrive, tu <b>verifichi</b> e <b>dichiari</b></li>
+      </ul>
+      <div class="callout hl small"><b>In verifica:</b> spiega il ruolo di rumore, prompt e seed; per ogni caso d'uso scrivi se si può fare, con quale etichetta e perché.</div>
+    </div>
+    <dl class="glossario">
+      <dt>AI generativa</dt><dd>crea testi, immagini, suoni nuovi</dd>
+      <dt>Diffusione</dt><dd>togliere rumore un passo alla volta</dd>
+      <dt>Prompt negativo</dt><dd>ciò che non si vuole vedere</dd>
+      <dt>Seed</dt><dd>numero che decide il rumore iniziale</dd>
+      <dt>Spazio latente</dt><dd>versione compressa dell'immagine</dd>
+      <dt>Deepfake</dt><dd>contenuto realistico falso di persone o fatti</dd>
+      <dt>Content Credentials</dt><dd>etichetta digitale sull'origine (C2PA)</dd>
+      <dt>Fornitore · deployer</dt><dd>chi crea il sistema · chi lo usa per lavoro</dd>
+      <dt>Traccia modifiche</dt><dd>registra ogni correzione nel testo</dd>
+    </dl>
+  </div>
+  <aside class="notes">Fine della parte sull'intelligenza artificiale. Prossima lezione: algoritmi e linguaggi. Gli esercizi sono nel file a parte: ripasso, quiz, puzzle, i conti dello spazio latente, un esempio da completare sul prompt, domande da verifica, tre laboratori (rumore in Calc, atelier dei prompt, revisore umano) e un compito di realtà (copertina e articolo per il giornalino con l'uso dell'AI dichiarato).</aside>
+</section>
+
+<script src="percorso.js"></script>
+</body>
+</html>

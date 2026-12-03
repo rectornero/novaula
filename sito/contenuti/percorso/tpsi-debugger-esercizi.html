@@ -1,0 +1,375 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Esercizi · Laboratorio: il debugger e le variabili · Novaula</title>
+<link rel="stylesheet" href="percorso.css">
+</head>
+<body data-accent="verde" data-lezione="tpsi-debugger.html">
+
+<section class="slide dark">
+  <div class="head"><p class="kicker">Esercizi · Laboratorio: il debugger e le variabili</p><h2>Prima ripassa, poi allenati, poi mettiti alla prova</h2></div>
+  <p class="small" style="color:var(--night-muted)">Livelli: <b style="color:#7fe0b0">Base</b> ricordare e riconoscere · <b style="color:#9cbcff">Intermedio</b> applicare a un caso · <b style="color:#ffb98a">Avanzato</b> costruire da soli. Gli esercizi al computer e il compito di realtà si consegnano su Google Classroom.</p>
+  <ol class="indice-es" data-auto></ol>
+  <aside class="notes">Ordine consigliato: 1 a inizio lezione; 2-6 e 10 nella prima ora; 5, 11 e 16 nella seconda; 7-9, 13, 15 e 17 nella terza; 12 e 14 nella quarta, con l'avvio del compito di realtà (18); 19 a fine lezione. Gli esercizi 1-13 e 19 si correggono da soli con «Controlla» o «Rivela». Prima di eseguire qualsiasi programma: scrivere la previsione sul quaderno.</aside>
+</section>
+
+<section class="slide" data-rif="2">
+  <p class="liv" data-l="1">Base · Ripasso delle lezioni precedenti</p>
+  <h2>Tre domande veloci su interi, reali e caratteri</h2>
+  <div class="g" style="--c:3">
+    <div class="poll" data-id="e-tpsi-debugger-rip1" data-tipo="quiz" data-risposta="B">
+      <p class="q" style="font-size:26px">−1 in complemento a 2 su 8 bit è…</p>
+      <ol style="grid-template-columns:1fr;gap:12px"><li><span class="mono">1000 0001</span></li><li><span class="mono">1111 1111</span></li><li><span class="mono">1111 1110</span></li><li><span class="mono">0111 1111</span></li></ol>
+      <p class="why">1 = 0000 0001 → inverti: 1111 1110 → aggiungi 1: 1111 1111. La A è −1 in modulo e segno.</p>
+    </div>
+    <div class="poll" data-id="e-tpsi-debugger-rip2" data-tipo="quiz" data-risposta="C">
+      <p class="q" style="font-size:26px">Con i double, 0,1 + 0,2 dà…</p>
+      <ol style="grid-template-columns:1fr;gap:12px"><li>0,3 esatto</li><li>un errore</li><li>0,30000000000000004</li><li>0,29999999999999999</li></ol>
+      <p class="why">0,1 e 0,2 non sono esatti in binario: si sommano due valori già arrotondati e il risultato è il double appena sopra 0,3.</p>
+    </div>
+    <div class="poll" data-id="e-tpsi-debugger-rip3" data-tipo="quiz" data-risposta="B">
+      <p class="q" style="font-size:26px">Il codice di 'A', in decimale, è…</p>
+      <ol style="grid-template-columns:1fr;gap:12px"><li>41</li><li>65</li><li>97</li><li>1</li></ol>
+      <p class="why">'A' = 65 = 41 in esadecimale. 97 è 'a' minuscola: la differenza è 32.</p>
+    </div>
+  </div>
+  <aside class="notes">Ripasso distanziato delle lezioni sui numeri e sui caratteri: tutti e tre i fatti ricompaiono oggi nel pannello delle variabili. La C della terza (41) è il tranello di chi confonde decimale ed esadecimale.</aside>
+</section>
+
+<section class="slide" data-rif="3">
+  <p class="liv" data-l="1">Base · Abbina</p>
+  <h2>Abbina ogni tipo Java a come è fatto</h2>
+  <dl class="puzzle-abbina" data-id="e-tpsi-debugger-tipi">
+    <dt class="mono">byte</dt><dd>8 bit in complemento a 2, da −128 a 127</dd>
+    <dt class="mono">int</dt><dd>32 bit in complemento a 2</dd>
+    <dt class="mono">long</dt><dd>64 bit in complemento a 2</dd>
+    <dt class="mono">float</dt><dd>32 bit in IEEE 754</dd>
+    <dt class="mono">double</dt><dd>64 bit in IEEE 754</dd>
+    <dt class="mono">char</dt><dd>16 bit, un'unità di codice UTF-16</dd>
+  </dl>
+  <aside class="notes">Le coppie da confondere sono int/float (32 bit entrambi) e long/double (64 bit entrambi): stessa dimensione, codifica diversa. È la slide 3 della lezione.</aside>
+</section>
+
+<section class="slide" data-rif="7">
+  <p class="liv" data-l="1">Base · Quiz a trabocchetto</p>
+  <h2>Quanto vale <code>media</code> dopo queste righe?</h2>
+  <pre class="code" style="font-size:30px;padding:16px 26px">int punti = <span class="s">25</span>;
+int partite = <span class="s">4</span>;
+double media = punti / partite;</pre>
+  <div class="poll" data-id="e-tpsi-debugger-media" data-tipo="quiz" data-risposta="B">
+    <ol><li>6.25</li><li>6.0</li><li>6</li><li>Un errore di compilazione</li></ol>
+    <p class="why">punti e partite sono int: 25 / 4 è una divisione intera e dà 6. Poi 6 va in un double e diventa 6.0. Per avere 6.25: <code>(double) punti / partite</code>.</p>
+  </div>
+  <aside class="notes">La C è vicina ma sbagliata: media è un double e Java la stampa 6.0. La D è l'errore di chi pensa che Java vieti di mettere un int in un double: è un allargamento, permesso. Come nella slide 7 della lezione.</aside>
+</section>
+
+<section class="slide" data-rif="5">
+  <p class="liv" data-l="1">Base · Dividi in categorie</p>
+  <h2>Di che tipo è ogni errore?</h2>
+  <div class="puzzle-categorie" data-id="e-tpsi-debugger-errori">
+    <div class="cat"><h4>Di compilazione</h4><ul><li>Manca un punto e virgola</li><li><code>int x = 3.5;</code></li><li><code>char c = "A";</code></li><li>Una variabile usata fuori dal suo blocco</li></ul></div>
+    <div class="cat"><h4>Di esecuzione</h4><ul><li>Divisione intera per zero</li><li><code>nextInt()</code> riceve «ciao»</li><li><code>Integer.parseInt("12a")</code></li></ul></div>
+    <div class="cat"><h4>Di logica</h4><ul><li><code>i &lt; n</code> al posto di <code>i &lt;= n</code></li><li><code>totale = punti;</code> in un ciclo che deve sommare</li><li><code>media &gt; 6</code> per dire «sufficiente»</li></ul></div>
+  </div>
+  <aside class="notes">Esecuzione: ArithmeticException, InputMismatchException e NumberFormatException; il programma parte e si ferma. Logica: compila e gira, ma il risultato è sbagliato; media > 6 esclude chi ha esattamente 6. char c = "A" non compila perché "A" è una String.</aside>
+</section>
+
+<section class="slide" data-rif="8">
+  <p class="liv" data-l="1">Base · Abbina</p>
+  <h2>Abbina ogni comando del debugger a quello che fa</h2>
+  <dl class="puzzle-abbina" data-id="e-tpsi-debugger-comandi">
+    <dt>Breakpoint</dt><dd>ferma il programma prima di quella riga</dd>
+    <dt>Step over</dt><dd>esegue la riga intera e si ferma alla successiva</dd>
+    <dt>Step into</dt><dd>entra nel metodo chiamato nella riga</dd>
+    <dt>Step out</dt><dd>finisce il metodo in corso e torna a chi l'ha chiamato</dd>
+    <dt>Continua</dt><dd>riparte fino al prossimo breakpoint</dd>
+    <dt>Watch</dt><dd>ricalcola a ogni passo un'espressione scelta da te</dd>
+  </dl>
+  <aside class="notes">In VS Code: F9, F10, F11, Maiusc+F11, F5. Step over e step into fanno la stessa cosa su una riga senza chiamate a metodi.</aside>
+</section>
+
+<section class="slide" data-rif="6">
+  <p class="liv" data-l="2">Intermedio · Completa</p>
+  <h2>Completa la tabella di traccia: quanti bit a 1 ha 13?</h2>
+  <div class="g" style="grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr)">
+    <div class="col">
+      <pre class="code" style="font-size:24px;padding:16px 24px">int n = <span class="s">13</span>, conta = <span class="s">0</span>;
+<span class="k">while</span> (n &gt; <span class="s">0</span>) {
+    conta = conta + n % <span class="s">2</span>;
+    n = n / <span class="s">2</span>;
+}
+System.out.println(conta);</pre>
+      <details class="soluzione"><summary>Soluzione</summary>Giro 1: 13 % 2 = 1, conta 1, n 6. Giro 2: 0, conta 1, n 3. Giro 3: 1, conta 2, n 1. Giro 4: 1, conta 3, n 0. Stampa 3: 13 = 1101 ha tre bit a 1.</details>
+    </div>
+    <div class="puzzle-completa" style="font-size:26px">
+      <table class="data compact">
+        <tr><th>Giro</th><th>n % 2</th><th>conta</th><th>n</th></tr>
+        <tr><td>prima</td><td>–</td><td class="mono">0</td><td class="mono">13</td></tr>
+        <tr><td>1</td><td class="mono">1</td><td><span class="blank" data-risposta="1"></span></td><td><span class="blank" data-risposta="6"></span></td></tr>
+        <tr><td>2</td><td><span class="blank" data-risposta="0"></span></td><td class="mono">1</td><td><span class="blank" data-risposta="3"></span></td></tr>
+        <tr><td>3</td><td class="mono">1</td><td><span class="blank" data-risposta="2"></span></td><td class="mono">1</td></tr>
+        <tr><td>4</td><td class="mono">1</td><td class="mono">3</td><td><span class="blank" data-risposta="0"></span></td></tr>
+      </table>
+      <p>Il programma stampa <span class="blank" data-risposta="3"></span></p>
+    </div>
+  </div>
+  <aside class="notes">Lo stesso ciclo della slide 6 della lezione, in base 2: i resti 1, 0, 1, 1 letti dal basso sono 1101. Verifica in Java Tutor. Chi finisce prima: che cosa stampa con n = 255? (8)</aside>
+</section>
+
+<section class="slide" data-rif="11">
+  <p class="liv" data-l="2">Intermedio · Completa</p>
+  <h2>Che cosa vale ogni espressione Java?</h2>
+  <div class="g" style="grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr)">
+    <div class="puzzle-completa" style="line-height:2.2">
+      <p><code>'A' + 1</code> = <span class="blank" data-risposta="66"></span></p>
+      <p><code>(char) ('A' + 2)</code> = <span class="blank" data-risposta="C|'C'"></span></p>
+      <p><code>'7' - '0'</code> = <span class="blank" data-risposta="7"></span></p>
+      <p><code>(int) 'a'</code> = <span class="blank" data-risposta="97"></span></p>
+      <p><code>0.1 + 0.2 == 0.3</code> = <span class="blank" data-risposta="false"></span></p>
+      <p><code>'a' + 'b'</code> = <span class="blank" data-risposta="195"></span></p>
+      <p><code>7 / 2.0</code> = <span class="blank" data-risposta="3.5|3,5"></span></p>
+    </div>
+    <div class="col">
+      <div class="card soft"><p class="tag">Ricorda</p><p class="small">In un conto il char diventa il suo codice: 'A' = 65, 'a' = 97, '0' = 48. Basta un operando double perché tutta la divisione sia reale.</p></div>
+      <details class="soluzione"><summary>Soluzione</summary>66; C (67); 7 (55 − 48); 97; false (0.30000000000000004); 195 (97 + 98); 3.5.</details>
+    </div>
+  </div>
+  <aside class="notes">Si controllano tutte in Java Tutor o con jshell. 'a' + 'b' = 195 è l'errore di chi vuole unire due caratteri: serve "" + 'a' + 'b' oppure una String.</aside>
+</section>
+
+<section class="slide" data-rif="10">
+  <p class="liv" data-l="2">Intermedio · Quiz</p>
+  <h2>In un int, 13! viene 1932053504. Perché il risultato è positivo, se c'è overflow?</h2>
+  <div class="poll" data-id="e-tpsi-debugger-fattoriale" data-tipo="quiz" data-risposta="B">
+    <ol><li>Java passa da solo a un long quando serve</li><li>Restano solo i 32 bit bassi, e il bit di segno è 0 per caso</li><li>13! sta ancora in un int: l'overflow arriva dopo</li><li>L'overflow capita solo con le somme, non con i prodotti</li></ol>
+    <p class="why">13! = 6&nbsp;227&nbsp;020&nbsp;800 supera 2&nbsp;147&nbsp;483&nbsp;647. Java tiene i 32 bit bassi: 6&nbsp;227&nbsp;020&nbsp;800 − 2<sup>32</sup> = 1&nbsp;932&nbsp;053&nbsp;504, con il primo bit a 0.</p>
+  </div>
+  <aside class="notes">La C è il tranello di chi controlla solo il segno: per accorgersi dell'overflow non basta cercare un valore negativo (il primo arriva a 17!). La A: Java non cambia mai tipo da solo. La D: qualsiasi operazione intera può andare in overflow.</aside>
+</section>
+
+<section class="slide" data-rif="12">
+  <p class="liv" data-l="2">Intermedio · Quiz a trabocchetto</p>
+  <h2>Che cosa succede con queste righe?</h2>
+  <pre class="code" style="font-size:30px;padding:16px 26px">byte a = <span class="s">10</span>, b = <span class="s">20</span>;
+byte c = a + b;
+System.out.println(c);</pre>
+  <div class="poll" data-id="e-tpsi-debugger-byte" data-tipo="quiz" data-risposta="C">
+    <ol><li>Stampa 30</li><li>Stampa −30</li><li>Non compila</li><li>Si ferma con un'eccezione</li></ol>
+    <p class="why">In Java i conti si fanno almeno in int: a + b è un int, e metterlo in un byte richiede un cast. Errore: «possible lossy conversion from int to byte». Si corregge con <code>(byte) (a + b)</code>.</p>
+  </div>
+  <aside class="notes">La A è la risposta di chi guarda solo i numeri: 30 sta in un byte, ma il compilatore controlla i tipi, non i valori. Curiosità: c += a invece compila, perché += contiene un cast nascosto.</aside>
+</section>
+
+<section class="slide" data-rif="5">
+  <p class="liv" data-l="2">Intermedio · Metti in ordine</p>
+  <h2>Metti in ordine i passi per trovare un bug di logica</h2>
+  <ol class="puzzle-ordina" data-id="e-tpsi-debugger-metodo">
+    <li>Trova un input con cui il programma sbaglia sempre</li>
+    <li>Scrivi il risultato atteso e quello ottenuto</li>
+    <li>Metti un breakpoint prima della zona sospetta</li>
+    <li>Avanza passo passo e confronta le variabili con le attese</li>
+    <li>Correggi una cosa sola, sapendo perché</li>
+    <li>Riprova con lo stesso input e con i casi limite</li>
+  </ol>
+  <aside class="notes">Il passo che si salta più spesso è il secondo: senza un valore atteso scritto prima, nel debugger non si sa che cosa cercare.</aside>
+</section>
+
+<section class="slide" data-rif="9">
+  <p class="liv" data-l="2">Intermedio · Esempio da completare</p>
+  <h2>La temperatura più alta di quattro mattine d'inverno esce 0.0: trova il bug</h2>
+  <div class="g" style="grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr)">
+    <div class="puzzle-completa" style="font-size:25px;line-height:1.95;background:var(--card);border:2px solid var(--line);border-radius:18px;padding:14px 24px">
+      <p>1. Riproduci: con −3.5, −1.0, −4.2, −2.8 il programma stampa <span class="blank" data-risposta="0.0|0"></span>; atteso −1.0.</p>
+      <p>2. Breakpoint sulla riga 5, watch su <code>t</code> e <code>max</code>. Al primo giro <code>t</code> = −3.5 e <code>max</code> = <span class="blank" data-risposta="0.0|0"></span></p>
+      <p>3. La condizione <code>t &gt; max</code> vale <span class="blank" data-risposta="false"></span> a ogni giro: nessuna temperatura supera 0.</p>
+      <p>4. Causa: <code>max</code> parte da un valore che non è tra i dati. Va inizializzato con il <span class="blank" data-risposta="primo valore|primo valore letto|primo"></span> letto.</p>
+      <p>5. Dopo la correzione stampa <span class="blank" data-risposta="-1.0|−1.0|-1|−1"></span></p>
+    </div>
+    <div class="col">
+      <pre class="code" style="font-size:22px;padding:14px 20px"><span class="c">1</span>  Scanner in = <span class="k">new</span> Scanner(System.in);
+<span class="c">2</span>  double max = <span class="s">0</span>;
+<span class="c">3</span>  <span class="k">for</span> (int g = <span class="s">1</span>; g &lt;= <span class="s">4</span>; g++) {
+<span class="c">4</span>      double t = in.nextDouble();
+<span class="c">5</span>      <span class="k">if</span> (t &gt; max) max = t;
+<span class="c">6</span>  }
+<span class="c">7</span>  System.out.println(max);</pre>
+      <details class="soluzione"><summary>Soluzione</summary>0.0; 0.0; false; il primo valore letto (oppure −Double.MAX_VALUE); −1.0. Il programma funzionava con temperature estive, sopra lo zero: il test con i negativi è il caso limite che mancava.</details>
+    </div>
+  </div>
+  <aside class="notes">Esempio «sbiadito» sul modello della slide 9 della lezione. Correzione tipica: leggere il primo valore prima del ciclo (max = in.nextDouble()) e far partire il ciclo da g = 2. In OnlineGDB i decimali si scrivono con il punto; con lo Scanner su un sistema in italiano potrebbe servire la virgola: in caso di InputMismatchException provare −3,5.</aside>
+</section>
+
+<section class="slide" data-rif="4">
+  <p class="liv" data-l="2">Intermedio · Trova l'errore</p>
+  <h2>Il programma di Matteo per la media dei voti ha quattro errori: trovali e correggili</h2>
+  <div class="g" style="grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr)">
+    <pre class="code" style="font-size:21px;padding:14px 22px"><span class="c">1</span>  Scanner in = <span class="k">new</span> Scanner(System.in);
+<span class="c">2</span>  int n = in.nextInt();          <span class="c">// quanti voti</span>
+<span class="c">3</span>  int somma;
+<span class="c">4</span>  <span class="k">for</span> (int i = <span class="s">1</span>; i &lt; n; i++) {
+<span class="c">5</span>      int voto = in.nextInt();
+<span class="c">6</span>      somma = somma + voto;
+<span class="c">7</span>  }
+<span class="c">8</span>  double media = somma / n;
+<span class="c">9</span>  boolean sufficiente = media &gt; <span class="s">6</span>;
+<span class="c">10</span> System.out.println(media + <span class="s">" "</span> + sufficiente);</pre>
+    <div class="col">
+      <p class="small">Per ogni errore scrivi la riga, il tipo (compilazione, esecuzione o logica) e la correzione. Prova con 3 voti: 6, 7, 6.</p>
+      <details class="soluzione"><summary>Soluzione</summary>Riga 3, compilazione: somma non è inizializzata → int somma = 0. Riga 4, logica: legge un voto in meno → i &lt;= n. Riga 8, logica: divisione intera → (double) somma / n. Riga 9, logica: chi ha 6 non risulta sufficiente → media &gt;= 6. Con 6, 7, 6 il programma corretto stampa 6.333333333333333 true. Bonus: con n = 0 la riga 8 dà ArithmeticException (prima della correzione) o NaN (dopo): va controllato n &gt; 0.</details>
+      <div class="card soft"><p class="tag">Consiglio</p><p class="small">Il compilatore ti mostra solo il primo errore: gli altri tre li trovi con una tabella di traccia o con il debugger.</p></div>
+    </div>
+  </div>
+  <aside class="notes">Il nome è inventato. Far lavorare a coppie su carta, poi verificare in OnlineGDB. Il bonus su n = 0 è il caso limite: (double) somma / n con n = 0 e somma = 0 dà 0.0 / 0 = NaN.</aside>
+</section>
+
+<section class="slide" data-rif="12">
+  <p class="liv" data-l="2">Intermedio · Quiz a trabocchetto</p>
+  <h2>Quanto vale <code>Math.round(-6.5)</code>?</h2>
+  <div class="poll" data-id="e-tpsi-debugger-round" data-tipo="quiz" data-risposta="B">
+    <ol><li>−7</li><li>−6</li><li>−6.5</li><li>−7.0</li></ol>
+    <p class="why">Math.round somma 0,5 e prende l'intero inferiore: −6,5 + 0,5 = −6. Con i positivi sembra «arrotondare per eccesso» (6,5 → 7), con i negativi no. Il risultato è un long, quindi senza virgola.</p>
+  </div>
+  <aside class="notes">Il tranello: a scuola si arrotonda «lontano dallo zero» (−6,5 → −7). In Java Math.round(x) = Math.floor(x + 0.5). Math.rint invece arrotonda al pari: Math.rint(−6.5) = −6.0, Math.rint(7.5) = 8.0. Metodi diversi danno risultati diversi sui casi «a metà»: vanno provati, non dati per scontati.</aside>
+</section>
+
+<section class="slide" data-rif="15">
+  <p class="liv" data-l="2">Intermedio · Domande da verifica</p>
+  <h2>Rispondi in 3-4 righe, poi confronta con la soluzione</h2>
+  <div class="g" style="--c:2">
+    <div class="col">
+      <p class="small"><b>1.</b> Errori di compilazione, di esecuzione e di logica: che differenza c'è? Un esempio per ciascuno.</p>
+      <details class="soluzione"><summary>Soluzione</summary>Compilazione: il programma non parte (int x = 3.5;). Esecuzione: parte e si ferma con un'eccezione (divisione intera per zero). Logica: parte, finisce e sbaglia il risultato senza avvisi (i &lt; n al posto di i &lt;= n).</details>
+      <p class="small"><b>2.</b> Che cosa stampa <code>double m = 13 / 2;</code> seguito da <code>System.out.println(m);</code>? Perché? Dai due correzioni.</p>
+      <details class="soluzione"><summary>Soluzione</summary>6.0: 13 e 2 sono int, la divisione è intera (6) e solo dopo diventa double. Correzioni: 13 / 2.0, oppure (double) 13 / 2.</details>
+      <p class="small"><b>3.</b> Differenza tra step over e step into.</p>
+      <details class="soluzione"><summary>Soluzione</summary>Step over esegue tutta la riga, compresi i metodi chiamati, e si ferma alla successiva. Step into, se nella riga c'è una chiamata, entra nel metodo e si ferma alla sua prima riga.</details>
+    </div>
+    <div class="col">
+      <p class="small"><b>4.</b> Perché 13! in un int è sbagliato ma positivo? Come te ne accorgi nel programma?</p>
+      <details class="soluzione"><summary>Soluzione</summary>Restano i 32 bit bassi del prodotto (6 227 020 800 − 2³²) e il primo bit è 0. Ce ne si accorge con Math.multiplyExact, che lancia un'eccezione, o con un watch su (long) f * i confrontato con f.</details>
+      <p class="small"><b>5.</b> Che cos'è il casting? Fai un esempio di allargamento e uno di restringimento.</p>
+      <details class="soluzione"><summary>Soluzione</summary>La conversione di un valore in un altro tipo. Allargamento, automatico: int → double (double d = 5; vale 5.0). Restringimento, con il cast: (int) 6.9 = 6, (byte) 200 = −56; si possono perdere dati.</details>
+      <p class="small"><b>6.</b> Descrivi il metodo per trovare un bug di logica.</p>
+      <details class="soluzione"><summary>Soluzione</summary>Riprodurlo con un input preciso e scrivere l'atteso; isolare la zona in cui i valori diventano sbagliati; osservare le variabili con breakpoint e watch; correggere una cosa sola; verificare con lo stesso input e con i casi limite.</details>
+    </div>
+  </div>
+  <aside class="notes">Formato trattazione sintetica. Come prova scritta: 20 minuti, 6 domande da 1,5 punti più 1 punto per la precisione dei termini (breakpoint, step, casting, overflow).</aside>
+</section>
+
+<section class="slide lab" data-rif="6">
+  <p class="lab-tag">Al computer <span class="time">· 20 minuti</span></p>
+  <p class="liv" data-l="3">Avanzato · Laboratorio</p>
+  <h2>Passo passo con Java Tutor: medie, cast e caratteri</h2>
+  <div class="cols-2">
+    <ol class="steps small">
+      <li>Apri <b>pythontutor.com/java.html</b> (nessun account) e incolla le righe a destra dentro il <code>main</code>.</li>
+      <li>Prima di eseguire, scrivi sul quaderno il valore finale di ogni variabile.</li>
+      <li>Premi <b>Visualize Execution</b>, poi <b>Next</b> una riga alla volta. Confronta con le tue previsioni.</li>
+      <li>Torna indietro con <b>Prev</b> fino alla riga di <code>media</code> e spiega in una frase perché vale 6.0.</li>
+      <li>Togli <code>(int)</code> dalla riga di <code>arrot</code>: che errore compare? Rimettilo. Salva tutto in <b>Tutor.txt</b>.</li>
+    </ol>
+    <div class="stack">
+      <pre class="code" style="font-size:21px;padding:14px 20px">int a = <span class="s">7</span>, b = <span class="s">6</span>;
+int somma = a + b;
+double media = somma / <span class="s">2</span>;
+double media2 = somma / <span class="s">2.0</span>;
+int arrot = (int) Math.round(media2);
+int tronc = (int) media2;
+char giudizio = (char) (<span class="s">'A'</span> + <span class="s">2</span>);
+boolean ok = media2 &gt;= <span class="s">6</span>;</pre>
+      <div class="check"><b>Controllo:</b> somma 13 · media 6.0 · media2 6.5 · arrot 7 · tronc 6 · giudizio 'C' · ok true. Senza <code>(int)</code>: «possible lossy conversion from long to int».</div>
+    </div>
+  </div>
+  <aside class="notes">Math.round(double) restituisce un long: per questo serve (int). Java Tutor non accetta input da tastiera, quindi qui niente Scanner. Se il sito non è raggiungibile: VS Code con un breakpoint sulla prima riga e F10, oppure jshell, che mostra ogni valore appena scritto. Chi finisce prima: aggiungere char dopo = giudizio; dopo++; e prevedere il valore ('D').</aside>
+</section>
+
+<section class="slide lab" data-rif="9">
+  <p class="lab-tag">Al computer <span class="time">· 25 minuti</span></p>
+  <p class="liv" data-l="3">Avanzato · Laboratorio</p>
+  <h2>Il bug che si nasconde: i multipli di 3 con OnlineGDB</h2>
+  <div class="cols-2">
+    <ol class="steps small">
+      <li>Apri <b>onlinegdb.com</b>, scegli <b>Java</b> e scrivi il programma a destra.</li>
+      <li>Premi <b>Run</b> con 10: quanti multipli di 3 ci sono da 1 a 10? È giusto?</li>
+      <li>Riprova con 30. Conta a mano i multipli da 1 a 30: il programma sbaglia?</li>
+      <li>Metti un <b>breakpoint</b> sulla riga dell'<code>if</code> (clic a sinistra del numero), premi <b>Debug</b>, scrivi 30 e usa <b>Continue</b>. Guarda <code>i</code> all'ultimo giro.</li>
+      <li>Correggi, poi prova 0, 1, 3 e 30. Salva codice e risultati in <b>Multipli.txt</b>.</li>
+    </ol>
+    <div class="stack">
+      <pre class="code" style="font-size:21px;padding:14px 20px">Scanner in = <span class="k">new</span> Scanner(System.in);
+System.out.print(<span class="s">"Fino a che numero? "</span>);
+int n = in.nextInt();
+int conta = <span class="s">0</span>;
+<span class="k">for</span> (int i = <span class="s">1</span>; i &lt; n; i++) {
+    <span class="k">if</span> (i % <span class="s">3</span> == <span class="s">0</span>) conta++;
+}
+System.out.println(<span class="s">"Multipli di 3: "</span> + conta);</pre>
+      <div class="check"><b>Controllo:</b> con 10 stampa 3 (giusto); con 30 stampa 9 invece di 10. All'ultimo giro <code>i</code> vale 29: il 30 non viene mai controllato. Correzione: <code>i &lt;= n</code>. Dopo: 0 → 0, 1 → 0, 3 → 1, 30 → 10.</div>
+    </div>
+  </div>
+  <aside class="notes">Il punto del laboratorio: con 10 il bug non si vede, perché 10 non è multiplo di 3. Un test «che passa» non basta: bisogna provare i valori al confine (n stesso multiplo di 3). Serve import java.util.Scanner; in cima al file, prima di public class Main. In OnlineGDB i pulsanti di debug compaiono sopra la console; i nomi esatti possono cambiare con gli aggiornamenti del sito: provarlo prima. Fallback: Java Tutor con n fisso (int n = 30;), senza Scanner.</aside>
+</section>
+
+<section class="slide lab" data-rif="10">
+  <p class="lab-tag">Al computer <span class="time">· 30 minuti</span></p>
+  <p class="liv" data-l="3">Avanzato · Laboratorio</p>
+  <h2>VS Code: un breakpoint condizionale per cogliere l'overflow</h2>
+  <div class="cols-2">
+    <ol class="steps small">
+      <li>In <b>VS Code</b> (con l'Extension Pack for Java) crea <b>Fattoriale.java</b> con il codice a destra.</li>
+      <li>Tasto destro sul margine della riga <code>f = f * i;</code> → <b>Add Conditional Breakpoint</b> → scrivi <code>i == 13</code>.</li>
+      <li>Avvia con <b>F5</b>. Nel pannello <b>Watch</b> aggiungi <code>(long) f * i</code>. Annota f e il watch.</li>
+      <li>Premi <b>F10</b>: confronta il nuovo f con il watch. Che cosa è successo?</li>
+      <li>Cambia <code>int f</code> in <code>long f</code>: con quale <code>i</code> sbaglia ancora? Usa la condizione <code>f &lt; 0</code>. Annota tutto in <b>Overflow.txt</b>.</li>
+    </ol>
+    <div class="stack">
+      <pre class="code" style="font-size:20px;padding:14px 20px"><span class="k">public class</span> Fattoriale {
+  <span class="k">public static void</span> main(String[] args) {
+    int f = <span class="s">1</span>;
+    <span class="k">for</span> (int i = <span class="s">1</span>; i &lt;= <span class="s">25</span>; i++) {
+      f = f * i;
+      System.out.println(i + <span class="s">"! = "</span> + f);
+    }
+  }
+}</pre>
+      <div class="check"><b>Controllo:</b> a i = 13, f = 479001600 e il watch dà 6227020800; dopo F10 f vale 1932053504. Con long il primo valore negativo è a i = 21: −4249290049419214848.</div>
+    </div>
+  </div>
+  <aside class="notes">Il watch (long) f * i calcola il prodotto a 64 bit prima che avvenga: confrontandolo con f dopo lo step si vede l'overflow anche quando il risultato resta positivo. Con long, 20! = 2432902008176640000 è giusto, 21! dà −4249290049419214848 (qui la condizione f &lt; 0 funziona subito). Se VS Code non è installato nel laboratorio: IntelliJ IDEA Community o Eclipse (tasto destro sul breakpoint → Condition), oppure OnlineGDB con breakpoint semplice e Continue fino a i = 13. Chi finisce prima: sostituire con f = Math.multiplyExact(f, i) e leggere l'eccezione.</aside>
+</section>
+
+<section class="slide lab" data-rif="13">
+  <p class="lab-tag">Compito di realtà <span class="time">· a coppie, 4 ore</span></p>
+  <p class="liv" data-l="4">Avanzato · Compito di realtà</p>
+  <h2>Caccia ai bug a coppie: nascondeteli, trovateli, raccontateli</h2>
+  <p class="small">Ogni coppia scrive un programma Java di 30-50 righe su un tema dato (il torneo, la pagella, la cassa del bar, il convertitore di basi) e ci nasconde tre bug. Poi lo scambia con un'altra coppia, che deve trovarli con gli strumenti della lezione.</p>
+  <div class="g" style="--c:3">
+    <div class="card"><p class="tag">1 · Pratica: fate</p><p class="small">Il programma funzionante, poi la versione con tre bug: uno di compilazione, uno di esecuzione, uno di logica legato ai tipi (divisione intera, overflow o cast). Infine la caccia ai bug dell'altra coppia.</p>
+      <table class="data compact"><tr><td>Programma corretto</td><td class="mono">2</td></tr><tr><td>Bug ben nascosti</td><td class="mono">1</td></tr><tr><td>Bug trovati e corretti</td><td class="mono">3</td></tr></table></div>
+    <div class="card"><p class="tag">2 · Scritta: documentate</p><p class="small">Un bug report per ogni bug trovato: input per riprodurlo, risultato atteso e ottenuto, riga e causa, correzione, con una cattura del debugger. Indicate quale tecnica l'ha trovato.</p>
+      <table class="data compact"><tr><td>Riproducibilità</td><td class="mono">1</td></tr><tr><td>Causa spiegata</td><td class="mono">1</td></tr><tr><td>Prove del debugger</td><td class="mono">1</td></tr></table></div>
+    <div class="card"><p class="tag">3 · Orale: discutete</p><p class="small">Cinque minuti davanti alla classe: mostrate nel debugger il bug più difficile, passo per passo. Poi una domanda del docente: che cosa cambia se una variabile cambia tipo?</p>
+      <table class="data compact"><tr><td>Demo nel debugger</td><td class="mono">1</td></tr><tr><td>Uso dei termini</td><td class="mono">1</td></tr><tr><td>Risposta motivata</td><td class="mono">1</td></tr></table></div>
+  </div>
+  <aside class="notes">Tre valutazioni: pratica su 6, scritta su 3, orale su 3, da riportare in decimi secondo le griglie del dipartimento. Il docente raccoglie le versioni corrette prima dello scambio. Il bug di compilazione si trova subito: serve a far leggere i messaggi del compilatore. Per i bug report, un modello con i campi: titolo, passi, atteso, ottenuto, causa, correzione. Domande possibili all'orale: se il contatore diventa un byte? se i prezzi diventano float? se il voto diventa un char?</aside>
+</section>
+
+<section class="slide" data-rif="15">
+  <p class="liv" data-l="1">Base · Biglietto d'uscita</p>
+  <h2>Trascina le parole prima di uscire</h2>
+  <div class="puzzle-trascina" data-id="e-tpsi-debugger-uscita" data-extra="64|over|6.5|−7">
+    <p>In Java un int occupa <span class="slot" data-risposta="32"></span> bit.</p>
+    <p>Il debugger si ferma prima della riga con il <span class="slot" data-risposta="breakpoint"></span>.</p>
+    <p>Per entrare dentro un metodo si usa step <span class="slot" data-risposta="into"></span>.</p>
+    <p>In Java <code>13 / 2</code> vale <span class="slot" data-risposta="6"></span>.</p>
+    <p><code>(int) -6.9</code> vale <span class="slot" data-risposta="−6"></span>.</p>
+  </div>
+  <div class="timer" data-min="3"></div>
+  <aside class="notes">Tre minuti. Distrattori: 64 (il long e il double), over (esegue il metodo senza entrare), 6.5 (la divisione reale), −7 (chi pensa che il cast arrotondi).</aside>
+</section>
+
+<script src="percorso.js"></script>
+</body>
+</html>

@@ -1,0 +1,390 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Esercizi · Il mobile e Android · Novaula</title>
+<link rel="stylesheet" href="percorso.css">
+</head>
+<body data-accent="rosa" data-lezione="tpsi5-android.html">
+
+<section class="slide dark">
+  <div class="head"><p class="kicker">Esercizi · Il mobile e Android</p><h2>Prima ripassa, poi allenati, poi mettiti alla prova</h2></div>
+  <p class="small" style="color:var(--night-muted)">Livelli: <b style="color:#7fe0b0">Base</b> ricordare e riconoscere · <b style="color:#9cbcff">Intermedio</b> applicare a un caso · <b style="color:#ffb98a">Avanzato</b> costruire da soli. Laboratori e compito di realtà si consegnano su Google Classroom.</p>
+  <ol class="indice-es" data-auto></ol>
+  <aside class="notes">Ordine consigliato: 1 a inizio lezione; 2 e 6-9 nelle prime due ore, con la parte sui vincoli e sulle quattro strade; 3-5 e 10 con architettura e runtime; 11-13 con ciclo di vita e permessi; 14 come prova scritta breve; 15 e 16 nelle prime due ore, 17 nella quarta, 18 nella quinta; 19 come compito di realtà; 20 a fine lezione. Gli esercizi 1-11, 13 e 20 si correggono da soli. Nessuno usa il proprio telefono né crea account: il laboratorio 18 si fa sull'emulatore di Android Studio.</aside>
+</section>
+
+<section class="slide" data-rif="2">
+  <p class="liv" data-l="1">Base · Ripasso delle lezioni precedenti</p>
+  <h2>Ripasso: chat, eventi e polling</h2>
+  <div class="g" style="--c:3">
+    <div class="poll" data-id="tpsi5-android-rip1" data-tipo="quiz" data-risposta="B">
+      <p class="q" style="font-size:26px">Sul server della chat, readLine() restituisce null. Che cosa vuol dire?</p>
+      <ol><li>riga vuota</li><li>socket chiuso</li><li>timeout</li><li>errore</li></ol>
+      <p class="why">null è la fine del flusso: l'altro capo ha chiuso. Una riga vuota arriva come "".</p>
+    </div>
+    <div class="poll" data-id="tpsi5-android-rip2" data-tipo="quiz" data-risposta="B">
+      <p class="q" style="font-size:26px">In quale direzione viaggiano i Server-Sent Events?</p>
+      <ol><li>nei due sensi</li><li>dal server</li><li>dal client</li><li>nessuna</li></ol>
+      <p class="why">Solo dal server al browser, su una risposta HTTP che non finisce. Per i due sensi serve WebSocket.</p>
+    </div>
+    <div class="poll" data-id="tpsi5-android-rip3" data-tipo="quiz" data-risposta="B">
+      <p class="q" style="font-size:26px">300 telefoni chiedono novità ogni 5 secondi. Quante richieste al secondo?</p>
+      <ol><li>15</li><li>60</li><li>300</li><li>1500</li></ol>
+      <p class="why">300 ÷ 5 = 60 richieste al secondo, anche quando non c'è niente di nuovo. Su un telefono, ognuna accende anche la radio.</p>
+    </div>
+  </div>
+  <aside class="notes">Ripasso distanziato della lezione su socket e WebSocket. Il terzo quiz collega il costo del polling per il server al costo per la batteria del telefono, il tema della slide 4.</aside>
+</section>
+
+<section class="slide" data-rif="6">
+  <p class="liv" data-l="1">Base · Abbina</p>
+  <h2>Abbina ogni sensore a ciò che rende possibile</h2>
+  <dl class="puzzle-abbina" data-id="tpsi5-android-sensori">
+    <dt>Accelerometro</dt><dd>Contare i passi e capire se il telefono è in verticale</dd>
+    <dt>Giroscopio</dt><dd>Seguire la rotazione per la realtà aumentata</dd>
+    <dt>GNSS (GPS, Galileo)</dt><dd>Calcolare la posizione dai segnali dei satelliti</dd>
+    <dt>Magnetometro</dt><dd>Far funzionare la bussola</dd>
+    <dt>Sensore di prossimità</dt><dd>Spegnere lo schermo vicino all'orecchio</dd>
+    <dt>Sensore di luce</dt><dd>Regolare da solo la luminosità dello schermo</dd>
+  </dl>
+  <aside class="notes">Domanda di rilancio: quali di questi dati sono sensibili per la privacy? Soprattutto la posizione: per questo Android chiede un permesso pericoloso (slide 14).</aside>
+</section>
+
+<section class="slide" data-rif="11">
+  <p class="liv" data-l="1">Base · Abbina</p>
+  <h2>Abbina ogni pezzo di un'app Android al suo compito</h2>
+  <dl class="puzzle-abbina" data-id="tpsi5-android-componenti">
+    <dt>Activity</dt><dd>Una schermata con cui l'utente interagisce</dd>
+    <dt>Service</dt><dd>Lavoro senza interfaccia, come la musica in riproduzione</dd>
+    <dt>BroadcastReceiver</dt><dd>Reagisce a eventi di sistema, come «batteria scarica»</dd>
+    <dt>ContentProvider</dt><dd>Condivide dati con altre app, come la rubrica</dd>
+    <dt>Intent</dt><dd>Il messaggio che chiede di avviare un componente</dd>
+    <dt>AndroidManifest.xml</dt><dd>Dichiara componenti e permessi dell'app</dd>
+  </dl>
+  <aside class="notes">I quattro componenti fondamentali sono i primi quattro; l'Intent li collega e il manifest li dichiara. Nella nostra app useremo due Activity e un Intent per passare dall'una all'altra.</aside>
+</section>
+
+<section class="slide" data-rif="9">
+  <p class="liv" data-l="1">Base · Metti in ordine</p>
+  <h2>Tocchi «Scatta»: metti in ordine il viaggio della richiesta</h2>
+  <ol class="puzzle-ordina" data-id="tpsi5-android-scatta">
+    <li>L'app chiama le API della fotocamera del framework</li>
+    <li>Il framework passa la richiesta al servizio di sistema della fotocamera, via Binder</li>
+    <li>Il servizio di sistema usa l'HAL della fotocamera del produttore</li>
+    <li>L'HAL comunica con il driver nel kernel Linux</li>
+    <li>Il driver comanda il sensore e l'immagine risale fino all'app</li>
+  </ol>
+  <aside class="notes">L'app non tocca mai l'hardware direttamente. Domanda: in quale punto Android controlla che l'app abbia il permesso CAMERA? Nel servizio di sistema, prima di aprire la fotocamera.</aside>
+</section>
+
+<section class="slide" data-rif="10">
+  <p class="liv" data-l="1">Base · Metti in ordine</p>
+  <h2>Metti in ordine il viaggio del codice, dal PC al telefono</h2>
+  <ol class="puzzle-ordina" data-id="tpsi5-android-viaggio">
+    <li>Scrivi MainActivity.kt in Android Studio</li>
+    <li>kotlinc lo compila in file .class</li>
+    <li>D8 traduce i .class in classes.dex</li>
+    <li>Gradle crea il pacchetto AAB firmato</li>
+    <li>Google Play genera l'APK adatto al telefono</li>
+    <li>ART esegue classes.dex sul telefono</li>
+  </ol>
+  <aside class="notes">Nella pratica Gradle comanda anche kotlinc e D8: tutto parte con un clic su Run. Per provare un'app senza store si installa direttamente un APK, come fa Android Studio sull'emulatore.</aside>
+</section>
+
+<section class="slide" data-rif="5">
+  <p class="liv" data-l="2">Intermedio · Fai il conto</p>
+  <h2>Batteria e schermo: completa i conti</h2>
+  <div class="g" style="--c:2;grid-template-columns:1fr 1.2fr">
+    <div class="col">
+      <p class="small">Un telefono ha una batteria da <b>4000 mAh a 3,85 V</b> e uno schermo da <b>480 dpi</b>. Un video consuma circa <b>2 W</b>.</p>
+      <p class="small">Usa le formule delle slide 4 e 5: Wh = mAh × V ÷ 1000 e px = dp × dpi ÷ 160.</p>
+      <div class="callout hl small">I px cambiano con la densità; la misura in mm no: è lo scopo del dp.</div>
+    </div>
+    <div class="puzzle-completa">
+      <p>Energia: 4000 × 3,85 ÷ 1000 = <span class="blank" data-risposta="15,4|15.4" style="--w:5ch"></span> Wh</p>
+      <p>Ore di video: 15,4 ÷ 2 = <span class="blank" data-risposta="7,7|7.7" style="--w:4ch"></span> h</p>
+      <p>Un pulsante da 48 dp: 48 × 480 ÷ 160 = <span class="blank" data-risposta="144" style="--w:4ch"></span> px</p>
+      <p>Un'icona da 24 dp: <span class="blank" data-risposta="72" style="--w:4ch"></span> px</p>
+      <p>Fattore di densità a 480 dpi: <span class="blank" data-risposta="3|3x|3×" style="--w:3ch"></span></p>
+      <p>Il pulsante misura: 48 ÷ 160 × 25,4 ≈ <span class="blank" data-risposta="7,6|7.6" style="--w:4ch"></span> mm</p>
+    </div>
+  </div>
+  <aside class="notes">15,4 Wh; 7,7 ore; 144 px; 24 × 3 = 72 px; 480 ÷ 160 = 3 (xxhdpi); 7,6 mm, uguale su ogni schermo. Domanda di rilancio: la stessa batteria da 4000 mAh con celle a 4,45 V? 17,8 Wh: per questo si confrontano i Wh.</aside>
+</section>
+
+<section class="slide" data-rif="4">
+  <p class="liv" data-l="2">Intermedio · Quiz a trabocchetto</p>
+  <h2>Un'app deve inviare 10 piccoli dati in 10 minuti. Quale strategia consuma più batteria?</h2>
+  <div class="poll" data-id="tpsi5-android-batching" data-tipo="quiz" data-risposta="A">
+    <ol><li>Un invio ogni minuto, appena il dato è pronto</li><li>Un unico invio con tutti i dati alla fine</li><li>Due invii, uno ogni cinque minuti</li><li>Sono uguali: conta solo il numero di byte</li></ol>
+    <p class="why">Dopo ogni invio il modem resta per alcuni secondi in uno stato ad alto consumo. Dieci invii separati pagano dieci volte questa coda: conviene raggruppare (batching).</p>
+  </div>
+  <aside class="notes">Il tranello è la D: chi ragiona da PC pensa solo ai byte. Le linee guida Android consigliano di raggruppare le richieste di rete e rimandare quelle non urgenti. Per una chat invece serve immediatezza: notifiche push, su un canale condiviso da tutte le app.</aside>
+</section>
+
+<section class="slide" data-rif="7">
+  <p class="liv" data-l="2">Intermedio · Quiz a trabocchetto</p>
+  <h2>Quale affermazione sulle app ibride è corretta?</h2>
+  <div class="poll" data-id="tpsi5-android-ibride" data-tipo="quiz" data-risposta="C">
+    <ol><li>Sono compilate in codice macchina come le native</li><li>Funzionano solo quando c'è connessione</li><li>Mostrano pagine web in una WebView dentro un'app installabile dagli store</li><li>Non possono essere pubblicate su Google Play</li></ol>
+    <p class="why">Un'app ibrida è un contenitore nativo con dentro una WebView: interfaccia in HTML, CSS e JavaScript, di solito inclusi nel pacchetto. Funziona anche offline e va sugli store.</p>
+  </div>
+  <aside class="notes">La B è il tranello più frequente: si confonde l'ibrida con un sito. La A descrive meglio Flutter, che compila il Dart in codice nativo. Un'azienda sceglie l'ibrida quando ha già un sito e un gruppo web, e vuole tempi brevi.</aside>
+</section>
+
+<section class="slide" data-rif="8">
+  <p class="liv" data-l="2">Intermedio · Dividi in categorie</p>
+  <h2>Quale strada sceglieresti per ogni progetto?</h2>
+  <div class="puzzle-categorie" data-id="tpsi5-android-strade">
+    <div class="cat"><h4>Nativa</h4><ul><li>Un gioco 3D che usa tutta la GPU</li><li>Un'app di allenamento che legge i sensori ogni secondo</li></ul></div>
+    <div class="cat"><h4>Web app o PWA</h4><ul><li>Il menù del bar, da guardare senza installare nulla</li><li>Gli orari della mensa, anche senza rete</li></ul></div>
+    <div class="cat"><h4>Ibrida</h4><ul><li>Un'azienda ha già il sito e vuole andare sugli store in poche settimane</li><li>Le pagine del sito della scuola in un'app installabile</li></ul></div>
+    <div class="cat"><h4>Multipiattaforma</h4><ul><li>Due sviluppatori, Android e iPhone, un solo codice</li><li>Un'app con fotocamera per Android e iOS, senza budget per due gruppi</li></ul></div>
+  </div>
+  <aside class="notes">Accettare spostamenti motivati: per esempio gli orari della mensa possono stare anche in un'ibrida. In verifica conta il perché, legato ai vincoli: hardware usato, sistemi, competenze, budget, tempi, offline.</aside>
+</section>
+
+<section class="slide" data-rif="10">
+  <p class="liv" data-l="2">Intermedio · Quiz a trabocchetto</p>
+  <h2>Che cosa esegue davvero ART sul telefono?</h2>
+  <div class="poll" data-id="tpsi5-android-art" data-tipo="quiz" data-risposta="C">
+    <ol><li>I file .class, come la JVM del PC</li><li>Il sorgente Kotlin, interpretato riga per riga</li><li>Bytecode DEX, compilato in parte in codice macchina</li><li>Codice JavaScript prodotto da Kotlin</li></ol>
+    <p class="why">Nell'app finisce classes.dex, non i .class. ART lo interpreta, lo compila al volo (JIT) e compila in anticipo (AOT) i metodi usati più spesso.</p>
+  </div>
+  <aside class="notes">Il tranello è la A: «Android usa Java, quindi c'è una JVM». Android usa il linguaggio e buona parte delle API, non la JVM. La D è plausibile perché Kotlin può produrre JavaScript (Kotlin/JS), ma non per Android.</aside>
+</section>
+
+<section class="slide" data-rif="12">
+  <p class="liv" data-l="2">Intermedio · Esempio da completare</p>
+  <h2>Completa le chiamate del ciclo di vita</h2>
+  <div class="g" style="--c:2;grid-template-columns:1fr 1.4fr">
+    <div class="col">
+      <p class="small">Un'app ha un contatore in una variabile dell'Activity, <b>senza</b> onSaveInstanceState. L'utente la apre, tocca 5 volte, preme Home, torna, ruota il telefono e alla fine preme Indietro.</p>
+      <p class="small">Usa la tabella della slide 12 e il metodo dell'esempio svolto.</p>
+    </div>
+    <div class="puzzle-completa">
+      <p>Apre: onCreate → <span class="blank" data-risposta="onStart" style="--w:9ch"></span> → onResume</p>
+      <p>Home: <span class="blank" data-risposta="onPause" style="--w:9ch"></span> → onStop</p>
+      <p>Torna: <span class="blank" data-risposta="onRestart" style="--w:10ch"></span> → onStart → onResume</p>
+      <p>Ruota: onPause → onStop → <span class="blank" data-risposta="onDestroy" style="--w:10ch"></span> → onCreate → onStart → onResume</p>
+      <p>Il contatore dopo la rotazione vale: <span class="blank" data-risposta="0" style="--w:3ch"></span></p>
+      <p>Indietro: onPause → onStop → <span class="blank" data-risposta="onDestroy" style="--w:10ch"></span></p>
+    </div>
+  </div>
+  <aside class="notes">In tutto 17 chiamate, come nel laboratorio 17 (provato con JDK 21). Dopo Home e il ritorno il contatore vale ancora 5: l'Activity non è stata distrutta. Solo la rotazione lo azzera.</aside>
+</section>
+
+<section class="slide" data-rif="13">
+  <p class="liv" data-l="2">Intermedio · Trova l'errore</p>
+  <h2>Questa app ha tre errori: trovali</h2>
+  <div class="g" style="--c:2;grid-template-columns:1.3fr 1fr">
+    <div class="col">
+      <pre class="code" style="font-size:17px;line-height:1.42;padding:12px 18px"><span class="c">&lt;!-- AndroidManifest.xml --&gt;</span>
+&lt;uses-permission android:name=<span class="s">"android.permission.CAMERA"</span>/&gt;</pre>
+      <pre class="code" style="font-size:17px;line-height:1.42;padding:12px 18px"><span class="k">class</span> MainActivity : AppCompatActivity() {
+  <span class="k">private var</span> contatore = 0
+  <span class="k">override fun</span> onCreate(savedInstanceState: Bundle?) {
+    <span class="k">super</span>.onCreate(savedInstanceState)
+    contatore = savedInstanceState?.getInt(<span class="s">"conta"</span>) ?: 0
+  }
+  <span class="k">override fun</span> onSaveInstanceState(outState: Bundle) {
+    <span class="k">super</span>.onSaveInstanceState(outState)
+    outState.putInt(<span class="s">"contatore"</span>, contatore)
+  }
+  <span class="k">fun</span> scatta() { apriFotocamera() }       <span class="c">// al tocco</span>
+  <span class="k">fun</span> menu() { scaricaMenu(<span class="s">"https://…/api/menu"</span>) }
+}</pre>
+    </div>
+    <div class="col">
+      <p class="small">Sintomi: ruotando, il contatore torna a 0; il menù del bar non si scarica mai; toccando «Scatta» l'app si chiude.</p>
+      <details class="soluzione"><summary>Soluzione</summary>1) La chiave è diversa: si salva «contatore» e si legge «conta», che non esiste, quindi vale 0. Serve la stessa chiave. 2) Nel manifest manca <b>INTERNET</b>: è un permesso normale, ma va dichiarato, altrimenti nessuna connessione parte. 3) CAMERA è pericoloso: dichiararlo non basta, va chiesto a runtime con <code>registerForActivityResult</code> prima di aprire la fotocamera, altrimenti SecurityException.</details>
+    </div>
+  </div>
+  <aside class="notes">apriFotocamera e scaricaMenu sono metodi dell'app, non di Android. Il primo errore è il più insidioso: il codice compila e non dà errori, semplicemente non funziona. Consiglio da dare: le chiavi del Bundle in una costante, per esempio const val CHIAVE = "contatore" fuori dalla classe. Senza INTERNET le librerie di rete di Android lanciano un'eccezione con il messaggio «Permission denied (missing INTERNET permission?)».</aside>
+</section>
+
+<section class="slide" data-rif="14">
+  <p class="liv" data-l="2">Intermedio · Dividi in categorie</p>
+  <h2>Permesso normale o pericoloso?</h2>
+  <div class="puzzle-categorie" data-id="tpsi5-android-permessi">
+    <div class="cat"><h4>Normale: basta il manifest</h4><ul><li>INTERNET</li><li>VIBRATE</li><li>ACCESS_NETWORK_STATE</li></ul></div>
+    <div class="cat"><h4>Pericoloso: si chiede a runtime</h4><ul><li>CAMERA</li><li>ACCESS_FINE_LOCATION</li><li>RECORD_AUDIO</li><li>READ_CONTACTS</li><li>POST_NOTIFICATIONS</li></ul></div>
+  </div>
+  <aside class="notes">INTERNET è la sorpresa: qualunque app usa la rete senza chiedere nulla all'utente. POST_NOTIFICATIONS è pericoloso da Android 13: prima le notifiche erano permesse a tutti. ACCESS_NETWORK_STATE permette solo di sapere se c'è rete e di che tipo.</aside>
+</section>
+
+<section class="slide" data-rif="3">
+  <p class="liv" data-l="2">Intermedio · Domande da verifica</p>
+  <h2>Rispondi in 3-4 righe, poi confronta con la soluzione</h2>
+  <div class="g" style="--c:2">
+    <div class="col">
+      <p class="small"><b>1.</b> Elenca tre vincoli di uno smartphone rispetto a un PC e, per ognuno, una conseguenza sul codice.</p>
+      <details class="soluzione"><summary>Soluzione</summary>Energia: raggruppare le richieste di rete e non tenere sveglio il processore. Rete instabile: timeout, nuovi tentativi, dati in locale. Schermo piccolo e denso: misure in dp, bersagli da 48 dp, testo in sp.</details>
+      <p class="small"><b>2.</b> Perché per confrontare due batterie si usano i Wh e non i mAh?</p>
+      <details class="soluzione"><summary>Soluzione</summary>L'energia dipende anche dalla tensione: Wh = mAh × V ÷ 1000. Due batterie con gli stessi mAh ma volt diversi contengono energie diverse.</details>
+      <p class="small"><b>3.</b> Che differenza c'è tra un'app ibrida e una multipiattaforma?</p>
+      <details class="soluzione"><summary>Soluzione</summary>L'ibrida mostra pagine web in una WebView dentro un contenitore nativo. La multipiattaforma (Flutter, React Native, Kotlin Multiplatform) usa un solo codice per due sistemi, ma l'interfaccia è disegnata o resa con componenti nativi, non in una pagina web.</details>
+    </div>
+    <div class="col">
+      <p class="small"><b>4.</b> Descrivi i livelli dell'architettura di Android, dal basso.</p>
+      <details class="soluzione"><summary>Soluzione</summary>Kernel Linux (driver, processi, memoria, Binder); HAL (interfacce verso l'hardware); ART e librerie native; framework con le API Java e Kotlin; app.</details>
+      <p class="small"><b>5.</b> Che cosa succede a un'Activity quando si ruota il telefono? Come si conserva un dato?</p>
+      <details class="soluzione"><summary>Soluzione</summary>Viene distrutta e ricreata: onPause, onStop, onDestroy, poi onCreate, onStart, onResume. Le variabili ripartono da capo. Si salva il dato in onSaveInstanceState dentro un Bundle e lo si rilegge in onCreate (o si usa un ViewModel).</details>
+      <p class="small"><b>6.</b> Come protegge Android un'app dalle altre?</p>
+      <details class="soluzione"><summary>Soluzione</summary>Con la sandbox: ogni app ha un proprio utente Linux e un processo separato, i suoi file sono privati, SELinux limita i processi, gli aggiornamenti devono avere la stessa firma. Per uscire dalla gabbia servono permessi.</details>
+    </div>
+  </div>
+  <aside class="notes">Come prova scritta: 30 minuti, 6 domande da 1,5 punti più 1 punto per il lessico. Alla 1 vale di più chi lega ogni vincolo a una scelta concreta; alla 5 chi scrive la sequenza completa delle chiamate.</aside>
+</section>
+
+<section class="slide lab" data-rif="5">
+  <p class="lab-tag">Al computer <span class="time">· 30 minuti</span></p>
+  <p class="liv" data-l="3">Avanzato · Laboratorio</p>
+  <h2>Densità e batteria, calcolate in Java</h2>
+  <div class="cols-2">
+    <div class="stack">
+      <ol class="steps small">
+        <li>Nella cartella <b>u4-mobile</b> crea <b>Densita.java</b> con il metodo <code>static double px(double dp, int dpi)</code>.</li>
+        <li>Nel main stampa, per 48 dp, i px a 160, 240, 320, 480 e 640 dpi, e la misura in mm: <code>48 / 160.0 * 25.4</code>.</li>
+        <li>Crea <b>Autonomia.java</b> con <code>record Scenario(String nome, double watt)</code>: video 1,5 W, navigatore 3,5 W, gioco 5,5 W, standby 0,035 W.</li>
+        <li>Con una batteria da 5000 mAh a 3,85 V stampa le ore di ogni scenario e i giorni di standby.</li>
+        <li>Copia l'output dei due programmi in <b>mobile.txt</b>.</li>
+      </ol>
+    </div>
+    <div class="stack">
+      <pre class="code" style="font-size:18px;line-height:1.45;padding:12px 18px"><span class="c">$ java Autonomia.java</span>
+Batteria: 19,25 Wh
+Video in Wi-Fi: 12,8 h
+Navigatore con GPS: 5,5 h
+...</pre>
+      <div class="check"><b>Controllo:</b> 48, 72, 96, 144 e 192 px, sempre 7,6 mm. Batteria 19,25 Wh; video 12,8 h, navigatore 5,5 h, gioco 3,5 h, standby 550 h, circa 22,9 giorni.</div>
+    </div>
+  </div>
+  <aside class="notes">Provato con JDK 21. Soluzione: static double px(double dp, int dpi) { return dp * dpi / 160.0; } e nel main un for sui dpi con System.out.printf("%d dpi: %.0f px, %.1f mm%n", dpi, px(48, dpi), 48 / 160.0 * 25.4). printf usa la virgola o il punto decimale secondo le impostazioni del PC. Attenzione alla divisione intera: 48 / 160 * 25.4 dà 0.0. I consumi in watt sono valori di esempio, non misure di un telefono preciso. I record (Java 16) fanno da ponte verso le data class di Kotlin della prossima lezione.</aside>
+</section>
+
+<section class="slide lab" data-rif="6">
+  <p class="lab-tag">Al computer <span class="time">· 20 minuti</span></p>
+  <p class="liv" data-l="3">Avanzato · Laboratorio</p>
+  <h2>Una pagina vista da un telefono con la rete lenta</h2>
+  <div class="cols-2">
+    <div class="stack">
+      <ol class="steps small">
+        <li>Apri in Chrome o Edge la pagina indicata dal docente (per esempio il sito della scuola) e premi F12.</li>
+        <li>Attiva la barra dei dispositivi (Ctrl+Maiusc+M) e scegli un modello di telefono.</li>
+        <li>Nella scheda <b>Network</b> spunta Disable cache, ricarica e annota il tempo di Load e i kB trasferiti.</li>
+        <li>Nel menu della limitazione di rete scegli un profilo lento (Slow 4G o 3G) e ricarica.</li>
+        <li>Scrivi i due tempi, i kB e la risorsa più pesante in <b>rete-mobile.txt</b>.</li>
+      </ol>
+    </div>
+    <div class="stack">
+      <div class="card soft"><p class="tag">Che cosa guardare</p><p class="small">In fondo alla scheda Network: <b>transferred</b> (quanti dati) e <b>Load</b> (quanto tempo). Ordina la colonna Size per trovare la risorsa più pesante.</p></div>
+      <div class="check"><b>Controllo:</b> i kB trasferiti restano quasi uguali, ma con la rete lenta il tempo di caricamento cresce di molte volte. La pagina è la stessa: cambia la rete.</div>
+    </div>
+  </div>
+  <aside class="notes">I nomi dei profili cambiano tra le versioni di Chrome (No throttling, Fast 4G, Slow 4G, 3G, Offline): va bene qualunque profilo lento. Di solito pesano di più immagini e JavaScript. Si carica una pagina normalmente, come farebbe qualunque visitatore: nessuna prova su server altrui. Estensione: scheda Lighthouse, categoria Performance, dispositivo Mobile. Provare anche il profilo Offline: che cosa mostra una pagina che non è una PWA?</aside>
+</section>
+
+<section class="slide lab" data-rif="12">
+  <p class="lab-tag">Al computer <span class="time">· 30 minuti</span></p>
+  <p class="liv" data-l="3">Avanzato · Laboratorio</p>
+  <h2>Il ciclo di vita, simulato in Java</h2>
+  <div class="cols-2">
+    <pre class="code" style="font-size:17px;line-height:1.42;padding:14px 18px;align-self:start"><span class="k">public class</span> CicloVita {
+  <span class="k">enum</span> Stato { CREATA, AVVIATA, ATTIVA, FERMA, DISTRUTTA }
+  Stato stato;
+  <span class="k">int</span> chiamate, contatore;
+
+  <span class="k">void</span> cb(String nome) { System.out.println(nome); chiamate++; }
+
+  <span class="k">void</span> apri() {
+    cb(<span class="s">"onCreate"</span>); contatore = 0;
+    cb(<span class="s">"onStart"</span>); cb(<span class="s">"onResume"</span>);
+    stato = Stato.ATTIVA;
+  }
+  <span class="k">void</span> home() { cb(<span class="s">"onPause"</span>); cb(<span class="s">"onStop"</span>); stato = Stato.FERMA; }
+  <span class="c">// da scrivere: torna(), ruota(), indietro()</span>
+}</pre>
+    <div class="stack">
+      <ol class="steps small">
+        <li>Crea <b>CicloVita.java</b> con il codice qui a fianco.</li>
+        <li>Scrivi <code>torna()</code>, <code>ruota()</code> e <code>indietro()</code> seguendo la tabella della slide 12. <code>ruota()</code> può richiamare <code>apri()</code>.</li>
+        <li>Nel main: apri, porta il contatore a 7, home, torna, ruota, indietro. Stampa il contatore prima e dopo la rotazione, poi chiamate e stato.</li>
+      </ol>
+      <div class="check"><b>Controllo:</b> prima di ruotare il contatore vale 7, dopo vale 0. In tutto <b>17</b> chiamate, l'ultima è onDestroy e lo stato finale è DISTRUTTA.</div>
+    </div>
+  </div>
+  <aside class="notes">Provato con JDK 21. Soluzione: void torna() { cb("onRestart"); cb("onStart"); cb("onResume"); stato = Stato.ATTIVA; } void ruota() { cb("onPause"); cb("onStop"); cb("onDestroy"); apri(); } void indietro() { cb("onPause"); cb("onStop"); cb("onDestroy"); stato = Stato.DISTRUTTA; }. Conteggio: apri 3, home 2, torna 3, ruota 6, indietro 3. Estensione: lanciare IllegalStateException se si chiama torna() quando lo stato non è FERMA; aggiungere un campo salvato che ruota() conserva, come farebbe onSaveInstanceState.</aside>
+</section>
+
+<section class="slide lab" data-rif="11">
+  <p class="lab-tag">Al computer <span class="time">· 40 minuti</span></p>
+  <p class="liv" data-l="3">Avanzato · Laboratorio</p>
+  <h2>Android dentro l'emulatore: versione, permessi e sandbox</h2>
+  <div class="cols-2">
+    <div class="stack">
+      <ol class="steps small">
+        <li>Apri Android Studio. Dalla schermata iniziale: More Actions, <b>Virtual Device Manager</b>. Crea un telefono con un'immagine di sistema <b>Google APIs</b>, senza Play Store, e avvialo.</li>
+        <li>Nell'emulatore apri le Impostazioni: annota versione di Android e data della patch di sicurezza.</li>
+        <li>Cerca «autorizzazioni»: quali app possono usare fotocamera e posizione?</li>
+        <li>In un terminale lancia i comandi qui a fianco con <b>adb</b>, che è nell'SDK di Android Studio.</li>
+        <li>Scrivi tutto in <b>emulatore.txt</b>: versione, permessi, tre app con il loro utente Linux.</li>
+      </ol>
+    </div>
+    <div class="stack">
+      <pre class="code" style="font-size:17px;line-height:1.42;padding:12px 18px"><span class="c">$ adb shell getprop ro.build.version.release</span>
+<span class="c">$ adb shell getprop ro.build.version.sdk</span>
+<span class="c">$ adb shell ps -A -o USER,PID,NAME</span>
+u0_a110    2215 com.android.deskclock
+u0_a125    2380 com.android.messaging</pre>
+      <div class="check"><b>Controllo:</b> la versione di getprop è quella delle Impostazioni. Ogni app ha un utente diverso del tipo <code>u0_a…</code>; i processi di sistema girano come system o root. È la sandbox.</div>
+    </div>
+  </div>
+  <aside class="notes">Le righe di ps sono un esempio: numeri e app cambiano a ogni avvio. Non serve nessun account: l'immagine Google APIs non ha il Play Store. Su Windows adb è in %LOCALAPPDATA%\Android\Sdk\platform-tools; per filtrare l'elenco: adb shell ps -A -o USER,PID,NAME | findstr u0_a. L'emulatore richiede la virtualizzazione attiva nel BIOS e qualche GB di RAM libera: verificare prima con il tecnico. Se i PC non reggono l'emulatore, demo del docente sulla LIM. Questi comandi non sono stati provati nell'ambiente in cui è stata preparata la lezione: provarli prima in laboratorio. Nessuno usa il proprio telefono: sul telefono personale ci sono dati privati che non si mostrano in classe.</aside>
+</section>
+
+<section class="slide lab" data-rif="8">
+  <p class="lab-tag">Compito di realtà <span class="time">· in gruppo, 4 ore</span></p>
+  <p class="liv" data-l="4">Avanzato · Compito di realtà</p>
+  <h2>L'app delle uscite didattiche</h2>
+  <p class="small">La scuola vuole un'app per le uscite didattiche: programma della giornata, punto di ritrovo, avvisi del docente in tempo reale, e deve funzionare anche dove la rete non c'è. Fatte le opportune ipotesi aggiuntive, progettate la soluzione e realizzatene un prototipo.</p>
+  <div class="g" style="--c:3">
+    <div class="card soft">
+      <p class="tag">1 · Pratica: fate</p>
+      <p class="small">Un prototipo web della schermata principale (programma, ritrovo, avvisi), con bersagli da almeno 48 dp e dati inventati, provato in DevTools con un modello di telefono e una rete lenta.</p>
+      <p class="tiny"><b>Rubrica (4 punti):</b> funziona 2 · misure e leggibilità 1 · prova con rete lenta 1</p>
+    </div>
+    <div class="card soft">
+      <p class="tag">2 · Scritto: documentate</p>
+      <p class="small">Due pagine: la strada scelta (nativa, PWA, ibrida, multipiattaforma) con le alternative scartate; come arrivano gli avvisi; come funziona offline; quali permessi servono e perché; una stima dell'energia.</p>
+      <p class="tiny"><b>Rubrica (4 punti):</b> conoscenze 1 · analisi del caso 1 · completezza 1 · argomentazione 1</p>
+    </div>
+    <div class="card soft">
+      <p class="tag">3 · Orale: discutete</p>
+      <p class="small">5 minuti a gruppo: mostrate il prototipo, poi rispondete a una domanda del docente su un caso limite («in montagna non c'è rete e l'orario del pullman cambia: che cosa vede lo studente?»).</p>
+      <p class="tiny"><b>Rubrica (2 punti):</b> spiega le scelte 1 · risponde sul caso limite 1</p>
+    </div>
+  </div>
+  <aside class="notes">Soluzione attesa, non unica: una PWA (un solo codice, nessuno store) che salva il programma sul telefono per l'uso offline e riceve gli avvisi con SSE quando c'è rete, mostrando l'ora dell'ultimo aggiornamento; oppure una multipiattaforma se si vogliono notifiche push affidabili anche ad app chiusa. Punto di privacy da far emergere: la posizione degli studenti è un dato personale; il prototipo mostra solo il punto di ritrovo fisso, senza tracciare nessuno. Dati inventati, nessun nome reale. Lo scritto segue i quattro indicatori della seconda prova dell'Esame di Stato. Livelli: base (6), intermedio (7-8), avanzato (9-10).</aside>
+</section>
+
+<section class="slide" data-rif="17">
+  <p class="liv" data-l="1">Base · Biglietto d'uscita</p>
+  <h2>Trascina le parole prima di uscire</h2>
+  <div class="puzzle-trascina" data-id="tpsi5-android-uscita" data-extra="JVM|px|nativa">
+    <p>L'energia di una batteria si confronta in <span class="slot" data-risposta="Wh"></span>, non solo in mAh.</p>
+    <p>L'unità di Android che non dipende dalla densità si chiama <span class="slot" data-risposta="dp"></span>.</p>
+    <p>Un'app con pagine web dentro una WebView si dice <span class="slot" data-risposta="ibrida"></span>.</p>
+    <p>Il runtime che esegue il bytecode DEX si chiama <span class="slot" data-risposta="ART"></span>.</p>
+    <p>Dopo una rotazione, l'Activity nuova riceve per prima <span class="slot" data-risposta="onCreate"></span>.</p>
+    <p>I permessi pericolosi si chiedono a <span class="slot" data-risposta="runtime"></span>.</p>
+  </div>
+  <div class="timer" data-min="3"></div>
+  <aside class="notes">Tre minuti. Distrattori: JVM (Android non la usa), px (dipende dalla densità), nativa (non usa una WebView).</aside>
+</section>
+
+<script src="percorso.js"></script>
+</body>
+</html>

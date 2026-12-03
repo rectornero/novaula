@@ -1,0 +1,418 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Esercizi · Socket e WebSocket: la chat · Novaula</title>
+<link rel="stylesheet" href="percorso.css">
+</head>
+<body data-accent="rosa" data-lezione="tpsi5-socket.html">
+
+<section class="slide dark">
+  <div class="head"><p class="kicker">Esercizi · Socket e WebSocket: la chat</p><h2>Prima ripassa, poi allenati, poi mettiti alla prova</h2></div>
+  <p class="small" style="color:var(--night-muted)">Livelli: <b style="color:#7fe0b0">Base</b> ricordare e riconoscere · <b style="color:#9cbcff">Intermedio</b> applicare a un caso · <b style="color:#ffb98a">Avanzato</b> costruire da soli. Laboratori e compito di realtà si consegnano su Google Classroom.</p>
+  <ol class="indice-es" data-auto></ol>
+  <aside class="notes">Ordine consigliato: 1 a inizio lezione; 2-4 con la teoria su socket e protocollo; 6-8 dopo il server multi-client; 9-12 con la parte su HTTP e WebSocket, 5 dopo la slide sui frame; 13 come prova scritta breve; 14 e 15 in laboratorio nelle prime tre ore, 16 e 17 nelle ultime due; 18 al posto del 16 dove Tomcat non si può usare, o come estensione; 19 come compito di realtà; 20 a fine lezione. Gli esercizi 1-7, 9-12 e 20 si correggono da soli. Tutte le prove su 127.0.0.1 o tra i PC del laboratorio, con la porta 5000 indicata dal docente.</aside>
+</section>
+
+<section class="slide" data-rif="2">
+  <p class="liv" data-l="1">Base · Ripasso delle lezioni precedenti</p>
+  <h2>Ripasso: TCP ping, HttpServer e thread</h2>
+  <div class="g" style="--c:3">
+    <div class="poll" data-id="tpsi5-socket-rip1" data-tipo="quiz" data-risposta="B">
+      <p class="q" style="font-size:26px">TCP ping verso una porta chiusa di un host acceso. Che cosa arriva subito?</p>
+      <ol><li>un timeout</li><li>refused</li><li>Echo Reply</li><li>niente</li></ol>
+      <p class="why">L'host risponde che su quella porta nessuno ascolta: ConnectException, connection refused, in pochi millisecondi.</p>
+    </div>
+    <div class="poll" data-id="tpsi5-socket-rip2" data-tipo="quiz" data-risposta="B">
+      <p class="q" style="font-size:26px">In HttpServer, <code>sendResponseHeaders(200, 0)</code> vuol dire che il corpo…</p>
+      <ol><li>è vuoto</li><li>arriva a pezzi</li><li>è in JSON</li><li>è un errore</li></ol>
+      <p class="why">0 vuol dire «lunghezza sconosciuta»: il corpo arriva a pezzi. Il corpo vuoto si indica con -1.</p>
+    </div>
+    <div class="poll" data-id="tpsi5-socket-rip3" data-tipo="quiz" data-risposta="C">
+      <p class="q" style="font-size:26px">Mille connessioni che passano il tempo ad aspettare: quali thread usi?</p>
+      <ol><li>uno solo</li><li>un pool da 4</li><li>virtual thread</li><li>nessuno</li></ol>
+      <p class="why">I virtual thread di Java 21 costano pochissimo mentre aspettano: un thread per connessione torna conveniente.</p>
+    </div>
+  </div>
+  <aside class="notes">Ripasso distanziato della lezione sul ping e di quella su REST. Il secondo quiz prepara l'esempio dei Server-Sent Events, il terzo il server della chat con un thread per client.</aside>
+</section>
+
+<section class="slide" data-rif="3">
+  <p class="liv" data-l="1">Base · Metti in ordine</p>
+  <h2>Metti in ordine la vita di una connessione TCP</h2>
+  <ol class="puzzle-ordina" data-id="tpsi5-socket-vita">
+    <li>Il server crea new ServerSocket(5000)</li>
+    <li>Il server chiama accept() e si blocca</li>
+    <li>Il client crea new Socket(host, 5000): parte l'handshake TCP</li>
+    <li>accept() restituisce un Socket nuovo per quel client</li>
+    <li>Client e server si scambiano righe di testo</li>
+    <li>Il client chiude: sul server readLine() restituisce null</li>
+  </ol>
+  <aside class="notes">Il passo 3 prima del 2 è un errore comune: se il server non è ancora in ascolto, il client riceve Connection refused. Il Socket del passo 4 è diverso dal ServerSocket, che continua ad ascoltare per gli altri client.</aside>
+</section>
+
+<section class="slide" data-rif="7">
+  <p class="liv" data-l="1">Base · Abbina</p>
+  <h2>Abbina ogni pezzo di codice al suo compito</h2>
+  <dl class="puzzle-abbina" data-id="tpsi5-socket-pezzi">
+    <dt>server.accept()</dt><dd>Aspetta un client e restituisce il suo Socket</dd>
+    <dt>new PrintWriter(os, true, UTF_8)</dt><dd>Scrive righe e le manda subito</dd>
+    <dt>readLine() == null</dt><dd>L'altro capo ha chiuso la connessione</dd>
+    <dt>ConcurrentHashMap.newKeySet()</dt><dd>Un Set che più thread possono modificare insieme</dd>
+    <dt>finally</dt><dd>Toglie il client dalla lista anche dopo un errore</dd>
+  </dl>
+  <aside class="notes">Far dire a voce, per ogni coppia, che cosa succede senza quel pezzo: senza autoflush il client non riceve; senza il Set concorrente si rischia ConcurrentModificationException durante l'inoltro; senza finally restano client fantasma.</aside>
+</section>
+
+<section class="slide" data-rif="5">
+  <p class="liv" data-l="1">Base · Dividi in categorie</p>
+  <h2>Chi manda ogni riga del protocollo della chat?</h2>
+  <div class="puzzle-categorie" data-id="tpsi5-socket-chi">
+    <div class="cat"><h4>Lo manda il client</h4><ul><li>NICK anna</li><li>MSG ciao a tutti</li><li>QUIT</li></ul></div>
+    <div class="cat"><h4>Lo manda il server</h4><ul><li>OK benvenuto anna</li><li>ERR comando sconosciuto</li><li>INFO bruno entra</li><li>MSG anna ciao a tutti</li></ul></div>
+  </div>
+  <aside class="notes">La carta «MSG anna ciao a tutti» è il tranello: anche il client manda MSG, ma senza nick. È il server che aggiunge il nome del mittente prima di inoltrare: così nessuno può firmarsi con il nome di un altro.</aside>
+</section>
+
+<section class="slide" data-rif="13">
+  <p class="liv" data-l="1">Base · Abbina</p>
+  <h2>Abbina ogni opcode al suo frame WebSocket</h2>
+  <dl class="puzzle-abbina" data-id="tpsi5-socket-opcode">
+    <dt>0x1</dt><dd>Frame di testo UTF-8</dd>
+    <dt>0x2</dt><dd>Frame binario</dd>
+    <dt>0x8</dt><dd>Chiusura, con un codice come 1000</dd>
+    <dt>0x9</dt><dd>Ping: «ci sei ancora?»</dd>
+    <dt>0xA</dt><dd>Pong: la risposta al ping</dd>
+  </dl>
+  <aside class="notes">Opcode dalla RFC 6455, sezione 5.2. Esiste anche 0x0, continuazione, per un messaggio diviso in più frame. 0xA è 10 in esadecimale.</aside>
+</section>
+
+<section class="slide" data-rif="6">
+  <p class="liv" data-l="2">Intermedio · Quiz a trabocchetto</p>
+  <h2>ServerEco sta servendo un client. Se ne collega un secondo: che cosa succede?</h2>
+  <div class="poll" data-id="tpsi5-socket-secondo" data-tipo="quiz" data-risposta="B">
+    <ol><li>Riceve subito Connection refused</li><li>Si connette, ma non riceve risposte finché il primo non esce</li><li>I due client vengono serviti a turno, una riga ciascuno</li><li>Il server va in errore e si chiude</li></ol>
+    <p class="why">L'handshake lo completa il sistema operativo, che mette la connessione in coda (backlog). Il server però è fermo nel while del primo client e chiama di nuovo accept() solo quando quel client chiude.</p>
+  </div>
+  <aside class="notes">Molti rispondono A: invece la connessione riesce, ed è proprio questo che inganna. Provato con JDK 21: il secondo client si collega e non riceve nulla; appena il primo chiude, il server risponde anche alle righe che il secondo aveva già mandato. Soluzione: un thread per client.</aside>
+</section>
+
+<section class="slide" data-rif="8">
+  <p class="liv" data-l="2">Intermedio · Esempio da completare</p>
+  <h2>Completa la sessione: che cosa riceve ogni client?</h2>
+  <div class="g" style="--c:2;grid-template-columns:1fr 1.3fr">
+    <div class="col">
+      <p class="small">ServerChat è avviato. Tre client mandano, in quest'ordine:</p>
+      <pre class="code" style="font-size:20px;line-height:1.55;padding:14px 20px">1  dario: NICK dario
+2  elena: NICK elena
+3  elena: MSG ci sei?
+4  fabio: NICK fabio rossi
+5  dario: msg sì
+6  elena: QUIT</pre>
+      <p class="small">Usa lo stesso metodo dell'esempio svolto: per ogni riga, chi riceve che cosa.</p>
+    </div>
+    <div class="puzzle-completa">
+      <p><b>1.</b> dario riceve: OK benvenuto <span class="blank" data-risposta="dario" style="--w:6ch"></span></p>
+      <p><b>2.</b> dario riceve: <span class="blank" data-risposta="INFO" style="--w:5ch"></span> elena entra</p>
+      <p><b>3.</b> dario riceve: MSG <span class="blank" data-risposta="elena" style="--w:6ch"></span> ci sei?</p>
+      <p><b>4.</b> fabio riceve: <span class="blank" data-risposta="ERR" style="--w:5ch"></span> serve NICK nome</p>
+      <p><b>5.</b> dario riceve: ERR comando <span class="blank" data-risposta="sconosciuto" style="--w:11ch"></span></p>
+      <p><b>6.</b> dario riceve: INFO elena <span class="blank" data-risposta="esce" style="--w:5ch"></span></p>
+    </div>
+  </div>
+  <aside class="notes">Sequenza provata con JDK 21. Alla riga 3 elena non riceve nulla: è il mittente. Alla 4 «fabio rossi» contiene uno spazio, quindi non rispetta NICK \w{1,16}: fabio riceve ERR e il server chiude la sua connessione; nessuno riceve INFO fabio entra. Alla 5 il protocollo distingue le maiuscole: «msg» non è un comando, e l'errore torna solo a dario. Domanda di rilancio: alla riga 6 elena riceve qualcosa? No: dopo QUIT il server chiude e basta.</aside>
+</section>
+
+<section class="slide" data-rif="7">
+  <p class="liv" data-l="2">Intermedio · Trova l'errore</p>
+  <h2>Questo server della chat ha tre errori: trovali</h2>
+  <div class="g" style="--c:2;grid-template-columns:1.4fr 1fr">
+    <pre class="code" style="font-size:16px;line-height:1.4;padding:12px 18px;align-self:start"><span class="c">// ServerChat, nel main</span>
+<span class="k">while</span> (<span class="k">true</span>) {
+  Socket s = server.accept();
+  <span class="k">new</span> GestoreClient(s).run();
+}
+<span class="c">// GestoreClient.run()</span>
+<span class="k">try</span> (s; <span class="k">var</span> in = <span class="k">new</span> BufferedReader(<span class="k">new</span> InputStreamReader(s.getInputStream(), UTF_8))) {
+  out = <span class="k">new</span> PrintWriter(s.getOutputStream(), <span class="k">false</span>, UTF_8);
+  String riga = in.readLine();
+  <span class="k">if</span> (riga == <span class="k">null</span> || !riga.matches(<span class="s">"NICK \\w{1,16}"</span>)) { invia(<span class="s">"ERR serve NICK nome"</span>); <span class="k">return</span>; }
+  nick = riga.substring(5);
+  ServerChat.clienti.add(<span class="k">this</span>);
+  invia(<span class="s">"OK benvenuto "</span> + nick);
+  <span class="k">while</span> ((riga = in.readLine()) != <span class="k">null</span> &amp;&amp; !riga.equals(<span class="s">"QUIT"</span>)) {
+    <span class="k">if</span> (riga.startsWith(<span class="s">"MSG "</span>)) ServerChat.inoltra(<span class="s">"MSG "</span> + nick + <span class="s">" "</span> + riga.substring(4), <span class="k">this</span>);
+    <span class="k">else</span> invia(<span class="s">"ERR comando sconosciuto"</span>);
+  }
+  ServerChat.clienti.remove(<span class="k">this</span>);
+  ServerChat.inoltra(<span class="s">"INFO "</span> + nick + <span class="s">" esce"</span>, <span class="k">this</span>);
+} <span class="k">catch</span> (IOException e) {
+  System.out.println(<span class="s">"Connessione persa: "</span> + e.getMessage());
+}</pre>
+    <div class="col">
+      <p class="small">Prova con due client: anna scrive NICK anna e <b>non riceve niente</b>; bruno si collega e non riceve niente nemmeno lui. Corretti i primi due errori, se bruno chiude di colpo anna non riceve mai INFO bruno esce.</p>
+      <details class="soluzione"><summary>Soluzione</summary>1) <code>run()</code> chiamato nel main esegue il gestore nello stesso thread: il server serve un client alla volta. Serve <code>Thread.ofVirtual().start(new GestoreClient(s))</code>. 2) <code>false</code> toglie l'autoflush: le righe restano nel buffer e non partono. Serve <code>true</code>. 3) La rimozione dal Set è dopo il while: se readLine lancia un'eccezione (connessione interrotta) non viene eseguita e il client resta come fantasma. Va nel <b>finally</b>.</details>
+    </div>
+  </div>
+  <aside class="notes">Tutti e tre gli effetti sono stati provati con JDK 21. Il terzo errore si vede solo chiudendo il client di colpo: il server stampa Connessione persa: Connection reset, bruno resta nel Set e nessuno riceve l'avviso. Con QUIT o con una chiusura normale invece readLine dà null, il while finisce e la rimozione avviene: è per questo che il bug passa i test più semplici.</aside>
+</section>
+
+<section class="slide" data-rif="11">
+  <p class="liv" data-l="2">Intermedio · Quiz a trabocchetto</p>
+  <h2>HTTP/1.1 classico: il server ha un messaggio nuovo per te. Come te lo manda?</h2>
+  <div class="poll" data-id="tpsi5-socket-http" data-tipo="quiz" data-risposta="C">
+    <ol><li>Manda una risposta HTTP anche senza richiesta</li><li>Lo scrive in un cookie</li><li>Non può: deve aspettare che il browser chieda</li><li>Con un redirect 302 verso la pagina nuova</li></ol>
+    <p class="why">In HTTP una risposta esiste solo come risposta a una richiesta. Cookie e redirect viaggiano anche loro dentro risposte. Per questo servono polling, SSE o WebSocket.</p>
+  </div>
+  <aside class="notes">La A è il tranello: la connessione TCP può essere ancora aperta (keep-alive), ma il browser scarterebbe dati che non rispondono a una sua richiesta. Il server push di HTTP/2 serviva a mandare file in anticipo, non messaggi all'applicazione, e i browser principali l'hanno disattivato.</aside>
+</section>
+
+<section class="slide" data-rif="16">
+  <p class="liv" data-l="2">Intermedio · Fai il conto</p>
+  <h2>Quanto costa il polling della pagina delle sostituzioni?</h2>
+  <div class="g" style="--c:2;grid-template-columns:1fr 1.2fr">
+    <div class="col">
+      <p class="small">La pagina delle sostituzioni del giorno è aperta su <b>600 telefoni</b> e chiede novità ogni <b>3 secondi</b>. Una novità arriva in media ogni <b>30 secondi</b>.</p>
+      <p class="small">Usa lo stesso metodo dell'esempio svolto del tabellone.</p>
+    </div>
+    <div class="puzzle-completa">
+      <p>Richieste al secondo: 600 ÷ 3 = <span class="blank" data-risposta="200" style="--w:5ch"></span></p>
+      <p>Richieste in un'ora: 200 × 3600 = <span class="blank" data-risposta="720000|720.000|720 000" style="--w:8ch"></span></p>
+      <p>Ritardo medio di una novità: <span class="blank" data-risposta="1,5|1.5" style="--w:4ch"></span> s</p>
+      <p>Domande in 30 s per telefono: <span class="blank" data-risposta="10" style="--w:4ch"></span>, di cui a vuoto: <span class="blank" data-risposta="9" style="--w:3ch"></span></p>
+      <p>Tecnica migliore: <span class="blank" data-risposta="SSE|Server-Sent Events" style="--w:6ch"></span></p>
+    </div>
+  </div>
+  <aside class="notes">Il ritardo medio del polling è metà intervallo. Ogni telefono chiede 10 volte in 30 secondi e solo una risposta contiene la novità: 9 su 10 sono a vuoto. Le sostituzioni vanno solo dal server ai telefoni, quindi bastano i Server-Sent Events. Accettare anche polling più lento (ogni minuto) se motivato: per una pagina di sostituzioni un minuto di ritardo può andare bene, ed è la soluzione più semplice.</aside>
+</section>
+
+<section class="slide" data-rif="13">
+  <p class="liv" data-l="2">Intermedio · Quiz a trabocchetto</p>
+  <h2>I frame dal browser al server sono mascherati con 4 byte casuali. Perché?</h2>
+  <div class="poll" data-id="tpsi5-socket-maschera" data-tipo="quiz" data-risposta="B">
+    <ol><li>Per cifrare i messaggi</li><li>Perché proxy e cache lungo la strada non li scambino per richieste HTTP</li><li>Per comprimerli</li><li>Per dimostrare l'identità dell'utente</li></ol>
+    <p class="why">La maschera è uno XOR con una chiave scritta nel frame stesso: chiunque la toglie. Serve contro il cache poisoning. La riservatezza la dà solo wss://.</p>
+  </div>
+  <aside class="notes">È il malinteso più diffuso: mascherato non vuol dire cifrato. RFC 6455, sezione 10.3. Il server non maschera i suoi frame. In DevTools i messaggi si vedono in chiaro perché il browser li mostra già decodificati.</aside>
+</section>
+
+<section class="slide" data-rif="16">
+  <p class="liv" data-l="2">Intermedio · Dividi in categorie</p>
+  <h2>Quale tecnica sceglieresti per ogni progetto?</h2>
+  <div class="puzzle-categorie" data-id="tpsi5-socket-tecnica">
+    <div class="cat"><h4>Polling</h4><ul><li>Il menù della mensa, che cambia una volta al giorno</li><li>La bacheca delle circolari, controllata ogni ora</li></ul></div>
+    <div class="cat"><h4>Server-Sent Events</h4><ul><li>Lo stato di un ordine al bar della scuola</li><li>La risposta di un chatbot che compare a pezzi</li></ul></div>
+    <div class="cat"><h4>WebSocket</h4><ul><li>Una lavagna condivisa tra compagni</li><li>Un gioco a quiz con le risposte in diretta</li></ul></div>
+    <div class="cat"><h4>WebRTC</h4><ul><li>Una videochiamata tra due browser</li><li>Una chiamata vocale di gruppo</li></ul></div>
+  </div>
+  <aside class="notes">Regola: aggiornamenti rari, polling; solo dal server al client, SSE; messaggi frequenti nei due sensi, WebSocket; audio e video diretti tra i browser, WebRTC, su UDP. In una prova di progetto la scelta vale solo con il perché e il confronto con almeno un'alternativa. WebRTC usa comunque un server (spesso con WebSocket) per mettere in contatto i due browser.</aside>
+</section>
+
+<section class="slide" data-rif="10">
+  <p class="liv" data-l="2">Intermedio · Domande da verifica</p>
+  <h2>Rispondi in 3-4 righe, poi confronta con la soluzione</h2>
+  <div class="g" style="--c:2">
+    <div class="col">
+      <p class="small"><b>1.</b> Che differenza c'è tra ServerSocket e Socket?</p>
+      <details class="soluzione"><summary>Soluzione</summary>Il ServerSocket ascolta su una porta e con accept() aspetta i client. Per ogni client accept() restituisce un Socket nuovo, un capo della connessione da cui si leggono e si scrivono i dati. Il ServerSocket continua ad ascoltare.</details>
+      <p class="small"><b>2.</b> Perché ServerEco serve un client alla volta? Come si risolve?</p>
+      <details class="soluzione"><summary>Soluzione</summary>Il main resta nel while di lettura del primo client e richiama accept() solo quando quel client chiude. Il secondo si connette (backlog) ma aspetta. Si crea un thread per ogni client: il main torna subito ad accept().</details>
+      <p class="small"><b>3.</b> Perché in GestoreClient la rimozione dal Set sta nel finally?</p>
+      <details class="soluzione"><summary>Soluzione</summary>Se il client sparisce di colpo, readLine lancia un'eccezione e il codice dopo il while non viene eseguito. Il finally viene eseguito sempre: il client esce dal Set e gli altri ricevono INFO esce. Altrimenti resta un client fantasma.</details>
+    </div>
+    <div class="col">
+      <p class="small"><b>4.</b> Perché per una chat si usa TCP e non UDP?</p>
+      <details class="soluzione"><summary>Soluzione</summary>Ogni messaggio deve arrivare, una volta sola e nell'ordine giusto: TCP lo garantisce. UDP si preferisce per voce e video in diretta, dove un pacchetto in ritardo è inutile.</details>
+      <p class="small"><b>5.</b> Descrivi l'handshake WebSocket.</p>
+      <details class="soluzione"><summary>Soluzione</summary>Il browser manda una GET con Upgrade: websocket e una Sec-WebSocket-Key casuale. Il server risponde 101 Switching Protocols con Sec-WebSocket-Accept = Base64(SHA-1(chiave + GUID fisso)). Da lì la stessa connessione TCP porta frame nei due sensi.</details>
+      <p class="small"><b>6.</b> Con TLS il server della chat può leggere i messaggi? E con la cifratura end-to-end?</p>
+      <details class="soluzione"><summary>Soluzione</summary>Con TLS sì: il canale è cifrato tra client e server, ma il server decifra. Con l'end-to-end no: i messaggi sono cifrati sul dispositivo di chi manda e decifrati solo da chi riceve; il server inoltra dati che non può leggere.</details>
+    </div>
+  </div>
+  <aside class="notes">Come prova scritta: 30 minuti, 6 domande da 1,5 punti più 1 punto per il lessico. Alla 2 vale di più chi cita il backlog; alla 5 chi ricorda che lo scopo dell'Accept non è la sicurezza; alla 6 chi aggiunge che il server vede comunque i metadati (chi scrive a chi, e quando).</aside>
+</section>
+
+<section class="slide lab" data-rif="4">
+  <p class="lab-tag">Al computer <span class="time">· 30 minuti</span></p>
+  <p class="liv" data-l="3">Avanzato · Laboratorio</p>
+  <h2>Il server che fa eco, provato con curl</h2>
+  <div class="cols-2">
+    <div class="stack">
+      <ol class="steps small">
+        <li>Nella cartella <b>u3-chat</b> crea <b>ServerEco.java</b> con il codice della slide 4 e avvialo: <code>java ServerEco.java</code>.</li>
+        <li>In un secondo terminale collegati: <code>curl telnet://127.0.0.1:5000</code>. Scrivi qualche riga, anche con lettere accentate.</li>
+        <li>In un terzo terminale apri un secondo curl e scrivi. Poi chiudi il primo con Ctrl+C e guarda il secondo.</li>
+        <li>Nel PrintWriter cambia <code>true</code> in <code>false</code>, riavvia il server e riprova.</li>
+        <li>Annota in <b>eco.txt</b> che cosa succede nei passi 3 e 4, e perché.</li>
+      </ol>
+    </div>
+    <div class="stack">
+      <pre class="code" style="font-size:18px;line-height:1.45;padding:12px 18px"><span class="c">$ java ServerEco.java</span>
+In ascolto sulla porta 5000
+Connesso: /127.0.0.1:36316
+Connesso: /127.0.0.1:36330</pre>
+      <div class="check"><b>Controllo:</b> <code>ciao però</code> torna come <code>ECO CIAO PERÒ</code>. Il secondo client si collega ma riceve le risposte solo quando chiudi il primo. Con <code>false</code> non arriva nessuna risposta.</div>
+    </div>
+  </div>
+  <aside class="notes">Provato con JDK 21 e curl. La porta del client (36316, 36330) è scelta dal sistema operativo e cambia ogni volta. Su Windows, alla prima esecuzione, il firewall può chiedere se consentire Java: per le prove su 127.0.0.1 non serve, e i permessi li gestisce il tecnico. Errore tipico: avviare due server sulla stessa porta, BindException: Address already in use. Se curl non c'è, PuTTY in modalità Raw.</aside>
+</section>
+
+<section class="slide lab" data-rif="9">
+  <p class="lab-tag">Al computer <span class="time">· 60 minuti</span></p>
+  <p class="liv" data-l="3">Avanzato · Laboratorio</p>
+  <h2>La chat multi-client e il client Java</h2>
+  <div class="cols-2">
+    <div class="stack">
+      <ol class="steps small">
+        <li>Crea <b>ServerChat.java</b> e <b>GestoreClient.java</b> (slide 6 e 7) nella stessa cartella. Compila e avvia: <code>javac *.java</code> e poi <code>java ServerChat</code>.</li>
+        <li>Apri tre client con curl: nel primo <code>NICK anna</code>, negli altri <code>NICK bruno</code> e <code>NICK carla</code>. Da anna scrivi <code>MSG ciao</code>.</li>
+        <li>Chiudi la finestra di bruno senza QUIT.</li>
+        <li>Crea <b>ClientChat.java</b> con il codice della slide 9 e collegati: <code>java ClientChat.java</code>.</li>
+        <li>Se il docente lo indica, collegati al server di un compagno con il suo IP.</li>
+        <li>Annota in <b>chat.txt</b> che cosa ha ricevuto ogni client.</li>
+      </ol>
+    </div>
+    <div class="stack">
+      <pre class="code" style="font-size:18px;line-height:1.45;padding:12px 18px"><span class="c">bruno&gt;</span> NICK bruno
+OK benvenuto bruno
+MSG anna ciao
+<span class="c">anna&gt;</span>
+INFO bruno esce</pre>
+      <div class="check"><b>Controllo:</b> bruno e carla ricevono <code>MSG anna ciao</code>, anna no. Chiudendo bruno, gli altri ricevono <code>INFO bruno esce</code> e il server continua. Nel ClientChat i messaggi degli altri compaiono anche mentre scrivi; dopo QUIT il programma termina.</div>
+    </div>
+  </div>
+  <aside class="notes">Provato con JDK 21. Con due file servono javac e poi java ServerChat: java ServerChat.java da solo non trova GestoreClient. Se il collegamento tra due PC non riesce, è il firewall del PC server: si lavora su 127.0.0.1 o con il PC del docente come server, senza cambiare le regole dei PC della scuola. Errori tipici: «nick anna» in minuscolo (ERR), autoflush dimenticato, due server sulla stessa porta. Estensione: il comando WHO, che risponde con l'elenco dei nick connessi.</aside>
+</section>
+
+<section class="slide lab" data-rif="15">
+  <p class="lab-tag">Al computer <span class="time">· 50 minuti</span></p>
+  <p class="liv" data-l="3">Avanzato · Laboratorio</p>
+  <h2>La chat WebSocket su Tomcat</h2>
+  <div class="cols-2">
+    <div class="stack">
+      <ol class="steps small">
+        <li>Scompatta Tomcat 10.1 e crea la cartella <code>webapps/chat/WEB-INF/classes</code>.</li>
+        <li>Scrivi <b>index.html</b> in <code>webapps/chat</code>, con lo script della slide 14, e <b>ChatEndpoint.java</b> (slide 15) nella tua cartella di lavoro.</li>
+        <li>Compila con il comando della slide 15 e avvia Tomcat con <code>bin/startup</code>.</li>
+        <li>Apri <code>http://localhost:8080/chat/</code> in due schede e scrivi da tutte e due. Prova anche a mandare <code>&lt;b&gt;ciao&lt;/b&gt;</code>.</li>
+        <li>Ferma Tomcat e guarda lo stato. Fai uno screenshot con le due schede affiancate: <b>chat-ws.png</b>.</li>
+      </ol>
+    </div>
+    <div class="stack">
+      <pre class="code" style="font-size:17px;line-height:1.42;padding:12px 18px">&lt;p id="stato"&gt;Connessione in corso…&lt;/p&gt;
+&lt;ul id="lista"&gt;&lt;/ul&gt;
+&lt;form id="modulo"&gt;
+  &lt;input id="nick"&gt; &lt;input id="testo"&gt;
+  &lt;button&gt;Invia&lt;/button&gt;
+&lt;/form&gt;</pre>
+      <div class="check"><b>Controllo:</b> lo stato diventa «Connesso» e ogni messaggio compare in tutte e due le schede, anche in quella che l'ha mandato. <code>&lt;b&gt;ciao&lt;/b&gt;</code> compare con i simboli, non in grassetto. Fermando Tomcat: «Disconnesso (codice 1006)».</div>
+    </div>
+  </div>
+  <aside class="notes">Provato con Tomcat 10.1 e Chromium. Lo script va in fondo al body, con const stato = document.getElementById("stato") e così via per lista, modulo, nick e testo. Errori tipici: 404 sulla pagina (cartella sbagliata); stato fermo su «Connessione in corso» e 404 sull'handshake nella console (classe non in WEB-INF/classes, o Tomcat non riavviato dopo la compilazione); porta 8080 occupata; JAVA_HOME non impostata. Dove Tomcat non si può usare, il laboratorio 18 (tabellone con SSE) usa solo il JDK; in alternativa demo del docente sulla LIM.</aside>
+</section>
+
+<section class="slide lab" data-rif="12">
+  <p class="lab-tag">Al computer <span class="time">· 30 minuti</span></p>
+  <p class="liv" data-l="3">Avanzato · Laboratorio</p>
+  <h2>Guarda dentro la connessione: handshake e frame</h2>
+  <div class="cols-2">
+    <pre class="code" style="font-size:17px;line-height:1.42;padding:14px 18px;align-self:start"><span class="k">import</span> java.security.MessageDigest;
+<span class="k">import</span> java.util.Base64;
+<span class="k">import static</span> java.nio.charset.StandardCharsets.UTF_8;
+
+<span class="k">public class</span> AcceptKey {
+  <span class="k">static</span> String accept(String key) <span class="k">throws</span> Exception {
+    String guid = <span class="s">"258EAFA5-E914-47DA-95CA-C5AB0DC85B11"</span>;
+    <span class="k">byte</span>[] sha1 = MessageDigest.getInstance(<span class="s">"SHA-1"</span>)
+        .digest((key + guid).getBytes(UTF_8));
+    <span class="k">return</span> Base64.getEncoder().encodeToString(sha1);
+  }
+  <span class="k">public static void</span> main(String[] args) <span class="k">throws</span> Exception {
+    System.out.println(accept(args[0]));
+  }
+}</pre>
+    <div class="stack">
+      <ol class="steps small">
+        <li>Crea <b>AcceptKey.java</b> e prova: <code>java AcceptKey.java dGhlIHNhbXBsZSBub25jZQ==</code>.</li>
+        <li>Con la chat del laboratorio 16 aperta premi F12, scheda <b>Rete</b>, filtro <b>WS</b>, e ricarica la pagina.</li>
+        <li>Clicca sulla richiesta ws: annota lo stato e gli header Upgrade, Sec-WebSocket-Key e Sec-WebSocket-Accept.</li>
+        <li>Verifica la coppia con AcceptKey. Poi guarda i messaggi nella scheda Messaggi. Scrivi tutto in <b>ispezione.txt</b>.</li>
+      </ol>
+      <div class="check"><b>Controllo:</b> con la chiave della RFC esce esattamente <code>s3pPLMBiTxaQ9kYGzzhZRbK+xOo=</code>. Lo stato è 101; AcceptKey applicato alla tua chiave dà l'Accept del server.</div>
+    </div>
+  </div>
+  <aside class="notes">Provato con JDK 21. Le chiavi cambiano a ogni connessione: ognuno verifica la propria. I nomi delle schede cambiano un po' tra Chrome, Edge e Firefox. Errore tipico: Base64 della stringa esadecimale dell'hash invece che dei 20 byte; oppure un carattere sbagliato nel GUID, che cambia tutto il risultato. SHA-1 non è più sicuro per le firme digitali, ma qui non serve sicurezza. Estensione: dal server mandare ogni 10 secondi a tutti l'ora corrente, con uno ScheduledExecutorService statico in ChatEndpoint, e guardarla arrivare nei frame senza che il browser abbia chiesto nulla.</aside>
+</section>
+
+<section class="slide lab" data-rif="16">
+  <p class="lab-tag">Al computer <span class="time">· 45 minuti</span></p>
+  <p class="liv" data-l="3">Avanzato · Laboratorio</p>
+  <h2>Il tabellone del torneo con i Server-Sent Events, solo JDK</h2>
+  <div class="cols-2">
+    <div class="stack">
+      <ol class="steps small">
+        <li>Nella cartella <b>u3-tabellone</b> crea <b>Punteggio.java</b>: l'HttpServer di BiblioAPI con il contesto <code>/api/punteggio</code> e il metodo <code>annuncia</code> della slide 16, più il main qui a fianco.</li>
+        <li>Aggiungi il contesto <code>/</code> che restituisce <b>index.html</b>, con un h1 e l'EventSource della slide 16.</li>
+        <li>Avvia con <code>java Punteggio.java</code> e apri <code>http://localhost:8000/</code> in due schede.</li>
+        <li>In un terminale guarda gli eventi grezzi: <code>curl -N http://localhost:8000/api/punteggio</code>.</li>
+        <li>Chiudi una scheda e guarda il numero di tifosi stampato dal server. Annota tutto in <b>tabellone.txt</b>.</li>
+      </ol>
+    </div>
+    <div class="stack">
+      <pre class="code" style="font-size:17px;line-height:1.42;padding:12px 18px">server.start();
+<span class="k">int</span> a = 0, b = 0;
+<span class="k">while</span> (<span class="k">true</span>) {               <span class="c">// un punto ogni 3 s, a caso</span>
+  Thread.sleep(3000);
+  <span class="k">if</span> (Math.random() &lt; 0.5) a++; <span class="k">else</span> b++;
+  annuncia(<span class="s">"4A "</span> + a + <span class="s">" - "</span> + b + <span class="s">" 5C"</span>);
+}</pre>
+      <div class="check"><b>Controllo:</b> le schede mostrano il punteggio che cambia ogni 3 s senza ricaricare. curl stampa righe <code>data: 4A 2 - 1 5C</code> separate da una riga vuota. Chiusa una scheda, il numero di tifosi scende al punto successivo, non subito.</div>
+    </div>
+  </div>
+  <aside class="notes">Provato con JDK 21, curl -N e Chromium. Import: com.sun.net.httpserver.HttpServer, java.io.*, java.net.InetSocketAddress, java.nio.file.*, java.util.Set, java.util.concurrent.*, static UTF_8. In annuncia aggiungere System.out.println(punti + " a " + tifosi.size() + " tifosi"). Il server si accorge che una scheda è chiusa solo quando prova a scriverle: la scrittura fallisce e il catch la toglie. È lo stesso motivo per cui WebSocket ha ping e pong. -N in curl disattiva il buffer, così gli eventi si vedono appena arrivano. Estensione: un contesto /api/punto che, con una POST da curl, aggiunge un punto a mano.</aside>
+</section>
+
+<section class="slide lab" data-rif="5">
+  <p class="lab-tag">Compito di realtà <span class="time">· in gruppo, 4 ore</span></p>
+  <p class="liv" data-l="4">Avanzato · Compito di realtà</p>
+  <h2>La chat di assistenza del laboratorio</h2>
+  <p class="small">Durante le esercitazioni il docente e il tecnico ricevono richieste di aiuto da 25 postazioni. Fatte le opportune ipotesi aggiuntive, progettate e realizzate un servizio di chat su socket TCP per le richieste di assistenza e documentatene il protocollo.</p>
+  <div class="g" style="--c:3">
+    <div class="card soft">
+      <p class="tag">1 · Pratica: fate</p>
+      <p class="small">Partendo da ServerChat: il comando <code>WHO</code> (chi è connesso), <code>PRIV nick testo</code> (messaggio privato al tecnico), il rifiuto dei nick già usati e un registro CSV con ora, postazione e comando.</p>
+      <p class="tiny"><b>Rubrica (4 punti):</b> funziona 2 · nuovi comandi 1 · registro 1</p>
+    </div>
+    <div class="card soft">
+      <p class="tag">2 · Scritto: documentate</p>
+      <p class="small">Due pagine: la tabella completa del protocollo con gli errori, un diagramma di sequenza di una richiesta PRIV, come gestite la concorrenza, chi può leggere i messaggi e come migliorereste la riservatezza.</p>
+      <p class="tiny"><b>Rubrica (4 punti):</b> conoscenze 1 · analisi del caso 1 · completezza 1 · argomentazione 1</p>
+    </div>
+    <div class="card soft">
+      <p class="tag">3 · Orale: discutete</p>
+      <p class="small">5 minuti a gruppo: demo con tre client, poi una domanda del docente su un caso limite («due postazioni scelgono lo stesso nick nello stesso istante: che cosa succede?»).</p>
+      <p class="tiny"><b>Rubrica (2 punti):</b> spiega le scelte 1 · risponde sul caso limite 1</p>
+    </div>
+  </div>
+  <aside class="notes">Soluzione di riferimento provata con JDK 21: utenti = new ConcurrentHashMap&lt;String, Gestore&gt;(); il nick si registra con utenti.putIfAbsent(n, this), che controlla e inserisce in un solo passo (risponde ERR nick occupato se c'è già); WHO risponde «WHO tecnico pc07»; PRIV tecnico la stampante non va arriva solo al tecnico come «PRIV pc07 la stampante non va», e a un nick assente risponde ERR utente assente; il registro è un PrintWriter in append su registro.csv con un metodo static synchronized, righe del tipo 12:50:29;pc07;WHO; nel finally utenti.remove(nick, this). Caso limite: con containsKey seguito da put due thread possono passare insieme il controllo; putIfAbsent lo evita. Come nick usare il nome della postazione (pc07), non nomi di persone. Lo scritto segue i quattro indicatori della seconda prova dell'Esame di Stato. Livelli: base (6), intermedio (7-8), avanzato (9-10).</aside>
+</section>
+
+<section class="slide" data-rif="18">
+  <p class="liv" data-l="1">Base · Biglietto d'uscita</p>
+  <h2>Trascina le parole prima di uscire</h2>
+  <div class="puzzle-trascina" data-id="tpsi5-socket-uscita" data-extra="UDP|200|innerHTML">
+    <p>Il metodo che aspetta un nuovo client si chiama <span class="slot" data-risposta="accept"></span>.</p>
+    <p>TCP non trasporta messaggi ma un flusso di <span class="slot" data-risposta="byte"></span>.</p>
+    <p>Se l'altro capo chiude, readLine() restituisce <span class="slot" data-risposta="null"></span>.</p>
+    <p>Il server accetta il passaggio a WebSocket con il codice <span class="slot" data-risposta="101"></span>.</p>
+    <p>L'header che chiede il cambio di protocollo si chiama <span class="slot" data-risposta="Upgrade"></span>.</p>
+    <p>Per mostrare un messaggio senza rischi di XSS si usa <span class="slot" data-risposta="textContent"></span>.</p>
+  </div>
+  <div class="timer" data-min="3"></div>
+  <aside class="notes">Tre minuti. Distrattori: UDP (la chat usa TCP), 200 (il codice di una risposta normale, non del cambio di protocollo), innerHTML (proprio quello da evitare).</aside>
+</section>
+
+<script src="percorso.js"></script>
+</body>
+</html>

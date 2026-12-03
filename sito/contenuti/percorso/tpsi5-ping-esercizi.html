@@ -1,0 +1,382 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Esercizi · Il ping e il controllo della rete · Novaula</title>
+<link rel="stylesheet" href="percorso.css">
+</head>
+<body data-accent="rosa" data-lezione="tpsi5-ping.html">
+
+<section class="slide dark">
+  <div class="head"><p class="kicker">Esercizi · Il ping e il controllo della rete</p><h2>Prima ripassa, poi allenati, poi mettiti alla prova</h2></div>
+  <p class="small" style="color:var(--night-muted)">Livelli: <b style="color:#7fe0b0">Base</b> ricordare e riconoscere · <b style="color:#9cbcff">Intermedio</b> applicare a un caso · <b style="color:#ffb98a">Avanzato</b> costruire da soli. Laboratori e compito di realtà si consegnano su Google Classroom.</p>
+  <ol class="indice-es" data-auto></ol>
+  <aside class="notes">Ordine consigliato: 1 a inizio lezione; 2-8 nella prima ora, insieme alla teoria su ICMP, output e misure; 9-10 con il ping da Java; 11-14 durante la parte sul ping multiplo; 15 come prova scritta breve; 16, 17 e 18 in laboratorio, uno per ora; 19 come compito di realtà; 20 a fine lezione. Gli esercizi 1-12, 14 e 20 si correggono da soli. Tutte le prove di rete solo su 127.0.0.1, 192.0.2.x e gli host del laboratorio indicati dal docente.</aside>
+</section>
+
+<section class="slide" data-rif="2">
+  <p class="liv" data-l="1">Base · Ripasso delle lezioni precedenti</p>
+  <h2>Ripasso: client, server e thread</h2>
+  <div class="g" style="--c:3">
+    <div class="poll" data-id="tpsi5-ping-rip1" data-tipo="quiz" data-risposta="C">
+      <p class="q" style="font-size:26px">BiblioAPI è spenta. Che cosa ottiene il client Java da send()?</p>
+      <ol><li>risposta 404</li><li>risposta 503</li><li>lancia un errore</li><li>torna null</li></ol>
+      <p class="why">Nessuno risponde, quindi nessun codice di stato: HttpClient lancia ConnectException.</p>
+    </div>
+    <div class="poll" data-id="tpsi5-ping-rip2" data-tipo="quiz" data-risposta="B">
+      <p class="q" style="font-size:26px">Su quale protocollo di trasporto viaggia HTTP/1.1?</p>
+      <ol><li>UDP</li><li>TCP</li><li>ICMP</li><li>nessuno</li></ol>
+      <p class="why">HTTP/1.1 usa una connessione TCP: affidabile e ordinata. ICMP, che vedremo oggi, non è un protocollo di trasporto.</p>
+    </div>
+    <div class="poll" data-id="tpsi5-ping-rip3" data-tipo="quiz" data-risposta="C">
+      <p class="q" style="font-size:26px">Due thread del server REST fanno id++ su un int nello stesso istante. Che cosa può succedere?</p>
+      <ol><li>nulla</li><li>non compila</li><li>id doppi</li><li>crash</li></ol>
+      <p class="why">id++ è leggi, somma, scrivi: due thread possono leggere lo stesso valore. Per questo usavamo AtomicInteger.getAndIncrement().</p>
+    </div>
+  </div>
+  <aside class="notes">Ripasso distanziato delle lezioni su REST e sui client REST. Il terzo quiz prepara la slide 13 sulle race condition.</aside>
+</section>
+
+<section class="slide" data-rif="6">
+  <p class="liv" data-l="1">Base · Abbina</p>
+  <h2>Abbina ogni messaggio al suo significato</h2>
+  <dl class="puzzle-abbina" data-id="tpsi5-ping-icmp">
+    <dt>Tipo 8 · Echo Request</dt><dd>«Ci sei?»: lo manda il comando ping</dd>
+    <dt>Tipo 0 · Echo Reply</dt><dd>«Ci sono»: la risposta dell'host</dd>
+    <dt>Tipo 3 · Destination Unreachable</dt><dd>Non si riesce ad arrivare alla destinazione</dd>
+    <dt>Tipo 11 · Time Exceeded</dt><dd>Il TTL è arrivato a 0 lungo la strada: lo usa traceroute</dd>
+    <dt>Richiesta scaduta</dt><dd>Non arriva dalla rete: è il programma che smette di aspettare</dd>
+  </dl>
+  <aside class="notes">La quinta coppia è il tranello: «Richiesta scaduta» (Request timed out) la scrive il programma quando scade il timeout. Il tipo 3 ha dei codici: 0 rete, 1 host, 3 porta non raggiungibile (usato con UDP e dal traceroute di Linux).</aside>
+</section>
+
+<section class="slide" data-rif="3">
+  <p class="liv" data-l="1">Base · Quiz a trabocchetto</p>
+  <h2>Un firewall deve lasciar passare il ping. Quale porta apre?</h2>
+  <div class="poll" data-id="tpsi5-ping-porta" data-tipo="quiz" data-risposta="D">
+    <ol><li>La porta 7, quella del servizio Echo</li><li>La porta 80, come HTTP</li><li>La porta 1, il numero di ICMP</li><li>Nessuna: ICMP non ha porte, si permette il protocollo ICMP con i tipi 8 e 0</li></ol>
+    <p class="why">ICMP viaggia dentro IP, senza TCP né UDP, quindi senza porte. Il firewall filtra per protocollo e per tipo di messaggio.</p>
+  </div>
+  <aside class="notes">La A confonde con isReachable senza privilegi, che prova TCP sulla porta 7: ma quello non è il ping. La C confonde il numero di protocollo IP (1 per ICMP) con una porta.</aside>
+</section>
+
+<section class="slide" data-rif="4">
+  <p class="liv" data-l="1">Base · Leggi l'output</p>
+  <h2>Completa il riepilogo di questo ping</h2>
+  <div class="g" style="--c:2;grid-template-columns:1.15fr 1fr">
+    <pre class="code" style="font-size:21px;line-height:1.5;padding:16px 22px"><span class="c">C:\&gt; ping -n 5 10.0.0.20</span>
+Risposta da 10.0.0.20: byte=32 durata=12ms TTL=128
+Richiesta scaduta.
+Risposta da 10.0.0.20: byte=32 durata=8ms TTL=128
+Risposta da 10.0.0.20: byte=32 durata=10ms TTL=128
+Richiesta scaduta.</pre>
+    <div class="puzzle-completa">
+      <p>Pacchetti trasmessi: <span class="blank" data-risposta="5" style="--w:4ch"></span></p>
+      <p>Pacchetti ricevuti: <span class="blank" data-risposta="3" style="--w:4ch"></span></p>
+      <p>Percentuale di persi: <span class="blank" data-risposta="40|40%" style="--w:5ch"></span> %</p>
+      <p>RTT medio: <span class="blank" data-risposta="10" style="--w:4ch"></span> ms</p>
+      <p>RTT massimo: <span class="blank" data-risposta="12" style="--w:4ch"></span> ms</p>
+    </div>
+  </div>
+  <aside class="notes">Media (12 + 8 + 10) ÷ 3 = 10 ms; persi 2 su 5 = 40%. Il TTL 128 fa pensare a un PC Windows nella stessa rete (nessun router in mezzo). Una perdita del 40% in LAN va indagata: Wi-Fi disturbato o cavo difettoso.</aside>
+</section>
+
+<section class="slide" data-rif="5">
+  <p class="liv" data-l="1">Base · Dividi in categorie</p>
+  <h2>Quale misura descrive ogni situazione?</h2>
+  <div class="puzzle-categorie" data-id="tpsi5-ping-misure">
+    <div class="cat"><h4>Latenza</h4><ul><li>Il server è in Giappone: 250 ms</li><li>Il RTT medio verso il gateway</li></ul></div>
+    <div class="cat"><h4>Jitter</h4><ul><li>I tempi saltano da 20 a 90 ms</li><li>La voce in chiamata arriva a scatti</li></ul></div>
+    <div class="cat"><h4>Perdita</h4><ul><li>3 richieste scadute su 10</li><li>Nel gioco gli avversari «teletrasportano»</li></ul></div>
+    <div class="cat"><h4>Banda</h4><ul><li>Un file da 1 GB scende in 80 s</li><li>Il contratto dice 1 Gbit/s</li></ul></div>
+  </div>
+  <aside class="notes">Il «teletrasporto» nei giochi è dovuto ai pacchetti di posizione persi: il gioco riceve la posizione successiva e salta. La voce a scatti è il caso classico di jitter, che i programmi di chiamata compensano con un buffer. Discutere: un ping alto con jitter basso è giocabile, uno basso ma instabile spesso no.</aside>
+</section>
+
+<section class="slide" data-rif="5">
+  <p class="liv" data-l="2">Intermedio · Quiz a trabocchetto</p>
+  <h2>Ping da Milano a un server di New York: 95 ms. Che cosa lo abbassa davvero?</h2>
+  <div class="poll" data-id="tpsi5-ping-ny" data-tipo="quiz" data-risposta="B">
+    <ol><li>Passare da 100 Mbit/s a 1 Gbit/s di fibra</li><li>Usare un server in Europa</li><li>Un PC con una CPU più veloce</li><li>Mandare pacchetti più grandi</li></ol>
+    <p class="why">Il limite è fisico: andata e ritorno fanno almeno 2 × 6 500 km ÷ 200 000 km/s = 65 ms. Più banda non accorcia la strada; un server vicino sì.</p>
+  </div>
+  <aside class="notes">La A è il tranello classico: la banda conta per scaricare file grandi, non per il ping. La D peggiora le cose (più tempo per trasmettere il pacchetto). Per questo i servizi usano reti di distribuzione dei contenuti (CDN) e data center in più regioni.</aside>
+</section>
+
+<section class="slide" data-rif="6">
+  <p class="liv" data-l="1">Base · Metti in ordine</p>
+  <h2>Metti in ordine i passi di traceroute verso un server a tre salti</h2>
+  <ol class="puzzle-ordina" data-id="tpsi5-ping-trace">
+    <li>Il PC manda un pacchetto con TTL = 1</li>
+    <li>Il primo router porta il TTL a 0, lo scarta e risponde Time Exceeded</li>
+    <li>Il PC manda un pacchetto con TTL = 2</li>
+    <li>Il secondo router risponde Time Exceeded</li>
+    <li>Il PC manda un pacchetto con TTL = 3</li>
+    <li>Risponde la destinazione: traceroute si ferma</li>
+  </ol>
+  <aside class="notes">In realtà per ogni TTL partono tre pacchetti (le tre colonne di tempi). Con tracert di Windows la risposta finale è un Echo Reply; con traceroute di Linux, che usa UDP, è un Destination Unreachable con codice 3 (porta non raggiungibile).</aside>
+</section>
+
+<section class="slide" data-rif="7">
+  <p class="liv" data-l="2">Intermedio · Esempio da completare</p>
+  <h2>Calcola le statistiche di questa connessione</h2>
+  <div class="g" style="--c:2;grid-template-columns:1fr 1.2fr">
+    <div class="col">
+      <p class="small">Il ping manda <b>5</b> pacchetti verso il server del laboratorio. Arrivano 4 risposte, in quest'ordine:</p>
+      <pre class="code" style="font-size:26px;line-height:1.5;padding:16px 22px">20 ms   28 ms   24 ms   36 ms</pre>
+      <p class="small">Usa lo stesso metodo dell'esempio svolto: prima la perdita, poi la media dei ricevuti, poi il jitter.</p>
+    </div>
+    <div class="puzzle-completa">
+      <p>Persi: (5 − 4) ÷ 5 = <span class="blank" data-risposta="20|20%" style="--w:5ch"></span> %</p>
+      <p>Somma dei tempi: <span class="blank" data-risposta="108" style="--w:5ch"></span> ms</p>
+      <p>RTT medio: 108 ÷ <span class="blank" data-risposta="4" style="--w:3ch"></span> = <span class="blank" data-risposta="27" style="--w:4ch"></span> ms</p>
+      <p>Differenze consecutive: 8, <span class="blank" data-risposta="4" style="--w:3ch"></span>, <span class="blank" data-risposta="12" style="--w:4ch"></span></p>
+      <p>Jitter: (8 + 4 + 12) ÷ 3 = <span class="blank" data-risposta="8" style="--w:3ch"></span> ms</p>
+    </div>
+  </div>
+  <aside class="notes">Errore tipico: dividere la somma per 5 (i pacchetti inviati) invece che per 4, ottenendo 21,6. Differenze: |28 − 20| = 8, |24 − 28| = 4, |36 − 24| = 12.</aside>
+</section>
+
+<section class="slide" data-rif="8">
+  <p class="liv" data-l="2">Intermedio · Quiz a trabocchetto</p>
+  <h2><code>isReachable(1000)</code> restituisce false. Che cosa puoi concludere?</h2>
+  <div class="poll" data-id="tpsi5-ping-false" data-tipo="quiz" data-risposta="C">
+    <ol><li>Che l'host è spento</li><li>Che l'indirizzo IP non esiste</li><li>Solo che non è arrivata una risposta utile entro 1 secondo</li><li>Che il cavo di rete del tuo PC è scollegato</li></ol>
+    <p class="why">L'host può essere acceso dietro un firewall che scarta ICMP e la porta 7, oppure lento. Le altre sono cause possibili, non conclusioni.</p>
+  </div>
+  <aside class="notes">È la differenza tra osservazione e diagnosi. Domanda di rilancio: e se restituisce true senza privilegi? Basta che qualcuno risponda con un rifiuto TCP sulla porta 7. Molti amministratori bloccano ICMP proprio per non farsi «mappare» la rete.</aside>
+</section>
+
+<section class="slide" data-rif="9">
+  <p class="liv" data-l="2">Intermedio · Quiz sulla sicurezza</p>
+  <h2>L'utente scrive come host <code>8.8.8.8 &amp; del *.*</code>. Quale codice è sicuro?</h2>
+  <div class="g" style="--c:2;grid-template-columns:1.2fr 1fr">
+    <pre class="code" style="font-size:20px;line-height:1.6;padding:16px 22px"><span class="c">// A</span>
+<span class="k">new</span> ProcessBuilder(<span class="s">"cmd"</span>, <span class="s">"/c"</span>, <span class="s">"ping -n 4 "</span> + host)
+<span class="c">// B</span>
+<span class="k">new</span> ProcessBuilder(List.of(<span class="s">"ping"</span>, <span class="s">"-n"</span>, <span class="s">"4"</span>, host))
+<span class="c">// C</span>
+<span class="k">new</span> ProcessBuilder(<span class="s">"cmd"</span>, <span class="s">"/c"</span>, <span class="s">"ping "</span> + host + <span class="s">" -n 4"</span>)</pre>
+    <div class="poll" data-id="tpsi5-ping-inject" data-tipo="quiz" data-risposta="B">
+      <ol><li>Solo A</li><li>Solo B</li><li>Solo C</li><li>Tutti e tre: Java non usa la shell</li></ol>
+      <p class="why">Con la lista, l'host è un solo argomento di ping: il programma risponde che il nome non esiste. In A e C la stringa arriva a cmd, che legge <code>&amp;</code> come «e poi esegui» e cancella i file.</p>
+    </div>
+  </div>
+  <aside class="notes">È la command injection della categoria Injection della OWASP Top 10. Regola: mai passare a una shell testo scritto dall'utente; argomenti separati, e in più validare l'input (un indirizzo IP o un nome host, niente spazi né simboli). La D è falsa: cmd /c (e sh -c su Linux) avvia proprio una shell. In C la posizione dell'host non cambia nulla.</aside>
+</section>
+
+<section class="slide" data-rif="10">
+  <p class="liv" data-l="2">Intermedio · Fai il conto</p>
+  <h2>100 host spenti, timeout 2 s, un pool di 25 thread. Quanto dura la scansione?</h2>
+  <div class="poll" data-id="tpsi5-ping-conto" data-tipo="quiz" data-risposta="D">
+    <ol><li>Circa 2 secondi</li><li>Circa 50 secondi</li><li>Circa 200 secondi</li><li>Circa 8 secondi</li></ol>
+    <p class="why">100 ÷ 25 = 4 giri; ogni giro aspetta il timeout di 2 s: 4 × 2 = 8 s. In sequenza sarebbero 200 s; 2 s servirebbe un thread per host.</p>
+  </div>
+  <aside class="notes">La C è il conto sequenziale, la B divide male (100 ÷ 2), la A presuppone 100 thread. Se gli host sono accesi rispondono in pochi ms e la scansione è molto più rapida: il caso peggiore sono gli host spenti o filtrati.</aside>
+</section>
+
+<section class="slide" data-rif="12">
+  <p class="liv" data-l="1">Base · Metti in ordine</p>
+  <h2>Metti in ordine i passi di una scansione parallela</h2>
+  <ol class="puzzle-ordina" data-id="tpsi5-ping-scansione">
+    <li>Leggi la lista degli host da hosts.txt</li>
+    <li>Crea il pool di thread</li>
+    <li>Per ogni host, submit di un compito e salva il Future</li>
+    <li>Con get() raccogli gli esiti nell'ordine della lista</li>
+    <li>Chiudi il pool e stampa il tempo totale</li>
+  </ol>
+  <aside class="notes">Il punto delicato è tra il 3 e il 4: prima si lanciano tutti i compiti, poi si raccolgono i risultati. I compiti lavorano in parallelo mentre il main è già al passo 4 ad aspettare il primo Future.</aside>
+</section>
+
+<section class="slide" data-rif="12">
+  <p class="liv" data-l="2">Intermedio · Trova l'errore</p>
+  <h2>Questa scansione ha tre errori: trovali</h2>
+  <div class="g" style="--c:2;grid-template-columns:1.35fr 1fr">
+    <pre class="code" style="font-size:18px;line-height:1.45;padding:14px 20px"><span class="k">static int</span> vivi = 0;
+<span class="c">// nel main</span>
+<span class="k">try</span> (ExecutorService pool = Executors.newFixedThreadPool(12)) {
+  <span class="k">for</span> (String h : hosts) {
+    Future&lt;Esito&gt; f = pool.submit(() -&gt; {
+      <span class="k">boolean</span> ok = InetAddress.getByName(h)
+                               .isReachable(1);   <span class="c">// 1 secondo</span>
+      <span class="k">if</span> (ok) vivi++;
+      <span class="k">return new</span> Esito(h, ok, 0);
+    });
+    System.out.println(f.get());
+  }
+}
+System.out.println(<span class="s">"Vivi: "</span> + vivi);</pre>
+    <div class="col">
+      <p class="small">Con <code>hosts.txt</code> dell'esempio (127.0.0.1 più dieci host muti) stampa <b>Vivi: 0</b> in 36 ms. Corretto il primo errore, stampa Vivi: 1 ma ci mette <b>10 secondi</b>, con 12 thread.</p>
+      <details class="soluzione"><summary>Soluzione</summary>1) Il timeout di isReachable è in <b>millisecondi</b>: 1 è un millesimo di secondo, nessuno risponde in tempo, nemmeno 127.0.0.1. Serve 1000. 2) <code>f.get()</code> è dentro il ciclo dei submit: il main aspetta ogni host prima di lanciare il successivo, quindi è sequenziale. Prima tutti i submit, poi i get. 3) <code>vivi++</code> su un int condiviso è una race condition: appena la scansione diventa davvero parallela si perdono conteggi. Si contano gli esiti vivi nel main (o si usa AtomicInteger).</details>
+    </div>
+  </div>
+  <aside class="notes">Provato con JDK 21: con isReachable(1) tutti risultano non vivi in 36 ms; con 1000 e il get nel ciclo, 10 041 ms invece di circa 1 s. Il terzo errore non si vede finché il secondo c'è: un bug ne nasconde un altro, ed è un buon discorso sul perché un test che passa non dimostra che il codice sia giusto. Bastano due righe: List&lt;Future&lt;Esito&gt;&gt; futuri, e poi for (Future&lt;Esito&gt; f : futuri) if (f.get().vivo()) vivi++;.</aside>
+</section>
+
+<section class="slide" data-rif="13">
+  <p class="liv" data-l="1">Base · Abbina</p>
+  <h2>Abbina ogni attrezzo al problema che risolve</h2>
+  <dl class="puzzle-abbina" data-id="tpsi5-ping-attrezzi">
+    <dt>AtomicInteger</dt><dd>Un contatore condiviso che non perde incrementi</dd>
+    <dt>ConcurrentHashMap</dt><dd>Una mappa che più thread possono aggiornare insieme</dd>
+    <dt>Future.get()</dt><dd>Aspettare il risultato di un compito già lanciato</dd>
+    <dt>synchronized</dt><dd>Un solo thread alla volta dentro un blocco di codice</dd>
+    <dt>ScheduledExecutorService</dt><dd>Ripetere un compito ogni N secondi</dd>
+  </dl>
+  <aside class="notes">Tutte le classi sono in java.util.concurrent (AtomicInteger in java.util.concurrent.atomic). Ricordare che ArrayList e HashMap normali non sono thread-safe.</aside>
+</section>
+
+<section class="slide" data-rif="14">
+  <p class="liv" data-l="2">Intermedio · Domande da verifica</p>
+  <h2>Rispondi in 3-4 righe, poi confronta con la soluzione</h2>
+  <div class="g" style="--c:2">
+    <div class="col">
+      <p class="small"><b>1.</b> Come funziona il ping? Perché si dice che ICMP non ha porte?</p>
+      <details class="soluzione"><summary>Soluzione</summary>Il PC manda un Echo Request ICMP (tipo 8); l'host risponde con un Echo Reply (tipo 0); il programma misura il tempo di andata e ritorno (RTT). ICMP sta dentro IP, al livello di rete: non usa TCP né UDP, quindi non ha porte.</details>
+      <p class="small"><b>2.</b> Come fa traceroute a scoprire i router lungo la strada?</p>
+      <details class="soluzione"><summary>Soluzione</summary>Manda pacchetti con TTL 1, 2, 3…: ogni router abbassa il TTL di 1 e quando arriva a 0 scarta il pacchetto e risponde Time Exceeded (tipo 11). Così risponde un router diverso a ogni giro, fino alla destinazione.</details>
+      <p class="small"><b>3.</b> Che differenza c'è tra latenza e banda?</p>
+      <details class="soluzione"><summary>Soluzione</summary>La latenza è il tempo di andata e ritorno di un pacchetto; la banda è quanti bit al secondo passano. Più banda accelera i download grandi ma non abbassa la latenza, che dipende da distanza e router.</details>
+    </div>
+    <div class="col">
+      <p class="small"><b>4.</b> Perché isReachable può restituire false con l'host acceso?</p>
+      <details class="soluzione"><summary>Soluzione</summary>Con i privilegi usa ICMP, che un firewall può scartare; senza privilegi prova TCP sulla porta 7, quasi sempre chiusa o filtrata. false vuol dire solo «nessuna risposta utile entro il timeout».</details>
+      <p class="small"><b>5.</b> Perché un pool di thread accelera il ping multiplo anche con 4 core?</p>
+      <details class="soluzione"><summary>Soluzione</summary>Il controllo è I/O-bound: i thread passano il tempo ad aspettare la risposta, non a usare la CPU. Mentre uno aspetta, gli altri lanciano altri controlli. Caso peggiore: ⌈host ÷ thread⌉ × timeout.</details>
+      <p class="small"><b>6.</b> Un TCP ping riceve «connection refused» in 2 ms, un altro un timeout dopo 1 s. Che cosa sai?</p>
+      <details class="soluzione"><summary>Soluzione</summary>Refused: l'host è acceso e ha risposto, ma su quella porta nessun servizio ascolta (porta chiusa). Timeout: nessuna risposta, l'host è spento o un firewall scarta i pacchetti (porta filtrata).</details>
+    </div>
+  </div>
+  <aside class="notes">Come prova scritta: 30 minuti, 6 domande da 1,5 punti più 1 punto per il lessico. Alla 5 vale di più chi scrive la formula del caso peggiore con un esempio numerico; alla 6 chi collega la differenza tra refused e timeout al motivo per cui i firewall scartano in silenzio.</aside>
+</section>
+
+<section class="slide lab" data-rif="8">
+  <p class="lab-tag">Al computer <span class="time">· 40 minuti</span></p>
+  <p class="liv" data-l="3">Avanzato · Laboratorio</p>
+  <h2>Tre ping da terminale, poi il tuo ping in Java</h2>
+  <div class="cols-2">
+    <div class="stack">
+      <ol class="steps small">
+        <li>Apri il terminale e scrivi <code>ipconfig</code>: trova il <b>gateway predefinito</b>.</li>
+        <li>Esegui <code>ping -n 10</code> verso 127.0.0.1, verso il gateway e verso l'host del laboratorio che indica il docente. Per ognuno annota minimo, medio, massimo e persi.</li>
+        <li>Esegui <code>tracert</code> verso lo stesso host e conta i salti.</li>
+        <li>Nella cartella <b>u3-ping</b> crea <b>Ping.java</b> con il codice della slide 8 ed eseguilo: <code>java Ping.java 127.0.0.1</code>, poi con il gateway e con <code>192.0.2.1</code>.</li>
+        <li>Scrivi tutto in <b>ping.txt</b>, con due righe finali: dove i tempi di Java coincidono con il comando ping e dove no.</li>
+      </ol>
+    </div>
+    <div class="stack">
+      <pre class="code" style="font-size:18px;line-height:1.45;padding:12px 18px"><span class="c">$ java Ping.java 127.0.0.1</span>
+127.0.0.1 #1 risponde in 0 ms
+127.0.0.1 #2 risponde in 0 ms
+<span class="c">$ java Ping.java 192.0.2.1</span>
+192.0.2.1 #1 nessuna risposta</pre>
+      <div class="check"><b>Controllo:</b> 127.0.0.1 risponde in meno di 1 ms con 0% di persi; il gateway in pochi ms. 192.0.2.1 è un indirizzo di documentazione: «nessuna risposta» dopo circa 1 secondo per ogni tentativo. Il tracert verso un host della stessa rete ha un solo salto.</div>
+    </div>
+  </div>
+  <aside class="notes">Provato con JDK 21. Se il ping al PC di un compagno fallisce, non è per forza spento: il firewall di Windows di solito scarta gli Echo Request in ingresso. Non cambiare le regole del firewall dei PC della scuola. Se i tempi di Java sono molto diversi da quelli del comando, chiedere perché: senza privilegi Java misura un tentativo TCP sulla porta 7, non un Echo ICMP. Su alcune reti un apparato risponde al posto degli host e isReachable restituisce true anche per indirizzi inesistenti: ottimo spunto di discussione. Chi finisce prima: aggiungere a Ping.java il riepilogo finale con ricevuti e persi.</aside>
+</section>
+
+<section class="slide lab" data-rif="9">
+  <p class="lab-tag">Al computer <span class="time">· 45 minuti</span></p>
+  <p class="liv" data-l="3">Avanzato · Laboratorio</p>
+  <h2>Le statistiche di una connessione, con il ping del sistema</h2>
+  <div class="cols-2">
+    <pre class="code" style="font-size:17px;line-height:1.42;padding:14px 18px;align-self:start"><span class="k">static double</span> media(List&lt;Double&gt; t) {
+  <span class="k">return</span> t.stream().mapToDouble(Double::doubleValue)
+          .average().orElse(Double.NaN);
+}
+<span class="k">static double</span> jitter(List&lt;Double&gt; t) {
+  <span class="c">// da scrivere: media delle differenze consecutive</span>
+}
+<span class="k">static double</span> persi(<span class="k">int</span> inviati, <span class="k">int</span> ricevuti) {
+  <span class="c">// da scrivere: percentuale</span>
+}
+
+<span class="c">// nel main</span>
+List&lt;Double&gt; prova = List.of(20.0, 24.0, 22.0, 30.0);
+System.out.println(String.format(Locale.ITALY,
+  <span class="s">"media %.1f jitter %.1f ms persi %.0f%%"</span>,
+  media(prova), jitter(prova), persi(5, 4)));</pre>
+    <div class="stack">
+      <ol class="steps small">
+        <li>Crea <b>PingSistema.java</b> con il metodo <code>ping(host, n)</code> che restituisce la lista dei tempi: è il codice della slide 9.</li>
+        <li>Aggiungi i tre metodi qui a fianco e completa <code>jitter</code> e <code>persi</code>. Prova con i dati dell'esempio svolto.</li>
+        <li>Misura 10 ping verso 127.0.0.1, il gateway e l'host del docente, e stampa il riepilogo di ognuno.</li>
+        <li>Copia i quattro riepiloghi in <b>statistiche.txt</b>.</li>
+      </ol>
+      <div class="check"><b>Controllo:</b> con i dati della prova esce <code>media 24,0 jitter 4,7 ms persi 20%</code>. Verso 127.0.0.1: 0% di persi e jitter sotto 1 ms. Verso un host che non risponde la lista è vuota: media NaN e persi 100%.</div>
+    </div>
+  </div>
+  <aside class="notes">Provato con JDK 21. Soluzione: static double jitter(List&lt;Double&gt; t) { double s = 0; for (int i = 1; i &lt; t.size(); i++) s += Math.abs(t.get(i) - t.get(i - 1)); return t.size() &gt; 1 ? s / (t.size() - 1) : 0; } e static double persi(int inviati, int ricevuti) { return 100.0 * (inviati - ricevuti) / inviati; }. Attenzione: (inviati - ricevuti) / inviati * 100 con tutti int dà 0, per la divisione intera. Con Locale.ITALY String.format usa la virgola decimale. Import: java.io.*, java.util.*, java.util.regex.*. Se il ping verso Internet è bloccato, usare 127.0.0.1 e il gateway. Estensione: ripetere la misura con il Wi-Fi e con il cavo e confrontare il jitter.</aside>
+</section>
+
+<section class="slide lab" data-rif="12">
+  <p class="lab-tag">Al computer <span class="time">· 45 minuti</span></p>
+  <p class="liv" data-l="3">Avanzato · Laboratorio</p>
+  <h2>Ping multiplo e porte: sequenziale contro parallelo</h2>
+  <div class="cols-2">
+    <div class="stack">
+      <ol class="steps small">
+        <li>Nella cartella <b>u3-multiplo</b> crea <b>hosts.txt</b>: 127.0.0.1, il gateway e da 192.0.2.1 a 192.0.2.10, uno per riga.</li>
+        <li>Scrivi <b>PingMultiplo.java</b> con il codice delle slide 11 e 12. Prova il pool con 1, 4 e 12 thread e annota il tempo in <b>tempi.txt</b>.</li>
+        <li>In un altro terminale avvia un web server di prova: <code>jwebserver -p 8000</code> (è nel JDK).</li>
+        <li>Scrivi <b>PortaAperta.java</b>: con <code>newVirtualThreadPerTaskExecutor()</code> controlla 127.0.0.1:8000, 127.0.0.1:8001 e 192.0.2.1:80, stampando tempo e nome dell'eccezione.</li>
+      </ol>
+    </div>
+    <div class="stack">
+      <pre class="code" style="font-size:17px;line-height:1.42;padding:12px 18px"><span class="k">catch</span> (IOException e) {
+  <span class="k">return</span> host + <span class="s">":"</span> + porta + <span class="s">" "</span>
+      + e.getClass().getSimpleName()
+      + <span class="s">" dopo "</span> + ms + <span class="s">" ms"</span>;
+}</pre>
+      <div class="check"><b>Controllo:</b> pool da 1 circa 10 s, da 4 circa 3 s, da 12 poco più di 1 s. Porte: 8000 aperta in pochi ms; 8001 <code>ConnectException</code> quasi subito; 192.0.2.1:80 <code>SocketTimeoutException</code> dopo circa 1000 ms.</div>
+    </div>
+  </div>
+  <aside class="notes">Provato con JDK 21 su Linux con 4 core: pool da 1 10 019 ms, da 4 3 008 ms, da 12 1 015 ms; porte 11 ms aperta, 11 ms ConnectException, 1020 ms SocketTimeoutException. jwebserver è il server web minimo del JDK da Java 18: serve i file della cartella corrente; se il comando non è nel PATH, usare il percorso della cartella bin del JDK. Solo indirizzi del proprio PC e 192.0.2.x: niente scansioni di porte su PC dei compagni o server della scuola. Se in laboratorio i 192.0.2.x rispondono subito, un apparato della rete risponde al posto loro: usare un indirizzo libero della LAN indicato dal tecnico. Chi finisce prima: misurare con 64 indirizzi la differenza tra virtual thread con isReachable e con Socket.connect (slide 14).</aside>
+</section>
+
+<section class="slide lab" data-rif="15">
+  <p class="lab-tag">Compito di realtà <span class="time">· in gruppo, 4 ore</span></p>
+  <p class="liv" data-l="4">Avanzato · Compito di realtà</p>
+  <h2>Il cruscotto dei servizi del laboratorio</h2>
+  <p class="small">Il tecnico della scuola vuole sapere subito quando un servizio del laboratorio smette di funzionare, e quanto è stato disponibile nella settimana. Fatte le opportune ipotesi aggiuntive, progettate e realizzate un monitor in Java e documentatene le scelte.</p>
+  <div class="g" style="--c:3">
+    <div class="card soft">
+      <p class="tag">1 · Pratica: fate</p>
+      <p class="small">Un monitor che legge <code>servizi.txt</code> (host:porta), controlla tutto con virtual thread a intervalli regolari, scrive ogni esito in un CSV e stampa un allarme solo al cambio di stato. Alla fine, la disponibilità percentuale di ogni servizio.</p>
+      <p class="tiny"><b>Rubrica (4 punti):</b> funziona 2 · allarmi solo al cambio 1 · disponibilità 1</p>
+    </div>
+    <div class="card soft">
+      <p class="tag">2 · Scritto: documentate</p>
+      <p class="small">Due pagine: che cosa controllate e perché (host o servizio), intervallo e timeout con il calcolo del caso peggiore, come evitate le race condition, un grafico della disponibilità fatto con LibreOffice Calc.</p>
+      <p class="tiny"><b>Rubrica (4 punti):</b> conoscenze 1 · analisi del caso 1 · completezza 1 · argomentazione 1</p>
+    </div>
+    <div class="card soft">
+      <p class="tag">3 · Orale: discutete</p>
+      <p class="small">5 minuti a gruppo: mostrate un allarme dal vivo fermando jwebserver, poi rispondete a una domanda del docente su un caso limite («che cosa succede se il controllo dura più dell'intervallo?»).</p>
+      <p class="tiny"><b>Rubrica (2 punti):</b> spiega le scelte 1 · risponde sul caso limite 1</p>
+    </div>
+  </div>
+  <aside class="notes">Soluzione di riferimento: il Monitor della slide 15 con PrintWriter sul CSV (righe ora;servizio;SU o GIU), synchronized sul PrintWriter perché più virtual thread scrivono nello stesso file, ScheduledExecutorService con scheduleAtFixedRate e fermata con Invio (System.in.read(), poi timer.shutdownNow(), pool.close(), csv.close()). Provato con JDK 21 con intervallo 5 s: avviando e fermando jwebserver compaiono «ALLARME 127.0.0.1:8000 torna SU» e «va GIU». Disponibilità = righe SU ÷ righe totali per ogni servizio. Caso limite: con scheduleAtFixedRate il giro successivo parte anche se i controlli precedenti sono ancora in corso, perché i compiti vanno nel pool; il timeout deve restare molto più piccolo dell'intervallo. Servizi solo del laboratorio, indicati dal docente. Lo scritto segue i quattro indicatori della seconda prova dell'Esame di Stato. Livelli: base (6), intermedio (7-8), avanzato (9-10).</aside>
+</section>
+
+<section class="slide" data-rif="17">
+  <p class="liv" data-l="1">Base · Biglietto d'uscita</p>
+  <h2>Trascina le parole prima di uscire</h2>
+  <div class="puzzle-trascina" data-id="tpsi5-ping-uscita" data-extra="UDP|80|banda">
+    <p>Il ping usa il protocollo <span class="slot" data-risposta="ICMP"></span>, che non ha porte.</p>
+    <p>Il tempo di andata e ritorno di un pacchetto si chiama <span class="slot" data-risposta="RTT"></span>.</p>
+    <p>La variazione della latenza tra pacchetti consecutivi si chiama <span class="slot" data-risposta="jitter"></span>.</p>
+    <p>Senza privilegi, isReachable prova una connessione TCP sulla porta <span class="slot" data-risposta="7"></span>.</p>
+    <p>Il risultato di un compito lanciato in un pool arriva in un <span class="slot" data-risposta="Future"></span>.</p>
+    <p>Un TCP ping verso una porta chiusa riceve subito un connection <span class="slot" data-risposta="refused"></span>.</p>
+  </div>
+  <div class="timer" data-min="3"></div>
+  <aside class="notes">Tre minuti. Distrattori: UDP (il ping non lo usa), 80 (porta di HTTP), banda (confusa con la latenza).</aside>
+</section>
+
+<script src="percorso.js"></script>
+</body>
+</html>
