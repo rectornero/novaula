@@ -1,0 +1,346 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Esercizi · Il file system e lo spazio su disco · Novaula</title>
+<link rel="stylesheet" href="percorso.css">
+</head>
+<body data-accent="verde" data-lezione="tpsi-file-system.html">
+
+<section class="slide dark">
+  <div class="head"><p class="kicker">Esercizi · Il file system e lo spazio su disco</p><h2>Prima ripassa, poi allenati, poi mettiti alla prova</h2></div>
+  <p class="small" style="color:var(--night-muted)">Livelli: <b style="color:#7fe0b0">Base</b> ricordare e riconoscere · <b style="color:#9cbcff">Intermedio</b> applicare a un caso · <b style="color:#ffb98a">Avanzato</b> costruire da soli. Nei calcoli i blocchi sono da 4 KB = 4096 byte e i puntatori da 4 byte, se non è scritto altro. Gli esercizi al computer e il compito di realtà si consegnano su Google Classroom.</p>
+  <ol class="indice-es" data-auto></ol>
+  <aside class="notes">Ordine consigliato: 1 a inizio lezione; 2-6 nella prima ora; 7-11 nella seconda; 12-14 nella terza; 15 e 16 come prova scritta; 17 e 18 in laboratorio; 19 come compito di realtà; 20 a fine lezione. Gli esercizi 1-16 e 20 si correggono da soli con «Controlla» o «Rivela». Tutti i risultati numerici sono stati verificati con uno script. Nei laboratori si legge soltanto, oppure si scrive nella propria cartella.</aside>
+</section>
+
+<section class="slide" data-rif="2">
+  <p class="liv" data-l="1">Base · Ripasso della lezione 6</p>
+  <h2>Ripassa la paginazione</h2>
+  <div class="g" style="--c:3">
+    <div class="poll" data-id="e-tpsi-file-system-rip1" data-tipo="quiz" data-risposta="D">
+      <p class="q" style="font-size:26px">Pagine da 4096 byte, logico 8200, pagina 2 nel frame 3. Il fisico è…</p>
+      <ol style="grid-template-columns:1fr;gap:12px"><li>8200</li><li>8203</li><li>12 288</li><li>12 296</li></ol>
+      <p class="why">8200 = 2 × 4096 + 8. Si cambia la pagina con il frame: 3 × 4096 + 8 = 12 296.</p>
+    </div>
+    <div class="poll" data-id="e-tpsi-file-system-rip2" data-tipo="quiz" data-risposta="B">
+      <p class="q" style="font-size:26px">Con la paginazione lo spreco di memoria è…</p>
+      <ol style="grid-template-columns:1fr;gap:12px"><li>tra un processo e l'altro</li><li>solo nell'ultima pagina</li><li>nella tabella delle pagine</li><li>nessuno</li></ol>
+      <p class="why">Ogni frame libero va bene: niente buchi tra i processi. Resta la frammentazione interna dell'ultima pagina, che oggi ritroviamo nei blocchi del disco.</p>
+    </div>
+    <div class="poll" data-id="e-tpsi-file-system-rip3" data-tipo="quiz" data-risposta="A">
+      <p class="q" style="font-size:26px">LRU toglie dalla RAM la pagina…</p>
+      <ol style="grid-template-columns:1fr;gap:12px"><li>usata meno di recente</li><li>entrata per prima</li><li>che servirà più tardi</li><li>più grande</li></ol>
+      <p class="why">Least Recently Used: quella il cui ultimo uso è il più lontano. B è FIFO, C è l'ottimo.</p>
+    </div>
+  </div>
+  <aside class="notes">Ripasso distanziato della lezione 6. Il secondo quesito prepara la slide 5: il blocco del disco ha lo stesso spreco dell'ultima pagina.</aside>
+</section>
+
+<section class="slide" data-rif="3">
+  <p class="liv" data-l="1">Base · Quiz</p>
+  <h2>Percorsi assoluti e relativi</h2>
+  <div class="g" style="--c:2">
+    <div class="poll" data-id="e-tpsi-file-system-relwin" data-tipo="quiz" data-risposta="C">
+      <p class="q" style="font-size:26px">Sei in C:\Users\luca\Documenti. Il percorso relativo di C:\Users\luca\Immagini\gita.jpg è…</p>
+      <ol style="grid-template-columns:1fr;gap:12px"><li>Immagini\gita.jpg</li><li>\Immagini\gita.jpg</li><li>..\Immagini\gita.jpg</li><li>..\..\Immagini\gita.jpg</li></ol>
+      <p class="why">Da Documenti si sale di uno con <code>..</code> e si arriva in C:\Users\luca; da lì si scende in Immagini. Due volte <code>..</code> porterebbe in C:\Users.</p>
+    </div>
+    <div class="poll" data-id="e-tpsi-file-system-abslin" data-tipo="quiz" data-risposta="B">
+      <p class="q" style="font-size:26px">Sei in /home/luca/scuola. Il percorso ../foto/a.jpg corrisponde all'assoluto…</p>
+      <ol style="grid-template-columns:1fr;gap:12px"><li>/home/luca/scuola/foto/a.jpg</li><li>/home/luca/foto/a.jpg</li><li>/foto/a.jpg</li><li>/home/foto/a.jpg</li></ol>
+      <p class="why"><code>..</code> è la cartella sopra scuola, cioè /home/luca; poi foto/a.jpg. Un percorso assoluto inizia sempre con / in Linux.</p>
+    </div>
+  </div>
+  <aside class="notes">Il nome «luca» è inventato. Rilancio: in Linux, da /home/luca/scuola, scrivere il percorso relativo di /home/luca/scuola/tpsi/fs.txt (tpsi/fs.txt, oppure ./tpsi/fs.txt).</aside>
+</section>
+
+<section class="slide" data-rif="3">
+  <p class="liv" data-l="1">Base · Abbina</p>
+  <h2>Abbina ogni termine al suo significato</h2>
+  <dl class="puzzle-abbina" data-id="e-tpsi-file-system-termini">
+    <dt>File</dt><dd>Una sequenza di byte con un nome e degli attributi</dd>
+    <dt>Cartella</dt><dd>Un elenco di nomi con dove trovarli</dd>
+    <dt>Percorso assoluto</dt><dd>La strada che parte dalla radice</dd>
+    <dt>Percorso relativo</dt><dd>La strada che parte dalla cartella corrente</dd>
+    <dt>Estensione</dt><dd>La parte del nome dopo il punto, come .pdf</dd>
+    <dt>Attributi</dt><dd>Dimensione, date, proprietario e permessi</dd>
+  </dl>
+  <aside class="notes">L'estensione è solo una parte del nome: rinominare foto.jpg in foto.txt non trasforma l'immagine in testo, cambia solo il programma che Windows usa per aprirla.</aside>
+</section>
+
+<section class="slide" data-rif="4">
+  <p class="liv" data-l="2">Intermedio · Abbina</p>
+  <h2>Quale file system per ogni situazione?</h2>
+  <dl class="puzzle-abbina" data-id="e-tpsi-file-system-scelta">
+    <dt>Il disco C: di un PC Windows</dt><dd>NTFS</dd>
+    <dt>Una chiavetta da usare con Windows, Mac e Linux, con file oltre 4 GB</dt><dd>exFAT</dd>
+    <dt>Il disco di un server Linux</dt><dd>ext4</dd>
+    <dt>L'SSD interno di un Mac</dt><dd>APFS</dd>
+    <dt>La scheda SD di una vecchia fotocamera</dt><dd>FAT32</dd>
+  </dl>
+  <aside class="notes">La vecchia fotocamera legge solo FAT32: per questo molte schede piccole escono dalla fabbrica già formattate così. Rilancio: perché non NTFS sulla chiavetta da scambiare? Perché macOS lo legge soltanto, senza scriverci.</aside>
+</section>
+
+<section class="slide" data-rif="5">
+  <p class="liv" data-l="2">Intermedio · Calcola a mano</p>
+  <h2>2000 file da 500 byte su un disco con blocchi da 4096</h2>
+  <div class="puzzle-completa" style="font-size:28px;line-height:2.2;background:var(--card);border:2px solid var(--line);border-radius:18px;padding:16px 28px">
+    <p>1. Dati veri: 2000 × 500 = <span class="blank" data-risposta="1000000|1.000.000|1 000 000" style="--w:10ch"></span> byte, cioè 1 MB.</p>
+    <p>2. Spazio su disco: 2000 × 4096 = <span class="blank" data-risposta="8192000|8.192.000|8 192 000" style="--w:10ch"></span> byte.</p>
+    <p>3. In ogni blocco si spreca circa il <span class="blank" data-risposta="88|87,8|87.8" style="--w:5ch"></span> %.</p>
+    <p>4. Un file da 9000 byte occupa <span class="blank" data-risposta="3" style="--w:3ch"></span> blocchi, cioè <span class="blank" data-risposta="12288|12.288|12 288" style="--w:7ch"></span> byte su disco.</p>
+  </div>
+  <aside class="notes">Calcoli: 1 − 500 ÷ 4096 = 0,878, cioè 87,8% (si accettano 88 e 87,8). 9000 ÷ 4096 = 2,2: servono 3 blocchi, 3 × 4096 = 12 288 byte. Errore tipico al punto 4: arrotondare per difetto a 2 blocchi. Verificato con uno script.</aside>
+</section>
+
+<section class="slide" data-rif="6">
+  <p class="liv" data-l="2">Intermedio · Quiz</p>
+  <h2>Il disco della slide 6: A in 0-3, B in 6-8, C in 11-15, 20 blocchi in tutto</h2>
+  <div class="g" style="--c:2">
+    <div class="poll" data-id="e-tpsi-file-system-contig1" data-tipo="quiz" data-risposta="C">
+      <p class="q" style="font-size:26px">Con first fit, un file da 2 blocchi va…</p>
+      <ol style="grid-template-columns:1fr;gap:12px"><li>nei blocchi 9-10</li><li>nei blocchi 16-17</li><li>nei blocchi 4-5</li><li>da nessuna parte</li></ol>
+      <p class="why">I buchi liberi sono 4-5, 9-10 e 16-19. First fit prende il primo che basta: 4-5.</p>
+    </div>
+    <div class="poll" data-id="e-tpsi-file-system-contig2" data-tipo="quiz" data-risposta="B">
+      <p class="q" style="font-size:26px">Un file da 4 blocchi, con best fit, va…</p>
+      <ol style="grid-template-columns:1fr;gap:12px"><li>nei blocchi 4-7</li><li>nei blocchi 16-19</li><li>metà in 4-5, metà in 9-10</li><li>da nessuna parte</li></ol>
+      <p class="why">Solo il buco 16-19 ha 4 blocchi. Con la contigua il file non si può spezzare: C non è permesso, e i blocchi 6-7 sono di B.</p>
+    </div>
+  </div>
+  <aside class="notes">Rilancio: e un file da 5 blocchi? Non entra, anche se i blocchi liberi sono 8: frammentazione esterna, come nella lezione 5. Con la concatenata entrerebbe.</aside>
+</section>
+
+<section class="slide" data-rif="7">
+  <p class="liv" data-l="1">Base · Dividi in categorie</p>
+  <h2>Contigua o concatenata?</h2>
+  <div class="puzzle-categorie" data-id="e-tpsi-file-system-alloc">
+    <div class="cat"><h4>Contigua</h4><ul><li>basta il primo blocco e la lunghezza</li><li>il blocco 40 si legge con un solo accesso</li><li>lascia buchi tra un file e l'altro</li><li>se il file cresce va spostato</li></ul></div>
+    <div class="cat"><h4>Concatenata</h4><ul><li>ogni blocco contiene il numero del successivo</li><li>per arrivare al blocco 40 servono 40 letture</li><li>va bene qualunque blocco libero</li><li>un puntatore rovinato fa perdere il resto del file</li></ul></div>
+  </div>
+  <aside class="notes">La FAT tiene i vantaggi della concatenata e rimedia al suo difetto principale: i puntatori stanno in una tabella in RAM, non sparsi nei blocchi.</aside>
+</section>
+
+<section class="slide" data-rif="8">
+  <p class="liv" data-l="2">Intermedio · Calcola a mano</p>
+  <h2>Segui la catena di musica.mp3, che inizia dal blocco 2</h2>
+  <table class="data" style="width:100%">
+    <tr><th>Blocco</th><th class="mono">2</th><th class="mono">3</th><th class="mono">4</th><th class="mono">5</th><th class="mono">6</th><th class="mono">7</th><th class="mono">8</th><th class="mono">9</th><th class="mono">10</th><th class="mono">11</th><th class="mono">12</th><th class="mono">13</th><th class="mono">14</th><th class="mono">15</th></tr>
+    <tr><td>FAT</td><td class="mono">9</td><td class="mono">8</td><td>fine</td><td class="mono">12</td><td class="mono">7</td><td class="mono">11</td><td class="mono">5</td><td class="mono">14</td><td class="mono">0</td><td>fine</td><td>fine</td><td class="mono">0</td><td class="mono">4</td><td class="mono">0</td></tr>
+  </table>
+  <div class="puzzle-completa" style="font-size:28px;line-height:2.2;background:var(--card);border:2px solid var(--line);border-radius:18px;padding:14px 28px;margin-top:24px">
+    <p>Blocchi in ordine: 2, <span class="blank" data-risposta="9" style="--w:3ch"></span>, <span class="blank" data-risposta="14" style="--w:3ch"></span>, <span class="blank" data-risposta="4" style="--w:3ch"></span>. In tutto <span class="blank" data-risposta="4" style="--w:3ch"></span> blocchi, cioè <span class="blank" data-risposta="16" style="--w:3ch"></span> KB su disco.</p>
+    <p>I blocchi liberi (valore 0) sono 10, 13 e <span class="blank" data-risposta="15" style="--w:3ch"></span>.</p>
+  </div>
+  <aside class="notes">Catene complete: relazione.pdf 3 → 8 → 5 → 12; foto.jpg 6 → 7 → 11; musica.mp3 2 → 9 → 14 → 4. I blocchi 0 e 1 sono riservati e non compaiono. Errore tipico: leggere la riga di sotto come «il blocco successivo nel disco» e scrivere 2, 3, 4. Verificato con uno script.</aside>
+</section>
+
+<section class="slide" data-rif="8">
+  <p class="liv" data-l="2">Intermedio · Quiz</p>
+  <h2>Quanto è grande la FAT di una chiavetta da 64 GB?</h2>
+  <div class="poll" data-id="e-tpsi-file-system-fatsize" data-tipo="quiz" data-risposta="A">
+    <p class="q">Chiavetta da 64 GB (2<sup>36</sup> byte), cluster da 32 KB (2<sup>15</sup> byte), 4 byte per voce. Quanto occupa una copia della FAT?</p>
+    <ol><li>8 MB</li><li>16 MB</li><li>2 MB</li><li>64 KB</li></ol>
+    <p class="why">2<sup>36</sup> ÷ 2<sup>15</sup> = 2<sup>21</sup> = 2 097 152 cluster. Per 4 byte: 2<sup>23</sup> byte = 8 MB. Il disco da 128 GB della slide 8 aveva una FAT da 16 MB: metà disco, metà tabella.</p>
+  </div>
+  <aside class="notes">Rilancio: con cluster da 4 KB la stessa chiavetta avrebbe una FAT 8 volte più grande, 64 MB. Per questo i dischi grandi formattati FAT usano cluster grandi, e i file piccoli sprecano di più.</aside>
+</section>
+
+<section class="slide" data-rif="9">
+  <p class="liv" data-l="2">Intermedio · Quiz</p>
+  <h2>Quali puntatori dell'i-node servono?</h2>
+  <div class="g" style="--c:2">
+    <div class="poll" data-id="e-tpsi-file-system-inode1" data-tipo="quiz" data-risposta="A">
+      <p class="q" style="font-size:26px">Un file da 40 KB usa…</p>
+      <ol style="grid-template-columns:1fr;gap:12px"><li>10 puntatori diretti</li><li>12 diretti e l'indiretto singolo</li><li>40 puntatori diretti</li><li>l'indiretto singolo e basta</li></ol>
+      <p class="why">40 ÷ 4 = 10 blocchi: bastano i diretti, che sono 12. Fino a 48 KB non serve nessun blocco indice.</p>
+    </div>
+    <div class="poll" data-id="e-tpsi-file-system-inode2" data-tipo="quiz" data-risposta="C">
+      <p class="q" style="font-size:26px">Quanti dati raggiunge da solo l'indiretto singolo?</p>
+      <ol style="grid-template-columns:1fr;gap:12px"><li>4 KB</li><li>48 KB</li><li>4 MB</li><li>4 GB</li></ol>
+      <p class="why">Un blocco da 4096 byte contiene 1024 puntatori da 4 byte: 1024 blocchi × 4 KB = 4 MB. 4 GB è l'indiretto doppio.</p>
+    </div>
+  </div>
+  <aside class="notes">Errore tipico nel primo: pensare che servano 40 puntatori, uno per KB. I puntatori sono per blocco, non per KB.</aside>
+</section>
+
+<section class="slide" data-rif="10">
+  <p class="liv" data-l="3">Avanzato · Calcola a mano</p>
+  <h2>Un file da 5 MB con l'i-node classico</h2>
+  <div class="puzzle-completa" style="font-size:28px;line-height:2.2;background:var(--card);border:2px solid var(--line);border-radius:18px;padding:16px 28px">
+    <p>1. 5 MB = 5120 KB: blocchi di dati <span class="blank" data-risposta="1280|1.280" style="--w:6ch"></span>.</p>
+    <p>2. Con i puntatori diretti: <span class="blank" data-risposta="12" style="--w:4ch"></span> blocchi. Con l'indiretto singolo: <span class="blank" data-risposta="1024|1.024" style="--w:6ch"></span>.</p>
+    <p>3. Restano per l'indiretto doppio: <span class="blank" data-risposta="244" style="--w:5ch"></span> blocchi.</p>
+    <p>4. Blocchi indice in tutto: <span class="blank" data-risposta="3" style="--w:3ch"></span>; blocchi sul disco: <span class="blank" data-risposta="1283|1.283" style="--w:6ch"></span>.</p>
+  </div>
+  <aside class="notes">Calcoli: 5120 ÷ 4 = 1280; 1280 − 12 − 1024 = 244. Blocchi indice: 1 per l'indiretto singolo, 1 di primo livello per il doppio e 1 di secondo livello (244 puntatori su 1024): 3. Totale 1280 + 3 = 1283. Errore tipico: contare 2 blocchi indice, dimenticando il primo livello del doppio. Verificato con uno script.</aside>
+</section>
+
+<section class="slide" data-rif="11">
+  <p class="liv" data-l="2">Intermedio · Quiz</p>
+  <h2>Bitmap e journaling</h2>
+  <div class="g" style="--c:2">
+    <div class="poll" data-id="e-tpsi-file-system-bitmap" data-tipo="quiz" data-risposta="B">
+      <p class="q" style="font-size:26px">Disco da 2 TB (2<sup>41</sup> byte), blocchi da 4 KB. Quanto occupa la bitmap?</p>
+      <ol style="grid-template-columns:1fr;gap:12px"><li>32 MB</li><li>64 MB</li><li>512 MB</li><li>2 GB</li></ol>
+      <p class="why">2<sup>41</sup> ÷ 2<sup>12</sup> = 2<sup>29</sup> blocchi, quindi 2<sup>29</sup> bit = 2<sup>26</sup> byte = 64 MB. 512 MB dimentica che 1 byte ha 8 bit.</p>
+    </div>
+    <div class="poll" data-id="e-tpsi-file-system-journal" data-tipo="quiz" data-risposta="D">
+      <p class="q" style="font-size:26px">Salta la corrente mentre salvi un file su NTFS. Al riavvio…</p>
+      <ol style="grid-template-columns:1fr;gap:12px"><li>il disco va formattato</li><li>tutti i file sono persi</li><li>serve sempre un controllo di ore</li><li>il diario permette di rimettere in ordine il file system</li></ol>
+      <p class="why">Il journaling rilegge il diario e completa o annulla le operazioni a metà. L'ultimo file salvato può essere incompleto, ma il file system resta coerente.</p>
+    </div>
+  </div>
+  <aside class="notes">Il disco da 1 TB della slide 11 aveva una bitmap da 32 MB: disco doppio, bitmap doppia. C descrive un file system senza journaling, come FAT32 dopo un blackout.</aside>
+</section>
+
+<section class="slide" data-rif="12">
+  <p class="liv" data-l="1">Base · Quiz</p>
+  <h2>Deframmentare o no?</h2>
+  <div class="g" style="--c:2">
+    <div class="poll" data-id="e-tpsi-file-system-ssd" data-tipo="quiz" data-risposta="C">
+      <p class="q" style="font-size:26px">Un portatile con SSD è diventato lento. Un amico propone di deframmentarlo ogni giorno. Che cosa rispondi?</p>
+      <ol style="grid-template-columns:1fr;gap:12px"><li>Ottima idea, i file saranno in fila</li><li>Meglio una volta all'ora</li><li>No: sull'SSD un blocco vale l'altro e le scritture lo consumano</li><li>Sì, ma solo se è pieno</li></ol>
+      <p class="why">Sull'SSD non c'è testina da spostare: deframmentare non velocizza e consuma le celle. Windows gli manda il TRIM da solo. La lentezza ha un'altra causa.</p>
+    </div>
+    <div class="poll" data-id="e-tpsi-file-system-hdd" data-tipo="quiz" data-risposta="A">
+      <p class="q" style="font-size:26px">Un vecchio PC con disco magnetico ha i file sparsi in migliaia di pezzi. Che cosa lo velocizza?</p>
+      <ol style="grid-template-columns:1fr;gap:12px"><li>La deframmentazione</li><li>Il comando TRIM</li><li>Cancellare la bitmap</li><li>Passare a FAT32</li></ol>
+      <p class="why">Con i blocchi di nuovo in fila la testina salta meno. Il TRIM serve solo agli SSD; FAT32 non c'entra e la bitmap non si cancella.</p>
+    </div>
+  </div>
+  <aside class="notes">Nel primo quesito le cause probabili della lentezza sono altre: SSD quasi pieno, troppi programmi all'avvio, poca RAM (thrashing, lezione 6). A scuola la deframmentazione non si avvia: si discute soltanto.</aside>
+</section>
+
+<section class="slide" data-rif="13">
+  <p class="liv" data-l="2">Intermedio · Dividi in categorie</p>
+  <h2>Si può copiare su una chiavetta FAT32 con 30 GB liberi?</h2>
+  <div class="puzzle-categorie" data-id="e-tpsi-file-system-fat32">
+    <div class="cat"><h4>Entra</h4><ul><li>un video da 3,9 GB</li><li>1000 foto da 5 MB ciascuna</li><li>un file da 4 294 967 295 byte</li></ul></div>
+    <div class="cat"><h4>Non entra</h4><ul><li>un'immagine disco da 4,3 GB</li><li>un modello di AI da 7 GB</li><li>un file da 4 294 967 296 byte</li></ul></div>
+  </div>
+  <aside class="notes">Il limite riguarda il singolo file, non il totale: le 1000 foto fanno 5 GB ma ognuna è piccola. 4 294 967 295 = 2<sup>32</sup> − 1 è il massimo; un byte in più non entra. 3,9 GB = 3 900 000 000 byte; 4,3 GB = 4 300 000 000 byte. Verificato con uno script.</aside>
+</section>
+
+<section class="slide" data-rif="14">
+  <p class="liv" data-l="2">Intermedio · Trova l'errore</p>
+  <h2>Il riassunto di un compagno: tre errori e tre frasi giuste</h2>
+  <div class="g" style="grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr)">
+    <div class="card">
+      <p style="font-size:25px;margin:0 0 10px"><b>(1)</b> Il percorso ../foto/gita.jpg è assoluto, perché contiene delle cartelle.</p>
+      <p style="font-size:25px;margin:0 0 10px"><b>(2)</b> Con blocchi da 4 KB, un file da 5000 byte occupa 8192 byte su disco.</p>
+      <p style="font-size:25px;margin:0 0 10px"><b>(3)</b> Nella FAT, per arrivare al blocco 40 di un file servono 40 letture dal disco.</p>
+      <p style="font-size:25px;margin:0 0 10px"><b>(4)</b> Il nome del file sta nella cartella, non nell'i-node.</p>
+      <p style="font-size:25px;margin:0 0 10px"><b>(5)</b> Una chiavetta FAT32 con 10 GB liberi accetta un file da 4,3 GB.</p>
+      <p style="font-size:25px;margin:0 0 10px"><b>(6)</b> Con il journaling il file system resta coerente dopo un blackout.</p>
+    </div>
+    <div class="col">
+      <p class="small">Trova le frasi sbagliate e correggile, in una riga ciascuna.</p>
+      <details class="soluzione"><summary>Soluzione</summary>(1) Sbagliata: è relativo, parte dalla cartella corrente; un assoluto parte dalla radice. (2) Giusta: 2 blocchi da 4096. (3) Sbagliata: si seguono 40 voci della FAT in RAM, non 40 letture; quella è la concatenata semplice. (4) Giusta. (5) Sbagliata: FAT32 non accetta file oltre 4 GB, qualunque sia lo spazio libero. (6) Giusta.</details>
+    </div>
+  </div>
+  <aside class="notes">Gli errori (1), (3) e (5) riprendono la slide 14 della lezione. L'errore (3) è il più sottile: la catena c'è, ma sta in memoria.</aside>
+</section>
+
+<section class="slide" data-rif="15">
+  <p class="liv" data-l="2">Intermedio · Domande da verifica</p>
+  <h2>Rispondi, poi confronta con la soluzione</h2>
+  <div class="g" style="--c:2">
+    <div class="col">
+      <p class="small"><b>1.</b> Che differenza c'è tra percorso assoluto e relativo? Sei in /home/luca: scrivi i due percorsi di /home/luca/foto/gita.jpg.</p>
+      <details class="soluzione"><summary>Soluzione</summary>L'assoluto parte dalla radice e funziona da ovunque: /home/luca/foto/gita.jpg. Il relativo parte dalla cartella corrente: foto/gita.jpg (oppure ./foto/gita.jpg).</details>
+      <p class="small"><b>2.</b> 3000 file da 2000 byte, blocchi da 4096. Quanto spazio occupano su disco, e quanto ne sprecano?</p>
+      <details class="soluzione"><summary>Soluzione</summary>Un blocco ciascuno: 3000 × 4096 = 12 288 000 byte su disco, contro 6 000 000 di dati. Spreco 6 288 000 byte, il 51,2% di ogni blocco.</details>
+      <p class="small"><b>3.</b> Confronta allocazione contigua, concatenata e indicizzata: accesso diretto e frammentazione.</p>
+      <details class="soluzione"><summary>Soluzione</summary>Contigua: accesso diretto immediato, ma frammentazione esterna e file che non crescono. Concatenata: nessuna frammentazione esterna, ma accesso solo seguendo la catena. Indicizzata: accesso diretto tramite i puntatori e nessuna frammentazione esterna, al costo dei blocchi indice.</details>
+    </div>
+    <div class="col">
+      <p class="small"><b>4.</b> Una FAT ha FAT[4] = 9, FAT[9] = 2, FAT[2] = 7, FAT[7] = fine. La cartella dice che appunti.txt inizia dal blocco 4. Quali blocchi occupa, e quanto spazio su disco?</p>
+      <details class="soluzione"><summary>Soluzione</summary>4, 9, 2, 7: quattro blocchi, 4 × 4 KB = 16 KB su disco.</details>
+      <p class="small"><b>5.</b> i-node con 12 diretti, blocchi da 4 KB, puntatori da 4 byte. Quali puntatori usa un file da 1 MB, e quanti blocchi occupa in tutto?</p>
+      <details class="soluzione"><summary>Soluzione</summary>1024 KB ÷ 4 = 256 blocchi: 12 diretti e 244 con l'indiretto singolo, più 1 blocco indice. In tutto 257 blocchi.</details>
+    </div>
+  </div>
+  <aside class="notes">Risultati verificati con uno script. Punteggio indicativo: 2 punti per domanda. Nella domanda 2 si accetta anche lo spreco in percentuale soltanto.</aside>
+</section>
+
+<section class="slide lab" data-rif="5">
+  <p class="lab-tag">Al computer <span class="time">· 45 minuti</span></p>
+  <p class="liv" data-l="3">Avanzato · Laboratorio</p>
+  <h2>Dimensione e dimensione su disco in Windows</h2>
+  <div class="cols-2">
+    <ol class="steps small">
+      <li>Nella tua cartella crea la sottocartella <b>fs-lab</b> e aprila in PowerShell (in Esplora file: barra dell'indirizzo, scrivi <code>powershell</code>, Invio).</li>
+      <li>Crea tre file con i comandi qui accanto.</li>
+      <li>Clic destro su ogni file, Proprietà: annota «Dimensione» e «Dimensione su disco».</li>
+      <li>Seleziona i 50 file f1-f50 insieme, Proprietà: confronta le due dimensioni.</li>
+      <li>Proprietà dell'unità C: quale file system?</li>
+      <li>Scrivi tutto in <b>fs-lab.txt</b>, con il calcolo atteso per ogni riga.</li>
+    </ol>
+    <div class="stack">
+      <pre class="code" style="font-size:20px;padding:12px 16px">Set-Content piccolo.txt <span class="s">"ciao"</span> -NoNewline
+Set-Content medio.txt (<span class="s">'a'</span> * 5000) -NoNewline
+1..50 | % {
+  Set-Content <span class="s">"f$_.txt"</span> (<span class="s">'b'</span> * 1000) -NoNewline
+}</pre>
+      <div class="check"><b>Controllo:</b> medio.txt: 5000 byte, 8 KB su disco. I 50 file: 50 000 byte, 200 KB su disco. piccolo.txt: 4 byte, e probabilmente <b>0 byte</b> su disco. Il disco C: è NTFS.</div>
+    </div>
+  </div>
+  <aside class="notes">Si scrive solo nella propria cartella; alla fine si può cancellare fs-lab. piccolo.txt risulta 0 byte su disco perché NTFS tiene i file piccolissimi dentro la loro scheda nella MFT, senza blocchi propri; se Windows mostra 4 KB, il file non è rimasto nella scheda, e va bene lo stesso. 50 × 1000 = 50 000 byte (48,8 KB); 50 × 4096 = 204 800 byte = 200 KB. Se PowerShell è bloccato sui PC della scuola, i file si creano con il Blocco note (per medio.txt basta incollare un testo lungo e leggere la dimensione esatta). Consegna su Classroom: fs-lab.txt.</aside>
+</section>
+
+<section class="slide lab" data-rif="9">
+  <p class="lab-tag">Al computer <span class="time">· 30 minuti</span></p>
+  <p class="liv" data-l="3">Avanzato · Laboratorio</p>
+  <h2>i-node e blocchi in un Linux nel browser</h2>
+  <div class="cols-2">
+    <ol class="steps small">
+      <li>Apri <b>JSLinux</b> (bellard.org/jslinux) e avvia una console Linux. Non serve un account.</li>
+      <li><code>echo ciao &gt; a.txt</code>, poi <code>ls -li</code>: il primo numero è l'i-node.</li>
+      <li><code>stat a.txt</code>: trova Size, Blocks, Inode e Links.</li>
+      <li><code>ln a.txt b.txt</code>, poi di nuovo <code>ls -li</code>: che numero di i-node ha b.txt? E Links?</li>
+      <li><code>dd if=/dev/zero of=g.bin bs=1024 count=100</code>, poi <code>ls -ls</code>: quanti KB su disco?</li>
+      <li><code>df -h</code>: dimensione e spazio libero. Annota tutto in <b>inode-linux.txt</b>.</li>
+    </ol>
+    <div class="stack">
+      <div class="card soft"><p class="tag">Che cosa vuol dire</p><p class="small"><code>ln</code> senza opzioni crea un <b>hard link</b>: un secondo nome nella cartella che punta allo stesso i-node. Il file è uno solo, con due nomi.</p></div>
+      <div class="check"><b>Controllo:</b> a.txt e b.txt hanno lo stesso numero di i-node e Links vale 2. a.txt ha Size 5 (con l'a capo) ma occupa un blocco intero. g.bin ha Size 102 400 e circa 100 KB su disco.</div>
+    </div>
+  </div>
+  <aside class="notes">Tutto succede nell'emulatore: il PC della scuola non cambia. In stat il campo Blocks conta unità da 512 byte: un blocco da 4 KB vale 8. Se stat non c'è nella macchina emulata, bastano ls -li e ls -ls. Rilancio: rm a.txt e poi cat b.txt: il contenuto c'è ancora, perché l'i-node si libera solo quando Links arriva a 0. Se JSLinux non si apre dalla rete della scuola, il docente fa la sequenza alla LIM. Consegna su Classroom: inode-linux.txt.</aside>
+</section>
+
+<section class="slide lab" data-rif="8">
+  <p class="lab-tag">Compito di realtà <span class="time">· individuale, una settimana</span></p>
+  <p class="liv" data-l="4">Avanzato · Compito di realtà</p>
+  <h2>Una FAT in Calc</h2>
+  <p class="small">Un'associazione vuole recuperare le foto da una vecchia scheda SD e chiede come le ritrova il computer. Costruisci un modello della FAT in un foglio di calcolo, poi spiega per scritto le tre allocazioni, poi lo mostri all'insegnante su un caso nuovo.</p>
+  <div class="g" style="--c:3">
+    <div class="card"><p class="tag">1 · Pratica: realizza</p><p class="small"><b>fat.ods</b>: una FAT di 32 blocchi, una cartella con 4 file (nome, primo blocco) e, per ogni file, la catena seguita con CERCA.VERT, il numero di blocchi e la dimensione su disco.</p>
+      <table class="data compact"><tr><td>FAT e cartella coerenti</td><td class="mono">2</td></tr><tr><td>Catene seguite con formule</td><td class="mono">2</td></tr><tr><td>Blocchi, spazio e liberi</td><td class="mono">2</td></tr></table></div>
+    <div class="card"><p class="tag">2 · Scritta: spiega</p><p class="small">Una pagina: gli stessi 4 file con allocazione contigua e con i-node. Che cosa cambia se un file cresce? E se un blocco si rovina?</p>
+      <table class="data compact"><tr><td>Confronto corretto</td><td class="mono">1</td></tr><tr><td>Esempi dal proprio foglio</td><td class="mono">1</td></tr><tr><td>Termini corretti</td><td class="mono">1</td></tr></table></div>
+    <div class="card"><p class="tag">3 · Orale: discuti</p><p class="small">L'insegnante cancella un file o ne allunga uno: aggiorni FAT e cartella davanti a lui e spieghi perché i dati cancellati a volte si recuperano.</p>
+      <table class="data compact"><tr><td>Aggiornamento corretto</td><td class="mono">1</td></tr><tr><td>Recupero spiegato</td><td class="mono">1</td></tr><tr><td>Chiarezza</td><td class="mono">1</td></tr></table></div>
+  </div>
+  <aside class="notes">Tre valutazioni: pratica su 6, scritta su 3, orale su 3, da riportare in decimi secondo le griglie del dipartimento. Disposizione suggerita: colonne A (blocco) e B (FAT), con 0 per i liberi e «fine» per l'ultimo blocco; per ogni file una colonna che parte dal primo blocco e scende con =SE(O(C2="fine";C2="");"";CERCA.VERT(C2;$A$2:$B$33;2;0)). Blocchi con CONTA.NUMERI, liberi con CONTA.SE($B$2:$B$33;0). I file e i nomi li inventa lo studente; nessun dato personale. Si prova sulle catene dell'esercizio 8. Consegna su Classroom: fat.ods e la pagina in PDF.</aside>
+</section>
+
+<section class="slide" data-rif="15">
+  <p class="liv" data-l="1">Base · Biglietto d'uscita</p>
+  <h2>Completa prima di uscire</h2>
+  <div class="puzzle-completa" style="font-size:28px;line-height:2.2;background:var(--card);border:2px solid var(--line);border-radius:18px;padding:16px 28px">
+    <p>1. Con blocchi da 4096 byte, un file da 9000 byte occupa <span class="blank" data-risposta="3" style="--w:3ch"></span> blocchi.</p>
+    <p>2. In Linux la scheda di un file con i puntatori ai blocchi si chiama <span class="blank" data-risposta="i-node|inode" style="--w:8ch"></span>.</p>
+    <p>3. FAT32 non accetta file oltre i <span class="blank" data-risposta="4" style="--w:3ch"></span> GB.</p>
+    <p>4. Agli SSD il sistema non fa la deframmentazione ma manda il comando <span class="blank" data-risposta="TRIM|trim" style="--w:6ch"></span>.</p>
+  </div>
+  <div class="timer" data-min="3"></div>
+  <aside class="notes">Tre minuti. Calcolo: 9000 ÷ 4096 = 2,2, quindi 3 blocchi. Errore atteso al punto 1: 2 blocchi, arrotondando per difetto.</aside>
+</section>
+
+<script src="percorso.js"></script>
+</body>
+</html>

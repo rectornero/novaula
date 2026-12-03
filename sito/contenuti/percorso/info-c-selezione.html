@@ -1,0 +1,470 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>La selezione in C · Novaula</title>
+<link rel="stylesheet" href="percorso.css">
+</head>
+<body data-accent="viola" data-esercizi="info-c-selezione-esercizi.html">
+
+<section class="slide cover">
+  <p class="kicker">Informatica · Programmare in C · Lezione 22</p>
+  <h1>La selezione in C</h1>
+  <div class="g" style="--c:2;gap:40px;max-width:1500px">
+    <p class="lead">Il rombo dei flow chart diventa if ed else: il programma guarda i dati e sceglie che cosa fare. Impariamo a scrivere le condizioni e a non fidarci mai dell'input.</p>
+    <div class="card" style="background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.12);color:var(--night-ink)">
+      <p class="tag" style="color:var(--hl)">Alla fine della lezione saprai</p>
+      <ul class="points small">
+        <li>scrivere selezioni semplici e doppie con if ed else</li>
+        <li>usare gli operatori di confronto e distinguere = da ==</li>
+        <li>unire le condizioni con &amp;&amp;, || e !</li>
+        <li>scegliere tra più casi con else if</li>
+        <li>controllare i dati in input e provare i casi limite</li>
+      </ul>
+    </div>
+  </div>
+  <aside class="notes">Durata: 3 ore più gli esercizi a parte (i laboratori chiedono altre 2 ore). Copre la lezione del programma classico «if ed else: il programma sceglie» (selezione semplice e doppia, confronto, operatori logici, graffe, controllo dell'input), con in più else if e la selezione annidata. Divisione consigliata: ora 1 slide 2-7 (dal rombo all'if, semplice e doppia, confronto, il tranello di =, le graffe); ora 2 slide 8-12 (operatori logici, il tranello 14 &lt;= eta &lt;= 18, il museo, else if, controllo dell'input); ora 3 slide 13-17 (equazione, casi limite, debug, errori, riepilogo). Strumenti: OnlineGDB nel browser, senza account, oppure Code::Blocks o Dev-C++ se già installati. Non installare programmi e non cambiare impostazioni di sistema o di rete: se OnlineGDB non si apre si lavora su carta con le tracce. Ogni frammento di codice è stato compilato ed eseguito con gcc 13 (g++ per il C++) con l'opzione -Wall: uscite e avvisi riportati sono quelli veri. Prossima lezione: ripetere le istruzioni con i cicli in C.</aside>
+</section>
+
+<section class="slide">
+  <div class="head"><p class="kicker">Da dove ripartiamo</p><h2>Il blocco If di Flowgorithm diventa if ed else: la condizione è la stessa, cambia la scrittura</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1.25fr 1fr">
+    <table class="data compact">
+      <tr><th>In Flowgorithm</th><th>In C</th></tr>
+      <tr><td>il rombo con la condizione</td><td><code>if (voto &gt;= 6)</code></td></tr>
+      <tr><td>il ramo True, a destra</td><td>il primo blocco <code>{ … }</code></td></tr>
+      <tr><td>il ramo False, a sinistra</td><td><code>else { … }</code></td></tr>
+      <tr><td>voto == 6</td><td><code>voto == 6</code></td></tr>
+      <tr><td>AND, OR, NOT</td><td><code>&amp;&amp;</code>, <code>||</code>, <code>!</code></td></tr>
+    </table>
+    <div class="col">
+      <div class="card soft">
+        <p class="tag">Dalle lezioni 5, 16 e 21</p>
+        <ul class="points small">
+          <li>Una condizione è vera o falsa, senza vie di mezzo.</li>
+          <li>AND, OR e NOT uniscono le condizioni.</li>
+          <li><code>n % 2</code> dà il resto della divisione per 2.</li>
+        </ul>
+      </div>
+      <div class="callout small">Nella lezione 21 la gita con 0 studenti mandava in errore il programma: oggi impariamo a controllare i dati prima di usarli.</div>
+    </div>
+  </div>
+  <aside class="notes">La logica della lezione 5 (tabelle di verità, AND, OR, NOT) e il blocco If della lezione 16 tornano identici: cambia solo il modo di scriverli. In Flowgorithm il ramo True è a destra e il False a sinistra; nel codice C il ramo vero viene prima. Il compito della gita (lezione 21) divideva per il numero di studenti: con 0 il programma si interrompe, ed è il primo esempio di input da controllare.</aside>
+</section>
+
+<section class="slide">
+  <div class="head"><p class="kicker">La selezione doppia</p><h2>if controlla la condizione: se è vera esegue il primo blocco, altrimenti esegue il blocco dopo else</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:0.85fr 1.15fr">
+    <div class="card"><svg viewBox="0 0 520 400" width="100%" style="max-width:520px;display:block;margin:0 auto;font-family:var(--body)" role="img" aria-label="Il flow chart della selezione doppia sul voto"><ellipse cx="260" cy="30" rx="70" ry="22" style="fill:var(--soft);stroke:var(--ink)" stroke-width="2.5"/><text x="260" y="30" font-size="17" text-anchor="middle" dominant-baseline="central" style="fill:var(--ink)" font-weight="700">Inizio</text><line x1="260" y1="52" x2="260" y2="90" style="stroke:var(--ink)" stroke-width="3"/><polygon points="260,90 380,150 260,210 140,150" style="fill:var(--accent-soft);stroke:var(--accent)" stroke-width="3"/><text x="260" y="150" font-size="20" text-anchor="middle" dominant-baseline="central" style="fill:var(--ink)" font-weight="800">voto &gt;= 6</text><line x1="380" y1="150" x2="440" y2="150" style="stroke:var(--ink)" stroke-width="3"/><line x1="440" y1="150" x2="440" y2="240" style="stroke:var(--ink)" stroke-width="3"/><line x1="140" y1="150" x2="80" y2="150" style="stroke:var(--ink)" stroke-width="3"/><line x1="80" y1="150" x2="80" y2="240" style="stroke:var(--ink)" stroke-width="3"/><text x="400" y="132" font-size="20" text-anchor="middle" dominant-baseline="central" style="fill:var(--ok)" font-weight="800">V</text><text x="120" y="132" font-size="20" text-anchor="middle" dominant-baseline="central" style="fill:var(--bad)" font-weight="800">F</text><rect x="364" y="240" width="152" height="54" rx="6" style="fill:var(--card);stroke:var(--ink)" stroke-width="2.5"/><text x="440" y="267" font-size="18" text-anchor="middle" dominant-baseline="central" style="fill:var(--ink)" font-weight="700">Promosso</text><rect x="4" y="240" width="152" height="54" rx="6" style="fill:var(--card);stroke:var(--ink)" stroke-width="2.5"/><text x="80" y="267" font-size="18" text-anchor="middle" dominant-baseline="central" style="fill:var(--ink)" font-weight="700">Insufficiente</text><line x1="440" y1="294" x2="440" y2="330" style="stroke:var(--ink)" stroke-width="3"/><line x1="80" y1="294" x2="80" y2="330" style="stroke:var(--ink)" stroke-width="3"/><line x1="80" y1="330" x2="440" y2="330" style="stroke:var(--ink)" stroke-width="3"/><line x1="260" y1="330" x2="260" y2="352" style="stroke:var(--ink)" stroke-width="3"/><ellipse cx="260" cy="374" rx="60" ry="22" style="fill:var(--soft);stroke:var(--ink)" stroke-width="2.5"/><text x="260" y="374" font-size="17" text-anchor="middle" dominant-baseline="central" style="fill:var(--ink)" font-weight="700">Fine</text></svg></div>
+    <div class="col">
+      <pre class="code" style="font-size:24px;padding:16px 22px"><span class="k">if</span> (voto &gt;= <span class="s">6</span>) {
+    printf(<span class="s">"Promosso\n"</span>);
+} <span class="k">else</span> {
+    printf(<span class="s">"Insufficiente\n"</span>);
+}</pre>
+      <div class="esempio">
+        <p class="es-tit">Tre prove</p>
+        <table class="data compact">
+          <tr><th>voto</th><th>voto &gt;= 6</th><th>Console</th></tr>
+          <tr><td>5</td><td>falso</td><td>Insufficiente</td></tr>
+          <tr><td>6</td><td class="hl">vero</td><td>Promosso</td></tr>
+          <tr><td>8</td><td>vero</td><td>Promosso</td></tr>
+        </table>
+        <p class="es-ris">si esegue sempre uno solo dei due blocchi</p>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">Mostrare la corrispondenza: rombo = if, ramo V = primo blocco, ramo F = else. La condizione va sempre tra parentesi tonde; dopo la parentesi non c'è il punto e virgola. 6 è il caso limite: con &gt; invece di &gt;= il 6 risulterebbe insufficiente. Programma completo (con int voto e scanf) verificato con gcc su 5, 6 e 8. In C++ la sintassi di if ed else è identica: cambia solo la stampa.</aside>
+</section>
+
+<section class="slide" data-es="5, 6, 17">
+  <div class="head"><p class="kicker">Semplice o doppia</p><h2>Senza else, se la condizione è falsa il programma salta il blocco e va avanti</h2></div>
+  <div class="g" style="--c:2">
+    <div class="col">
+      <p class="tag">Selezione semplice</p>
+      <pre class="code" style="font-size:22px;padding:14px 20px"><span class="k">if</span> (febbre &gt; <span class="s">37.5</span>) {
+    printf(<span class="s">"Resta a casa\n"</span>);
+}
+printf(<span class="s">"Fine\n"</span>);</pre>
+      <table class="data compact">
+        <tr><th>febbre</th><th>Console</th></tr>
+        <tr><td>38.2</td><td class="mono">Resta a casa<br>Fine</td></tr>
+        <tr><td>36.5</td><td class="mono">Fine</td></tr>
+      </table>
+    </div>
+    <div class="col">
+      <p class="tag">Selezione doppia</p>
+      <pre class="code" style="font-size:22px;padding:14px 20px"><span class="k">if</span> (n % <span class="s">2</span> == <span class="s">0</span>) {
+    printf(<span class="s">"%d e' pari\n"</span>, n);
+} <span class="k">else</span> {
+    printf(<span class="s">"%d e' dispari\n"</span>, n);
+}</pre>
+      <table class="data compact">
+        <tr><th>n</th><th>Console</th></tr>
+        <tr><td>14</td><td class="mono">14 e' pari</td></tr>
+        <tr><td>7</td><td class="mono">7 e' dispari</td></tr>
+      </table>
+    </div>
+  </div>
+  <div class="callout small">Semplice: fa qualcosa in più solo se serve. Doppia: due strade, e se ne percorre sempre una.</div>
+  <aside class="notes">Con 38.2 la console mostra Resta a casa e poi Fine; con 36.5 solo Fine: la riga dopo la graffa si esegue sempre. Con 37.5 esatto stampa solo Fine, perché &gt; esclude il valore: è il quiz dell'esercizio 6. Il test n % 2 == 0 riprende il resto della lezione 21. Verificati con gcc: 14 e 0 pari, 7 dispari. Esercizi 5 (ordina) e 6 (quiz), laboratorio 17.</aside>
+</section>
+
+<section class="slide" data-es="2, 4">
+  <div class="head"><p class="kicker">Gli operatori di confronto</p><h2>Una condizione confronta due valori e vale vero o falso: in C vero è 1 e falso è 0</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1.1fr 1fr">
+    <table class="data compact">
+      <tr><th>Operatore</th><th>Si legge</th><th>Con x = 7</th></tr>
+      <tr><td><code>x == 7</code></td><td>è uguale a</td><td>1, vero</td></tr>
+      <tr><td><code>x != 7</code></td><td>è diverso da</td><td>0, falso</td></tr>
+      <tr><td><code>x &gt; 5</code></td><td>è maggiore di</td><td>1, vero</td></tr>
+      <tr><td><code>x &lt; 7</code></td><td>è minore di</td><td>0, falso</td></tr>
+      <tr><td><code>x &gt;= 7</code></td><td>è maggiore o uguale a</td><td>1, vero</td></tr>
+      <tr><td><code>x &lt;= 6</code></td><td>è minore o uguale a</td><td>0, falso</td></tr>
+    </table>
+    <div class="col">
+      <div class="def" data-label="= oppure ==">Un uguale mette un valore nella variabile. Due uguali chiedono «è uguale a?».</div>
+      <div class="esempio">
+        <p class="es-tit">Le condizioni sono numeri</p>
+        <ol>
+          <li><code>printf("%d %d", 5 == 5, 3 &gt; 5);</code></li>
+          <li>5 == 5 è vera, 3 &gt; 5 è falsa.</li>
+        </ol>
+        <p class="es-ris">stampa 1 0</p>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">Far leggere ad alta voce: «doppio uguale si legge: è uguale a?». Nei simboli doppi il = va sempre a destra: &gt;=, &lt;=, != (scrivere =&gt; è un errore). In C qualsiasi valore diverso da 0 conta come vero: lo si vede nella slide che segue. Verificato con gcc: stampa 1 0. Esercizi 2 (abbina) e 4 (categorie con x = 7).</aside>
+</section>
+
+<section class="slide" data-es="3">
+  <div class="head"><p class="kicker">Il tranello dell'uguale</p><h2>if (x = 5) non confronta: mette 5 in x, e la condizione risulta sempre vera</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1fr 1.15fr">
+    <div class="col">
+      <pre class="code" style="font-size:24px;padding:16px 22px"><span class="k">int</span> x = <span class="s">3</span>;
+<span class="k">if</span> (<span class="hl">x = 5</span>) {
+    printf(<span class="s">"cinque\n"</span>);
+} <span class="k">else</span> {
+    printf(<span class="s">"non cinque\n"</span>);
+}
+printf(<span class="s">"x = %d\n"</span>, x);</pre>
+      <div class="card soft"><p class="tag">Console</p><p class="mono" style="font-size:24px;margin:4px 0;white-space:pre">cinque
+x = 5</p></div>
+    </div>
+    <div class="esempio">
+      <p class="es-tit">Che cosa succede</p>
+      <ol>
+        <li><code>x = 5</code> è un'assegnazione: x diventa 5 e il 3 è perso.</li>
+        <li>Il valore dell'assegnazione è 5, diverso da 0: conta come vero.</li>
+        <li>Si esegue il primo blocco, sempre, qualunque fosse x.</li>
+        <li>Il compilatore dà solo un avviso: <code>suggest parentheses around assignment used as truth value</code>.</li>
+      </ol>
+      <p class="es-ris">per confrontare servono due uguali: if (x == 5)</p>
+    </div>
+  </div>
+  <aside class="notes">Quasi tutti si aspettano «non cinque» oppure un errore. Verificato con gcc 13 -Wall: compila, stampa cinque e x = 5, e mostra l'avviso -Wparentheses citato. Con x == 5 stampa non cinque e x resta 3. È lo stesso errore che si vede nel programma dell'esercizio 12. Esercizio 3 (quiz).</aside>
+</section>
+
+<section class="slide" data-es="11, 12">
+  <div class="head"><p class="kicker">Le graffe</p><h2>Senza graffe l'if comanda solo la prima istruzione: il rientro aiuta chi legge, ma il compilatore lo ignora</h2></div>
+  <div class="g" style="--c:2">
+    <div class="esempio">
+      <p class="es-tit">voto = 8, senza graffe</p>
+      <pre class="code" style="font-size:21px;padding:12px 18px"><span class="k">if</span> (voto &lt; <span class="s">6</span>)
+    printf(<span class="s">"Insufficiente\n"</span>);
+    printf(<span class="s">"Studia di piu'!\n"</span>);</pre>
+      <ol>
+        <li>voto &lt; 6 è falso: salta la prima printf.</li>
+        <li>La seconda printf non fa parte dell'if: si esegue sempre.</li>
+      </ol>
+      <p class="es-ris">stampa Studia di piu'! anche con 8</p>
+    </div>
+    <div class="esempio">
+      <p class="es-tit">voto = 8, punto e virgola dopo l'if</p>
+      <pre class="code" style="font-size:21px;padding:12px 18px"><span class="k">if</span> (voto &lt; <span class="s">6</span>)<span class="hl">;</span> {
+    printf(<span class="s">"Insufficiente\n"</span>);
+}</pre>
+      <ol>
+        <li>Il ; chiude l'if con un'istruzione vuota.</li>
+        <li>Il blocco tra graffe resta da solo: si esegue sempre.</li>
+      </ol>
+      <p class="es-ris">stampa Insufficiente anche con 8</p>
+    </div>
+  </div>
+  <div class="callout small">Regola del corso: metti sempre le graffe, anche con una sola istruzione, e mai il ; dopo la parentesi dell'if.</div>
+  <aside class="notes">Tutti e due compilano. Verificato con gcc 13 -Wall: il primo stampa Studia di piu'! e il secondo Insufficiente con voto 8; per entrambi compare l'avviso «this 'if' clause does not guard...» (-Wmisleading-indentation). Esercizi 11 (quiz) e 12 (trova l'errore).</aside>
+</section>
+
+<section class="slide" data-es="2, 9, 13">
+  <div class="head"><p class="kicker">Gli operatori logici</p><h2>&amp;&amp;, || e ! sono AND, OR e NOT della logica: uniscono più confronti in una sola condizione</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1.15fr 1fr">
+    <table class="data compact">
+      <tr><th>In C</th><th>Logica</th><th>È vera se</th></tr>
+      <tr><td><code>a &amp;&amp; b</code></td><td>AND, e</td><td>sono vere tutte e due</td></tr>
+      <tr><td><code>a || b</code></td><td>OR, o</td><td>almeno una è vera</td></tr>
+      <tr><td><code>!a</code></td><td>NOT, non</td><td>a è falsa</td></tr>
+    </table>
+    <div class="esempio">
+      <p class="es-tit">eta = 70, voto = 5</p>
+      <ol>
+        <li><code>eta &gt;= 14 &amp;&amp; eta &lt;= 18</code> → vero e falso: <b>0</b></li>
+        <li><code>eta &lt; 12 || eta &gt;= 65</code> → falso o vero: <b>1</b></li>
+        <li><code>!(voto &gt;= 6)</code> → non falso: <b>1</b></li>
+      </ol>
+      <p class="es-ris">gcc stampa 0 1 1</p>
+    </div>
+  </div>
+  <div class="g" style="--c:3">
+    <div class="def" data-label="Tra 14 e 18">eta &gt;= 14 &amp;&amp; eta &lt;= 18</div>
+    <div class="def" data-label="Bambino o anziano">eta &lt; 12 || eta &gt;= 65</div>
+    <div class="def" data-label="Non sufficiente">!(voto &gt;= 6), cioè voto &lt; 6</div>
+  </div>
+  <aside class="notes">Il simbolo | sulla tastiera italiana è sul tasto a sinistra dell'1, insieme a Maiusc; &amp; è Maiusc + 6. Le tabelle di verità sono quelle della lezione 5. Con &amp;&amp; basta una condizione falsa perché tutto sia falso; con || basta una vera perché tutto sia vero. Verificato con gcc: stampa 0 1 1. Esercizi 2 (abbina), 9 (completa) e 13 (il lucchetto).</aside>
+</section>
+
+<section class="slide" data-es="7">
+  <div class="head"><p class="kicker">Un tranello dalla matematica</p><h2>14 &lt;= eta &lt;= 18 in C compila, ma è vera anche con eta = 40: servono due confronti uniti da &amp;&amp;</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1fr 1.1fr">
+    <div class="col">
+      <pre class="code" style="font-size:24px;padding:16px 22px"><span class="k">int</span> eta = <span class="s">40</span>;
+<span class="k">if</span> (<span class="hl">14 &lt;= eta &lt;= 18</span>) <span class="c">// vero!</span>
+<span class="k">if</span> (eta &gt;= <span class="s">14</span> &amp;&amp; eta &lt;= <span class="s">18</span>) <span class="c">// falso</span></pre>
+      <div class="card soft"><p class="tag">L'avviso di gcc</p><p class="mono" style="font-size:20px;margin:4px 0">comparisons like 'X&lt;=Y&lt;=Z'<br>do not have their mathematical meaning</p></div>
+    </div>
+    <div class="esempio">
+      <p class="es-tit">Come lo legge il C, da sinistra</p>
+      <ol>
+        <li><code>14 &lt;= 40</code> è vero: vale 1.</li>
+        <li>Resta <code>1 &lt;= 18</code>, che è vero.</li>
+        <li>Qualunque età dà 0 o 1, sempre &lt;= 18: la condizione è sempre vera.</li>
+      </ol>
+      <p class="es-ris">in matematica sì, in C no: eta &gt;= 14 &amp;&amp; eta &lt;= 18</p>
+    </div>
+  </div>
+  <aside class="notes">Verificato con gcc 13 -Wall: con eta = 40 la prima forma stampa vero, la seconda falso. Gli avvisi sono due: quello riportato nella slide (-Wparentheses) e «comparison of constant '18' with boolean expression is always true» (-Wbool-compare). Esercizio 7 (quiz a trabocchetto).</aside>
+</section>
+
+<section class="slide" data-es="18">
+  <div class="head"><p class="kicker">Un esempio completo in C++</p><h2>Il biglietto del museo: una condizione con || e tante prove, soprattutto sui bordi</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1.2fr 1fr">
+    <pre class="code" style="font-size:21px;padding:14px 20px"><span class="k">int</span> eta;
+cout &lt;&lt; <span class="s">"Quanti anni hai? "</span>;
+cin &gt;&gt; eta;
+<span class="k">if</span> (eta &lt; <span class="s">12</span> || eta &gt;= <span class="s">65</span>) {
+    cout &lt;&lt; <span class="s">"Biglietto ridotto: 5 euro"</span> &lt;&lt; endl;
+} <span class="k">else</span> {
+    cout &lt;&lt; <span class="s">"Biglietto intero: 9 euro"</span> &lt;&lt; endl;
+}</pre>
+    <div class="esempio">
+      <p class="es-tit">Le prove: due per ogni bordo</p>
+      <table class="data compact">
+        <tr><th>eta</th><th>eta &lt; 12</th><th>eta &gt;= 65</th><th>Biglietto</th></tr>
+        <tr><td>11</td><td>vero</td><td>falso</td><td>ridotto</td></tr>
+        <tr><td class="hl">12</td><td>falso</td><td>falso</td><td>intero</td></tr>
+        <tr><td>64</td><td>falso</td><td>falso</td><td>intero</td></tr>
+        <tr><td class="hl">65</td><td>falso</td><td>vero</td><td>ridotto</td></tr>
+      </table>
+      <p class="es-ris">gli errori si nascondono sui bordi: &lt; al posto di &lt;=</p>
+    </div>
+  </div>
+  <aside class="notes">Regola: ridotto sotto i 12 anni e dai 65 in su. I casi limite sono 11 e 12, 64 e 65: con eta &lt;= 12 il dodicenne pagherebbe ridotto per errore. Verificato con g++: 10, 11, 65 e 70 danno ridotto; 12, 30 e 64 danno intero. In C basta sostituire cout e cin con printf e scanf: l'if è identico. Laboratorio 18.</aside>
+</section>
+
+<section class="slide" data-es="8, 10, 14, 20">
+  <div class="head"><p class="kicker">Più di due casi</p><h2>Con else if le condizioni si controllano in ordine, e si esegue solo il primo blocco vero</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1.1fr 1fr">
+    <pre class="code" style="font-size:22px;padding:14px 20px"><span class="k">if</span> (voto &lt; <span class="s">6</span>) {
+    printf(<span class="s">"Insufficiente\n"</span>);
+} <span class="k">else if</span> (voto == <span class="s">6</span>) {
+    printf(<span class="s">"Sufficiente\n"</span>);
+} <span class="k">else if</span> (voto &lt;= <span class="s">8</span>) {
+    printf(<span class="s">"Buono\n"</span>);
+} <span class="k">else</span> {
+    printf(<span class="s">"Ottimo\n"</span>);
+}</pre>
+    <div class="esempio">
+      <p class="es-tit">Traccia con voto = 7</p>
+      <ol>
+        <li>7 &lt; 6? falso, si va avanti.</li>
+        <li>7 == 6? falso, si va avanti.</li>
+        <li>7 &lt;= 8? <b>vero</b>: stampa Buono.</li>
+        <li>Il resto della catena si salta.</li>
+      </ol>
+      <p class="es-ris">Buono; con 4 Insufficiente, con 9 Ottimo</p>
+    </div>
+  </div>
+  <div class="callout small">Nel terzo test non serve scrivere voto &gt; 6: se si arriva lì, voto &lt; 6 e voto == 6 sono già risultati falsi.</div>
+  <aside class="notes">Verificato con gcc: 4 Insufficiente, 6 Sufficiente, 7 e 8 Buono, 9 e 10 Ottimo. L'ordine conta: se il primo test fosse voto &gt;= 6, un 9 si fermerebbe lì (è l'esercizio 14). In Flowgorithm era un If dentro il ramo False di un altro If (lezione 16). Esercizi 8 (traccia), 10 (esempio da completare) e 14, laboratorio 20.</aside>
+</section>
+
+<section class="slide" data-es="19, 21">
+  <div class="head"><p class="kicker">Il controllo dell'input</p><h2>Non fidarti mai dell'input: prima controlla che il dato sia valido, poi usalo</h2></div>
+  <div class="g" style="--c:2">
+    <div class="col">
+      <p class="tag">Un voto deve stare tra 1 e 10</p>
+      <pre class="code" style="font-size:21px;padding:14px 20px"><span class="k">if</span> (voto &lt; <span class="s">1</span> || voto &gt; <span class="s">10</span>) {
+    printf(<span class="s">"Errore: voto non valido\n"</span>);
+} <span class="k">else</span> {
+    printf(<span class="s">"Voto registrato\n"</span>);
+}</pre>
+      <p class="small">0 e 11 → Errore: voto non valido; 7 → Voto registrato.</p>
+    </div>
+    <div class="col">
+      <p class="tag">Per zero non si divide</p>
+      <pre class="code" style="font-size:21px;padding:14px 20px"><span class="k">if</span> (b == <span class="s">0</span>) {
+    printf(<span class="s">"Impossibile dividere per zero!\n"</span>);
+} <span class="k">else</span> {
+    printf(<span class="s">"Risultato: %.2f\n"</span>, a / b);
+}</pre>
+      <p class="small">7 e 2 → Risultato: 3.50; 5 e 0 → Impossibile dividere per zero!</p>
+    </div>
+  </div>
+  <div class="callout small">Il controllo va prima del calcolo. Un dato fuori posto non deve mai arrivare al calcolo.</div>
+  <aside class="notes">Verificati con gcc: il controllo del voto con 0, 7 e 11; la divisione (a e b float, lette con scanf) con 7 e 2, 5 e 0, -9 e 4 (Risultato: -2.25). Il controllo dell'input è anche sicurezza: molti attacchi informatici sfruttano programmi che accettano dati non controllati. Con il ciclo while della prossima lezione si potrà richiedere il dato finché non è valido. Laboratorio 19 e compito di realtà 21.</aside>
+</section>
+
+<section class="slide" data-es="15">
+  <div class="head"><p class="kicker">La selezione annidata</p><h2>Un if dentro un altro if: l'equazione di primo grado ha tre esiti possibili</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1.15fr 1fr">
+    <pre class="code" style="font-size:22px;padding:14px 20px"><span class="c">// a x + b = 0</span>
+<span class="k">if</span> (a != <span class="s">0</span>) {
+    printf(<span class="s">"x = %.2f\n"</span>, -b / a);
+} <span class="k">else</span> {
+    <span class="k">if</span> (b == <span class="s">0</span>) {
+        printf(<span class="s">"Indeterminata\n"</span>);
+    } <span class="k">else</span> {
+        printf(<span class="s">"Impossibile\n"</span>);
+    }
+}</pre>
+    <div class="esempio">
+      <p class="es-tit">Quattro prove</p>
+      <table class="data compact">
+        <tr><th>a</th><th>b</th><th>Console</th></tr>
+        <tr><td>2</td><td>-6</td><td>x = 3.00</td></tr>
+        <tr><td>4</td><td>1</td><td>x = -0.25</td></tr>
+        <tr><td>0</td><td>5</td><td>Impossibile</td></tr>
+        <tr><td>0</td><td>0</td><td>Indeterminata</td></tr>
+      </table>
+      <p class="es-ris">il controllo su a evita la divisione per zero</p>
+    </div>
+  </div>
+  <aside class="notes">Matematica: a x + b = 0 dà x = -b / a se a non è 0; con a = 0 resta b = 0, vera per ogni x se b è 0 (indeterminata), mai vera altrimenti (impossibile). a e b sono float letti con scanf("%f %f", &amp;a, &amp;b). Verificato con gcc su tutte e quattro le prove, e su 3 e 6 (x = -2.00, esercizio 15). Il rientro mostra a colpo d'occhio quale else va con quale if. Laboratorio 20, sfida.</aside>
+</section>
+
+<section class="slide" data-es="6, 17">
+  <div class="head"><p class="kicker">I casi limite</p><h2>Un programma si prova sui bordi: lo zero, i negativi e i valori esatti delle soglie</h2></div>
+  <div class="g" style="--c:3">
+    <div class="esempio">
+      <p class="es-tit">La soglia esatta</p>
+      <ol>
+        <li><code>febbre &gt; 37.5</code> con 37.5</li>
+        <li>37.5 &gt; 37.5 è falso.</li>
+      </ol>
+      <p class="es-ris">stampa solo Fine: la regola voleva &gt; o &gt;=?</p>
+    </div>
+    <div class="esempio">
+      <p class="es-tit">I negativi</p>
+      <ol>
+        <li>In C <code>-3 % 2</code> vale <b>-1</b>, non 1.</li>
+        <li><code>if (n % 2 == 1)</code> direbbe che -3 non è dispari.</li>
+      </ol>
+      <p class="es-ris">usa n % 2 == 0: funziona sempre</p>
+    </div>
+    <div class="esempio">
+      <p class="es-tit">Lo zero</p>
+      <ol>
+        <li>0 % 2 vale 0.</li>
+        <li>Il programma dice 0 e' pari.</li>
+      </ol>
+      <p class="es-ris">giusto: 0 è pari</p>
+    </div>
+  </div>
+  <table class="data compact">
+    <tr><th>Programma</th><th>Prove da fare sempre</th></tr>
+    <tr><td>Promosso o insufficiente</td><td>5 e 6, poi 1 e 10</td></tr>
+    <tr><td>Museo</td><td>11 e 12, 64 e 65</td></tr>
+    <tr><td>Pari o dispari</td><td>un pari, un dispari, 0, un negativo</td></tr>
+  </table>
+  <aside class="notes">Verificati con gcc: con 37.5 il programma della febbre stampa solo Fine; il programma del pari stampa resto: -1 con -3 e dichiara 0 pari. Il resto in C ha il segno del dividendo (dal C99 è una regola dello standard). Esercizio 6 (quiz) e laboratorio 17.</aside>
+</section>
+
+<section class="slide">
+  <div class="head"><p class="kicker">Il debug</p><h2>Un programma che sceglie va provato strada per strada: ogni ramo deve essere eseguito almeno una volta</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1.1fr 1fr">
+    <div class="col">
+      <div class="def" data-label="Debug">Cercare e correggere gli errori (bug) di un programma. Si fa con le prove e le tabelle di traccia.</div>
+      <ul class="points small">
+        <li>Con un if-else servono almeno 2 prove; con il giudizio a 4 casi, almeno 4.</li>
+        <li>Scrivi prima l'uscita attesa, poi esegui e confronta.</li>
+        <li>Leggi gli avvisi del compilatore: in questa lezione ne abbiamo visti tre.</li>
+      </ul>
+      <p class="cit">«Tutti sanno che il debug è due volte più difficile che scrivere un programma. Quindi, se lo scrivi nel modo più astuto possibile, come farai a correggerlo?» <span>Brian Kernighan, The Elements of Programming Style, 2ª ed., 1978 (traduzione)</span></p>
+    </div>
+    <div class="col">
+      <div class="card soft">
+        <p class="tag">Le scelte nei programmi veri</p>
+        <ul class="points small">
+          <li>Il bancomat: se il PIN è sbagliato per tre volte, trattiene la carta.</li>
+          <li>Il navigatore: se c'è traffico, propone un'altra strada.</li>
+          <li>La lavatrice: se l'acqua ha raggiunto il livello, chiude la valvola.</li>
+        </ul>
+      </div>
+      <p class="nota-ai">Un albero di decisione, una delle tecniche più semplici di AI, è una catena di if: le soglie le ricava dai dati invece che da chi programma. Anche le sue scelte vanno provate sui casi limite.</p>
+    </div>
+  </div>
+  <aside class="notes">Originale: «Everyone knows that debugging is twice as hard as writing a program in the first place. So if you're as clever as you can be when you write it, how will you ever debug it?» (Kernighan e Plauger, The Elements of Programming Style, 2ª edizione, 1978; traduzione nostra). Kernighan è il coautore del libro sul C citato nella lezione 21. Morale: codice semplice e con le graffe. Gli avvisi visti: = nella condizione, if senza graffe, 14 &lt;= eta &lt;= 18. Gli alberi di decisione si studiano in statistica e nel machine learning: ogni nodo è un confronto con una soglia.</aside>
+</section>
+
+<section class="slide">
+  <div class="head"><p class="kicker">Attenzione</p><h2>Gli errori più comuni con if ed else</h2></div>
+  <div class="errori">
+    <div class="no">if (x = 5) per confrontare.</div>
+    <div class="si">if (x == 5): due uguali chiedono «è uguale a?».</div>
+    <div class="no">if (voto &lt; 6); con il punto e virgola.</div>
+    <div class="si">Dopo la parentesi dell'if si apre subito la graffa.</div>
+    <div class="no">Due istruzioni sotto l'if senza graffe.</div>
+    <div class="si">Sempre le graffe: il rientro non basta.</div>
+    <div class="no">14 &lt;= eta &lt;= 18 come in matematica.</div>
+    <div class="si">eta &gt;= 14 &amp;&amp; eta &lt;= 18.</div>
+    <div class="no">Condizione senza parentesi: if voto &gt;= 6</div>
+    <div class="si">La condizione va tra parentesi tonde: if (voto &gt;= 6)</div>
+    <div class="no">Provare solo un caso «normale».</div>
+    <div class="si">Provare ogni ramo e i valori sui bordi.</div>
+  </div>
+  <aside class="notes">Ripasso prima della verifica: coprire la colonna destra e far correggere riga per riga. if voto &gt;= 6 senza parentesi non compila (errore «expected '(' before 'voto'»), gli altri compilano con un avviso o senza: sono i più pericolosi. L'esercizio 12 «Trova l'errore» contiene tre di questi errori.</aside>
+</section>
+
+<section class="slide dark" data-es="16, 22">
+  <div class="head"><p class="kicker">Riepilogo</p><h2>Che cosa portiamo a casa</h2></div>
+  <div class="g" style="--c:2">
+    <div class="col">
+      <ul class="points">
+        <li>if (condizione) { … } else { … }: si esegue un solo blocco</li>
+        <li>Senza else, se la condizione è falsa non succede niente</li>
+        <li>==, !=, &lt;, &gt;, &lt;=, &gt;=; vero è 1, falso è 0</li>
+        <li>= assegna, == confronta</li>
+        <li>&amp;&amp; tutte e due, || almeno una, ! il contrario</li>
+        <li>else if per più casi, controllati in ordine</li>
+        <li>Prima si controlla l'input, poi si calcola</li>
+      </ul>
+      <div class="callout hl small"><b>In verifica:</b> scrivi la console di un programma per input dati, compresi i casi limite, e correggi gli errori.</div>
+    </div>
+    <dl class="glossario">
+      <dt>Selezione</dt><dd>il programma sceglie tra due o più strade</dd>
+      <dt>Condizione</dt><dd>espressione vera (1) o falsa (0)</dd>
+      <dt>Semplice</dt><dd>if senza else</dd>
+      <dt>Doppia</dt><dd>if con else</dd>
+      <dt>Annidata</dt><dd>un if dentro un altro if</dd>
+      <dt>Blocco</dt><dd>istruzioni tra graffe</dd>
+      <dt>Operatore logico</dt><dd>&amp;&amp;, ||, !</dd>
+      <dt>Caso limite</dt><dd>un valore sul bordo di una soglia</dd>
+      <dt>Debug</dt><dd>cercare e correggere gli errori</dd>
+    </dl>
+  </div>
+  <aside class="notes">Prossima lezione: ripetere le istruzioni con i cicli in C. Gli esercizi sono nel file a parte: ripasso, quiz, puzzle, tracce, un esempio da completare (il biglietto del cinema), un programma da correggere, il lucchetto a combinazione, domande da verifica, quattro laboratori su OnlineGDB senza account e un compito di realtà (la cassa della piscina).</aside>
+</section>
+
+<script src="percorso.js"></script>
+</body>
+</html>

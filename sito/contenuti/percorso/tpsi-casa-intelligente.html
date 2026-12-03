@@ -1,0 +1,559 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Progetto: la casa intelligente · Novaula</title>
+<link rel="stylesheet" href="percorso.css">
+</head>
+<body data-accent="verde" data-esercizi="tpsi-casa-intelligente-esercizi.html">
+
+<section class="slide cover">
+  <p class="kicker">TPSI · Il web e le pagine web · Lezione 9 · Progetto</p>
+  <h1>Progetto: la casa<br>intelligente</h1>
+  <div class="g" style="--c:2;gap:40px;max-width:1500px">
+    <p class="lead">In sei settimane ogni squadra progetta e costruisce il <b>cruscotto web</b> di una casa domotica: una pagina che mostra, stanza per stanza, che cosa misurano i sensori e che cosa stanno facendo luci, valvole e tapparelle. Si usa tutto quello che sappiamo di HTML, CSS e organizzazione del lavoro, più un passo nuovo: le card nascono dai <b>dati</b>, con poche righe di JavaScript.</p>
+    <div class="card" style="background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.12);color:var(--night-ink)">
+      <p class="tag" style="color:var(--hl)">Alla fine del progetto saprai</p>
+      <ul class="points small">
+        <li>distinguere sensori, centralina e attuatori in una casa domotica</li>
+        <li>trasformare uno scenario in dispositivi, regole e requisiti verificabili</li>
+        <li>organizzare la squadra con ruoli, traguardi e una Kanban</li>
+        <li>descrivere i dispositivi in JSON e generare le card con JavaScript</li>
+        <li>rendere il cruscotto accessibile e collaudarlo con una checklist</li>
+        <li>documentare e presentare il lavoro: che cosa avete fatto e perché</li>
+      </ul>
+    </div>
+  </div>
+  <aside class="notes">Durata: 3 ore di lancio e teoria con questo deck (ora 1 slide 2-8: domotica, brief, scenari, squadra, Kanban, wireframe; ora 2 slide 9-13: JSON, JavaScript, i due esempi; ora 3 slide 14-18: collaudo, sicurezza, consegna, errori, riepilogo), poi 6 settimane di laboratorio da circa 2 ore, più lavoro a casa. Ogni settimana si riprende la slide della tappa. Copre il progetto del programma classico «Progetto: la casa intelligente» (deck progetto-casa-intelligente, «DomoDash»). Prerequisiti: HTML semantico, CSS Grid e responsive (lezioni 2-8 di questa unità), Kanban e gestione dei progetti (lezioni di ingegneria del software), il for-each di Java. Il cruscotto mostra dati simulati: niente collegamenti a impianti veri, niente account. Prossima lezione del percorso: «Il sistema operativo: ruolo, kernel, shell e modalità», che si può fare in parallelo alle settimane di laboratorio.</aside>
+</section>
+
+<section class="slide" data-es="1">
+  <div class="head"><p class="kicker">Da dove ripartiamo</p><h2>Sappiamo costruire una pagina che si adatta al telefono e organizzare un lavoro di squadra: ora li mettiamo insieme</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+    <div class="col">
+      <div class="card soft">
+        <p class="tag">Che cosa sappiamo già</p>
+        <ul class="points small">
+          <li><b>HTML semantico</b>: header, main, article; un solo h1, titoli in ordine.</li>
+          <li><b>Grid</b> con <code>repeat(auto-fit, minmax(…, 1fr))</code>: card che vanno a capo da sole; <b>mobile first</b> e collaudo da 320 px.</li>
+          <li><b>Accessibilità</b>: contrasto, zoom, tastiera, non affidarsi al solo colore.</li>
+          <li><b>Kanban</b> con limite WIP, Definition of Done, traguardi e rischi di un progetto.</li>
+          <li>In Java, il ciclo <b>for-each</b> su un array di oggetti.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <p class="tag">Che cosa c'è di nuovo</p>
+        <p class="small">I dati non sono più scritti a mano nell'HTML: stanno in un file <b>JSON</b>, e uno script li trasforma in card. Cambi i dati, cambia la pagina.</p>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card">
+        <p class="tag">Che cosa vediamo oggi</p>
+        <table class="data compact">
+          <tr><th>Domanda</th><th>Slide</th></tr>
+          <tr><td>Che cos'è una casa intelligente?</td><td class="mono">3</td></tr>
+          <tr><td>Che cosa dobbiamo costruire, e per chi?</td><td class="mono">4-5</td></tr>
+          <tr><td>Come ci organizziamo in sei settimane?</td><td class="mono">6-8</td></tr>
+          <tr><td>Come diventano card i dati?</td><td class="mono">9-11</td></tr>
+          <tr><td>Come capisce subito chi guarda?</td><td class="mono">12-13</td></tr>
+          <tr><td>Come si collauda, consegna e valuta?</td><td class="mono">14-16</td></tr>
+        </table>
+      </div>
+      <div class="callout"><b>Il filo del progetto:</b> ogni settimana il cruscotto deve <b>funzionare</b>, anche se è ancora brutto. La versione bella arriva per gradi, traguardo dopo traguardo.</div>
+    </div>
+  </div>
+  <aside class="notes">Collegamenti: lezioni su HTML semantico e accessibilità, Flexbox e Grid, sito responsive; lezioni su metodologie (Kanban, WIP, Definition of Done) e gestione dei progetti (WBS, traguardi, rischi); laboratorio Java sul debugger (array e cicli). Il principio «funziona ogni settimana» è quello delle consegne incrementali visto con Scrum: meglio un cruscotto semplice che funziona di uno bellissimo a metà. L'esercizio 1 ripassa tre punti delle lezioni precedenti.</aside>
+</section>
+
+<section class="slide" data-es="2, 3">
+  <div class="head"><p class="kicker">Domotica</p><h2>In una casa intelligente i sensori misurano, la centralina decide con delle regole e gli attuatori agiscono</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr)">
+    <div class="col">
+      <div style="display:flex;align-items:stretch;gap:10px;background:#fff;border:2px solid var(--line);border-radius:16px;padding:16px 18px;font-family:Verdana,Arial,sans-serif;font-size:18px;color:#1d2b25">
+        <div style="flex:1;border:3px solid #0b5d8f;border-radius:12px;padding:10px"><b style="color:#0b5d8f">Sensore</b><p>misura: CO2 in soggiorno 1350 ppm</p></div>
+        <div style="align-self:center;font-size:30px;font-weight:700;color:#8a96a3">→</div>
+        <div style="flex:1.2;border:3px solid #172033;border-radius:12px;padding:10px"><b>Centralina</b><p>regola: se CO2 &gt; 1000 ppm, allarme e apri la finestra</p></div>
+        <div style="align-self:center;font-size:30px;font-weight:700;color:#8a96a3">→</div>
+        <div style="flex:1;border:3px solid #11845f;border-radius:12px;padding:10px"><b style="color:#11845f">Attuatore</b><p>agisce: il motore apre la finestra</p></div>
+      </div>
+      <div class="g" style="--c:3;gap:14px">
+        <div class="def" data-label="Sensore" style="font-size:24px"><b>Trasforma una grandezza fisica</b> in un dato: temperatura, umidità, movimento, fumo.</div>
+        <div class="def" data-label="Centralina" style="font-size:24px"><b>Raccoglie i dati</b>, applica le regole e li manda al cruscotto e all'app.</div>
+        <div class="def" data-label="Attuatore" style="font-size:24px"><b>Agisce nel mondo fisico</b>: accende, chiude, apre, scalda.</div>
+      </div>
+      <div class="callout small">Il nostro <b>cruscotto</b> sta in fondo alla catena: mostra lo stato di tutto, e fa capire in un colpo d'occhio che cosa va bene e che cosa no.</div>
+    </div>
+    <div class="col">
+      <table class="data compact">
+        <tr><th>Sensori</th><th>Attuatori</th></tr>
+        <tr><td>termometro, umidità</td><td>valvola del termosifone</td></tr>
+        <tr><td>CO2, qualità dell'aria</td><td>motore di finestra o tapparella</td></tr>
+        <tr><td>movimento, presenza</td><td>luce, presa comandata</td></tr>
+        <tr><td>fumo, allagamento</td><td>sirena, elettrovalvola dell'acqua</td></tr>
+        <tr><td>contatto porta o finestra</td><td>serratura elettrica</td></tr>
+        <tr><td>contatore dei consumi</td><td>caldaia, condizionatore</td></tr>
+      </table>
+      <div class="card soft"><p class="tag">Una soglia d'esempio</p><p class="small">L'aria esterna ha circa <b>420 ppm</b> di CO2. Sopra i <b>1000 ppm</b> in una stanza si usa dire che è ora di cambiare l'aria: è un riferimento pratico, non un limite di legge.</p></div>
+    </div>
+  </div>
+  <aside class="notes">ppm = parti per milione. Il riferimento dei 1000 ppm viene dalle linee guida sulla qualità dell'aria interna ed è usato spesso anche nelle scuole: con trenta persone in un'aula chiusa lo si supera in fretta. Tranello classico (esercizio 2): un termostato intero contiene un sensore (il termometro) e una logica che comanda la caldaia; «legge 19,5 °C» descrive la parte che misura, quindi un sensore. Anche nel telefono ci sono sensori: accelerometro, luminosità, prossimità, giroscopio. Esercizio 3: dividere sensori e attuatori.</aside>
+</section>
+
+<section class="slide" data-es="19">
+  <div class="head"><p class="kicker">Il brief</p><h2>Il cruscotto è una pagina web che mostra lo stato della casa: una card per dispositivo, raggruppate per stanza</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+    <div class="col">
+      <div class="card">
+        <p class="tag">Che cosa costruite</p>
+        <ul class="points small">
+          <li>Una pagina, il <b>cruscotto</b>, con una card per ogni dispositivo: nome, stanza, valore, stato.</li>
+          <li>Tre stati: <b>ok</b>, <b>avviso</b>, <b>allarme</b>; un allarme si vede in tre secondi.</li>
+          <li>Dati letti da un file <b>dati.js</b> in formato JSON.</li>
+          <li>Comoda sul telefono, accessibile a chi vede poco.</li>
+        </ul>
+      </div>
+      <div class="card bad">
+        <p class="tag">Che cosa non fate</p>
+        <p class="small">Il cruscotto <b>mostra</b> dati simulati: non comanda impianti veri, non si collega a dispositivi di casa, non chiede account né dati personali.</p>
+      </div>
+      <div class="callout small">Alla fine: il sito in uno <b>zip</b>, un <b>documento di progetto</b> e una <b>presentazione</b> di 5 minuti.</div>
+    </div>
+    <div style="background:#f4f6f5;border:2px solid var(--line);border-radius:16px;padding:16px 18px;font-family:Verdana,Arial,sans-serif;font-size:16px;color:#1d2b25;align-self:start">
+      <p style="font-size:22px;font-weight:700;margin-bottom:10px">Casa di prova · 1 allarme, 1 avviso</p>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px">
+        <div style="background:#fff;border:2px solid #d8e0dc;border-left:8px solid #b42318;border-radius:8px;padding:8px"><b>CO2</b><p>Soggiorno</p><p style="font-size:20px;font-weight:700">1350 ppm</p><span style="background:#b42318;color:#fff;border-radius:4px;padding:1px 6px">Allarme</span></div>
+        <div style="background:#fff;border:2px solid #d8e0dc;border-left:8px solid #9a5b00;border-radius:8px;padding:8px"><b>Umidità</b><p>Bagno</p><p style="font-size:20px;font-weight:700">78 %</p><span style="background:#9a5b00;color:#fff;border-radius:4px;padding:1px 6px">Avviso</span></div>
+        <div style="background:#fff;border:2px solid #d8e0dc;border-left:8px solid #11845f;border-radius:8px;padding:8px"><b>Fumo</b><p>Cucina</p><p style="font-size:20px;font-weight:700">nessun fumo</p><span style="background:#11845f;color:#fff;border-radius:4px;padding:1px 6px">Ok</span></div>
+        <div style="background:#fff;border:2px solid #d8e0dc;border-left:8px solid #11845f;border-radius:8px;padding:8px"><b>Temperatura</b><p>Camera</p><p style="font-size:20px;font-weight:700">20,5 °C</p><span style="background:#11845f;color:#fff;border-radius:4px;padding:1px 6px">Ok</span></div>
+        <div style="background:#fff;border:2px solid #d8e0dc;border-left:8px solid #11845f;border-radius:8px;padding:8px"><b>Porta</b><p>Ingresso</p><p style="font-size:20px;font-weight:700">chiusa</p><span style="background:#11845f;color:#fff;border-radius:4px;padding:1px 6px">Ok</span></div>
+        <div style="background:#fff;border:2px solid #d8e0dc;border-left:8px solid #11845f;border-radius:8px;padding:8px"><b>Luce</b><p>Soggiorno</p><p style="font-size:20px;font-weight:700">accesa</p><span style="background:#11845f;color:#fff;border-radius:4px;padding:1px 6px">Ok</span></div>
+      </div>
+      <p style="margin-top:10px">Un esempio di cruscotto: gli stati hanno colore <b>e</b> parola.</p>
+    </div>
+  </div>
+  <aside class="notes">Il disegno è una griglia vera a tre colonne: sul telefono diventerà una colonna con auto-fit. Chi vuole può aggiungere un pulsante che cambia uno stato nella pagina (per esempio spegnere la luce), ma non è richiesto: il cuore del progetto è mostrare bene i dati. Il brief completo, con i traguardi, è nel compito di realtà dell'esercizio 19.</aside>
+</section>
+
+<section class="slide" data-es="12">
+  <div class="head"><p class="kicker">Gli scenari</p><h2>Lo scenario decide i requisiti: chi abita la casa cambia i sensori, le soglie e che cosa deve saltare all'occhio</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1.25fr) minmax(0,.75fr)">
+    <div class="col">
+      <table class="data compact">
+        <tr><th>Scenario</th><th>Chi lo usa</th><th>Che cosa conta</th><th>Dispositivi tipici</th></tr>
+        <tr><td><b>Il bilocale di una signora anziana</b> che vive da sola</td><td>lei e la figlia, dal telefono</td><td>caratteri grandi, poche card, allarmi chiari</td><td>fumo, gas, porta, pulsante di chiamata</td></tr>
+        <tr><td><b>Il laboratorio</b> di informatica</td><td>docenti e tecnico</td><td>aria buona, PC spenti a fine giornata</td><td>CO2, temperatura, prese comandate</td></tr>
+        <tr><td><b>Lo studentato</b> di sei ragazzi</td><td>sei coinquilini</td><td>consumi, turni di lavatrice, chi è in casa</td><td>contatori, presa della lavatrice, porta</td></tr>
+        <tr><td><b>La casa in montagna</b> usata nel weekend</td><td>proprietari lontani</td><td>niente gelo, niente intrusi, caldaia accesa prima dell'arrivo</td><td>temperatura, porta, valvole, caldaia</td></tr>
+      </table>
+      <div class="callout small">Ogni squadra prende uno scenario. Due squadre con lo stesso scenario vanno bene: faranno scelte diverse.</div>
+    </div>
+    <div class="col">
+      <div class="card">
+        <p class="tag">Dallo scenario al requisito</p>
+        <p class="small">«Per la signora anziana deve essere facile» non si può collaudare. Un <b>requisito verificabile</b> dice che cosa controllare:</p>
+        <p class="small" style="border-left:6px solid var(--accent);padding-left:12px">«Su un telefono da 360 px un allarme si vede senza scorrere, scritto a parole, con testo di almeno 20 px.»</p>
+      </div>
+      <div class="card soft"><p class="tag">Requisiti, come in ingegneria del software</p><p class="small">Funzionali (che cosa mostra il cruscotto) e non funzionali (leggibilità, contrasto, tempi). Scritti così, a fine progetto si spuntano uno per uno.</p></div>
+    </div>
+  </div>
+  <aside class="notes">Collegamento con la lezione sulle metodologie: requisiti funzionali e non funzionali scritti in modo verificabile. Spunti per scenario: per la signora anziana pochi dispositivi e niente gergo («porta aperta» e non «contatto 1: true»); per il laboratorio la soglia di CO2 e l'elenco delle prese ancora accese alle 14; per lo studentato i consumi in kWh e chi ha la lavatrice; per la montagna una temperatura minima antigelo e la porta d'ingresso. Le squadre possono proporre uno scenario diverso, se l'insegnante lo approva. Esercizio 12: dallo scenario ai requisiti.</aside>
+</section>
+
+<section class="slide" data-es="4">
+  <div class="head"><p class="kicker">Squadra e calendario</p><h2>Quattro ruoli, sei settimane, sei traguardi: a ogni traguardo si mostra qualcosa che funziona</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr)">
+    <div class="col">
+      <div class="g" style="--c:2;gap:12px">
+        <div class="card"><p class="tag">Coordinatore</p><p class="small">Tiene aggiornata la Kanban, controlla i traguardi e i tempi.</p></div>
+        <div class="card"><p class="tag">Designer</p><p class="small">Schizzi e wireframe; colori, caratteri e stati.</p></div>
+        <div class="card"><p class="tag">Sviluppatore</p><p class="small">HTML, CSS della griglia e delle card, lo script.</p></div>
+        <div class="card"><p class="tag">Dati e test</p><p class="small">Prepara dati.js, collauda su telefono e con la checklist.</p></div>
+      </div>
+      <div class="callout hl small"><b>Responsabile non vuol dire «da solo»:</b> tutti scrivono un po' di codice. In tre, il coordinatore si occupa anche di dati e test.</div>
+    </div>
+    <div class="col">
+      <table class="data compact">
+        <tr><th>Sett.</th><th>Fase</th><th>Traguardo: si mostra o si consegna</th></tr>
+        <tr><td class="mono">1</td><td>Organizzazione</td><td><b>T1</b> scenario, ruoli, Kanban con almeno 12 schede</td></tr>
+        <tr><td class="mono">2</td><td>Progetto</td><td><b>T2</b> schizzo, wireframe telefono e computer, tabella di almeno 8 dispositivi</td></tr>
+        <tr><td class="mono">3</td><td>HTML e CSS</td><td><b>T3</b> pagina con 3 card scritte a mano e la griglia</td></tr>
+        <tr><td class="mono">4</td><td>Dati</td><td><b>T4</b> card generate da dati.js con lo script</td></tr>
+        <tr><td class="mono">5</td><td>Collaudo</td><td><b>T5</b> checklist compilata, errori corretti</td></tr>
+        <tr><td class="mono">6</td><td>Consegna</td><td><b>T6</b> zip, documento di progetto, presentazione</td></tr>
+      </table>
+      <div class="card soft"><p class="tag">Se siete in ritardo</p><p class="small">Si <b>taglia una funzione</b>, non la qualità né il collaudo. Aggiungere persone a un lavoro in ritardo di solito lo rallenta (legge di Brooks).</p></div>
+    </div>
+  </div>
+  <aside class="notes">L'insegnante controlla ogni traguardo all'inizio della settimana dopo, 2-3 minuti a squadra alla postazione; le date vanno su Novaula. I ruoli possono ruotare a metà progetto, così tutti provano l'HTML e lo script. Collegamento con la lezione sulla gestione dei progetti: i traguardi sono le milestone, la legge di Brooks e il registro dei rischi li abbiamo visti con BarScuola. Rischi tipici di questo progetto: un compagno assente il giorno del traguardo (rimedio: file sempre su Classroom), un sito bloccato dalla rete della scuola (rimedio: carta e LibreOffice). Esercizio 4: abbinare i ruoli.</aside>
+</section>
+
+<section class="slide" data-es="5, 6, 14">
+  <div class="head"><p class="kicker">La Kanban</p><h2>Sulla Kanban ogni scheda è un lavoro piccolo, ha un nome, e arriva in Fatto solo dopo il controllo di un compagno</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr)">
+    <div class="col">
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;background:#fff;border:2px solid var(--line);border-radius:16px;padding:14px;font-family:Verdana,Arial,sans-serif;font-size:16px;color:#1d2b25">
+        <div><p style="font-weight:700;margin-bottom:6px">Da fare</p><p style="background:#fff6c7;border-radius:6px;padding:6px;margin-bottom:6px">Card porta ingresso · T3</p><p style="background:#fff6c7;border-radius:6px;padding:6px;margin-bottom:6px">Tre colori con contrasto ok · T3</p><p style="background:#fff6c7;border-radius:6px;padding:6px">Prova a 360 px · T5</p></div>
+        <div><p style="font-weight:700;margin-bottom:6px">In corso <span style="color:#b42318">(max 4)</span></p><p style="background:#dcefff;border-radius:6px;padding:6px;margin-bottom:6px">Card cucina · Sviluppatore</p><p style="background:#dcefff;border-radius:6px;padding:6px">Tabella dispositivi · Dati</p></div>
+        <div><p style="font-weight:700;margin-bottom:6px">Da verificare</p><p style="background:#ffe3d3;border-radius:6px;padding:6px">Griglia auto-fit · da provare</p></div>
+        <div><p style="font-weight:700;margin-bottom:6px">Fatto</p><p style="background:#dff3e8;border-radius:6px;padding:6px;margin-bottom:6px">Wireframe telefono</p><p style="background:#dff3e8;border-radius:6px;padding:6px">Scelta scenario</p></div>
+      </div>
+      <div class="g" style="--c:2;gap:14px">
+        <div class="card bad"><p class="tag">Schede da evitare</p><p class="small">«Fare il sito», «CSS», «Sistemare tutto»: troppo grandi, non si capisce quando sono finite.</p></div>
+        <div class="card"><p class="tag">Schede buone</p><p class="small">«Card temperatura soggiorno», «Prova con lo zoom al 200%»: un'ora di lavoro al massimo, un responsabile, un traguardo.</p></div>
+      </div>
+    </div>
+    <div class="col">
+      <div class="def" data-label="Fatto, per noi"><b>Una scheda è fatta</b> quando un compagno diverso da chi l'ha scritta l'ha provata sul telefono, il validatore non dà errori e lo stato si legge anche senza colori.</div>
+      <div class="card">
+        <p class="tag">Il viaggio di una scheda</p>
+        <ol class="points small">
+          <li>Il coordinatore la scrive in <b>Da fare</b>.</li>
+          <li>Chi la prende la sposta in <b>In corso</b> e ci scrive il suo nome.</li>
+          <li>Finito il lavoro, passa in <b>Da verificare</b>.</li>
+          <li>Un compagno la prova: se va, <b>Fatto</b>; se no, torna In corso.</li>
+        </ol>
+      </div>
+      <div class="callout small">Limite WIP: in <b>In corso</b> al massimo 4 schede per squadra, circa una a testa.</div>
+    </div>
+  </div>
+  <aside class="notes">La definizione di «Fatto» è la Definition of Done della lezione sulle metodologie, scritta per questo progetto: la squadra la può arricchire, non togliere pezzi. Il limite WIP è per colonna, come nella lezione su Kanban: chi salta da una scheda all'altra lascia lavori a metà che non servono a nessuno. Lo strumento: Excalidraw nel browser, senza account, oppure un foglio A3 con i post-it fotografato ogni settimana, oppure una tabella in LibreOffice Calc. Esercizi 5 e 6; il laboratorio T1 è l'esercizio 14.</aside>
+</section>
+
+<section class="slide" data-es="15">
+  <div class="head"><p class="kicker">Il progetto della pagina</p><h2>Prima uno schizzo, poi un wireframe in grigio: si decide la disposizione prima dei colori</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+    <div class="col">
+      <div class="def" data-label="Wireframe"><b>Lo scheletro di una pagina</b>: scatole grigie e testi veri che mostrano dove sta ogni cosa, senza colori, foto né dettagli grafici.</div>
+      <table class="data compact">
+        <tr><th>Passo</th><th>Con che cosa</th><th>Tempo</th></tr>
+        <tr><td><b>1. Schizzo</b>: ognuno disegna il cruscotto per il telefono</td><td>carta e matita</td><td class="mono">5 min</td></tr>
+        <tr><td><b>2. Confronto</b>: si sceglie l'idea migliore, si uniscono le buone</td><td>a voce</td><td class="mono">10 min</td></tr>
+        <tr><td><b>3. Wireframe</b> telefono e computer</td><td>Excalidraw o LibreOffice Draw</td><td class="mono">30 min</td></tr>
+        <tr><td><b>4. Tabella</b> dei dispositivi: stanza, nome, tipo, valore</td><td>Calc o carta</td><td class="mono">20 min</td></tr>
+      </table>
+      <div class="callout small">Mobile first anche qui: prima il telefono, dove lo spazio obbliga a scegliere che cosa conta.</div>
+    </div>
+    <div class="col">
+      <div style="display:flex;gap:22px;align-items:flex-end;background:#fff;border:2px solid var(--line);border-radius:16px;padding:16px 20px;font-family:Verdana,Arial,sans-serif;font-size:15px;color:#4b5563">
+        <div style="text-align:center"><div style="width:130px;height:250px;border:5px solid #172033;border-radius:18px;padding:7px;display:flex;flex-direction:column;gap:5px"><div style="height:22px;background:#c8ced3;border-radius:3px;font-size:12px">Casa · 1 allarme</div><div style="height:46px;border:3px solid #6b7280;background:#e5e7eb;border-radius:4px;font-size:12px">ALLARME CO2</div><div style="height:40px;background:#e5e7eb;border-radius:4px"></div><div style="height:40px;background:#e5e7eb;border-radius:4px"></div><div style="height:40px;background:#e5e7eb;border-radius:4px"></div></div><p style="margin-top:6px">telefono: 1 colonna</p></div>
+        <div style="flex:1;text-align:center"><div style="height:200px;border:5px solid #172033;border-radius:10px;padding:8px;display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:22px 1fr 1fr;gap:6px"><div style="grid-column:1 / -1;background:#c8ced3;border-radius:3px;font-size:12px;text-align:left;padding-left:6px">Casa · 1 allarme, 1 avviso</div><div style="border:3px solid #6b7280;background:#e5e7eb;border-radius:4px;font-size:12px">ALLARME</div><div style="background:#e5e7eb;border-radius:4px"></div><div style="background:#e5e7eb;border-radius:4px"></div><div style="background:#e5e7eb;border-radius:4px"></div><div style="background:#e5e7eb;border-radius:4px"></div><div style="background:#e5e7eb;border-radius:4px"></div><div style="background:#e5e7eb;border-radius:4px"></div><div style="background:#e5e7eb;border-radius:4px"></div></div><p style="margin-top:6px">computer: 4 card per riga</p></div>
+      </div>
+      <div class="card">
+        <p class="tag">Il controllo del wireframe</p>
+        <ul class="points small">
+          <li>Guardandolo per <b>tre secondi</b>, si capisce se c'è un allarme e dove.</li>
+          <li>Ci sono almeno <b>3 stanze</b> e almeno <b>un attuatore</b>.</li>
+          <li>In alto un riepilogo: quanti allarmi e avvisi.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">Il wireframe è in grigio apposta: se compare il colore, la discussione si sposta sul rosso o sul blu invece che sulla disposizione. I testi sono veri («ALLARME CO2»), non «lorem ipsum»: si vede subito se ci stanno. Excalidraw funziona nel browser senza account; se la rete della scuola lo blocca, LibreOffice Draw o carta fotografata. Il riepilogo in alto («1 allarme, 1 avviso») è una richiesta facoltativa per chi arriva allo script: lo si calcola contando gli stati. Esercizio 15: laboratorio T2.</aside>
+</section>
+
+<section class="slide" data-es="7, 8">
+  <div class="head"><p class="kicker">I dati</p><h2>La casa diventa un array JSON: un elenco di oggetti, uno per dispositivo, con le stesse chiavi</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr)">
+    <div class="col">
+      <pre class="code" style="font-size:22px;padding:14px 22px"><span class="c">// dati.js</span>
+<span class="k">const</span> dispositivi = [
+  { <span class="s">"stanza"</span>: <span class="s">"Cucina"</span>, <span class="s">"nome"</span>: <span class="s">"Fumo"</span>,
+    <span class="s">"tipo"</span>: <span class="s">"sensore"</span>, <span class="s">"stato"</span>: <span class="s">"ok"</span>,
+    <span class="s">"valore"</span>: <span class="s">"nessun fumo"</span> },
+  { <span class="s">"stanza"</span>: <span class="s">"Soggiorno"</span>, <span class="s">"nome"</span>: <span class="s">"CO2"</span>,
+    <span class="s">"tipo"</span>: <span class="s">"sensore"</span>, <span class="s">"stato"</span>: <span class="s">"allarme"</span>,
+    <span class="s">"valore"</span>: <span class="s">"1350 ppm"</span> }
+];</pre>
+      <div class="def" data-label="JSON"><b>JavaScript Object Notation</b>: un formato di testo per dati strutturati, con oggetti tra graffe e elenchi tra quadre. Lo leggono quasi tutti i linguaggi, anche Java.</div>
+      <div class="callout small">Lo stato ha solo tre valori possibili: <code>"ok"</code>, <code>"avviso"</code>, <code>"allarme"</code>. Diventeranno tre classi CSS.</div>
+    </div>
+    <div class="col">
+      <table class="data compact">
+        <tr><th>Regola</th><th>Esempio</th></tr>
+        <tr><td><b>[ ]</b> elenco, <b>{ }</b> oggetto</td><td class="mono">[ {…}, {…} ]</td></tr>
+        <tr><td>chiavi e testi tra virgolette <b>doppie</b></td><td class="mono">"nome": "Fumo"</td></tr>
+        <tr><td>numeri e true/false senza virgolette</td><td class="mono">"accesa": true</td></tr>
+        <tr><td>virgola <b>tra</b> gli elementi, mai dopo l'ultimo</td><td class="mono">{…}, {…} ]</td></tr>
+        <tr><td>stesse chiavi in ogni oggetto</td><td class="mono">stanza, nome, tipo, stato, valore</td></tr>
+      </table>
+      <div class="card soft">
+        <p class="tag">Perché dati.js e non dati.json?</p>
+        <p class="small">Un cruscotto vero chiederebbe il file a un server. Aprendo la pagina dal disco, il browser per sicurezza blocca questa richiesta: allora mettiamo lo stesso JSON dentro una costante JavaScript.</p>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">JSON è descritto dagli standard ECMA-404 e RFC 8259. La richiesta bloccata è fetch() su un indirizzo file://: per i file aperti dal disco i browser applicano regole di sicurezza più severe. In JavaScript la virgola dopo l'ultimo elemento sarebbe tollerata, in JSON puro no: ci abituiamo alla regola più severa, così lo stesso testo funziona anche come vero file JSON. Prova alla LIM nella console: JSON.parse('{"nome": "Luce", "accesa": true,}') dà errore, senza la virgola finale funziona. In Java lo stesso oggetto sarebbe un'istanza di una classe Dispositivo con cinque attributi. Esercizi 7 (trabocchetto) e 8 (trova l'errore).</aside>
+</section>
+
+<section class="slide" data-es="9, 17">
+  <div class="head"><p class="kicker">Lo script</p><h2>Uno script di sei righe scorre l'array e per ogni dispositivo crea una card e la mette nella pagina</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+    <div class="col">
+      <pre class="code" style="font-size:20px;padding:14px 20px"><span class="c">// script.js</span>
+<span class="k">const</span> griglia = document.querySelector(<span class="s">".cruscotto"</span>);
+<span class="k">for</span> (<span class="k">const</span> d <span class="k">of</span> dispositivi) {
+  <span class="k">const</span> card = document.createElement(<span class="s">"article"</span>);
+  card.className = <span class="s">"card "</span> + d.stato;
+  card.innerHTML = <span class="s">"&lt;h3&gt;"</span> + d.nome + <span class="s">"&lt;/h3&gt;"</span>
+    + <span class="s">"&lt;p&gt;"</span> + d.stanza + <span class="s">"&lt;/p&gt;"</span>
+    + <span class="s">"&lt;p&gt;"</span> + d.valore + <span class="s">"&lt;/p&gt;"</span>;
+  griglia.appendChild(card);
+}</pre>
+      <pre class="code" style="font-size:20px;padding:12px 20px"><span class="c">&lt;!-- in fondo al body, in quest'ordine --&gt;</span>
+&lt;<span class="hl">script</span> <span class="k">src</span>=<span class="s">"dati.js"</span>&gt;&lt;/<span class="hl">script</span>&gt;
+&lt;<span class="hl">script</span> <span class="k">src</span>=<span class="s">"script.js"</span>&gt;&lt;/<span class="hl">script</span>&gt;</pre>
+      <div class="def" data-label="DOM"><b>Document Object Model</b>: la pagina vista dal browser come un albero di oggetti, che JavaScript può leggere e cambiare.</div>
+    </div>
+    <div class="col">
+      <table class="data compact">
+        <tr><th>Riga</th><th>Che cosa fa</th><th>In Java</th></tr>
+        <tr><td class="mono">querySelector</td><td>trova l'elemento con quel selettore</td><td>—</td></tr>
+        <tr><td class="mono">for (const d of …)</td><td>per ogni oggetto dell'array</td><td class="mono">for (Dispositivo d : …)</td></tr>
+        <tr><td class="mono">createElement</td><td>crea un elemento nuovo, non ancora nella pagina</td><td class="mono">new</td></tr>
+        <tr><td class="mono">className</td><td>gli dà le classi: <code>card allarme</code></td><td>—</td></tr>
+        <tr><td class="mono">innerHTML</td><td>il contenuto, scritto come HTML</td><td>concatenare String</td></tr>
+        <tr><td class="mono">appendChild</td><td>lo aggiunge in fondo alla griglia</td><td>—</td></tr>
+      </table>
+      <div class="card bad">
+        <p class="tag">Se la pagina resta vuota: console (F12)</p>
+        <p class="small"><code>dispositivi is not defined</code>: dati.js caricato dopo. <code>SyntaxError</code>: manca una virgola nei dati. <code>undefined</code> nella card: chiave scritta diversa.</p>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">Lo script è codice di partenza: non serve una lezione intera su JavaScript, basta capirlo riga per riga con il confronto con Java. const è simile a una variabile final. Il punto più importante: dopo il ciclo, tutte le card scritte a mano vanno tolte dall'HTML, altrimenti compaiono due volte. innerHTML va bene qui perché i dati li scriviamo noi; se arrivassero da un modulo compilato da altri, si userebbe textContent, che non interpreta i tag (altrimenti qualcuno potrebbe inserire codice nella pagina). Esercizio 9 sul messaggio di errore; il laboratorio T4 è l'esercizio 17.</aside>
+</section>
+
+<section class="slide" data-es="10">
+  <div class="head"><p class="kicker">Esempio svolto</p><h2>Seguiamo un oggetto dei dati attraverso lo script, fino alla card che compare nel cruscotto</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr)">
+    <div class="esempio">
+      <p class="es-tit">Dal JSON alla card</p>
+      <ol>
+        <li><b>Il dato</b>: l'oggetto del CO2 in soggiorno, con <code>"stato": "allarme"</code> e <code>"valore": "1350 ppm"</code>.</li>
+        <li><b>Il giro del ciclo</b>: è il secondo elemento dell'array, quindi al secondo giro <code>d</code> è proprio lui.</li>
+        <li><b>createElement</b> crea un article vuoto, ancora fuori dalla pagina.</li>
+        <li><b>className</b>: <code>"card " + d.stato</code> dà <code>"card allarme"</code>. Lo spazio dopo card separa le due classi.</li>
+        <li><b>innerHTML</b>: un h3 con CO2, un p con Soggiorno, un p con 1350 ppm.</li>
+        <li><b>appendChild</b>: la card entra nella griglia; il CSS di <code>.allarme</code> la colora.</li>
+      </ol>
+      <p class="es-ris">Una card in più, nel posto giusto, senza toccare l'HTML</p>
+    </div>
+    <div class="col">
+      <pre class="code" style="font-size:20px;padding:12px 18px"><span class="c">&lt;!-- che cosa c'è nella pagina --&gt;</span>
+&lt;<span class="hl">article</span> <span class="k">class</span>=<span class="s">"card allarme"</span>&gt;
+  &lt;<span class="hl">h3</span>&gt;CO2&lt;/<span class="hl">h3</span>&gt;
+  &lt;<span class="hl">p</span>&gt;Soggiorno&lt;/<span class="hl">p</span>&gt;
+  &lt;<span class="hl">p</span>&gt;1350 ppm&lt;/<span class="hl">p</span>&gt;
+&lt;/<span class="hl">article</span>&gt;</pre>
+      <div style="display:flex;gap:16px;align-items:center">
+        <div style="flex:0 0 220px;background:#fff;border:2px solid #d8e0dc;border-left:10px solid #b42318;border-radius:10px;padding:10px 14px;font-family:Verdana,Arial,sans-serif;font-size:18px;color:#1d2b25"><b style="font-size:22px">CO2</b><p>Soggiorno</p><p style="font-size:24px;font-weight:700">1350 ppm</p></div>
+        <p class="small">La card nella pagina. Per vederla nei DevTools: scheda <b>Elementi</b>, dentro <code>.cruscotto</code>.</p>
+      </div>
+      <div class="card soft"><p class="tag">La prova del nove</p><p class="small">Aggiungi un oggetto in dati.js e ricarica: compare una card in più. Cambia <code>"allarme"</code> in <code>"ok"</code>: la card cambia colore. I dati comandano la pagina.</p></div>
+    </div>
+  </div>
+  <aside class="notes">Far notare che l'HTML della card non esiste nel file index.html: lo crea lo script ogni volta che la pagina si apre. Nei DevTools, scheda Elementi, si vede lo stesso; con «Visualizza sorgente pagina» invece no, perché mostra il file com'era prima dello script. In questo esempio la parola «Allarme» non c'è ancora: la aggiungiamo nella prossima slide, perché lo stato non può essere solo un colore. Esercizio 10: completare lo script.</aside>
+</section>
+
+<section class="slide" data-es="11, 16">
+  <div class="head"><p class="kicker">Stati che si capiscono</p><h2>Uno stato si deve capire anche senza colori: colore, parola e contrasto sufficiente, insieme</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+    <div class="col">
+      <pre class="code" style="font-size:20px;padding:14px 20px"><span class="hl">.cruscotto</span> { <span class="k">display</span>: <span class="s">grid</span>; <span class="k">gap</span>: <span class="s">16px</span>;
+  <span class="k">grid-template-columns</span>:
+    <span class="s">repeat(auto-fit, minmax(220px, 1fr))</span>; }
+<span class="hl">.card</span>    { <span class="k">border-left</span>: <span class="s">10px solid</span>; }
+<span class="hl">.ok</span>      { <span class="k">border-color</span>: <span class="s">#11845f</span>; }
+<span class="hl">.avviso</span>  { <span class="k">border-color</span>: <span class="s">#9a5b00</span>; }
+<span class="hl">.allarme</span> { <span class="k">border-color</span>: <span class="s">#b42318</span>; }</pre>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;font-family:Verdana,Arial,sans-serif;font-size:16px;color:#1d2b25">
+        <div style="background:#fff;border:2px solid #d8e0dc;border-left:10px solid #11845f;border-radius:8px;padding:8px"><b>Porta</b><p>chiusa</p><span style="background:#11845f;color:#fff;border-radius:4px;padding:1px 6px">Ok</span></div>
+        <div style="background:#fff;border:2px solid #d8e0dc;border-left:10px solid #9a5b00;border-radius:8px;padding:8px"><b>Umidità</b><p>78 %</p><span style="background:#9a5b00;color:#fff;border-radius:4px;padding:1px 6px">Avviso</span></div>
+        <div style="background:#fff;border:2px solid #d8e0dc;border-left:10px solid #b42318;border-radius:8px;padding:8px"><b>CO2</b><p>1350 ppm</p><span style="background:#b42318;color:#fff;border-radius:4px;padding:1px 6px">Allarme</span></div>
+      </div>
+      <p class="cit">«Le tecnologie più profonde sono quelle che scompaiono: si intrecciano con la vita di ogni giorno fino a diventarne indistinguibili.» <span>Mark Weiser, The Computer for the 21st Century, Scientific American, 1991</span></p>
+    </div>
+    <div class="col">
+      <table class="data compact">
+        <tr><th>Regola</th><th>Perché</th></tr>
+        <tr><td><b>Colore e parola</b>: «Allarme», non solo rosso</td><td>circa 8 maschi su 100 distinguono male alcuni colori</td></tr>
+        <tr><td><b>Contrasto</b> del testo almeno <b>4,5:1</b></td><td>minimo delle WCAG per il testo normale</td></tr>
+        <tr><td><b>Allarmi in alto</b> o in un riepilogo</td><td>si vedono senza scorrere</td></tr>
+        <tr><td><b>Valori con l'unità</b>: 20,5 °C, 78 %</td><td>un numero da solo non dice niente</td></tr>
+      </table>
+      <div class="card bad"><p class="tag">Sembra leggibile, ma non passa</p><p class="small">Testo bianco su arancione <code>#d0541f</code>: contrasto circa <b>4,2:1</b>, sotto 4,5. Con <code>#a8431a</code>, più scuro, si arriva a circa 6:1.</p></div>
+      <div class="callout small">Un buon cruscotto non chiede attenzione quando va tutto bene: la chiede solo quando serve.</div>
+    </div>
+  </div>
+  <aside class="notes">La parola dello stato si può aggiungere nello script con un altro p, oppure con un span che riporta d.stato. Il dato sulla visione dei colori: circa l'8% dei maschi e lo 0,5% delle femmine di origine europea ha un'alterazione della percezione dei colori, quasi sempre tra rosso e verde. Il contrasto si misura con il selettore colore dei DevTools di Chrome ed Edge, che mostra il rapporto, o con un contrast checker online senza account. La citazione è tradotta dall'inglese («The most profound technologies are those that disappear. They weave themselves into the fabric of everyday life until they are indistinguishable from it»); Weiser, dello Xerox PARC, è considerato il padre dell'«ubiquitous computing». Esercizio 11; il laboratorio T3 è l'esercizio 16.</aside>
+</section>
+
+<section class="slide" data-es="12">
+  <div class="head"><p class="kicker">Esempio svolto · caso nuovo</p><h2>La serra dell'orto scolastico: dal bisogno ai dispositivi, alle regole, ai dati e a un requisito da collaudare</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr)">
+    <div class="esempio">
+      <p class="es-tit">Il cruscotto della serra</p>
+      <ol>
+        <li><b>Bisogno</b>: le classi che curano l'orto vogliono sapere dal telefono, anche il sabato, se le piante hanno acqua e se in serra fa troppo caldo.</li>
+        <li><b>Dispositivi</b>: sensori di temperatura, di umidità del terreno e di livello della cisterna; attuatori: valvola dell'irrigazione e motore della finestra.</li>
+        <li><b>Regole di stato</b>: umidità del terreno sotto il 30% avviso, sotto il 20% allarme; temperatura sopra i 35 °C allarme.</li>
+        <li><b>Il dato</b> della lettura di oggi: umidità 26%, quindi stato avviso.</li>
+        <li><b>Requisito verificabile</b>: con un allarme attivo, su un telefono da 360 px la sua card si vede senza scorrere e dice «Allarme».</li>
+      </ol>
+      <p class="es-ris">5 dispositivi, 3 regole, 1 requisito da spuntare al collaudo</p>
+    </div>
+    <div class="col">
+      <pre class="code" style="font-size:20px;padding:12px 18px">{ <span class="s">"stanza"</span>: <span class="s">"Serra"</span>,
+  <span class="s">"nome"</span>: <span class="s">"Umidità terreno"</span>,
+  <span class="s">"tipo"</span>: <span class="s">"sensore"</span>,
+  <span class="s">"stato"</span>: <span class="s">"avviso"</span>,
+  <span class="s">"valore"</span>: <span class="s">"26 %"</span> }</pre>
+      <table class="data compact">
+        <tr><th>Umidità del terreno</th><th>Stato</th></tr>
+        <tr><td class="mono">30% o più</td><td>ok</td></tr>
+        <tr><td class="mono">da 20% a 29%</td><td>avviso</td></tr>
+        <tr><td class="mono">sotto 20%</td><td>allarme</td></tr>
+      </table>
+      <div class="card soft"><p class="tag">Una tabella senza buchi</p><p class="small">Ogni valore possibile ha uno stato, e uno solo: 30 è ok, 20 è avviso. È lo stesso ragionamento dei breakpoint con min-width e max-width.</p></div>
+    </div>
+  </div>
+  <aside class="notes">Le soglie sono valori d'esempio, da decidere con chi cura l'orto: non sono riferimenti agronomici. La chiave resta «stanza» anche se la serra non è una stanza: cambiare il nome della chiave solo in un oggetto romperebbe lo script. Far notare il collegamento tra regola e dato: nel progetto il valore è scritto a mano in dati.js, ma in un sistema vero lo stato lo calcolerebbe la centralina applicando la tabella. Chi vuole può farlo calcolare allo script con un if. Esercizio 12: lo stesso ragionamento sullo studentato.</aside>
+</section>
+
+<section class="slide" data-es="18">
+  <div class="head"><p class="kicker">Collaudo</p><h2>Nella settimana 5 si collauda con una checklist: ogni riga ha un esito, e ogni problema una correzione e un nome</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr)">
+    <div class="col">
+      <table class="data compact">
+        <tr><th>Controllo</th><th>Come</th></tr>
+        <tr><td>Un solo <b>h1</b>, titoli in ordine, header e main</td><td>leggendo l'HTML, o il pannello Accessibilità dei DevTools</td></tr>
+        <tr><td>Lo stato è scritto a <b>parole</b></td><td>guardando la pagina in bianco e nero (DevTools, Rendering)</td></tr>
+        <tr><td><b>Contrasto</b> del testo almeno 4,5:1</td><td>selettore colore dei DevTools o contrast checker</td></tr>
+        <tr><td>Testo ingrandito al <b>200%</b> ancora leggibile</td><td><span class="mono">Ctrl +</span></td></tr>
+        <tr><td>Comodo a <b>360 px</b>, niente scorrimento di lato</td><td>modalità dispositivo, poi un telefono vero</td></tr>
+        <tr><td><b>Validatore</b> W3C: zero errori</td><td>validator.w3.org, inserimento diretto del codice</td></tr>
+        <tr><td><b>Lighthouse</b>: nessun problema di accessibilità grave</td><td>DevTools di Chrome o Edge, scheda Lighthouse</td></tr>
+        <tr><td>Un compagno di un'altra squadra trova l'allarme <b>senza aiuto</b></td><td>lo dice ad alta voce, in meno di 5 secondi</td></tr>
+      </table>
+    </div>
+    <div class="col">
+      <div style="background:#fff;border:2px solid var(--line);border-radius:16px;padding:14px 18px;font-family:Verdana,Arial,sans-serif;font-size:16px;color:#1d2b25">
+        <p style="font-weight:700;margin-bottom:6px">test-squadra3.ods</p>
+        <div style="display:grid;grid-template-columns:1.3fr .6fr 1.4fr .6fr;border:1px solid #c8ced3">
+          <b style="padding:4px 6px;background:#eef3f0;border:1px solid #c8ced3">Controllo</b><b style="padding:4px 6px;background:#eef3f0;border:1px solid #c8ced3">Esito</b><b style="padding:4px 6px;background:#eef3f0;border:1px solid #c8ced3">Correzione</b><b style="padding:4px 6px;background:#eef3f0;border:1px solid #c8ced3">Chi</b>
+          <span style="padding:4px 6px;border:1px solid #c8ced3">contrasto</span><span style="padding:4px 6px;border:1px solid #c8ced3;color:#b42318;font-weight:700">no</span><span style="padding:4px 6px;border:1px solid #c8ced3">arancio scurito</span><span style="padding:4px 6px;border:1px solid #c8ced3">Dati</span>
+          <span style="padding:4px 6px;border:1px solid #c8ced3">360 px</span><span style="padding:4px 6px;border:1px solid #c8ced3;color:#11845f;font-weight:700">ok</span><span style="padding:4px 6px;border:1px solid #c8ced3">—</span><span style="padding:4px 6px;border:1px solid #c8ced3">—</span>
+          <span style="padding:4px 6px;border:1px solid #c8ced3">validatore</span><span style="padding:4px 6px;border:1px solid #c8ced3;color:#b42318;font-weight:700">no</span><span style="padding:4px 6px;border:1px solid #c8ced3">alt mancante</span><span style="padding:4px 6px;border:1px solid #c8ced3">Svil.</span>
+        </div>
+      </div>
+      <div class="card">
+        <p class="tag">Perché un compagno di un'altra squadra</p>
+        <p class="small">Chi ha fatto il cruscotto sa già dove guardare: non può accorgersi di che cosa non è chiaro. Il test più utile è quello di chi lo vede per la prima volta.</p>
+      </div>
+      <div class="callout small">I requisiti verificabili della slide 5 diventano righe della checklist.</div>
+    </div>
+  </div>
+  <aside class="notes">La checklist si copia in LibreOffice Calc con quattro colonne: Controllo, Esito, Correzione, Chi; il file test-squadraN.ods va nello zip finale. Il validatore W3C accetta il codice incollato nella scheda di inserimento diretto, senza mettere il sito online. La simulazione in bianco e nero e quella delle alterazioni della vista dei colori sono nel pannello Rendering di Chrome ed Edge (le voci dei menu possono cambiare tra versioni). WAVE, uno strumento online per l'accessibilità, lavora su pagine pubblicate: per i file sul disco bastano DevTools e Lighthouse. Esercizio 18: laboratorio di collaudo.</aside>
+</section>
+
+<section class="slide" data-es="13">
+  <div class="head"><p class="kicker">Le case vere</p><h2>Le case vere aggiungono tre problemi che il nostro cruscotto non ha: marche diverse, privacy e sicurezza</h2></div>
+  <div class="g" style="--c:3">
+    <div class="card">
+      <p class="tag">Marche che non si parlano</p>
+      <p class="small">Per anni ogni marca aveva la sua app e i suoi dispositivi. <b>Matter</b>, uno standard aperto pubblicato nell'ottobre 2022 dalla Connectivity Standards Alliance, permette a lampadine, prese e sensori di marche diverse di funzionare insieme, su Wi-Fi, Ethernet o Thread.</p>
+      <p class="small">I dati viaggiano in formati strutturati, come il nostro JSON.</p>
+    </div>
+    <div class="card">
+      <p class="tag">Privacy</p>
+      <p class="small">Un sensore di movimento dice quando qualcuno è in casa, un contatore quando dorme. Se si possono collegare a una persona sono <b>dati personali</b>, protetti dal <b>GDPR</b>: chi li raccoglie deve dire perché, tenerli al sicuro e non usarli per altro.</p>
+      <p class="small">Una telecamera che riprende anche la strada o i vicini non è più solo una faccenda di casa.</p>
+    </div>
+    <div class="card">
+      <p class="tag">Sicurezza</p>
+      <p class="small">Un dispositivo con la password di fabbrica e senza aggiornamenti è una porta aperta. Il <b>Cyber Resilience Act</b> europeo (2024) obbliga chi produce dispositivi connessi a curarne la sicurezza e a fornire aggiornamenti; gli obblighi principali valgono dalla fine del 2027.</p>
+      <p class="nota-ai">Un assistente vocale trasforma «fa freddo in camera» in un comando alla valvola. Ma può capire male: per serrature e allarmi servono conferme e regole fisse.</p>
+    </div>
+  </div>
+  <aside class="notes">Matter 1.0 è stato rilasciato nell'ottobre 2022 dalla Connectivity Standards Alliance (che prima si chiamava Zigbee Alliance); Thread è una rete a basso consumo pensata per sensori e dispositivi piccoli. GDPR: Regolamento (UE) 2016/679. Sulla telecamera: la Corte di giustizia dell'UE ha chiarito nel 2014 che riprendere uno spazio pubblico esce dall'eccezione per le attività domestiche. Cyber Resilience Act: Regolamento (UE) 2024/2847, in vigore da dicembre 2024; gli obblighi di segnalazione delle vulnerabilità sfruttate partono da settembre 2026, la maggior parte degli altri da dicembre 2027. Nel nostro progetto niente di tutto questo è in gioco, perché i dati sono inventati e restano sul computer: ma il documento di progetto può avere un paragrafo su che cosa servirebbe in una casa vera. Esercizio 13, domanda 6.</aside>
+</section>
+
+<section class="slide" data-es="19">
+  <div class="head"><p class="kicker">Consegna e valutazione</p><h2>Il progetto si valuta tre volte: il cruscotto che avete fatto, il documento che lo spiega e la presentazione</h2></div>
+  <div class="g" style="--c:3">
+    <div class="card">
+      <p class="tag">1 · Pratica: realizzate</p>
+      <p class="small">Il <b>cruscotto</b> nello zip: index.html, stile.css, dati.js, script.js, il wireframe, la Kanban e la checklist di collaudo.</p>
+      <p class="small">Si valuta che funzioni con i dati, che sia responsive e semantico, che passi il collaudo.</p>
+    </div>
+    <div class="card">
+      <p class="tag">2 · Scritta: documentate</p>
+      <p class="small">Il <b>documento di progetto</b>, 2-3 pagine: scenario e utenti, tabella dei dispositivi, regole degli stati, due scelte motivate, esito del collaudo, chi ha fatto che cosa.</p>
+      <p class="small">Se avete usato un'AI, dite dove e che cosa avete controllato.</p>
+    </div>
+    <div class="card">
+      <p class="tag">3 · Orale: presentate</p>
+      <p class="small"><b>5 minuti</b> di squadra, tutti parlano: scenario, demo dal vivo con un allarme, una scelta difficile, un errore trovato al collaudo.</p>
+      <p class="small">Poi una <b>domanda a testa</b> sul proprio pezzo di lavoro.</p>
+    </div>
+  </div>
+  <div class="callout hl small" style="margin-top:20px"><b>Le griglie sono nell'esercizio 19:</b> pratica su 6, scritta su 3, orale su 3. Dichiarare l'uso dell'AI non toglie punti; nasconderlo sì.</div>
+  <aside class="notes">La parte pratica e il documento hanno un voto di squadra; l'orale è individuale, e l'insegnante può differenziare fino a un punto per persona guardando la Kanban (chi ha chiuso quali schede). Le slide della presentazione (al massimo 6, in PDF) vanno nello zip. Le domande individuali partono dal ruolo: allo sviluppatore come nasce una card, al designer perché quei colori passano il contrasto, a chi ha curato i dati perché la virgola finale è un errore, al coordinatore che cosa è stato tagliato e perché. Il referente di ogni squadra carica un solo zip su Classroom.</aside>
+</section>
+
+<section class="slide" data-es="8">
+  <div class="head"><p class="kicker">Attenzione</p><h2>Gli errori più comuni nel progetto</h2></div>
+  <div class="errori">
+    <div class="no">«Il termostato che legge 19,5 °C è un attuatore.»</div>
+    <div class="si">La parte che misura è un sensore; agisce la valvola.</div>
+    <div class="no">Schede enormi: «fare il sito».</div>
+    <div class="si">Schede da un'ora al massimo: «card della cucina».</div>
+    <div class="no">Chi scrive il codice lo sposta in Fatto da solo.</div>
+    <div class="si">Prima Da verificare: lo prova un compagno.</div>
+    <div class="no">Chiavi JSON con apici singoli, virgola dopo l'ultimo.</div>
+    <div class="si">Virgolette doppie; virgola solo tra gli elementi.</div>
+    <div class="no">script.js caricato prima di dati.js.</div>
+    <div class="si">Prima i dati, poi lo script, in fondo al body.</div>
+    <div class="no">Le card scritte a mano lasciate nell'HTML.</div>
+    <div class="si">Tolte: le card le crea lo script.</div>
+    <div class="no">L'allarme è solo una card rossa.</div>
+    <div class="si">Colore e parola «Allarme», con contrasto ok.</div>
+    <div class="no">In ritardo: si salta il collaudo.</div>
+    <div class="si">Si taglia una funzione, non la qualità.</div>
+  </div>
+  <aside class="notes">Da riprendere a ogni traguardo, coprendo la colonna destra. L'esercizio 8 «Trova l'errore» lavora su un file dati.js con alcuni di questi problemi.</aside>
+</section>
+
+<section class="slide dark" data-es="13, 20">
+  <div class="head"><p class="kicker">Riepilogo</p><h2>La rotta del progetto</h2></div>
+  <div class="g" style="--c:2">
+    <ul class="points">
+      <li><b>Sensori</b> misurano, la <b>centralina</b> decide, gli <b>attuatori</b> agiscono</li>
+      <li>Lo <b>scenario</b> decide i requisiti: scriverli verificabili</li>
+      <li>Ruoli, sei traguardi, una <b>Kanban</b> con schede piccole e un «Fatto» chiaro</li>
+      <li>Schizzo e <b>wireframe</b> in grigio, prima il telefono</li>
+      <li>Dati in <b>JSON</b>; lo script crea una card per oggetto</li>
+      <li>Stati con colore <b>e</b> parola, contrasto almeno 4,5:1</li>
+      <li>Collaudo con checklist; consegna: cruscotto, documento, presentazione</li>
+    </ul>
+    <div class="col">
+      <div class="callout hl small"><b>In verifica:</b> distinguere sensori e attuatori; correggere un file JSON; spiegare riga per riga come lo script crea una card; scrivere un requisito verificabile per uno scenario; dire perché uno stato non può essere solo un colore.</div>
+      <dl class="glossario">
+        <dt>Sensore</dt><dd>trasforma una grandezza fisica in un dato</dd>
+        <dt>Attuatore</dt><dd>agisce nel mondo fisico</dd>
+        <dt>Centralina</dt><dd>raccoglie i dati e applica le regole</dd>
+        <dt>Cruscotto</dt><dd>pagina che mostra lo stato di un sistema</dd>
+        <dt>Wireframe</dt><dd>lo scheletro della pagina, in grigio</dd>
+        <dt>JSON</dt><dd>formato di testo per dati strutturati</dd>
+        <dt>DOM</dt><dd>la pagina come albero di oggetti</dd>
+        <dt>Fatto</dt><dd>provato da un compagno, senza errori</dd>
+      </dl>
+    </div>
+  </div>
+  <aside class="notes">Prossima lezione del percorso: «Il sistema operativo: ruolo, kernel, shell e modalità». Mentre le squadre lavorano al progetto in laboratorio, la teoria va avanti: il sistema operativo è il «cruscotto e la centralina» del computer, che gestisce le risorse per i programmi. Gli esercizi sono nel file a parte: quiz su domotica, Kanban, JSON e script, un file di dati da correggere, uno script da completare, domande da verifica, i cinque laboratori dei traguardi e il compito di realtà con le tre griglie.</aside>
+</section>
+
+<script src="percorso.js"></script>
+</body>
+</html>

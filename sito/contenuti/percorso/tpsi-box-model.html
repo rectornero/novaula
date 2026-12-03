@@ -1,0 +1,547 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Il box model e i layout CSS · Novaula</title>
+<link rel="stylesheet" href="percorso.css">
+</head>
+<body data-accent="verde" data-esercizi="tpsi-box-model-esercizi.html">
+
+<section class="slide cover">
+  <p class="kicker">TPSI · Il web e le pagine web · Lezione 4</p>
+  <h1>Il box model<br>e i layout CSS</h1>
+  <div class="g" style="--c:2;gap:40px;max-width:1500px">
+    <p class="lead">Per il browser ogni titolo, paragrafo, immagine e link è una scatola rettangolare. Oggi impariamo a misurarle, a distanziarle e a disporle: il sito del torneo passa da una pila di blocchi a un layout vero, con pagina centrata, menu e due colonne.</p>
+    <div class="card" style="background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.12);color:var(--night-ink)">
+      <p class="tag" style="color:var(--hl)">Alla fine della lezione saprai</p>
+      <ul class="points small">
+        <li>riconoscere contenuto, padding, bordo e margine di ogni scatola</li>
+        <li>calcolare quanto è larga una scatola con content-box e con border-box</li>
+        <li>prevedere il collasso dei margini verticali</li>
+        <li>scegliere tra display block, inline, inline-block e none</li>
+        <li>centrare una pagina, fare un menu orizzontale e due colonne con float</li>
+        <li>trovare i problemi di layout con i DevTools</li>
+      </ul>
+    </div>
+  </div>
+  <aside class="notes">Durata: 3 ore di teoria più 3 di laboratorio, oltre agli esercizi a parte. Copre le lezioni del programma classico «Il box model e i CSS layout» e «Laboratorio: creazione di pagine web con semplice layout» (deck css-box-model-layout e laboratorio-layout-sito). Caso guida: la cartella torneo/ delle lezioni su HTML e CSS. Divisione consigliata: ora 1 slide 2-7 (le quattro parti, le proprietà, i due modi di misurare, esempio delle card); ora 2 slide 8-12 (collasso dei margini, display, dimensioni flessibili, pagina centrata, menu); ora 3 slide 13-17 (due colonne, esempio del layout, DevTools, errori, riepilogo); laboratori: esercizi 17 e 18. Strumenti: VS Code, un browser con i DevTools (F12), excalidraw.com o carta per il wireframe, tutto senza account. Il posizionamento (position), Flexbox, Grid e il responsive hanno ciascuno una lezione loro più avanti nel percorso: qui si prepara il terreno, con le stesse scatole che useranno.</aside>
+</section>
+
+<section class="slide" data-es="1">
+  <div class="head"><p class="kicker">Da dove ripartiamo</p><h2>La pagina del torneo ha colori e caratteri, ma i blocchi stanno tutti in pila, larghi quanto la finestra</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+    <div class="col">
+      <div style="background:#f6fbf8;border:2px solid var(--line);border-radius:16px;overflow:hidden">
+        <p class="mono" style="background:var(--soft);border-bottom:2px solid var(--line);padding:6px 18px;font-size:18px;color:var(--muted)"><b>Nel browser</b> · torneo/index.html, finestra larga</p>
+        <div style="padding:10px 16px 14px;font-family:Verdana,Arial,sans-serif;font-size:21px;line-height:1.4;color:#1d2b25;display:flex;flex-direction:column;gap:6px">
+          <p style="font-size:30px;font-weight:700;color:#11845f;outline:2px dashed #d0541f">Torneo di calcetto della 3E</p>
+          <p style="outline:2px dashed #d0541f"><b style="color:#0b5d8f;text-decoration:underline">Calendario</b> · <b style="color:#0b5d8f;text-decoration:underline">Squadre</b> · <b style="color:#0b5d8f;text-decoration:underline">Regole</b></p>
+          <p style="outline:2px dashed #d0541f">Otto squadre, due gironi, un solo vincitore. La finale si gioca venerdì alle 10 nel campo della palestra grande.</p>
+          <p style="outline:2px dashed #d0541f">Avvisi: portare le scarpe da ginnastica.</p>
+        </div>
+      </div>
+      <div class="card soft">
+        <p class="tag">Che cosa sappiamo già</p>
+        <ul class="points small">
+          <li>Una regola CSS: selettore, proprietà, valore; un solo <code>stile.css</code> per tutte le pagine.</li>
+          <li>Selettori di tipo, classe e id; con la specificità si capisce quale regola vince.</li>
+          <li>Abbiamo già usato <code>padding</code> nelle celle della tabella e <code>border</code> sui titoli.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card">
+        <p class="tag">Che cosa manca, e dove lo vediamo oggi</p>
+        <table class="data compact">
+          <tr><th>Domanda</th><th>Slide</th></tr>
+          <tr><td>Di che cosa è fatta ogni scatola, e come si misura?</td><td class="mono">3-7</td></tr>
+          <tr><td>Perché due margini a volte non si sommano?</td><td class="mono">8</td></tr>
+          <tr><td>Perché alcuni elementi vanno a capo e altri no?</td><td class="mono">9</td></tr>
+          <tr><td>Come si centra la pagina e si fa un menu in riga?</td><td class="mono" style="white-space:nowrap">11-12</td></tr>
+          <tr><td>Come si mettono due colonne una accanto all'altra?</td><td class="mono" style="white-space:nowrap">13-14</td></tr>
+        </table>
+      </div>
+      <div class="callout small"><b>I tratteggi arancioni</b> sono i bordi delle scatole, resi visibili. Oggi impariamo a dare a ognuna una misura, uno spazio intorno e un posto.</div>
+    </div>
+  </div>
+  <aside class="notes">I contorni tratteggiati si ottengono con il trucco della slide 15, * { outline: 2px dashed }: farlo vedere subito alla LIM sulla pagina vera degli studenti. Su uno schermo largo le righe di testo diventano lunghissime e faticose da leggere: è il primo problema che risolviamo, con la pagina centrata della slide 11.</aside>
+</section>
+
+<section class="slide" data-es="2, 3">
+  <div class="head"><p class="kicker">Il box model</p><h2>Ogni scatola ha quattro strati: contenuto, padding, bordo e margine, dall'interno verso l'esterno</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+    <div class="col">
+      <div style="background:#f9cc9d;border:2px dashed #b8860b;border-radius:6px;padding:12px 40px 40px;font-size:20px;color:#3b2a10">
+        <p style="font-family:var(--mono);margin:0 0 8px">margin · 20</p>
+        <div style="background:#fddd9b;padding:10px 16px 16px;border:2px solid #000">
+          <p style="font-family:var(--mono);margin:0 0 6px">border · 5</p>
+          <div style="background:#c3d08b;padding:10px 40px 40px">
+            <p style="font-family:var(--mono);margin:0 0 8px">padding · 20</p>
+            <div style="background:#8cb6c0;padding:28px 10px;text-align:center;font-family:var(--mono);font-size:24px;color:#0c2730"><b>contenuto</b><br>300 × 120</div>
+          </div>
+        </div>
+      </div>
+      <p class="small muted">I colori sono quelli dello schema del box model nei DevTools di Chrome ed Edge.</p>
+    </div>
+    <div class="col">
+      <table class="data compact" style="font-size:24px">
+        <tr><th>Strato</th><th>Che cos'è</th><th>Lo sfondo?</th></tr>
+        <tr><td><b>contenuto</b></td><td>testo o immagine; lo misurano <code>width</code> e <code>height</code></td><td>sì</td></tr>
+        <tr><td><b>padding</b></td><td>spazio interno, tra contenuto e bordo</td><td>sì</td></tr>
+        <tr><td><b>border</b></td><td>la cornice: spessore, stile e colore</td><td>ha il suo colore</td></tr>
+        <tr><td><b>margin</b></td><td>spazio esterno: allontana le altre scatole</td><td>mai: è trasparente</td></tr>
+      </table>
+      <div class="card soft"><p class="tag">Un quadro appeso</p><p class="small">La tela è il contenuto, il passe-partout è il padding, la cornice è il bordo, il pezzo di muro libero intorno è il margine.</p></div>
+      <p class="cit">«CSS1 presuppone un semplice modello di formattazione basato su scatole, in cui ogni elemento formattato produce uno o più riquadri rettangolari.» <span>Håkon Wium Lie e Bert Bos, specifica CSS1, W3C, 1996</span></p>
+    </div>
+  </div>
+  <aside class="notes">Domanda con risposta da fare subito: se do un background-color, dove arriva? Fino al bordo compreso il padding (sotto il bordo, se è tratteggiato, si vede anche lì), mai nel margine. Traduzione nostra da «CSS1 assumes a simple box-oriented formatting model where each formatted element results in one or more rectangular boxes» (W3C Recommendation CSS1, 17 dicembre 1996, sezione 4); la frase dopo nella specifica elenca proprio content, padding, border e margin. Il disegno usa le misure dell'esempio delle prossime slide: width 300, padding 20, border 5, margin 20 (qui non in scala).</aside>
+</section>
+
+<section class="slide" data-es="4">
+  <div class="head"><p class="kicker">Le proprietà</p><h2>Margini e padding si scrivono lato per lato o in forma breve, in senso orario a partire dall'alto</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+    <div class="col">
+      <pre class="code" style="font-size:22px;padding:16px 24px"><span class="hl">.riquadro</span> {
+  <span class="k">width</span>: <span class="s">300px</span>;
+  <span class="k">padding</span>: <span class="s">20px</span>;               <span class="c">/* 4 lati */</span>
+  <span class="k">border</span>: <span class="s">5px solid #11845f</span>;
+  <span class="k">border-radius</span>: <span class="s">12px</span>;
+  <span class="k">margin</span>: <span class="s">10px 20px</span>;         <span class="c">/* su-giù, sx-dx */</span>
+}
+<span class="hl">.nota</span> {
+  <span class="k">margin</span>: <span class="s">10px 0 30px 0</span>;     <span class="c">/* T R B L */</span>
+  <span class="k">padding-left</span>: <span class="s">40px</span>;          <span class="c">/* un lato solo */</span>
+}</pre>
+      <div class="callout small"><b>TRouBLe:</b> Top, Right, Bottom, Left. Quattro valori si leggono come le lancette dell'orologio, partendo dalle 12.</div>
+    </div>
+    <div class="col">
+      <table class="data compact" style="font-size:24px">
+        <tr><th>Scrivi</th><th>Vuol dire</th></tr>
+        <tr><td class="mono">margin: 10px</td><td>10 su tutti i lati</td></tr>
+        <tr><td class="mono">margin: 10px 20px</td><td>su e giù 10, sinistra e destra 20</td></tr>
+        <tr><td class="mono" style="white-space:nowrap">margin: 10px 20px 30px</td><td>su 10, ai lati 20, giù 30</td></tr>
+        <tr><td class="mono" style="white-space:nowrap">margin: 10px 20px 30px 40px</td><td>su, destra, giù, sinistra</td></tr>
+        <tr><td class="mono">border: 5px solid red</td><td>spessore, stile, colore</td></tr>
+      </table>
+      <table class="data compact" style="font-size:22px">
+        <tr><th>Unità</th><th>Relativa a</th></tr>
+        <tr><td class="mono">px</td><td>un pixel CSS: misura fissa</td></tr>
+        <tr><td class="mono">%</td><td>la <b>larghezza</b> del contenitore (anche per padding e margini verticali)</td></tr>
+        <tr><td class="mono">rem</td><td>il carattere della pagina: 1rem di solito 16px</td></tr>
+      </table>
+    </div>
+  </div>
+  <aside class="notes">Stili di bordo: solid, dashed, dotted, double. border-radius arrotonda gli angoli (con 50% una scatola quadrata diventa un cerchio). Far tradurre a voce margin: 0 auto (sopra e sotto 0, a sinistra e a destra automatico): servirà alla slide 11. Il tranello del %: padding-top: 10% si calcola sulla larghezza del contenitore, non sull'altezza. Un pixel CSS non è sempre un pixel fisico: su uno schermo ad alta densità un pixel CSS ne copre 2 o 3 (collegamento con la densità della lezione sulle immagini raster). rem compariva già nel foglio di stile del torneo (2.2rem per h1); em, vw e vh arriveranno con il responsive.</aside>
+</section>
+
+<section class="slide" data-es="5">
+  <div class="head"><p class="kicker">Facciamo i conti</p><h2>Di base width misura solo il contenuto: padding e bordo si aggiungono, il margine occupa spazio fuori</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr)">
+    <div class="col">
+      <div class="formula" style="font-size:34px"><small>larghezza visibile con content-box</small>width + 2 × padding + 2 × border</div>
+      <table class="data compact" style="font-size:25px">
+        <tr><th>Con il riquadro della slide 4</th><th>Conto</th><th>px</th></tr>
+        <tr><td>contenuto</td><td class="mono">width</td><td class="mono">300</td></tr>
+        <tr><td>scatola visibile</td><td class="mono">300 + 2·20 + 2·5</td><td class="mono"><b>350</b></td></tr>
+        <tr><td>spazio occupato in riga</td><td class="mono">350 + 2·20</td><td class="mono">390</td></tr>
+        <tr><td>altezza visibile (height 120)</td><td class="mono">120 + 2·20 + 2·5</td><td class="mono">170</td></tr>
+      </table>
+    </div>
+    <div class="col">
+      <div class="card bad"><p class="tag">La sorpresa</p><p class="small">Hai scritto <code>width: 300px</code> e la scatola è larga <b>350</b>. Non è un errore del browser: è la regola predefinita, <code>box-sizing: content-box</code>.</p></div>
+      <div class="def" data-label="Spazio occupato">La scatola visibile più i margini: è quello che conta quando decidi se più scatole <b>ci stanno</b> in una riga.</div>
+      <p class="small">Il margine del riquadro qui è 20 a sinistra e 20 a destra: con <code>margin: 10px 20px</code> sarebbero 20 + 20 orizzontali e 10 + 10 verticali.</p>
+    </div>
+  </div>
+  <aside class="notes">Fare il conto alla lavagna, poi verificarlo nei DevTools (scheda Elementi › Calcolato, lo schema a scatole): il numero in mezzo è il contenuto, intorno padding, bordo e margine. Nell'esempio il margine orizzontale vale 20 per lato perché la slide 4 ha margin: 10px 20px. Lo stesso conto vale in verticale con height; spesso però l'altezza non si fissa e la decide il contenuto.</aside>
+</section>
+
+<section class="slide" data-es="6, 7">
+  <div class="head"><p class="kicker">box-sizing</p><h2>Con border-box la larghezza scritta è quella che vedi: padding e bordo stanno dentro, il contenuto si stringe</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+    <div class="col">
+      <table class="data compact" style="font-size:24px">
+        <tr><th>300 · 20 · 5</th><th>content-box</th><th>border-box</th></tr>
+        <tr><td>contenuto</td><td class="mono">300</td><td class="mono">300 − 40 − 10 = <b>250</b></td></tr>
+        <tr><td>scatola visibile</td><td class="mono"><b>350</b></td><td class="mono"><b>300</b></td></tr>
+        <tr><td>è il valore predefinito?</td><td>sì</td><td>no: si sceglie</td></tr>
+      </table>
+      <pre class="code" style="font-size:23px;padding:16px 24px"><span class="c">/* la prima regola di molti siti */</span>
+<span class="hl">*, *::before, *::after</span> {
+  <span class="k">box-sizing</span>: <span class="s">border-box</span>;
+}</pre>
+      <div class="callout hl small"><b>Perché tutti lo scelgono:</b> con border-box puoi cambiare padding e bordo senza rifare i conti delle larghezze.</div>
+    </div>
+    <div class="col">
+      <div class="card">
+        <h3>La guerra delle scatole</h3>
+        <p class="small">Alla fine degli anni '90 Internet Explorer 5 contava la larghezza come border-box, contro lo standard. Stesso CSS, pagine diverse nei diversi browser: per anni i web designer hanno scritto doppie regole e «hack». Oggi è la proprietà <code>box-sizing</code> a far scegliere a te.</p>
+      </div>
+      <div class="card soft">
+        <p class="tag">E il DOCTYPE?</p>
+        <p class="small">Senza <code>&lt;!DOCTYPE html&gt;</code> i browser entrano in <b>quirks mode</b> e imitano i vecchi comportamenti, compreso quel box model. Un motivo in più per scriverlo sempre.</p>
+      </div>
+      <p class="small">Il <b>margine</b> resta fuori in tutti e due i casi: border-box non lo include mai.</p>
+    </div>
+  </div>
+  <aside class="notes">Ironia della storia: il modello di IE5 era il più comodo, ed è quello che oggi si sceglie con border-box. Il «box model hack» più noto fu proposto da Tantek Çelik intorno al 2000. ::before e ::after sono pseudo-elementi (contenuti aggiunti dal CSS): si mettono nella regola per completezza, gli studenti possono scrivere anche solo * { box-sizing: border-box; }. Se padding e bordo superano la width, con border-box il contenuto non può diventare negativo: si ferma a 0 e la scatola si allarga.</aside>
+</section>
+
+<section class="slide" data-es="8">
+  <div class="head"><p class="kicker">Esempio svolto</p><h2>Tre card delle squadre dovevano stare in fila, ma la terza va a capo: rifacciamo i conti</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr)">
+    <div class="esempio">
+      <p class="es-tit">Il contenitore della pagina squadre è largo 1000 px. Le tre card, con la regola qui a destra, dovevano stare in una riga sola.</p>
+      <ol>
+        <li><b>Card visibile</b> (content-box): 300 + 2·20 + 2·3 = <b>346</b> px. Il padding orizzontale è il secondo valore, 20.</li>
+        <li><b>Spazio occupato</b>: 346 + 2·12 = <b>370</b> px.</li>
+        <li><b>Tre card</b>: 3 × 370 = <b>1110</b> px, più di 1000: la terza scende.</li>
+        <li><b>Con border-box</b>: card 300, occupato 324, tre card 972 px: ci stanno.</li>
+        <li><b>Verifica</b> nei DevTools: lo schema di una card mostra al centro 300 con content-box, 254 con border-box.</li>
+      </ol>
+      <p class="es-ris">* { box-sizing: border-box; } → 972 px su 1000: in fila</p>
+    </div>
+    <div class="col">
+      <pre class="code" style="font-size:22px;padding:14px 22px"><span class="hl">.card</span> {
+  <span class="k">display</span>: <span class="s">inline-block</span>;
+  <span class="k">width</span>: <span class="s">300px</span>;
+  <span class="k">padding</span>: <span class="s">16px 20px</span>;
+  <span class="k">border</span>: <span class="s">3px solid #11845f</span>;
+  <span class="k">margin</span>: <span class="s">12px</span>;
+}</pre>
+      <div style="background:#f6fbf8;border:2px solid var(--line);border-radius:16px;overflow:hidden">
+        <p class="mono" style="background:var(--soft);border-bottom:2px solid var(--line);padding:6px 18px;font-size:18px;color:var(--muted)"><b>Nel browser</b> · squadre.html, content-box</p>
+        <div style="padding:12px 14px;font-family:Verdana,Arial,sans-serif;font-size:20px;color:#1d2b25">
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;width:78%">
+            <div style="border:3px solid #11845f;border-radius:8px;padding:8px 10px"><b>Falchi</b><br>capitano: 3E</div>
+            <div style="border:3px solid #11845f;border-radius:8px;padding:8px 10px"><b>Delfini</b><br>capitano: 3G</div>
+            <div style="border:3px solid #d0541f;border-radius:8px;padding:8px 10px"><b>Lupi</b><br>capitano: 4A</div>
+          </div>
+        </div>
+      </div>
+      <div class="card soft"><p class="tag">Ci sono anche gli spazi</p><p class="small">Tra due inline-block il browser lascia lo spazio dell'«a capo» nel codice HTML, circa 4 px: anche 996 px su 1000 potrebbero non bastare. Con Flexbox il problema sparisce.</p></div>
+    </div>
+  </div>
+  <aside class="notes">Esempio nuovo, sulla pagina squadre.html del torneo. Al punto 5: con border-box il contenuto di una card è 300 − 40 − 6 = 254 px. Gli spazi tra inline-block: sono caratteri di spazio, larghi quanto uno spazio del carattere in uso (circa 4-5 px a 16 px); con tre card sono due spazi. Soluzione provvisoria: lasciare margine. Soluzione vera: Flexbox, nella lezione dedicata. Squadre e classi sono inventate.</aside>
+</section>
+
+<section class="slide" data-es="9">
+  <div class="head"><p class="kicker">Il collasso dei margini</p><h2>Tra due blocchi uno sopra l'altro i margini verticali non si sommano: vince il più grande</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+    <div class="col">
+      <pre class="code" style="font-size:22px;padding:16px 24px"><span class="hl">.primo</span>   { <span class="k">margin-bottom</span>: <span class="s">30px</span>; }
+<span class="hl">.secondo</span> { <span class="k">margin-top</span>: <span class="s">20px</span>; }
+
+&lt;p class="primo"&gt;Uno&lt;/p&gt;
+&lt;p class="secondo"&gt;Due&lt;/p&gt;</pre>
+      <div style="background:#fff;border:2px solid var(--line);border-radius:16px;padding:14px 22px;font-size:22px">
+        <div style="background:#8cb6c0;padding:6px 14px">Uno</div>
+        <div style="height:30px;background:repeating-linear-gradient(45deg,#f9cc9d 0 8px,#fff 8px 16px);font-family:var(--mono);font-size:16px;text-align:center;line-height:30px">30 px, non 50</div>
+        <div style="background:#8cb6c0;padding:6px 14px">Due</div>
+      </div>
+      <div class="def" data-label="Collasso dei margini">Due margini verticali che si toccano diventano uno solo, grande quanto il maggiore. Vale per i blocchi nel flusso normale; i margini <b>orizzontali</b> invece si sommano sempre.</div>
+    </div>
+    <div class="col">
+      <div class="card bad">
+        <h3>Il caso più strano: padre e figlio</h3>
+        <p class="small">Il <code>h1</code> dentro l'<code>header</code> ha <code>margin-top: 20px</code>. Il margine «esce» dal header, che si stacca dal bordo della pagina, mentre lo sfondo verde parte più in basso del previsto.</p>
+      </div>
+      <table class="data compact" style="font-size:23px">
+        <tr><th>Rimedio</th><th>Perché funziona</th></tr>
+        <tr><td class="mono">padding-top: 1px</td><td>il padding separa i due margini</td></tr>
+        <tr><td class="mono">border-top</td><td>anche un bordo li separa</td></tr>
+        <tr><td class="mono">display: flow-root</td><td>il header diventa un contenitore a sé</td></tr>
+      </table>
+      <p class="small">Padding e bordi non collassano mai: si sommano sempre.</p>
+    </div>
+  </div>
+  <aside class="notes">La risposta istintiva è 50: far fare il quiz (esercizio 9) prima di mostrare il disegno. Il collasso esiste per i testi: tra due paragrafi con margine 1em sopra e sotto si vuole uno spazio di 1em, non 2em. Non avviene tra elementi float, inline-block, o dentro Flexbox e Grid. Il caso padre-figlio si vede bene nei DevTools: selezionando l'h1 il margine arancione sporge sopra il header. Nel CSS del torneo capita spesso: header con sfondo e h1 dentro.</aside>
+</section>
+
+<section class="slide" data-es="10, 11">
+  <div class="head"><p class="kicker">La proprietà display</p><h2>Un blocco va a capo e si allarga; un elemento in riga scorre nel testo: display decide quale delle due</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr)">
+    <div class="col">
+      <table class="data compact" style="font-size:24px">
+        <tr><th>display</th><th>Va a capo?</th><th>width e height</th><th>Di base per</th></tr>
+        <tr><td class="mono">block</td><td>sì, prende tutta la riga</td><td>funzionano</td><td class="mono">div p h1 ul li header nav</td></tr>
+        <tr><td class="mono">inline</td><td>no, scorre nel testo</td><td>ignorate</td><td class="mono">span a strong em code</td></tr>
+        <tr><td class="mono">inline-block</td><td>no, ma è una scatola vera</td><td>funzionano</td><td class="mono">button input</td></tr>
+        <tr><td class="mono">none</td><td colspan="3">non viene disegnato e non occupa spazio</td></tr>
+      </table>
+      <div style="background:#fff;border:2px solid var(--line);border-radius:16px;padding:12px 20px;font-size:21px;line-height:1.7">
+        <div style="background:#daf2e8;padding:2px 10px">un <b>div</b> è un blocco</div>
+        testo con uno <span style="background:#fddd9b;padding:0 6px">span inline</span> e un <span style="display:inline-block;background:#8cb6c0;padding:4px 14px;width:200px">inline-block 200px</span> nella riga
+      </div>
+    </div>
+    <div class="col">
+      <div class="card">
+        <p class="tag">none o hidden?</p>
+        <p class="small"><code>display: none</code>: l'elemento sparisce e gli altri ne prendono il posto. <code>visibility: hidden</code>: diventa invisibile ma il suo spazio resta vuoto.</p>
+      </div>
+      <div class="card soft">
+        <p class="tag">Inline e spazi</p>
+        <p class="small">Su un elemento inline padding e margini orizzontali funzionano; quelli verticali si vedono ma <b>non spostano</b> le righe.</p>
+      </div>
+      <div class="callout small"><b>display cambia il comportamento, non il significato:</b> un link con <code>display: block</code> resta un link, cliccabile su tutta la riga.</div>
+    </div>
+  </div>
+  <aside class="notes">img è inline ma è un elemento «sostituito»: width e height funzionano, quindi si comporta come un inline-block (e lascia un piccolo spazio sotto, per la linea di base del testo: si toglie con display: block). Demo in 30 secondi con i DevTools: aggiungere display: none e poi visibility: hidden a un paragrafo e osservare il resto della pagina. Gli screen reader ignorano entrambi. Esistono anche display: flex e display: grid: sono le lezioni su Flexbox e Grid.</aside>
+</section>
+
+<section class="slide" data-es="12">
+  <div class="head"><p class="kicker">Dimensioni flessibili</p><h2>Le misure fisse si rompono su schermi diversi: max-width, min-height e overflow danno margine di manovra</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+    <div class="col">
+      <table class="data compact" style="font-size:24px">
+        <tr><th>Proprietà</th><th>Che cosa fa</th></tr>
+        <tr><td class="mono">max-width: 960px</td><td>al massimo 960, ma si stringe se lo schermo è più piccolo</td></tr>
+        <tr><td class="mono">min-height: 200px</td><td>almeno 200, cresce se il testo è lungo</td></tr>
+        <tr><td class="mono">max-width: 100%</td><td>un'immagine non esce mai dal suo contenitore</td></tr>
+        <tr><td class="mono">overflow: auto</td><td>se il contenuto non ci sta, compare una barra di scorrimento</td></tr>
+        <tr><td class="mono">overflow-wrap: anywhere</td><td>spezza le parole lunghissime, come gli indirizzi web</td></tr>
+      </table>
+      <div class="callout small"><b>Regola pratica:</b> le larghezze si limitano con <code>max-width</code>; le altezze di solito non si fissano: le decide il contenuto.</div>
+    </div>
+    <div class="col">
+      <div style="background:#fff;border:2px solid var(--line);border-radius:16px;overflow:hidden">
+        <p class="mono" style="background:var(--soft);border-bottom:2px solid var(--line);padding:6px 18px;font-size:18px;color:var(--muted)"><b>Nel browser</b> · <code>.avviso { height: 70px }</code></p>
+        <div style="padding:14px 22px 90px;font-family:Verdana,Arial,sans-serif;font-size:20px">
+          <div style="height:70px;width:430px;border:3px solid #d0541f;padding:6px 10px;line-height:1.4;color:#1d2b25">Avviso: la finale è spostata a lunedì alle 11 per la pioggia; portare le scarpe da ginnastica e la tessera della squadra. Il testo esce dalla scatola.</div>
+        </div>
+      </div>
+      <div class="card bad"><p class="tag">Che cosa è successo</p><p class="small">L'altezza è fissa e il testo è più lungo: con <code>overflow: visible</code>, il valore predefinito, il testo <b>esce</b> e si sovrappone a quello sotto. Rimedio: <code>min-height</code> al posto di <code>height</code>.</p></div>
+    </div>
+  </div>
+  <aside class="notes">Il disegno mostra il testo che sborda dalla scatola: l'avviso è inventato. overflow: hidden taglierebbe il testo (peggio: il visitatore non lo legge); overflow: auto aggiunge una barra di scorrimento interna, utile per tabelle larghe sul telefono. max-width: 100% sulle immagini è la regola che si usa in tutti i siti; con width: 100% invece un'immagine piccola verrebbe ingrandita e sgranata. Sono il primo passo verso il sito responsive.</aside>
+</section>
+
+<section class="slide" data-es="13">
+  <div class="head"><p class="kicker">La pagina centrata</p><h2>Una colonna larga al massimo 960 px, con i margini laterali automatici: il primo layout di quasi ogni sito</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr)">
+    <div class="col">
+      <pre class="code" style="font-size:23px;padding:16px 24px"><span class="hl">*</span> { <span class="k">box-sizing</span>: <span class="s">border-box</span>; }
+<span class="hl">body</span> { <span class="k">margin</span>: <span class="s">0</span>; <span class="k">background</span>: <span class="s">#e7efe9</span>; }
+<span class="hl">.pagina</span> {
+  <span class="k">max-width</span>: <span class="s">960px</span>;
+  <span class="k">margin</span>: <span class="s">0 auto</span>;
+  <span class="k">padding</span>: <span class="s">0 20px</span>;
+  <span class="k">background</span>: <span class="s">#f6fbf8</span>;
+}</pre>
+      <ul class="points small">
+        <li><b>max-width</b>: non più di 960, ma sul telefono si stringe senza barra orizzontale.</li>
+        <li><b>margin: 0 auto</b>: i margini sinistro e destro si dividono a metà lo spazio libero.</li>
+        <li><b>padding: 0 20px</b>: sul telefono il testo non tocca i bordi.</li>
+      </ul>
+    </div>
+    <div class="col">
+      <div style="background:#e7efe9;border:2px solid var(--line);border-radius:16px;overflow:hidden">
+        <p class="mono" style="background:var(--soft);border-bottom:2px solid var(--line);padding:6px 18px;font-size:18px;color:var(--muted)"><b>Nel browser</b> · finestra da 1400 px</p>
+        <div style="display:grid;grid-template-columns:1fr 3fr 1fr;font-family:var(--mono);font-size:19px;color:#7a5a20;text-align:center">
+          <div style="background:repeating-linear-gradient(45deg,#f9cc9d 0 8px,#fbe3c6 8px 16px);padding-top:120px">auto<br>220</div>
+          <div style="background:#f6fbf8;padding:14px 18px;font-family:Verdana,Arial,sans-serif;font-size:20px;line-height:1.4;color:#1d2b25;text-align:left;min-height:300px">
+            <p style="font-size:27px;font-weight:700;color:#11845f">Torneo di calcetto della 3E</p>
+            <p style="margin-top:8px">Otto squadre, due gironi, un solo vincitore. La finale si gioca venerdì alle 10.</p>
+            <p style="margin-top:8px;font-family:var(--mono);font-size:15px;color:var(--muted)">.pagina · 960 px</p>
+          </div>
+          <div style="background:repeating-linear-gradient(45deg,#f9cc9d 0 8px,#fbe3c6 8px 16px);padding-top:120px">auto<br>220</div>
+        </div>
+      </div>
+      <div class="card bad"><p class="tag">Con width al posto di max-width</p><p class="small">Su un telefono largo 390 px la pagina resterebbe di 960: compare la barra di scorrimento orizzontale e metà testo è fuori dallo schermo.</p></div>
+    </div>
+  </div>
+  <aside class="notes">Conto: (1400 − 960) ÷ 2 = 220 px per lato. margin: 0 auto funziona solo su un blocco con una larghezza (o max-width) minore del contenitore: su un elemento inline, o su un blocco senza larghezza, non succede nulla. body { margin: 0 } toglie gli 8 px di margine che il browser mette di base. Per centrare il testo dentro una scatola si usa invece text-align: center: è la confusione più frequente.</aside>
+</section>
+
+<section class="slide" data-es="14">
+  <div class="head"><p class="kicker">Il menu</p><h2>Con inline-block i link restano in riga ma accettano padding: diventano pulsanti</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+    <pre class="code" style="font-size:23px;padding:16px 24px"><span class="hl">nav</span> {
+  <span class="k">background-color</span>: <span class="s">#172033</span>;
+  <span class="k">padding</span>: <span class="s">10px</span>;
+}
+<span class="hl">nav a</span> {
+  <span class="k">display</span>: <span class="s">inline-block</span>;
+  <span class="k">padding</span>: <span class="s">10px 18px</span>;
+  <span class="k">color</span>: <span class="s">white</span>;
+  <span class="k">text-decoration</span>: <span class="s">none</span>;
+  <span class="k">border-radius</span>: <span class="s">8px</span>;
+}
+<span class="hl">nav a:hover</span>   { <span class="k">background-color</span>: <span class="s">#444c66</span>; }
+<span class="hl">nav a.attivo</span>  { <span class="k">background-color</span>: <span class="s">#11845f</span>; }</pre>
+    <div class="col">
+      <div style="background:#f6fbf8;border:2px solid var(--line);border-radius:16px;overflow:hidden">
+        <p class="mono" style="background:var(--soft);border-bottom:2px solid var(--line);padding:6px 18px;font-size:18px;color:var(--muted)"><b>Nel browser</b> · squadre.html</p>
+        <div style="background:#172033;padding:10px;font-family:Verdana,Arial,sans-serif;font-size:21px;margin:14px 18px;border-radius:6px">
+          <span style="display:inline-block;padding:10px 18px;color:#fff">Home</span><span style="display:inline-block;padding:10px 18px;color:#fff;background:#11845f;border-radius:8px">Squadre</span><span style="display:inline-block;padding:10px 18px;color:#fff;background:#444c66;border-radius:8px">Calendario</span><span style="display:inline-block;padding:10px 18px;color:#fff">Regole</span>
+        </div>
+        <p style="padding:0 18px 12px;font-size:16px;color:var(--muted)">Squadre: pagina attiva · Calendario: mouse sopra</p>
+      </div>
+      <table class="data compact" style="font-size:23px">
+        <tr><th>Regola</th><th>Che cosa fa</th></tr>
+        <tr><td class="mono">inline-block</td><td>in riga, ma con padding vero</td></tr>
+        <tr><td class="mono">text-decoration: none</td><td>toglie la sottolineatura</td></tr>
+        <tr><td class="mono">a.attivo</td><td>segna la pagina in cui sei</td></tr>
+      </table>
+      <p class="small">In ogni pagina la classe <code>attivo</code> va sul link di <b>quella</b> pagina: in squadre.html, su Squadre.</p>
+    </div>
+  </div>
+  <aside class="notes">Specificità: nav a = 0-0-2; nav a:hover e nav a.attivo = 0-1-2, pari: passando sopra la voce attiva vince quella scritta per ultima, quindi resta verde. Far provare a invertirle. Con display: inline i link avrebbero il padding verticale «sopra» lo sfondo della nav senza allargarla: si vede bene nei DevTools. Il menu è anche la scelta più accessibile se è un elenco (ul con li in inline-block): lo si vede nella lezione su HTML semantico e accessibilità.</aside>
+</section>
+
+<section class="slide" data-es="15">
+  <div class="head"><p class="kicker">Due colonne</p><h2>float sposta una scatola a sinistra o a destra e lascia scorrere il resto accanto: così si facevano le colonne</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+    <div class="col">
+      <pre class="code" style="font-size:22px;padding:16px 24px"><span class="hl">.principale</span> {
+  <span class="k">float</span>: <span class="s">left</span>;
+  <span class="k">width</span>: <span class="s">70%</span>;
+  <span class="k">padding</span>: <span class="s">20px</span>;
+}
+<span class="hl">.laterale</span> {
+  <span class="k">float</span>: <span class="s">right</span>;
+  <span class="k">width</span>: <span class="s">30%</span>;
+  <span class="k">padding</span>: <span class="s">20px</span>;
+}
+<span class="hl">footer</span> { <span class="k">clear</span>: <span class="s">both</span>; }</pre>
+      <div class="callout small"><b>Nato per le immagini.</b> float serviva a far scorrere il testo intorno a una foto, come nei giornali. Per vent'anni è stato anche il modo di fare le colonne; oggi si usano Flexbox e Grid.</div>
+    </div>
+    <div class="col">
+      <div style="background:#fff;border:2px solid var(--line);border-radius:16px;padding:12px;font-family:var(--mono);font-size:21px;display:grid;grid-template-columns:7fr 3fr;gap:6px">
+        <div style="grid-column:1 / 3;background:#11845f;color:#fff;padding:10px">header</div>
+        <div style="grid-column:1 / 3;background:#172033;color:#fff;padding:8px">nav</div>
+        <div style="background:#daf2e8;padding:10px;min-height:150px">.principale<br>float: left · 70%</div>
+        <div style="background:#fddd9b;padding:10px">.laterale<br>float: right · 30%</div>
+        <div style="grid-column:1 / 3;background:#e3e7ef;padding:8px">footer · clear: both</div>
+      </div>
+      <table class="data compact" style="font-size:22px">
+        <tr><th>Se dimentichi</th><th>Succede che</th></tr>
+        <tr><td class="mono">box-sizing: border-box</td><td>70% + 30% + 80 px di padding non ci stanno: la laterale <b>scende sotto</b></td></tr>
+        <tr><td class="mono">clear: both</td><td>il footer sale accanto o dietro le colonne</td></tr>
+      </table>
+    </div>
+  </div>
+  <aside class="notes">Domanda chiave: senza border-box le due colonne stanno ancora affiancate? No: con content-box la principale è 70% + 40 px, la laterale 30% + 40 px, totale 100% + 80 px. Lo si verifica nel laboratorio (esercizio 18) togliendo la riga. clear: both obbliga il footer a scendere sotto tutti i float. Altro effetto da far notare: un contenitore che ha dentro solo elementi float ha altezza 0 (lo sfondo sparisce); il rimedio è display: flow-root sul contenitore, lo stesso della slide 8. Per lasciare spazio tra le colonne: 68% e 30% con margin-right: 2% sulla principale.</aside>
+</section>
+
+<section class="slide" data-es="18, 19">
+  <div class="head"><p class="kicker">Esempio svolto</p><h2>Dal disegno su carta al layout del sito del torneo, con lo stesso scheletro in tutte le pagine</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+    <div class="esempio">
+      <p class="es-tit">Il sito ha tre pagine: index, calendario e squadre. Devono avere la stessa intestazione, lo stesso menu e lo stesso piè di pagina.</p>
+      <ol>
+        <li><b>Wireframe</b>: un riquadro per pagina, solo blocchi e nomi. Spostare il menu sul foglio costa 30 secondi; nel codice, mezz'ora.</li>
+        <li><b>Scheletro</b>: <code>div.pagina</code> con header, nav, <code>.principale</code>, <code>.laterale</code>, footer, copiato uguale in ogni pagina.</li>
+        <li><b>Stile</b>: in <code>css/stile.css</code> border-box, pagina centrata, menu, due colonne, <code>clear</code> sul footer.</li>
+        <li><b>Pagina attiva</b>: in ogni file la classe <code>attivo</code> sul link giusto.</li>
+        <li><b>Controllo</b>: restringi la finestra, poi apri i DevTools e controlla le misure di ogni colonna.</li>
+      </ol>
+      <p class="es-ris">un solo stile.css, tre pagine con lo stesso layout</p>
+    </div>
+    <div class="col">
+      <pre class="code" style="font-size:19px;padding:14px 20px">&lt;body&gt;
+&lt;div class="pagina"&gt;
+  &lt;header&gt;&lt;h1&gt;Torneo di calcetto della 3E&lt;/h1&gt;&lt;/header&gt;
+  &lt;nav&gt;
+    &lt;a href="index.html"&gt;Home&lt;/a&gt;
+    &lt;a href="calendario.html"&gt;Calendario&lt;/a&gt;
+    &lt;a href="squadre.html" <span class="hl">class="attivo"</span>&gt;Squadre&lt;/a&gt;
+  &lt;/nav&gt;
+  &lt;div class="principale"&gt; … &lt;/div&gt;
+  &lt;div class="laterale"&gt; avvisi &lt;/div&gt;
+  &lt;footer&gt;Classe 3E · 2026&lt;/footer&gt;
+&lt;/div&gt;
+&lt;/body&gt;</pre>
+      <div class="card soft"><p class="tag">Perché un wireframe</p><p class="small">Uno schizzo a blocchi, senza colori né testi definitivi, serve a decidere la struttura <b>prima</b> di scrivere codice: il primo disegno di solito si butta, ed è giusto così.</p></div>
+    </div>
+  </div>
+  <aside class="notes">È il laboratorio dell'esercizio 18, sul sito della cartella torneo/ costruito nelle lezioni su HTML e CSS (index.html, calendario.html, squadre.html, css/stile.css). header, nav e footer sono elementi HTML con un significato (li approfondisce la lezione su HTML semantico); per il browser, di base, si comportano come dei div. Wireframe: excalidraw.com (rettangoli con R, testo con T, esportazione PNG), oppure carta e foto. L'idea del «buttarne via uno» è di Fred Brooks (The Mythical Man-Month, 1975), riferita a interi sistemi software. I nomi nel footer: solo classe e anno, nessun nome di studenti.</aside>
+</section>
+
+<section class="slide" data-es="17">
+  <div class="head"><p class="kicker">Ai raggi X</p><h2>Nei DevTools ogni scatola mostra le sue misure, e una riga di CSS rende visibile tutto il layout</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+    <div class="col">
+      <div class="card">
+        <p class="tag">F12 › Elementi › Calcolato</p>
+        <ul class="points small">
+          <li>Lo <b>schema a scatole</b>: contenuto al centro, intorno padding, bordo e margine, con i numeri veri.</li>
+          <li>Passando il mouse su un elemento, nella pagina si colorano padding (verde) e margine (arancione).</li>
+          <li>Doppio clic su un numero dello schema: lo cambi e guardi la pagina in diretta.</li>
+          <li>Nella scheda Stili, le regole barrate sono quelle che hanno perso.</li>
+        </ul>
+      </div>
+      <pre class="code" style="font-size:23px;padding:14px 22px"><span class="c">/* il trucco dei professionisti */</span>
+<span class="hl">*</span> { <span class="k">outline</span>: <span class="s">1px solid red</span>; }</pre>
+      <p class="small"><code>outline</code> disegna un contorno <b>senza occupare spazio</b>: a differenza di <code>border</code>, non sposta niente.</p>
+    </div>
+    <div class="col">
+      <table class="data compact" style="font-size:23px">
+        <tr><th>Sintomo</th><th>Dove guardare</th></tr>
+        <tr><td>la colonna laterale scende sotto</td><td>larghezze nello schema: la somma supera il 100%?</td></tr>
+        <tr><td>uno spazio strano sopra il header</td><td>il margine dell'h1 sporge fuori</td></tr>
+        <tr><td>il footer sale accanto alle colonne</td><td>manca <code>clear: both</code></td></tr>
+        <tr><td>margin: 0 auto non centra</td><td>la scatola ha una larghezza? È un blocco?</td></tr>
+      </table>
+      <p class="nota-ai">Un assistente AI scrive in pochi secondi il CSS di un layout partendo da un disegno, ma spesso mette larghezze fisse che si rompono sul telefono o regole che non servono. Con i DevTools controlli scatola per scatola che cosa fa ogni riga, prima di tenerla.</p>
+    </div>
+  </div>
+  <aside class="notes">In Chrome ed Edge: Elementi › Calcolato (Elements › Computed); in Firefox: Ispettore › Layout. Le modifiche fatte nei DevTools spariscono ricaricando la pagina: si cambia solo la copia nel proprio browser, non il sito (utile anche per smontare gli screenshot del tipo «ho modificato il sito della banca»). Esercizio veloce alla LIM: it.wikipedia.org, F12, nuova regola * { outline: 1px solid red } con il pulsante + nella scheda Stili. I titoli e i paragrafi risultano block, i link inline. Collegamento con la lezione sulla computer vision: anche i rilevatori di oggetti descrivono quello che trovano con rettangoli (bounding box).</aside>
+</section>
+
+<section class="slide">
+  <div class="head"><p class="kicker">Attenzione</p><h2>Gli errori più comuni con il box model e i primi layout</h2></div>
+  <div class="errori">
+    <div class="no">«width: 300px, quindi la scatola è larga 300.»</div>
+    <div class="si">Solo con border-box. Con content-box (predefinito) si aggiungono padding e bordo.</div>
+    <div class="no">Contare padding e bordo su un lato solo.</div>
+    <div class="si">Ci sono due lati: width + 2 × padding + 2 × border.</div>
+    <div class="no">«Due margini verticali di 30 e 20 fanno 50.»</div>
+    <div class="si">Tra blocchi collassano: resta il maggiore, 30. In orizzontale si sommano.</div>
+    <div class="no">«margin: 10px 20px vuol dire sinistra 10, destra 20.»</div>
+    <div class="si">Il primo valore è su e giù, il secondo sinistra e destra.</div>
+    <div class="no"><code>width: 960px</code> per la pagina centrata.</div>
+    <div class="si"><code>max-width: 960px</code>: sul telefono si stringe, niente barra orizzontale.</div>
+    <div class="no">Dare width e padding verticale a un link inline.</div>
+    <div class="si">Prima <code>display: inline-block</code> (o block), poi le misure.</div>
+    <div class="no">Fissare <code>height</code> a una scatola di testo.</div>
+    <div class="si"><code>min-height</code>: la scatola cresce con il testo.</div>
+    <div class="no">Due colonne float senza <code>clear</code> sul footer.</div>
+    <div class="si"><code>footer { clear: both; }</code>: scende sotto tutte e due.</div>
+  </div>
+  <aside class="notes">Ripasso prima della verifica: coprire la colonna destra e far correggere a voce. L'esercizio 13 «Trova l'errore» riprende alcuni di questi casi in un foglio di stile.</aside>
+</section>
+
+<section class="slide dark" data-es="16, 20">
+  <div class="head"><p class="kicker">Riepilogo</p><h2>Che cosa portiamo a casa</h2></div>
+  <div class="g" style="--c:2">
+    <ul class="points">
+      <li>Ogni elemento è una scatola: <b>contenuto, padding, bordo, margine</b></li>
+      <li>content-box: visibile = width + 2 padding + 2 bordi</li>
+      <li><b>border-box</b>: width è già tutto; il margine resta fuori</li>
+      <li>Margini verticali tra blocchi <b>collassano</b>: vince il maggiore</li>
+      <li>block, inline, inline-block, none</li>
+      <li>Pagina: <code>max-width</code> + <code>margin: 0 auto</code>; colonne con float e <code>clear</code></li>
+    </ul>
+    <div class="col">
+      <div class="callout hl small"><b>In verifica:</b> il calcolo della larghezza di una scatola con content-box e border-box, una forma breve di margin o padding da leggere, un caso di collasso dei margini, la scelta del display giusto e il CSS di una pagina centrata a due colonne.</div>
+      <dl class="glossario">
+        <dt>Box model</dt><dd>le quattro parti di ogni scatola</dd>
+        <dt>Padding</dt><dd>spazio interno, prende lo sfondo</dd>
+        <dt>Margin</dt><dd>spazio esterno, trasparente</dd>
+        <dt>box-sizing</dt><dd>che cosa misura width</dd>
+        <dt>Collasso</dt><dd>due margini verticali diventano uno</dd>
+        <dt>inline-block</dt><dd>in riga, ma con misure vere</dd>
+        <dt>float / clear</dt><dd>affiancare e poi tornare sotto</dd>
+        <dt>Wireframe</dt><dd>schizzo a blocchi della pagina</dd>
+      </dl>
+    </div>
+  </div>
+  <aside class="notes">Prossima lezione del percorso: immagini vettoriali e in movimento, dove anche i disegni diventano codice (SVG) e si inseriscono nelle pagine. Le lezioni su posizionamento, Flexbox, Grid e responsive riprendono queste stesse scatole. Gli esercizi sono nel file a parte: calcoli, quiz, un foglio di stile da correggere, domande da verifica, due laboratori (le scatole nei DevTools, il layout del sito del torneo) e un compito di realtà (il sito della mostra di fine anno).</aside>
+</section>
+
+<script src="percorso.js"></script>
+</body>
+</html>

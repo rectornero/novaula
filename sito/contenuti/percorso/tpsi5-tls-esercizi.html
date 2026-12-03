@@ -1,0 +1,407 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Esercizi · TLS e certificati · Novaula</title>
+<link rel="stylesheet" href="percorso.css">
+</head>
+<body data-accent="rosa" data-lezione="tpsi5-tls.html">
+
+<section class="slide dark">
+  <div class="head"><p class="kicker">Esercizi · TLS e certificati</p><h2>Prima ripassa, poi allenati, poi mettiti alla prova</h2></div>
+  <p class="small" style="color:var(--night-muted)">Livelli: <b style="color:#7fe0b0">Base</b> ricordare e riconoscere · <b style="color:#9cbcff">Intermedio</b> applicare a un caso · <b style="color:#ffb98a">Avanzato</b> costruire da soli. Laboratori e compito di realtà si consegnano su Google Classroom.</p>
+  <ol class="indice-es" data-auto></ol>
+  <aside class="notes">Ordine consigliato: 1 a inizio lezione; 2-6 nella prima ora, con garanzie, handshake, certificato e catena; 7-9 e 12 nella seconda; 10, 11, 13 e 14 nella terza; 15 come ripasso. Laboratori: 16 nella prima ora, 17 nella seconda, 18 nella terza; 19 è il compito di realtà; 20 a fine lezione. Gli esercizi 1-12 e 20 si correggono da soli. REGOLA: tutti i laboratori girano solo sul PC dello studente, su 127.0.0.1, con OpenSSL e Python 3 (libreria standard); la CA di prova non si installa mai nel sistema o nel browser; nessun collegamento a server esterni. Su Windows openssl c'è in Git for Windows (Git Bash). Tutti i comandi sono stati provati offline con OpenSSL 3.0.13 e Python 3.13.</aside>
+</section>
+
+<section class="slide" data-rif="2">
+  <p class="liv" data-l="1">Base · Ripasso delle lezioni precedenti</p>
+  <h2>Ripasso: crittografia, cookie e password</h2>
+  <div class="g" style="--c:3">
+    <div class="poll" data-id="tpsi5-tls-rip1" data-tipo="quiz" data-risposta="A">
+      <p class="q" style="font-size:26px">In TLS 1.3 i dati si cifrano con…</p>
+      <ol><li>AES-GCM</li><li>RSA</li><li>SHA-256</li><li>MD5</li></ol>
+      <p class="why">Cifratura simmetrica, veloce, con la chiave comune creata nell'handshake. RSA o ECDSA servono per la firma, SHA-256 per derivare le chiavi.</p>
+    </div>
+    <div class="poll" data-id="tpsi5-tls-rip2" data-tipo="quiz" data-risposta="C">
+      <p class="q" style="font-size:26px">Il cookie che viaggia solo su HTTPS ha l'attributo…</p>
+      <ol><li>Path</li><li>Domain</li><li>Secure</li><li>Expires</li></ol>
+      <p class="why">Secure: il browser non lo invia mai su HTTP. Oggi si aggiunge HSTS, che porta su HTTPS tutto il sito.</p>
+    </div>
+    <div class="poll" data-id="tpsi5-tls-rip3" data-tipo="quiz" data-risposta="B">
+      <p class="q" style="font-size:26px">Le password si salvano con un hash…</p>
+      <ol><li>veloce</li><li>lento</li><li>cifrato</li><li>MD5</li></ol>
+      <p class="why">Lento e con salt. Ma prima di arrivare al server la password viaggia nel modulo di login: a proteggerla in viaggio è TLS.</p>
+    </div>
+  </div>
+  <aside class="notes">Ripasso distanziato di «Crittografia, oggi e domani», «XSS, CSRF e Content Security Policy» e «Password, hash e salt». La prima domanda prepara la slide 4.</aside>
+</section>
+
+<section class="slide" data-rif="3">
+  <p class="liv" data-l="1">Base · Quiz a trabocchetto</p>
+  <h2>Un sito di phishing ha il lucchetto. Che cosa ti garantisce?</h2>
+  <p class="small">L'indirizzo è bacheca-esempio-login.it, con un certificato valido emesso da una CA pubblica.</p>
+  <div class="poll" data-id="tpsi5-tls-lucchetto" data-tipo="quiz" data-risposta="C">
+    <ol><li>Che il sito è quello vero della bacheca</li><li>Che il sito è stato controllato da una CA ed è onesto</li><li>Che la connessione è cifrata con il proprietario di quel nome, chiunque sia</li><li>Niente: i certificati dei siti di phishing non funzionano</li></ol>
+    <p class="why">Con la validazione del dominio la CA controlla solo che il richiedente gestisca quel nome. Il lucchetto non dice nulla sulle intenzioni: bisogna leggere il nome.</p>
+  </div>
+  <aside class="notes">Dominio inventato. È l'equivoco più diffuso: molte campagne di phishing usano certificati validi e gratuiti. Rilancio: che cosa controlli allora? Il nome esatto nella barra degli indirizzi, e i link che arrivano per messaggio. Il tema torna nella lezione 6, sull'anatomia di un'e-mail.</aside>
+</section>
+
+<section class="slide" data-rif="4">
+  <p class="liv" data-l="1">Base · Metti in ordine</p>
+  <h2>Metti in ordine i messaggi dell'handshake di TLS 1.3</h2>
+  <ol class="puzzle-ordina" data-id="tpsi5-tls-handshake">
+    <li>ClientHello, con key_share e nome del sito</li>
+    <li>ServerHello, con il key_share del server</li>
+    <li>EncryptedExtensions</li>
+    <li>Certificate, con foglia e intermedi</li>
+    <li>CertificateVerify, la firma sull'handshake</li>
+    <li>Finished del server</li>
+    <li>Finished del client, poi i dati</li>
+  </ol>
+  <aside class="notes">Dal terzo messaggio in poi tutto è cifrato. Rilancio: perché il Certificate viene prima del CertificateVerify? Perché il client deve conoscere la chiave pubblica per controllare la firma. In TLS 1.2 il certificato viaggiava in chiaro.</aside>
+</section>
+
+<section class="slide" data-rif="4">
+  <p class="liv" data-l="1">Base · Quiz</p>
+  <h2>Chi copia il certificato del sito e lo presenta da un suo server, dove viene fermato?</h2>
+  <p class="small">L'attaccante ha scaricato il certificato vero di bacheca.esempio.it, che è pubblico, e lo invia ai visitatori di una rete Wi-Fi.</p>
+  <div class="poll" data-id="tpsi5-tls-verify" data-tipo="quiz" data-risposta="D">
+    <ol><li>Al ClientHello, perché il nome è diverso</li><li>Al controllo delle date</li><li>Al controllo della catena</li><li>Al CertificateVerify: senza la chiave privata non può firmare</li></ol>
+    <p class="why">Nome, date e catena del certificato copiato sono perfetti. Ma il CertificateVerify va firmato con la chiave privata, che resta sul server vero.</p>
+  </div>
+  <aside class="notes">C è il tranello: la catena è valida, perché il certificato è autentico. Per questo la chiave privata del server è il segreto da proteggere: chi la ruba può impersonare il sito fino alla revoca o alla scadenza. Rilancio: dove non va mai messa? In un repository Git, insieme al codice.</aside>
+</section>
+
+<section class="slide" data-rif="5">
+  <p class="liv" data-l="1">Base · Abbina</p>
+  <h2>Abbina ogni campo del certificato al suo scopo</h2>
+  <dl class="puzzle-abbina" data-id="tpsi5-tls-campi">
+    <dt>Subject Alternative Name (SAN)</dt><dd>I nomi per cui vale: il browser controlla questi</dd>
+    <dt>Emittente</dt><dd>Chi ha firmato il certificato</dd>
+    <dt>Validità</dt><dd>Le date fuori dalle quali non vale</dd>
+    <dt>Chiave pubblica</dt><dd>Serve a verificare il CertificateVerify</dd>
+    <dt>Basic Constraints CA:FALSE</dt><dd>Non può firmare altri certificati</dd>
+    <dt>Firma dell'emittente</dt><dd>Rende scopribile ogni modifica al certificato</dd>
+  </dl>
+  <aside class="notes">Rilancio: e il campo CN? Storico: i browser lo ignorano e guardano solo il SAN. Si può far vedere il certificato vero di un sito dal PC del docente (lucchetto, Il certificato è valido), oppure quello del laboratorio 16 con openssl x509 -noout -text.</aside>
+</section>
+
+<section class="slide" data-rif="6">
+  <p class="liv" data-l="1">Base · Dividi in categorie</p>
+  <h2>Che cosa ha già il browser, e che cosa gli invia il server?</h2>
+  <div class="puzzle-categorie" data-id="tpsi5-tls-chi">
+    <div class="cat"><h4>Ce l'ha già il browser</h4><ul>
+      <li>Il certificato della radice</li>
+      <li>Il trust store</li>
+      <li>La data e l'ora per controllare la validità</li>
+      <li>Le liste compresse delle revoche</li>
+    </ul></div>
+    <div class="cat"><h4>Glielo invia il server</h4><ul>
+      <li>Il certificato foglia</li>
+      <li>I certificati intermedi</li>
+      <li>La firma del CertificateVerify</li>
+      <li>Il key_share del server</li>
+    </ul></div>
+  </div>
+  <aside class="notes">La radice non si riceve mai dal server: se arrivasse insieme al certificato, chiunque potrebbe mandarne una propria. Rilancio: perché un PC con l'orologio sbagliato vede errori di certificato? Perché la data per controllare la validità la prende dal proprio sistema.</aside>
+</section>
+
+<section class="slide" data-rif="8">
+  <p class="liv" data-l="1">Base · Quiz</p>
+  <h2>Certificati da 47 giorni al massimo: che cosa serve a chi gestisce la bacheca?</h2>
+  <p class="small">Dal 15 marzo 2029 i certificati pubblici dei siti durano al massimo 47 giorni.</p>
+  <div class="poll" data-id="tpsi5-tls-acme" data-tipo="quiz" data-risposta="B">
+    <ol><li>Comprare da una CA un certificato più lungo</li><li>Un client ACME che lo rinnova da solo</li><li>Un certificato autofirmato senza scadenza</li><li>Disattivare il controllo delle date</li></ol>
+    <p class="why">Con durate così il rinnovo a mano non regge. ACME chiede, ottiene e installa il certificato in automatico, prima della scadenza.</p>
+  </div>
+  <aside class="notes">A non è possibile: il limite vale per tutte le CA pubbliche. C funziona solo per i test sul proprio PC: su un sito pubblico dà NET::ERR_CERT_AUTHORITY_INVALID. D non è una scelta del gestore del sito, ma dei browser. Date dal ballot SC-081 del CA/Browser Forum: ricontrollare prima della lezione.</aside>
+</section>
+
+<section class="slide" data-rif="9">
+  <p class="liv" data-l="1">Base · Quiz</p>
+  <h2>Una CA emette per errore un certificato per il tuo dominio a un'altra persona. Come lo scopri?</h2>
+  <div class="poll" data-id="tpsi5-tls-ct" data-tipo="quiz" data-risposta="A">
+    <ol><li>Leggendo i registri pubblici di Certificate Transparency</li><li>Il browser te lo segnala alla prossima visita</li><li>Con HSTS il certificato falso non viene emesso</li><li>Non si può scoprire</li></ol>
+    <p class="why">Ogni certificato accettato dai browser deve stare nei registri CT: chi controlla il proprio dominio lo vede comparire e chiede la revoca.</p>
+  </div>
+  <aside class="notes">CT non impedisce l'emissione: la rende visibile. È nata anche dopo il caso DigiNotar (slide 14). HSTS non c'entra: obbliga a usare HTTPS, ma un certificato falso valido passerebbe lo stesso. Rilancio: e dopo averlo scoperto? Si chiede la revoca alla CA e si segnala ai gestori dei trust store.</aside>
+</section>
+
+<section class="slide" data-rif="10">
+  <p class="liv" data-l="1">Base · Abbina</p>
+  <h2>Abbina ogni errore alla sua causa</h2>
+  <dl class="puzzle-abbina" data-id="tpsi5-tls-errori">
+    <dt>NET::ERR_CERT_COMMON_NAME_INVALID</dt><dd>Il nome visitato non è nel SAN</dd>
+    <dt>NET::ERR_CERT_DATE_INVALID</dt><dd>Scaduto, oppure l'orologio del PC è sbagliato</dd>
+    <dt>NET::ERR_CERT_AUTHORITY_INVALID</dt><dd>La catena non arriva a una radice fidata</dd>
+    <dt>NET::ERR_CERT_REVOKED</dt><dd>La CA lo ha dichiarato non più valido</dd>
+    <dt>openssl: unable to get local issuer certificate</dt><dd>Il client non trova l'emittente: manca la CA o l'intermedia</dd>
+  </dl>
+  <aside class="notes">Gli errori openssl corrispondenti sono 62, 10, 20 o 21, 23. Rilancio: quale di questi può dipendere dal tuo PC e non dal sito? La data, se l'orologio è sbagliato; e l'autorità, se il tuo PC non ha la radice (sistemi molto vecchi) o se qualcuno sta intercettando.</aside>
+</section>
+
+<section class="slide" data-rif="11">
+  <p class="liv" data-l="1">Base · Completa</p>
+  <h2>Completa e spiega l'header HSTS</h2>
+  <div class="g" style="--c:2;grid-template-columns:1fr 1.3fr">
+    <div class="col">
+      <pre class="code" style="font-size:20px;line-height:1.45;padding:14px 18px;white-space:pre-wrap">Strict-Transport-Security:
+  max-age=31536000;
+  includeSubDomains; preload</pre>
+    </div>
+    <div class="puzzle-completa">
+      <p>HSTS sta per HTTP Strict Transport <span class="blank" data-risposta="Security" style="--w:9ch"></span></p>
+      <p>31536000 secondi sono un <span class="blank" data-risposta="anno" style="--w:6ch"></span></p>
+      <p>La regola vale anche per i <span class="blank" data-risposta="sottodomini" style="--w:12ch"></span> grazie a includeSubDomains</p>
+      <p>Con <span class="blank" data-risposta="preload" style="--w:8ch"></span> il sito chiede di entrare nell'elenco dei browser</p>
+      <p>Il browser accetta l'header solo se arriva in <span class="blank" data-risposta="HTTPS" style="--w:7ch"></span></p>
+      <p>HSTS difende dall'attacco SSL <span class="blank" data-risposta="stripping" style="--w:10ch"></span></p>
+    </div>
+  </div>
+  <aside class="notes">Soluzione: Security, anno (365 × 86 400 = 31 536 000), sottodomini, preload, HTTPS, stripping. Un header HSTS ricevuto in HTTP viene ignorato: altrimenti chi sta in mezzo potrebbe inviarne uno falso. Rilancio: perché si parte con max-age piccolo? Se poi il sito ha un problema con HTTPS, gli utenti restano bloccati per tutta la durata.</aside>
+</section>
+
+<section class="slide" data-rif="11">
+  <p class="liv" data-l="1">Base · Quiz a trabocchetto</p>
+  <h2>Il sito usa HSTS ma non è nell'elenco preload. Alla prima visita, su un Wi-Fi pubblico, sei protetto dallo stripping?</h2>
+  <div class="poll" data-id="tpsi5-tls-prima" data-tipo="quiz" data-risposta="B">
+    <ol><li>Sì: HSTS protegge sempre</li><li>No: l'header non è ancora mai arrivato al tuo browser</li><li>Sì, se il certificato è valido</li><li>No, perché HSTS funziona solo con TLS 1.2</li></ol>
+    <p class="why">Il browser impara HSTS dalla prima risposta in HTTPS. Prima di allora parte con http:// e chi sta in mezzo può fermarlo lì. L'elenco preload copre proprio questo caso.</p>
+  </div>
+  <aside class="notes">È il limite noto come «trust on first use». Rimedi: l'elenco preload, scrivere direttamente https:// o aprire il sito da un segnalibro, e i browser che oggi provano HTTPS per primo anche quando si scrive solo il nome. Rilancio: perché C non c'entra? Nello stripping il certificato non entra mai in gioco: la vittima resta in HTTP.</aside>
+</section>
+
+<section class="slide" data-rif="7">
+  <p class="liv" data-l="2">Intermedio · Esempio da completare</p>
+  <h2>Leggi l'output di s_client e completa</h2>
+  <div class="g" style="--c:2;grid-template-columns:1fr 1.15fr">
+    <pre class="code" style="font-size:19px;line-height:1.45;padding:14px 18px;align-self:start">$ openssl s_client -connect 127.0.0.1:8443 \
+    -CAfile ca.crt -verify_hostname localhost -brief
+Protocol version: TLSv1.3
+Ciphersuite: TLS_AES_256_GCM_SHA384
+Peer certificate: CN = localhost
+Signature type: ECDSA
+Verification: OK
+Verified peername: localhost
+Server Temp Key: X25519, 253 bits</pre>
+    <div class="puzzle-completa">
+      <p>La versione del protocollo è TLS <span class="blank" data-risposta="1.3" style="--w:5ch"></span></p>
+      <p>Lo scambio di chiavi usa <span class="blank" data-risposta="X25519" style="--w:8ch"></span></p>
+      <p>Il server ha firmato il CertificateVerify con <span class="blank" data-risposta="ECDSA" style="--w:7ch"></span></p>
+      <p>I dati viaggiano cifrati con <span class="blank" data-risposta="AES|AES-256-GCM|AES 256 GCM|AES-GCM" style="--w:12ch"></span></p>
+      <p>Senza -CAfile si legge: unable to verify the first <span class="blank" data-risposta="certificate" style="--w:11ch"></span></p>
+      <p>Con -verify_hostname bacheca.esempio.it: hostname <span class="blank" data-risposta="mismatch" style="--w:9ch"></span></p>
+    </div>
+  </div>
+  <aside class="notes">Soluzione: 1.3, X25519, ECDSA, AES (AES-256-GCM), certificate, mismatch. Output reale ottenuto offline con OpenSSL 3.0.13. Il controllo automatico accetta 1.3 anche scritto 1,3. Rilancio: SHA384 nel nome della suite a che cosa serve? All'hash usato per derivare le chiavi e controllare l'handshake, come visto nella lezione sulla crittografia.</aside>
+</section>
+
+<section class="slide" data-rif="12">
+  <p class="liv" data-l="2">Intermedio · Applica al caso</p>
+  <h2>Il Wi-Fi dell'hotel chiede di installare un certificato «per navigare sicuro». Che cosa succede se lo installi?</h2>
+  <div class="poll" data-id="tpsi5-tls-hotel" data-tipo="quiz" data-risposta="C">
+    <ol><li>Niente di grave: serve solo per il portale di accesso</li><li>La connessione diventa più sicura, perché è cifrata due volte</li><li>Chi gestisce quella CA può creare certificati validi per qualunque sito e leggere il traffico</li><li>Il telefono smette di accettare HTTPS</li></ol>
+    <p class="why">Una CA installata entra nel trust store: tutti i certificati che firma diventano validi per il tuo dispositivo. Chi sta in mezzo può decifrare e ricifrare tutto senza avvisi.</p>
+  </div>
+  <aside class="notes">Hotel inventato; collegamento con l'esempio del Wi-Fi della stazione (slide 12). HSTS non aiuta: il certificato falso risulterebbe valido. Alcune app con il pinning dei certificati se ne accorgerebbero lo stesso, ma il browser no. Se un certificato è stato installato per sbaglio, si rimuove dalle impostazioni di sicurezza del telefono o del PC.</aside>
+</section>
+
+<section class="slide" data-rif="13">
+  <p class="liv" data-l="2">Intermedio · Trova l'errore</p>
+  <h2>Sei scelte sbagliate: trovale tutte</h2>
+  <div class="g" style="--c:2;grid-template-columns:1.2fr 1fr">
+    <div class="card soft">
+      <p class="tag">App «Meteo della scuola», note dello sviluppatore</p>
+      <ol class="steps small">
+        <li>L'API dava un errore di certificato: ho messo verify=False.</li>
+        <li>Sul sito pubblico uso un certificato autofirmato: cifra lo stesso.</li>
+        <li>Il certificato ha CN=meteo.esempio.it e nessun SAN.</li>
+        <li>Lo rinnovo a mano, una volta l'anno.</li>
+        <li>Il server accetta anche TLS 1.0, per i telefoni vecchi.</li>
+        <li>La chiave privata è nel repository Git, così non si perde.</li>
+      </ol>
+    </div>
+    <div class="col">
+      <p class="small">Per ogni riga scrivi che cosa non va e la correzione.</p>
+      <details class="soluzione"><summary>Soluzione</summary>1) Si indica la CA giusta (verify="ca.crt") o si corregge il certificato dell'API. 2) Su un sito pubblico serve una CA pubblica, per esempio con ACME. 3) Il browser controlla il SAN: va aggiunto. 4) Durate sempre più brevi: rinnovo automatico con ACME. 5) Solo TLS 1.2 e 1.3: 1.0 è dismesso dal 2021. 6) La chiave privata non va mai nel repository: va nel server, con accesso ristretto; se è finita lì, si revoca il certificato.</details>
+    </div>
+  </div>
+  <aside class="notes">App inventata. La riga 6 è la più grave: una chiave in un repository, anche privato, finisce in copie, backup e cronologia, e va considerata rubata. Collegamento con la lezione 1: la riga 1 è CWE-295 (verifica del certificato errata), la riga 6 CWE-312 o CWE-798. Collegamento con il CRA: i prodotti con elementi digitali non devono avere configurazioni insicure per impostazione.</aside>
+</section>
+
+<section class="slide" data-rif="16">
+  <p class="liv" data-l="2">Intermedio · Domande da verifica</p>
+  <h2>Rispondi in 3-4 righe, poi confronta con la soluzione</h2>
+  <div class="g" style="--c:2">
+    <div class="col">
+      <p class="small"><b>1.</b> Che cosa garantisce TLS, e che cosa no?</p>
+      <details class="soluzione"><summary>Soluzione</summary>Riservatezza, integrità, autenticazione del server. Non garantisce che il sito sia onesto o sicuro, né nasconde IP e nome del sito.</details>
+      <p class="small"><b>2.</b> Descrivi i messaggi dell'handshake di TLS 1.3.</p>
+      <details class="soluzione"><summary>Soluzione</summary>ClientHello e ServerHello con i key_share: nasce la chiave comune. Poi, cifrati: EncryptedExtensions, Certificate, CertificateVerify (firma con la chiave privata), Finished da entrambe le parti.</details>
+      <p class="small"><b>3.</b> Che cos'è un certificato e quali campi controlla il browser?</p>
+      <details class="soluzione"><summary>Soluzione</summary>Un documento firmato da una CA che lega una chiave pubblica a dei nomi. Il browser controlla SAN, date, firma dell'emittente, catena e revoca.</details>
+    </div>
+    <div class="col">
+      <p class="small"><b>4.</b> Spiega la catena di fiducia.</p>
+      <details class="soluzione"><summary>Soluzione</summary>La foglia è firmata da un'intermedia, l'intermedia da una radice. La radice è nel trust store del sistema o del browser; il server invia foglia e intermedi.</details>
+      <p class="small"><b>5.</b> Che cos'è lo SSL stripping e come lo ferma HSTS?</p>
+      <details class="soluzione"><summary>Soluzione</summary>Chi sta in mezzo tiene la vittima su HTTP e parla lui in HTTPS col sito. HSTS fa usare al browser solo HTTPS per quel dominio; l'elenco preload copre anche la prima visita.</details>
+      <p class="small"><b>6.</b> Perché verify=False è un errore anche se «funziona»?</p>
+      <details class="soluzione"><summary>Soluzione</summary>La connessione resta cifrata ma non autenticata: chiunque in mezzo può presentare un certificato qualsiasi. Si indica la CA giusta.</details>
+    </div>
+  </div>
+  <aside class="notes">Come prova scritta: 30 minuti, 6 domande da 1,5 punti più 1 punto per il lessico. Esercizio da aggiungere: dato l'output di openssl x509 -text, indicare soggetto, nomi, emittente, scadenza e dire se il certificato vale per un indirizzo dato.</aside>
+</section>
+
+<section class="slide lab" data-rif="7">
+  <p class="lab-tag">Al computer <span class="time">· 35 minuti</span></p>
+  <p class="liv" data-l="3">Avanzato · Laboratorio</p>
+  <h2>Crea una CA di prova e il certificato della bacheca</h2>
+  <div class="cols-2" style="grid-template-columns:1.3fr 1fr">
+    <pre class="code" style="font-size:16px;line-height:1.4;padding:12px 16px;align-self:start"><span class="c"># 1 · la CA di prova: chiave e certificato radice</span>
+openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-256 \
+  -nodes -keyout ca.key -out ca.crt -days 30 \
+  -subj <span class="s">"/CN=CA di prova 5G"</span> \
+  -addext <span class="s">"keyUsage=critical,keyCertSign,cRLSign"</span>
+
+<span class="c"># 2 · la chiave del server e la richiesta (CSR)</span>
+openssl req -newkey ec -pkeyopt ec_paramgen_curve:P-256 \
+  -nodes -keyout server.key -out server.csr \
+  -subj <span class="s">"/CN=localhost"</span>
+
+<span class="c"># 3 · la CA firma, con le estensioni di server.ext</span>
+openssl x509 -req -in server.csr -CA ca.crt -CAkey ca.key \
+  -CAcreateserial -days 30 -extfile server.ext -out server.crt
+
+<span class="c"># server.ext (5 righe)</span>
+subjectAltName = DNS:localhost, IP:127.0.0.1
+basicConstraints = CA:FALSE
+keyUsage = digitalSignature
+extendedKeyUsage = serverAuth
+authorityKeyIdentifier = keyid</pre>
+    <div class="stack">
+      <ol class="steps small">
+        <li>In una cartella nuova crea <b>server.ext</b>, poi esegui i tre comandi.</li>
+        <li><code>openssl x509 -in server.crt -noout -text</code>: trova emittente, soggetto, date e SAN.</li>
+        <li><code>openssl verify -CAfile ca.crt server.crt</code></li>
+        <li>Ripeti la verifica: senza <code>-CAfile ca.crt</code>; con <code>-verify_hostname bacheca.esempio.it</code>; con <code>-attime 1893456000</code>.</li>
+      </ol>
+      <div class="check"><b>Controllo:</b> la verifica dà «server.crt: OK». Senza CA: errore 20, unable to get local issuer certificate. Con l'altro nome: errore 62, hostname mismatch. Con la data del 2030: errore 10, certificate has expired.</div>
+    </div>
+  </div>
+  <aside class="notes">Provato offline con OpenSSL 3.0.13. Su Windows si usa Git Bash; lì il -subj che inizia con / viene trasformato in un percorso: si scrive MSYS_NO_PATHCONV=1 prima del comando, oppure "//CN=localhost". ca.key è la chiave della CA: nella vita reale è il file più protetto di tutti; qui resta nella cartella del laboratorio e si cancella alla fine. La CA NON si installa nel sistema o nel browser. Perché le estensioni: Python 3.13 rifiuta una CA senza keyUsage e una foglia senza authorityKeyIdentifier (verifica «stretta»); il laboratorio 18 lo mostra. 1893456000 è il 1° gennaio 2030 in secondi dal 1970. Chi finisce prima: creare una CA intermedia firmata dalla radice e un certificato firmato dall'intermedia, poi verificare con -untrusted intermedia.crt.</aside>
+</section>
+
+<section class="slide lab" data-rif="10">
+  <p class="lab-tag">Al computer <span class="time">· 30 minuti</span></p>
+  <p class="liv" data-l="3">Avanzato · Laboratorio</p>
+  <h2>Un server TLS di prova: leggi la connessione e provoca gli errori</h2>
+  <div class="cols-2" style="grid-template-columns:1.2fr 1fr">
+    <div class="stack">
+      <p class="small"><b>Terminale 1</b>, il server, nella cartella del laboratorio 16:</p>
+      <pre class="code" style="font-size:22px;line-height:1.42;padding:12px 16px">openssl s_server -accept 127.0.0.1:8443 \
+  -cert server.crt -key server.key -www</pre>
+      <p class="small"><b>Terminale 2</b>, il client:</p>
+      <pre class="code" style="font-size:22px;line-height:1.42;padding:12px 16px">openssl s_client -connect 127.0.0.1:8443 \
+  -CAfile ca.crt -verify_hostname localhost -brief</pre>
+      <div class="card soft"><p class="tag">Varianti del client</p><ol class="small" style="margin:0;padding-left:1.4em">
+        <li>senza <code>-CAfile ca.crt</code></li>
+        <li>con <code>-verify_hostname bacheca.esempio.it</code></li>
+        <li>con <code>-tls1_1</code></li>
+        <li>la variante 1 più <code>-verify_return_error</code></li>
+      </ol></div>
+    </div>
+    <div class="stack">
+      <ol class="steps small">
+        <li>Avvia il server, poi il client. Annota versione, suite, firma, scambio di chiavi, esito.</li>
+        <li>Prova le quattro varianti e annota l'errore di ciascuna.</li>
+        <li>Apri https://localhost:8443 nel browser: leggi l'errore e il certificato. Non installare la CA.</li>
+      </ol>
+      <div class="check"><b>Controllo:</b> TLSv1.3, TLS_AES_256_GCM_SHA384, ECDSA, X25519, Verification: OK. Varianti: 1 errore 21, unable to verify the first certificate; 2 errore 62; 3 no protocols available; 4 la connessione si chiude, certificate verify failed. Nel browser: NET::ERR_CERT_AUTHORITY_INVALID.</div>
+    </div>
+  </div>
+  <aside class="notes">Provato offline con OpenSSL 3.0.13; il passo 3 va provato dal docente con il browser della scuola. La riga «Can't use SSL_get_servername» è innocua: con un indirizzo IP il client non invia il nome SNI. s_client resta in attesa di input: si chiude con Ctrl+C, oppure si scrive echo Q | prima del comando (utile in Git Bash, dove a volte resta bloccato). La variante 3 fallisce sul client stesso: OpenSSL 3 non abilita più TLS 1.1 con le impostazioni predefinite. Nel browser la pagina di -www mostra la sessione, se si sceglie di proseguire: è il proprio PC, quindi innocuo, ma la regola da far notare è che su un sito pubblico non si prosegue. Chi finisce prima: aggiungere -tls1_2 al client e confrontare suite e messaggi con TLS 1.3.</aside>
+</section>
+
+<section class="slide lab" data-rif="13">
+  <p class="lab-tag">Al computer <span class="time">· 40 minuti</span></p>
+  <p class="liv" data-l="3">Avanzato · Laboratorio</p>
+  <h2>La bacheca su HTTPS con Python, e un client che verifica</h2>
+  <div class="cols-2" style="grid-template-columns:1.3fr 1fr">
+    <pre class="code" style="font-size:16px;line-height:1.4;padding:12px 16px;align-self:start"><span class="c"># bacheca_https.py · una pagina su HTTPS · solo 127.0.0.1</span>
+<span class="k">import</span> ssl
+<span class="k">from</span> http.server <span class="k">import</span> BaseHTTPRequestHandler, HTTPServer
+
+<span class="k">class</span> Pagina(BaseHTTPRequestHandler):
+    <span class="k">def</span> do_GET(self):
+        self.send_response(200)
+        self.send_header(<span class="s">"Content-Type"</span>, <span class="s">"text/html; charset=utf-8"</span>)
+        self.send_header(<span class="s">"Strict-Transport-Security"</span>, <span class="s">"max-age=300"</span>)
+        self.end_headers()
+        self.wfile.write(<span class="s">"&lt;h1&gt;Bacheca 5G, ora su HTTPS&lt;/h1&gt;"</span>.encode())
+
+srv = HTTPServer((<span class="s">"127.0.0.1"</span>, 8443), Pagina)
+ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+ctx.minimum_version = ssl.TLSVersion.TLSv1_2
+ctx.load_cert_chain(<span class="s">"server.crt"</span>, <span class="s">"server.key"</span>)
+srv.socket = ctx.wrap_socket(srv.socket, server_side=True)
+srv.serve_forever()</pre>
+    <div class="stack">
+      <ol class="steps small">
+        <li>Nella cartella del laboratorio 16 salva il server e <b>cliente.py</b> della slide 13. Ferma s_server se è ancora acceso.</li>
+        <li>Avvia il server ed esegui <code>python cliente.py</code>.</li>
+        <li>Togli <code>context=ctx</code> dal cliente e riprova.</li>
+        <li>Usa l'indirizzo https://127.0.0.1:8443/; poi rifai server.crt con un server.ext senza IP:127.0.0.1 e riprova.</li>
+      </ol>
+      <div class="check"><b>Controllo:</b> 200 max-age=300. Senza contesto: CERTIFICATE_VERIFY_FAILED, unable to get local issuer certificate. Con 127.0.0.1 funziona; senza l'IP nel SAN: IP address mismatch.</div>
+    </div>
+  </div>
+  <aside class="notes">Provato offline con Python 3.13 e OpenSSL 3.0.13. Se il server dà «Address already in use», s_server del laboratorio 17 è ancora acceso. Python 3.13 controlla i certificati in modo «stretto»: con una CA senza keyUsage il cliente risponde «CA cert does not include key usage extension»; è il motivo delle estensioni del laboratorio 16. Il browser non memorizza l'HSTS di questa pagina, perché non si fida della CA di prova: l'header si legge con il cliente. Chi finisce prima: avviare un secondo server HTTP sulla porta 8000 che risponde a ogni richiesta con 301 e Location: https://localhost:8443/ (il redirect che accompagna sempre HSTS).</aside>
+</section>
+
+<section class="slide lab" data-rif="16">
+  <p class="lab-tag">Compito di realtà <span class="time">· in coppia, 2 settimane</span></p>
+  <p class="liv" data-l="4">Avanzato · Compito di realtà</p>
+  <h2>La bacheca su HTTPS, con il rapporto</h2>
+  <p class="small">Portate su HTTPS la bacheca con il login della lezione scorsa, con una CA di prova creata da voi e una catena a tre livelli. Tutto gira solo su 127.0.0.1; la CA non si installa nel sistema.</p>
+  <div class="g" style="--c:3">
+    <div class="card soft">
+      <p class="tag">1 · Pratica: fate</p>
+      <p class="small">Radice, intermedia e foglia con SAN corretti; server HTTPS che invia foglia e intermedia; redirect da HTTP; HSTS; cookie di sessione Secure; un client che verifica con la radice.</p>
+      <p class="tiny"><b>Rubrica (4 punti):</b> catena corretta 1 · server e redirect 1 · HSTS e cookie 1 · prove ripetibili 1</p>
+    </div>
+    <div class="card soft">
+      <p class="tag">2 · Scritto: documentate</p>
+      <p class="small">Due pagine: la catena con i campi di ogni certificato, l'output di s_client commentato, tre errori provocati di proposito e spiegati, e che cosa cambierebbe su un sito vero.</p>
+      <p class="tiny"><b>Rubrica (4 punti):</b> conoscenze 1 · analisi del caso 1 · completezza 1 · argomentazione 1</p>
+    </div>
+    <div class="card soft">
+      <p class="tag">3 · Orale: discutete</p>
+      <p class="small">5 minuti: mostrate la connessione e un errore. Poi rispondete: «Perché su un sito pubblico non basta un certificato autofirmato, se cifra lo stesso?».</p>
+      <p class="tiny"><b>Rubrica (2 punti):</b> spiega le scelte 1 · distingue cifratura e autenticazione 1</p>
+    </div>
+  </div>
+  <aside class="notes">Riprende i compiti delle lezioni 2 e 3. Per la catena a tre livelli: l'intermedia si crea come la foglia ma con basicConstraints = critical, CA:TRUE, pathlen:0 e keyUsage = critical, keyCertSign, cRLSign; il server carica un file con foglia e intermedia concatenate (cat server.crt intermedia.crt &gt; catena.crt). Su un sito vero: certificato da una CA pubblica con ACME, rinnovo automatico, HSTS con max-age lungo dopo le prove. Risposta attesa all'orale: senza una CA fidata il client non può sapere chi c'è dall'altra parte; chi sta in mezzo può presentare un suo certificato autofirmato, e l'utente abituato a cliccare «Procedi» non vede differenze. Lo scritto segue i quattro indicatori della seconda prova dell'Esame di Stato. Livelli: base (6), intermedio (7-8), avanzato (9-10).</aside>
+</section>
+
+<section class="slide" data-rif="16">
+  <p class="liv" data-l="1">Base · Biglietto d'uscita</p>
+  <h2>Trascina le parole prima di uscire</h2>
+  <div class="puzzle-trascina" data-id="tpsi5-tls-uscita" data-extra="CN|OCSP|1.1">
+    <p>I nomi per cui vale un certificato sono nel campo <span class="slot" data-risposta="SAN"></span>.</p>
+    <p>L'elenco delle radici fidate è il trust <span class="slot" data-risposta="store"></span>.</p>
+    <p>Il server prova di avere la chiave privata con il <span class="slot" data-risposta="CertificateVerify"></span>.</p>
+    <p>Il protocollo che rinnova i certificati in automatico è <span class="slot" data-risposta="ACME"></span>.</p>
+    <p>L'header che obbliga il browser a usare solo HTTPS è <span class="slot" data-risposta="HSTS"></span>.</p>
+    <p>La versione di TLS da usare oggi è la <span class="slot" data-risposta="1.3"></span>.</p>
+  </div>
+  <div class="timer" data-min="3"></div>
+  <aside class="notes">Tre minuti. Distrattori: CN (il vecchio campo del nome, ignorato dai browser), OCSP (un metodo di revoca, in disuso), 1.1 (versione dismessa nel 2021).</aside>
+</section>
+
+<script src="percorso.js"></script>
+</body>
+</html>

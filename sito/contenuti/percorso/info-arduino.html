@@ -1,0 +1,401 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Arduino e Tinkercad · Novaula</title>
+<link rel="stylesheet" href="percorso.css">
+</head>
+<body data-accent="viola" data-esercizi="info-arduino-esercizi.html">
+
+<section class="slide cover">
+  <p class="kicker">Informatica · Dal problema al programma · Lezione 20</p>
+  <h1>Arduino e Tinkercad</h1>
+  <div class="g" style="--c:2;gap:40px;max-width:1500px">
+    <p class="lead">Il codice esce dallo schermo: accende luci, legge sensori, decide da solo. Una scheda nata a Ivrea, un laboratorio di elettronica nel browser e i primi programmi in C, letti accanto ai blocchi.</p>
+    <div class="card" style="background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.12);color:var(--night-ink)">
+      <p class="tag" style="color:var(--hl)">Alla fine della lezione saprai</p>
+      <ul class="points small">
+        <li>riconoscere le parti di Arduino UNO e dire che cos'è un microcontrollore</li>
+        <li>progettare e simulare un circuito con un LED in Tinkercad</li>
+        <li>calcolare la resistenza di un LED con la legge di Ohm</li>
+        <li>leggere setup, loop, digitalWrite e delay nel codice C</li>
+        <li>usare un sensore di luce e un if per far reagire il circuito</li>
+      </ul>
+    </div>
+  </div>
+  <aside class="notes">Durata: 3 ore più gli esercizi a parte (i laboratori chiedono altre 2 ore). Copre la lezione del programma classico Arduino e Tinkercad. Divisione consigliata: ora 1 slide 2-6 (da Scratch ad Arduino, microcontrollore, la scheda, storia, Tinkercad); ora 2 slide 7-10 (lampeggio, tempi, circuito del LED, legge di Ohm); ora 3 slide 11-16 (istruzioni, sensori analogici, luce automatica, semaforo, errori, riepilogo). Account: Tinkercad chiede un accesso. Due modi: il docente lavora alla LIM con il suo account e la classe progetta su carta; oppure, solo se la scuola lo ha predisposto, Tinkercad Classrooms con il codice della classe e un nickname, senza email personale degli studenti. Mai account personali degli studenti. Non cambiare impostazioni di sistema o di rete: se Tinkercad non si apre, si lavora su carta con le figure delle slide e si simula un altro giorno. Se a scuola c'è una scheda Arduino vera, mostrarla. Prossima lezione: primi programmi in C, con input e output.</aside>
+</section>
+
+<section class="slide">
+  <div class="head"><p class="kicker">Da dove ripartiamo</p><h2>Sensori, per sempre e se … allora li conosciamo da Scratch: con Arduino comandano oggetti veri</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1.2fr 1fr">
+    <table class="data compact">
+      <tr><th>In Scratch</th><th>Con Arduino</th></tr>
+      <tr><td>quando si clicca su bandiera verde</td><td><code>setup()</code>: una volta, all'accensione</td></tr>
+      <tr><td>per sempre</td><td><code>loop()</code>: si ripete finché c'è corrente</td></tr>
+      <tr><td>attendi 1 secondi</td><td><code>delay(1000)</code>, in millisecondi</td></tr>
+      <tr><td>sensore: sta toccando, volume</td><td><code>analogRead(A0)</code>: un numero da 0 a 1023</td></tr>
+      <tr><td>se … allora … altrimenti</td><td><code>if … else</code></td></tr>
+      <tr><td>dire</td><td><code>Serial.println()</code> sul monitor seriale</td></tr>
+    </table>
+    <div class="col">
+      <div class="card soft">
+        <p class="tag">Dalle lezioni 17-19</p>
+        <ul class="points small">
+          <li>Un programma parte da un evento e va in sequenza.</li>
+          <li>I sensori si controllano dentro un ciclo infinito.</li>
+          <li>Timer e attese si contano in millisecondi.</li>
+        </ul>
+      </div>
+      <div class="callout small">La novità: l'output non è più uno sprite sullo schermo, ma una luce, un suono, un motore. E il codice è testo, in linguaggio C.</div>
+    </div>
+  </div>
+  <aside class="notes">Il linguaggio di Arduino è C++ con alcune librerie già pronte; per quello che scriviamo oggi è uguale al C che studieremo dalla prossima lezione. Il ciclo infinito che legge un sensore e decide con un se è lo stesso di Acchiappa la mela (lezione 18).</aside>
+</section>
+
+<section class="slide" data-es="7">
+  <div class="head"><p class="kicker">Il microcontrollore</p><h2>Arduino ha un microcontrollore: un computer intero in un solo chip, piccolo, lento e che consuma pochissimo</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1.2fr 1fr">
+    <table class="data compact">
+      <tr><th></th><th>Arduino UNO</th><th>Un PC del laboratorio</th></tr>
+      <tr><td>Velocità</td><td>16 MHz</td><td>circa 3 GHz, più core</td></tr>
+      <tr><td>RAM</td><td>2 KB</td><td>8 GB o più</td></tr>
+      <tr><td>Memoria del programma</td><td>32 KB</td><td>disco da centinaia di GB</td></tr>
+      <tr><td>Sistema operativo</td><td>nessuno: un solo programma</td><td>sì, tanti programmi insieme</td></tr>
+      <tr><td>Consumo</td><td>meno di mezzo watt</td><td>decine di watt</td></tr>
+    </table>
+    <div class="col">
+      <div class="def" data-label="Microcontrollore">CPU, memoria e porte di input e output nello stesso chip. Esegue un solo programma, dall'accensione allo spegnimento.</div>
+      <div class="esempio">
+        <p class="es-tit">Quante volte più piccola è la RAM?</p>
+        <ol>
+          <li>8 GB = 8 × 1024 × 1024 KB = 8&nbsp;388&nbsp;608 KB.</li>
+          <li>8&nbsp;388&nbsp;608 ÷ 2 = 4&nbsp;194&nbsp;304.</li>
+        </ol>
+        <p class="es-ris">circa 4 milioni di volte più piccola</p>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">Sono sistemi embedded, come visto nella prima unità: lavatrici, telecomandi, caldaie, auto (che ne contiene decine) hanno dentro un microcontrollore. Un microprocessore, come quello del PC, ha bisogno di memoria e periferiche esterne. Arduino è lento ma reagisce in tempo reale e consuma pochissimo: alcune decine di milliampere a 5 V, senza carichi. Con 2 KB si memorizzano appena 2048 caratteri. Esercizio 7 (quiz a trabocchetto).</aside>
+</section>
+
+<section class="slide" data-es="2, 8">
+  <div class="head"><p class="kicker">La scheda</p><h2>Arduino UNO, pezzo per pezzo: si programma dalla USB e comunica con il mondo attraverso i pin</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1.2fr 1fr">
+    <div class="card"><svg viewBox="0 0 760 490" width="100%" style="max-width:820px;display:block;margin:0 auto;font-family:var(--body)" role="img" aria-label="La scheda Arduino UNO con sei parti numerate"><rect x="90" y="40" width="620" height="400" rx="22" style="fill:#2f8f9d;fill-opacity:.18;stroke:#2f8f9d" stroke-width="3"/><rect x="40" y="90" width="110" height="90" rx="6" style="fill:var(--soft);stroke:var(--ink)" stroke-width="2"/><text x="95" y="135" font-size="18" text-anchor="middle" dominant-baseline="central" style="fill:var(--ink)" font-weight="700">USB</text><rect x="40" y="300" width="100" height="80" rx="10" style="fill:var(--ink);fill-opacity:.8"/><rect x="180" y="62" width="34" height="34" rx="6" style="fill:var(--bad);fill-opacity:.7;stroke:var(--ink)"/><rect x="300" y="52" width="390" height="34" rx="4" style="fill:var(--ink);fill-opacity:.85"/><rect x="308.0" y="63" width="12" height="12" style="fill:#d9dde6"/><text x="314.0" y="104" font-size="12.5" text-anchor="middle" dominant-baseline="central" style="fill:var(--ink)" font-weight="700">13</text><rect x="335.5" y="63" width="12" height="12" style="fill:#d9dde6"/><text x="341.5" y="104" font-size="12.5" text-anchor="middle" dominant-baseline="central" style="fill:var(--ink)" font-weight="700">12</text><rect x="363.0" y="63" width="12" height="12" style="fill:#d9dde6"/><text x="369.0" y="104" font-size="12.5" text-anchor="middle" dominant-baseline="central" style="fill:var(--ink)" font-weight="700">~11</text><rect x="390.5" y="63" width="12" height="12" style="fill:#d9dde6"/><text x="396.5" y="104" font-size="12.5" text-anchor="middle" dominant-baseline="central" style="fill:var(--ink)" font-weight="700">~10</text><rect x="418.0" y="63" width="12" height="12" style="fill:#d9dde6"/><text x="424.0" y="104" font-size="12.5" text-anchor="middle" dominant-baseline="central" style="fill:var(--ink)" font-weight="700">~9</text><rect x="445.5" y="63" width="12" height="12" style="fill:#d9dde6"/><text x="451.5" y="104" font-size="12.5" text-anchor="middle" dominant-baseline="central" style="fill:var(--ink)" font-weight="700">8</text><rect x="473.0" y="63" width="12" height="12" style="fill:#d9dde6"/><text x="479.0" y="104" font-size="12.5" text-anchor="middle" dominant-baseline="central" style="fill:var(--ink)" font-weight="700">7</text><rect x="500.5" y="63" width="12" height="12" style="fill:#d9dde6"/><text x="506.5" y="104" font-size="12.5" text-anchor="middle" dominant-baseline="central" style="fill:var(--ink)" font-weight="700">~6</text><rect x="528.0" y="63" width="12" height="12" style="fill:#d9dde6"/><text x="534.0" y="104" font-size="12.5" text-anchor="middle" dominant-baseline="central" style="fill:var(--ink)" font-weight="700">~5</text><rect x="555.5" y="63" width="12" height="12" style="fill:#d9dde6"/><text x="561.5" y="104" font-size="12.5" text-anchor="middle" dominant-baseline="central" style="fill:var(--ink)" font-weight="700">4</text><rect x="583.0" y="63" width="12" height="12" style="fill:#d9dde6"/><text x="589.0" y="104" font-size="12.5" text-anchor="middle" dominant-baseline="central" style="fill:var(--ink)" font-weight="700">~3</text><rect x="610.5" y="63" width="12" height="12" style="fill:#d9dde6"/><text x="616.5" y="104" font-size="12.5" text-anchor="middle" dominant-baseline="central" style="fill:var(--ink)" font-weight="700">2</text><rect x="638.0" y="63" width="12" height="12" style="fill:#d9dde6"/><text x="644.0" y="104" font-size="12.5" text-anchor="middle" dominant-baseline="central" style="fill:var(--ink)" font-weight="700">1</text><rect x="665.5" y="63" width="12" height="12" style="fill:#d9dde6"/><text x="671.5" y="104" font-size="12.5" text-anchor="middle" dominant-baseline="central" style="fill:var(--ink)" font-weight="700">0</text><rect x="306" y="128" width="20" height="12" rx="2" style="fill:var(--hl);stroke:var(--ink)"/><text x="340" y="134" font-size="16" text-anchor="start" dominant-baseline="central" style="fill:var(--ink)" font-weight="700">L</text><rect x="380" y="210" width="250" height="78" rx="6" style="fill:var(--ink);fill-opacity:.88"/><text x="505" y="249" font-size="20" text-anchor="middle" dominant-baseline="central" style="fill:#fff" font-weight="700">ATmega328P</text><text x="250" y="250" font-size="40" text-anchor="middle" dominant-baseline="central" style="fill:#2f8f9d" font-weight="800">UNO</text><rect x="240" y="380" width="250" height="34" rx="4" style="fill:var(--ink);fill-opacity:.85"/><rect x="510" y="380" width="180" height="34" rx="4" style="fill:var(--ink);fill-opacity:.85"/><rect x="252" y="391" width="12" height="12" style="fill:#d9dde6"/><rect x="282" y="391" width="12" height="12" style="fill:#d9dde6"/><rect x="312" y="391" width="12" height="12" style="fill:#d9dde6"/><rect x="342" y="391" width="12" height="12" style="fill:#d9dde6"/><rect x="372" y="391" width="12" height="12" style="fill:#d9dde6"/><rect x="402" y="391" width="12" height="12" style="fill:#d9dde6"/><rect x="432" y="391" width="12" height="12" style="fill:#d9dde6"/><rect x="462" y="391" width="12" height="12" style="fill:#d9dde6"/><rect x="522" y="391" width="12" height="12" style="fill:#d9dde6"/><rect x="550" y="391" width="12" height="12" style="fill:#d9dde6"/><rect x="578" y="391" width="12" height="12" style="fill:#d9dde6"/><rect x="606" y="391" width="12" height="12" style="fill:#d9dde6"/><rect x="634" y="391" width="12" height="12" style="fill:#d9dde6"/><rect x="662" y="391" width="12" height="12" style="fill:#d9dde6"/><text x="365" y="364" font-size="13" text-anchor="middle" dominant-baseline="central" style="fill:var(--ink)" font-weight="700">IOREF RST 3V3 5V GND GND Vin</text><text x="600" y="364" font-size="15" text-anchor="middle" dominant-baseline="central" style="fill:var(--ink)" font-weight="700">A0 … A5</text><circle cx="95" cy="210" r="17" style="fill:var(--accent)"/><text x="95" y="210" font-size="18" text-anchor="middle" dominant-baseline="central" style="fill:#fff" font-weight="700">1</text><circle cx="90" cy="420" r="17" style="fill:var(--accent)"/><text x="90" y="420" font-size="18" text-anchor="middle" dominant-baseline="central" style="fill:#fff" font-weight="700">2</text><circle cx="505" cy="320" r="17" style="fill:var(--accent)"/><text x="505" y="320" font-size="18" text-anchor="middle" dominant-baseline="central" style="fill:#fff" font-weight="700">3</text><circle cx="197" cy="120" r="17" style="fill:var(--accent)"/><text x="197" y="120" font-size="18" text-anchor="middle" dominant-baseline="central" style="fill:#fff" font-weight="700">4</text><circle cx="495" cy="140" r="17" style="fill:var(--accent)"/><text x="495" y="140" font-size="18" text-anchor="middle" dominant-baseline="central" style="fill:#fff" font-weight="700">5</text><circle cx="600" cy="455" r="17" style="fill:var(--accent)"/><text x="600" y="455" font-size="18" text-anchor="middle" dominant-baseline="central" style="fill:#fff" font-weight="700">6</text></svg></div>
+    <ol class="steps small">
+      <li><b>USB</b>: carica il programma e alimenta la scheda.</li>
+      <li><b>Alimentazione esterna</b>, per esempio una pila da 9 V.</li>
+      <li><b>Microcontrollore</b> ATmega328P: il cervello.</li>
+      <li><b>Reset</b>: fa ripartire il programma da capo.</li>
+      <li><b>Pin digitali</b> 0-13: acceso o spento. Il LED <b>L</b> è collegato al 13.</li>
+      <li><b>Pin di alimentazione</b> (5V, GND) e <b>analogici</b> A0-A5: leggono una tensione come numero.</li>
+    </ol>
+  </div>
+  <aside class="notes">Arduino UNO R3: 14 pin digitali, di cui 6 con la tilde ~ che possono fare PWM (simulare valori intermedi, per esempio la luminosità di un LED con analogWrite da 0 a 255); 6 ingressi analogici A0-A5 che leggono da 0 a 5 V come numeri da 0 a 1023. I pin si contano da 0: da 0 a 13 sono 14, da A0 ad A5 sono 6. La UNO R4 (2023) ha un microcontrollore più potente ma la stessa forma. Esercizi 2 (abbina) e 8 (completa).</aside>
+</section>
+
+<section class="slide">
+  <div class="head"><p class="kicker">Una storia italiana</p><h2>Arduino è nato a Ivrea nel 2005, nella città della Olivetti, ed è open source</h2></div>
+  <div class="g" style="--c:3">
+    <div class="card"><p class="tag">1965 · Programma 101</p><p class="small">La Olivetti di Ivrea presenta un calcolatore da scrivania progettato dal gruppo di Pier Giorgio Perotto: uno dei primi personal computer.</p></div>
+    <div class="card"><p class="tag">2005 · Arduino</p><p class="small">All'Interaction Design Institute di Ivrea, Massimo Banzi e colleghi creano una scheda economica e aperta per far progettare oggetti interattivi agli studenti.</p></div>
+    <div class="card"><p class="tag">Il nome</p><p class="small">Il gruppo si ritrovava in un bar di Ivrea dedicato ad Arduino d'Ivrea, re d'Italia dal 1002.</p></div>
+  </div>
+  <div class="g" style="--c:2;grid-template-columns:1.2fr 1fr">
+    <div class="def" data-label="Open source">Gli schemi della scheda sono pubblici: chiunque può costruire una scheda compatibile. Per questo oggi se ne trovano a pochi euro in tutto il mondo.</div>
+    <p class="cit">«Ciò che non so creare, non lo capisco.» <span>Richard Feynman, sulla sua lavagna al Caltech, 1988 (traduzione)</span></p>
+  </div>
+  <aside class="notes">I fondatori di Arduino sono Massimo Banzi, David Cuartielles, Tom Igoe, Gianluca Martino e David Mellis. La Programma 101 fu presentata a New York nel 1965; ne furono venduti decine di migliaia di esemplari. Ivrea è patrimonio UNESCO dal 2018 come città industriale del XX secolo. La frase di Feynman, «What I cannot create, I do not understand», era sulla sua lavagna alla sua morte, nel febbraio 1988; la foto è nell'archivio del Caltech. Traduzione nostra.</aside>
+</section>
+
+<section class="slide" data-es="6">
+  <div class="head"><p class="kicker">Tinkercad Circuits</p><h2>Tinkercad è un laboratorio di elettronica nel browser: si progetta e si simula senza rompere niente</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1.1fr 1fr">
+    <ol class="steps small">
+      <li>Su tinkercad.com si apre <b>Circuiti</b> e si crea un nuovo circuito.</li>
+      <li>Si trascinano i componenti: Arduino Uno R3, breadboard, LED, resistori.</li>
+      <li>Si collegano i fili tra i pin, cliccando da un punto all'altro.</li>
+      <li><b>Codice</b> apre i blocchi; la vista Blocchi + testo mostra il C.</li>
+      <li><b>Avvia simulazione</b> fa girare il circuito.</li>
+    </ol>
+    <div class="col">
+      <div class="card soft">
+        <p class="tag">In classe da noi</p>
+        <ul class="points small">
+          <li>Tinkercad chiede un accesso: lo usa il docente alla LIM, oppure, se la scuola lo ha preparato, si entra con il <b>codice della classe</b> e un nickname, senza email.</li>
+          <li>Niente account personali. Mentre il docente simula, tu progetti su carta.</li>
+        </ul>
+      </div>
+      <p class="nota-ai">Un chatbot scrive in pochi secondi un programma per Arduino. Ma se il circuito è sbagliato, nella realtà il LED si brucia: anche gli ingegneri simulano prima di costruire.</p>
+    </div>
+  </div>
+  <aside class="notes">Tinkercad è di Autodesk, gratuito. Con Tinkercad Classrooms il docente crea una classe e distribuisce un codice: gli studenti entrano con codice e nickname, senza email né account personali. Si usa solo se la scuola lo ha predisposto; altrimenti tutto si fa come dimostrazione alla LIM. I progetti si salvano da soli; il nome si cambia cliccando quello generato a caso in alto a sinistra. Con l'interfaccia in inglese: Circuits, Code, Start Simulation. Non cambiare impostazioni del browser, del sistema o della rete. Esercizio 6 (ordina).</aside>
+</section>
+
+<section class="slide" data-es="5, 17">
+  <div class="head"><p class="kicker">Il primo programma</p><h2>Il lampeggio: setup() si esegue una volta, loop() si ripete per sempre</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:0.9fr 1.1fr">
+    <div class="col">
+      <div class="card"><svg viewBox="0 0 406 218" width="100%" style="max-width:508px;display:block;margin:0 auto;font-family:var(--body)" role="img" aria-label="I blocchi di Tinkercad del lampeggio"><rect x="10.0" y="24.0" width="376.1" height="46" rx="6" style="fill:#3D8BD3;fill-opacity:.24;stroke:#3D8BD3" stroke-width="2"/><text x="24.0" y="47.0" font-size="19" dominant-baseline="central" style="fill:var(--ink)">imposta il LED integrato su</text><rect x="307.0" y="32.0" width="65.0" height="30" rx="15.0" style="fill:var(--card);stroke:#3D8BD3" stroke-width="1.5"/><text x="339.5" y="47.0" font-size="19" text-anchor="middle" dominant-baseline="central" style="fill:var(--ink)">ALTO</text><rect x="10.0" y="70.0" width="217.9" height="46" rx="6" style="fill:#F2A93B;fill-opacity:.24;stroke:#F2A93B" stroke-width="2"/><text x="24.0" y="93.0" font-size="19" dominant-baseline="central" style="fill:var(--ink)">attendi</text><rect x="101.8" y="78.0" width="34.3" height="30" rx="15.0" style="fill:var(--card);stroke:#F2A93B" stroke-width="1.5"/><text x="119.0" y="93.0" font-size="19" text-anchor="middle" dominant-baseline="central" style="fill:var(--ink)">1</text><text x="142.1" y="93.0" font-size="19" dominant-baseline="central" style="fill:var(--ink)">secondi</text><rect x="10.0" y="116.0" width="386.3" height="46" rx="6" style="fill:#3D8BD3;fill-opacity:.24;stroke:#3D8BD3" stroke-width="2"/><text x="24.0" y="139.0" font-size="19" dominant-baseline="central" style="fill:var(--ink)">imposta il LED integrato su</text><rect x="307.0" y="124.0" width="75.3" height="30" rx="15.0" style="fill:var(--card);stroke:#3D8BD3" stroke-width="1.5"/><text x="344.7" y="139.0" font-size="19" text-anchor="middle" dominant-baseline="central" style="fill:var(--ink)">BASSO</text><rect x="10.0" y="162.0" width="217.9" height="46" rx="6" style="fill:#F2A93B;fill-opacity:.24;stroke:#F2A93B" stroke-width="2"/><text x="24.0" y="185.0" font-size="19" dominant-baseline="central" style="fill:var(--ink)">attendi</text><rect x="101.8" y="170.0" width="34.3" height="30" rx="15.0" style="fill:var(--card);stroke:#F2A93B" stroke-width="1.5"/><text x="119.0" y="185.0" font-size="19" text-anchor="middle" dominant-baseline="central" style="fill:var(--ink)">1</text><text x="142.1" y="185.0" font-size="19" dominant-baseline="central" style="fill:var(--ink)">secondi</text></svg></div>
+      <p class="small">In Tinkercad i blocchi nell'area di lavoro si ripetono da soli: non serve un per sempre.</p>
+    </div>
+    <pre class="code" style="font-size:24px;padding:18px 26px"><span class="k">void</span> setup() {
+  pinMode(LED_BUILTIN, OUTPUT);
+}
+
+<span class="k">void</span> loop() {
+  digitalWrite(LED_BUILTIN, HIGH);
+  delay(<span class="s">1000</span>);  <span class="c">// millisecondi</span>
+  digitalWrite(LED_BUILTIN, LOW);
+  delay(<span class="s">1000</span>);
+}</pre>
+  </div>
+  <div class="g" style="--c:3">
+    <div class="def" data-label="pinMode">dice se un pin è un'uscita (OUTPUT) o un ingresso.</div>
+    <div class="def" data-label="digitalWrite">accende (HIGH, 5 V) o spegne (LOW, 0 V) un pin.</div>
+    <div class="def" data-label="delay">ferma il programma per i millisecondi indicati.</div>
+  </div>
+  <aside class="notes">È il classico Blink, il «ciao mondo» dell'elettronica, già pronto quando si aggiunge una Arduino in Tinkercad. LED_BUILTIN vale 13, il pin del LED L. I nomi dei blocchi cambiano con la lingua di Tinkercad (per esempio set built-in LED to HIGH); i colori del disegno sono un'approssimazione. Il codice è stato compilato e provato con un simulatore delle funzioni di Arduino: il LED cambia stato a 0, 1000, 2000, 3000 ms. In Tinkercad la vista Testo si può modificare, ma poi i blocchi non si aggiornano più. Esercizio 5 (quiz) e laboratorio 17.</aside>
+</section>
+
+<section class="slide" data-es="9, 12">
+  <div class="head"><p class="kicker">Tempi e lampeggi</p><h2>Due delay fanno un ciclo: il LED resta acceso per il primo e spento per il secondo</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1.15fr 1fr">
+    <div class="esempio">
+      <p class="es-tit">delay(1000) e delay(1000): la traccia</p>
+      <table class="data compact">
+        <tr><th>Tempo</th><th>Istruzione</th><th>LED L</th></tr>
+        <tr><td>0 ms</td><td>digitalWrite(13, HIGH)</td><td class="hl">acceso</td></tr>
+        <tr><td>1000 ms</td><td>digitalWrite(13, LOW)</td><td>spento</td></tr>
+        <tr><td>2000 ms</td><td>loop() riparte: HIGH</td><td class="hl">acceso</td></tr>
+        <tr><td>3000 ms</td><td>LOW</td><td>spento</td></tr>
+      </table>
+      <p class="es-ris">un ciclo dura 2 secondi: mezzo lampeggio al secondo</p>
+    </div>
+    <div class="esempio">
+      <p class="es-tit">Con delay(200) e delay(200)</p>
+      <ol>
+        <li>Un ciclo dura 200 + 200 = 400 ms.</li>
+        <li>In un secondo: 1000 ÷ 400 = 2,5 cicli.</li>
+        <li>Con delay(100) e delay(900): ciclo di 1 s, ma il LED è acceso solo un decimo del tempo.</li>
+      </ol>
+      <p class="es-ris">2,5 lampeggi al secondo</p>
+    </div>
+  </div>
+  <aside class="notes">Il tranello più comune è scrivere delay(1) pensando a un secondo: è un millesimo di secondo, e il LED sembra sempre acceso. Sotto i 20 ms circa l'occhio non vede più il lampeggio (lo stesso principio dei fotogrammi dei videogiochi della lezione 18). Uscite verificate compilando il codice con un simulatore delle funzioni di Arduino. Esercizi 9 (quiz) e 12 (esempio da completare).</aside>
+</section>
+
+<section class="slide" data-es="10, 18">
+  <div class="head"><p class="kicker">Il circuito del LED</p><h2>Un LED esterno ha un verso e ha sempre bisogno di una resistenza in serie</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1.2fr 1fr">
+    <div class="card"><svg viewBox="0 0 700 360" width="100%" style="max-width:760px;display:block;margin:0 auto;font-family:var(--body)" role="img" aria-label="Il circuito di un LED con la resistenza collegato al pin 12"><rect x="20" y="40" width="160" height="290" rx="14" style="fill:#2f8f9d;fill-opacity:.18;stroke:#2f8f9d" stroke-width="3"/><text x="100" y="185" font-size="22" text-anchor="middle" dominant-baseline="central" style="fill:var(--ink)" font-weight="800">Arduino</text><text x="150" y="80" font-size="17" text-anchor="end" dominant-baseline="central" style="fill:var(--ink)" font-weight="700">pin 12</text><text x="150" y="300" font-size="17" text-anchor="end" dominant-baseline="central" style="fill:var(--ink)" font-weight="700">GND</text><circle cx="180" cy="80" r="6" style="fill:var(--ink)"/><circle cx="180" cy="300" r="6" style="fill:var(--ink)"/><line x1="180" y1="80" x2="280" y2="80" style="stroke:var(--bad)" stroke-width="3"/><polyline points="280,80 290.0,66 310.0,94 330.0,66 350.0,94 370.0,66 390.0,94 400,80" style="fill:none;stroke:var(--ink)" stroke-width="3"/><text x="340.0" y="48" font-size="18" text-anchor="middle" dominant-baseline="central" style="fill:var(--ink)" font-weight="700">220 Ω</text><line x1="400" y1="80" x2="560" y2="80" style="stroke:var(--bad)" stroke-width="3"/><line x1="560" y1="80" x2="560" y2="150" style="stroke:var(--bad)" stroke-width="3"/><polygon points="530,150 590,150 560,200" style="fill:var(--accent-soft);stroke:var(--ink)" stroke-width="3"/><line x1="528" y1="200" x2="592" y2="200" style="stroke:var(--ink)" stroke-width="3"/><path d="M598 160 l26 -14 M612 178 l26 -14" style="stroke:var(--accent);fill:none" stroke-width="3"/><text x="520" y="150" font-size="17" text-anchor="end" dominant-baseline="central" style="fill:var(--ink)" font-weight="700">anodo +</text><text x="520" y="202" font-size="17" text-anchor="end" dominant-baseline="central" style="fill:var(--ink)" font-weight="700">catodo −</text><text x="625" y="205" font-size="18" text-anchor="start" dominant-baseline="central" style="fill:var(--ink)" font-weight="800">LED</text><line x1="560" y1="200" x2="560" y2="300" style="stroke:var(--ink)" stroke-width="3"/><line x1="560" y1="300" x2="180" y2="300" style="stroke:var(--ink)" stroke-width="3"/><text x="370" y="335" font-size="16" text-anchor="middle" dominant-baseline="central" style="fill:var(--muted)">la corrente gira: pin 12 → resistenza → LED → GND</text></svg></div>
+    <div class="col">
+      <ul class="points small">
+        <li>La gamba lunga del LED (in Tinkercad quella piegata) è l'<b>anodo</b>: va verso il pin.</li>
+        <li>Il <b>catodo</b> va verso GND, la massa a 0 V.</li>
+        <li>LED al contrario: non si accende, ma non si rompe.</li>
+        <li>L'ordine di LED e resistenza nel giro non conta.</li>
+      </ul>
+      <div class="callout small">Nella breadboard i fori della stessa colonnina corta sono collegati tra loro: due gambe nella stessa colonnina sono in cortocircuito.</div>
+    </div>
+  </div>
+  <aside class="notes">Convenzione dei laboratori veri: fili rossi per i 5 V e i pin, neri per GND. Un LED, una volta acceso, lascia passare quasi tutta la corrente che trova: senza resistenza la corrente sale troppo, brucia il LED e può rovinare il pin di Arduino. Il pin dà una tensione (5 V), non una corrente fissa: la corrente dipende da quello che si collega. In Tinkercad, togliendo la resistenza, la simulazione segnala la corrente eccessiva. Esercizio 10 (quiz a trabocchetto) e laboratorio 18.</aside>
+</section>
+
+<section class="slide" data-es="11, 13">
+  <div class="head"><p class="kicker">La legge di Ohm</p><h2>La resistenza si calcola con la legge di Ohm: R = V ÷ I</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1fr 1.1fr">
+    <div class="col">
+      <div class="def" data-label="Legge di Ohm">V = R × I: tensione in volt, resistenza in ohm (Ω), corrente in ampere. 15 mA = 0,015 A.</div>
+      <ul class="points small">
+        <li>Il pin dà <b>5 V</b>.</li>
+        <li>Sul LED rosso «cadono» circa <b>2 V</b>.</li>
+        <li>La corrente giusta per il LED è circa <b>15 mA</b>.</li>
+      </ul>
+    </div>
+    <div class="esempio">
+      <p class="es-tit">Quale resistenza per il LED rosso?</p>
+      <ol>
+        <li>Tensione sulla resistenza: 5 − 2 = 3 V.</li>
+        <li>R = 3 ÷ 0,015 = 200 Ω.</li>
+        <li>Si sceglie il valore standard subito sopra: <b>220 Ω</b>.</li>
+        <li>Verifica: I = 3 ÷ 220 ≈ 0,0136 A, cioè circa 14 mA.</li>
+      </ol>
+      <p class="es-ris">220 Ω: un po' meno corrente, LED al sicuro</p>
+    </div>
+  </div>
+  <div class="g" style="--c:2;grid-template-columns:1fr 1.1fr">
+    <div class="card soft">
+      <p class="tag">Valori standard dei resistori (una parte)</p>
+      <p class="mono" style="font-size:26px;margin:6px 0">100 · 120 · 150 · 180 · <b>220</b> · 270 · 330 · 390 · 470</p>
+      <p class="small">Si sceglie il valore subito <b>più grande</b> di quello calcolato.</p>
+    </div>
+    <div class="esempio">
+      <p class="es-tit">LED blu: circa 3 V, 15 mA</p>
+      <ol>
+        <li>5 − 3 = 2 V sulla resistenza; R = 2 ÷ 0,015 ≈ 133 Ω.</li>
+        <li>Valore standard subito sopra: 150 Ω.</li>
+      </ol>
+      <p class="es-ris">colori diversi, resistenze diverse</p>
+    </div>
+  </div>
+  <aside class="notes">La legge di Ohm si studia anche in fisica e in tecnologia. I resistori si vendono in valori standard (serie E12: 100, 120, 150, 180, 220, 270, 330…): si sceglie quello subito più grande, così la corrente resta sotto il limite. Con un LED blu o bianco cadono circa 3 V, da qui il secondo esempio. Esercizi 11 (completa) e 13 (trova l'errore).</aside>
+</section>
+
+<section class="slide" data-es="3, 4">
+  <div class="head"><p class="kicker">Le istruzioni di Arduino</p><h2>Cinque istruzioni bastano per i primi progetti: scrivere, aspettare, leggere, stampare</h2></div>
+  <table class="data compact">
+    <tr><th>Istruzione</th><th>Che cosa fa</th><th>Blocco di Tinkercad</th></tr>
+    <tr><td><code>pinMode(12, OUTPUT);</code></td><td>il pin 12 diventa un'uscita</td><td>(lo aggiunge da solo)</td></tr>
+    <tr><td><code>digitalWrite(12, HIGH);</code></td><td>accende il pin 12 (5 V)</td><td>imposta il pin 12 su ALTO</td></tr>
+    <tr><td><code>delay(500);</code></td><td>aspetta mezzo secondo</td><td>attendi 0.5 secondi</td></tr>
+    <tr><td><code>analogRead(A0)</code></td><td>legge A0: un numero da 0 a 1023</td><td>leggi il pin analogico A0</td></tr>
+    <tr><td><code>Serial.println(luce);</code></td><td>scrive il valore sul monitor seriale</td><td>stampa sul monitor seriale</td></tr>
+  </table>
+  <div class="g" style="--c:2">
+    <div class="callout small">Ogni istruzione finisce con il <b>punto e virgola</b>; le parentesi graffe racchiudono il blocco di setup e di loop.</div>
+    <div class="callout small">Il <b>monitor seriale</b> è la finestra di testo dove Arduino scrive: serve a «vedere dentro» il programma mentre gira.</div>
+  </div>
+  <aside class="notes">Il tranello è delay(500): chi pensa in secondi cerca delay(0.5), che vale 0 millisecondi perché delay accetta solo interi. analogRead restituisce un intero da 0 a 1023. Per usare il monitor seriale serve Serial.begin(9600) nel setup. In Tinkercad il monitor seriale si apre in fondo all'editor del codice. Esercizi 3 (abbina) e 4 (categorie).</aside>
+</section>
+
+<section class="slide" data-es="14">
+  <div class="head"><p class="kicker">I sensori analogici</p><h2>Un pin analogico legge una tensione da 0 a 5 V e la trasforma in un numero da 0 a 1023</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:0.75fr 1.25fr">
+    <div class="card"><svg viewBox="0 0 420 470" width="100%" style="max-width:460px;display:block;margin:0 auto;font-family:var(--body)" role="img" aria-label="Il partitore con la fotoresistenza collegato ad A0"><text x="150" y="26" font-size="20" text-anchor="middle" dominant-baseline="central" style="fill:var(--ink)" font-weight="800">5V</text><line x1="150" y1="42" x2="150" y2="90" style="stroke:var(--ink)" stroke-width="3"/><rect x="128" y="90" width="44" height="100" rx="8" style="fill:var(--accent-soft);stroke:var(--ink)" stroke-width="3"/><path d="M70 110 l40 18 M70 140 l40 18" style="stroke:var(--hl);fill:none" stroke-width="4"/><text x="190" y="140" font-size="17" text-anchor="start" dominant-baseline="central" style="fill:var(--ink)" font-weight="700">fotoresistenza</text><line x1="150" y1="190" x2="150" y2="250" style="stroke:var(--ink)" stroke-width="3"/><circle cx="150" cy="250" r="7" style="fill:var(--ink)"/><line x1="150" y1="250" x2="290" y2="250" style="stroke:var(--accent)" stroke-width="3"/><text x="300" y="250" font-size="22" text-anchor="start" dominant-baseline="central" style="fill:var(--accent)" font-weight="800">A0</text><line x1="150" y1="250" x2="150" y2="290" style="stroke:var(--ink)" stroke-width="3"/><polyline points="150,290 136,297.5 164,312.5 136,327.5 164,342.5 136,357.5 164,372.5 150,380" style="fill:none;stroke:var(--ink)" stroke-width="3"/><text x="180" y="335.0" font-size="18" text-anchor="start" dominant-baseline="central" style="fill:var(--ink)" font-weight="700">10 kΩ</text><line x1="150" y1="380" x2="150" y2="420" style="stroke:var(--ink)" stroke-width="3"/><text x="150" y="440" font-size="20" text-anchor="middle" dominant-baseline="central" style="fill:var(--ink)" font-weight="800">GND</text></svg></div>
+    <div class="col">
+      <ul class="points small">
+        <li>La fotoresistenza cambia resistenza con la luce: più luce, meno resistenza.</li>
+        <li>Con il resistore da 10 kΩ forma un <b>partitore</b>: la tensione su A0 sale quando aumenta la luce.</li>
+      </ul>
+      <div class="esempio">
+        <p class="es-tit">Da tensione a numero: valore ≈ V ÷ 5 × 1023</p>
+        <table class="data compact">
+          <tr><th>Tensione su A0</th><td>0 V</td><td>1 V</td><td>2,5 V</td><td>4 V</td><td>5 V</td></tr>
+          <tr><th>analogRead(A0)</th><td>0</td><td>≈ 205</td><td>≈ 512</td><td>≈ 818</td><td>1023</td></tr>
+          <tr><th>Situazione</th><td>—</td><td>buio</td><td>penombra</td><td>luce</td><td>—</td></tr>
+        </table>
+        <p class="es-ris">più luce, numero più alto</p>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">Il convertitore analogico-digitale di Arduino UNO ha 10 bit: 2 alla 10 = 1024 valori, da 0 a 1023 (collegamento con la lezione sulla numerazione binaria). I numeri della tabella sono arrotondati e variano un po' da scheda a scheda. In Tinkercad si clicca la fotoresistenza durante la simulazione e si sposta il cursore della luce. Esercizio 14 (quiz).</aside>
+</section>
+
+<section class="slide" data-es="15, 19">
+  <div class="head"><p class="kicker">La luce automatica</p><h2>Leggi il sensore, confronta con una soglia, decidi: è un lampione stradale in miniatura</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1.1fr 1fr">
+    <pre class="code" style="font-size:23px;padding:16px 24px"><span class="k">int</span> luce = <span class="s">0</span>;
+
+<span class="k">void</span> setup() {
+  pinMode(<span class="s">12</span>, OUTPUT);
+  Serial.begin(<span class="s">9600</span>);
+}
+
+<span class="k">void</span> loop() {
+  luce = analogRead(A0);
+  Serial.println(luce);
+  <span class="k">if</span> (luce &lt; <span class="s">500</span>) {
+    digitalWrite(<span class="s">12</span>, HIGH);
+  } <span class="k">else</span> {
+    digitalWrite(<span class="s">12</span>, LOW);
+  }
+  delay(<span class="s">100</span>);
+}</pre>
+    <div class="esempio">
+      <p class="es-tit">Tre giri di loop(), soglia 500</p>
+      <table class="data compact">
+        <tr><th>Giro</th><th>luce</th><th>luce &lt; 500?</th><th>LED</th></tr>
+        <tr><td>1</td><td>820</td><td>no</td><td>spento</td></tr>
+        <tr><td>2</td><td>450</td><td>sì</td><td class="hl">acceso</td></tr>
+        <tr><td>3</td><td>200</td><td>sì</td><td class="hl">acceso</td></tr>
+      </table>
+      <p class="es-ris">al buio il LED si accende, con la luce si spegne</p>
+    </div>
+  </div>
+  <aside class="notes">La soglia non si sceglie a caso: si guardano i numeri sul monitor seriale con poca e tanta luce e si prende un valore in mezzo. È un piccolo collaudo. Il codice è stato compilato e provato con un simulatore delle funzioni di Arduino, con letture 820, 450, 200: LED spento, acceso, acceso. In Tinkercad la stessa cosa si fa con i blocchi della vista Blocchi; i blocchi sono nell'esercizio 15. Esercizio 15 (trova l'errore) e laboratorio 19.</aside>
+</section>
+
+<section class="slide" data-es="20">
+  <div class="head"><p class="kicker">Più LED</p><h2>Con tre LED e i delay si costruisce un semaforo: la sequenza è un programma in loop</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1fr 1.15fr">
+    <pre class="code" style="font-size:24px;padding:18px 24px"><span class="k">void</span> loop() {
+  digitalWrite(<span class="s">10</span>, HIGH);  <span class="c">// verde</span>
+  delay(<span class="s">5000</span>);
+  digitalWrite(<span class="s">10</span>, LOW);
+  digitalWrite(<span class="s">11</span>, HIGH);  <span class="c">// giallo</span>
+  delay(<span class="s">2000</span>);
+  digitalWrite(<span class="s">11</span>, LOW);
+  digitalWrite(<span class="s">12</span>, HIGH);  <span class="c">// rosso</span>
+  delay(<span class="s">5000</span>);
+  digitalWrite(<span class="s">12</span>, LOW);
+}</pre>
+    <div class="esempio">
+      <p class="es-tit">La linea del tempo</p>
+      <table class="data compact">
+        <tr><th>Da</th><th>A</th><th>Acceso</th></tr>
+        <tr><td>0 s</td><td>5 s</td><td>verde</td></tr>
+        <tr><td>5 s</td><td>7 s</td><td>giallo</td></tr>
+        <tr><td>7 s</td><td>12 s</td><td>rosso</td></tr>
+        <tr><td>12 s</td><td>…</td><td>loop() riparte: verde</td></tr>
+      </table>
+      <p class="es-ris">un ciclo dura 12 s: 5 cicli al minuto</p>
+    </div>
+  </div>
+  <aside class="notes">Ogni LED ha la sua resistenza da 220 Ω e il suo pin (10, 11, 12); nel setup tre pinMode. Verificato compilando con un simulatore delle funzioni di Arduino: cambi a 5000, 7000, 12000 ms. Il semaforo vero ha anche il giallo lampeggiante e i pulsanti per i pedoni: è il compito di realtà. Compito di realtà 20.</aside>
+</section>
+
+<section class="slide">
+  <div class="head"><p class="kicker">Attenzione</p><h2>Gli errori più comuni con Arduino e Tinkercad</h2></div>
+  <div class="errori">
+    <div class="no">delay(1) pensando a un secondo.</div>
+    <div class="si">delay conta in millisecondi: un secondo è delay(1000).</div>
+    <div class="no">LED senza resistenza.</div>
+    <div class="si">Sempre una resistenza in serie, 220 Ω per un LED rosso.</div>
+    <div class="no">LED montato al contrario: non si accende.</div>
+    <div class="si">Anodo, la gamba lunga, verso il pin; catodo verso GND.</div>
+    <div class="no">Le due gambe nella stessa colonnina della breadboard.</div>
+    <div class="si">Gambe in colonnine diverse, collegate dai fili.</div>
+    <div class="no">Il programma usa il pin 12, il filo è sul pin 11.</div>
+    <div class="si">Controllare che pin del codice e pin del circuito coincidano.</div>
+    <div class="no">Soglia scelta a caso.</div>
+    <div class="si">Leggere i valori sul monitor seriale, poi scegliere.</div>
+  </div>
+  <aside class="notes">Ripasso prima della verifica: coprire la colonna destra e far correggere riga per riga. L'esercizio 13 «Trova l'errore» ha un circuito descritto a parole con tre difetti, l'esercizio 15 uno sketch con tre difetti.</aside>
+</section>
+
+<section class="slide dark" data-es="16, 21">
+  <div class="head"><p class="kicker">Riepilogo</p><h2>Che cosa portiamo a casa</h2></div>
+  <div class="g" style="--c:2">
+    <div class="col">
+      <ul class="points">
+        <li>Arduino UNO: microcontrollore, pin digitali e analogici</li>
+        <li>Nato a Ivrea nel 2005, open source</li>
+        <li>Tinkercad: progettare e simulare senza rompere</li>
+        <li>setup una volta, loop per sempre</li>
+        <li>LED con resistenza, nel verso giusto; R = V ÷ I</li>
+        <li>analogRead da 0 a 1023, poi un if con una soglia</li>
+      </ul>
+      <div class="callout hl small"><b>In verifica:</b> segui uno sketch e scrivi la linea del tempo dei LED, o calcola la resistenza di un LED.</div>
+    </div>
+    <dl class="glossario">
+      <dt>Microcontrollore</dt><dd>CPU, memoria e porte in un solo chip</dd>
+      <dt>Pin digitale</dt><dd>acceso (HIGH) o spento (LOW)</dd>
+      <dt>Pin analogico</dt><dd>legge una tensione: da 0 a 1023</dd>
+      <dt>setup()</dt><dd>eseguito una volta all'accensione</dd>
+      <dt>loop()</dt><dd>ripetuto per sempre</dd>
+      <dt>delay</dt><dd>attesa in millisecondi</dd>
+      <dt>Anodo</dt><dd>gamba lunga del LED, verso il pin</dd>
+      <dt>Resistenza</dt><dd>limita la corrente, in ohm</dd>
+      <dt>Monitor seriale</dt><dd>dove Arduino scrive i valori</dd>
+      <dt>Soglia</dt><dd>valore che separa due decisioni</dd>
+    </dl>
+  </div>
+  <aside class="notes">Prossima lezione: primi programmi in C, con printf e scanf; le graffe, il punto e virgola e l'if visti oggi ritornano identici. Gli esercizi sono nel file a parte: ripasso, quiz, puzzle, tempi e calcoli con la legge di Ohm, un esempio da completare (i tempi del lampeggio), un circuito e uno sketch da correggere, domande da verifica, tre laboratori (alla LIM o con il codice della classe) e un compito di realtà (il semaforo).</aside>
+</section>
+
+<script src="percorso.js"></script>
+</body>
+</html>

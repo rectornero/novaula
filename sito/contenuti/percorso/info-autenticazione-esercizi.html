@@ -1,0 +1,385 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Esercizi · Autenticazione e firma digitale · Novaula</title>
+<link rel="stylesheet" href="percorso.css">
+</head>
+<body data-accent="viola" data-lezione="info-autenticazione.html">
+
+<section class="slide dark">
+  <div class="head"><p class="kicker">Esercizi · Autenticazione e firma digitale</p><h2>Prima ripassa, poi allenati, poi mettiti alla prova</h2></div>
+  <p class="small" style="color:var(--night-muted)">Livelli: <b style="color:#7fe0b0">Base</b> ricordare e riconoscere · <b style="color:#9cbcff">Intermedio</b> applicare a un caso · <b style="color:#ffb98a">Avanzato</b> costruire da soli. I laboratori usano Python (IDLE o OnlineGDB, senza account), PowerShell di Windows e LibreOffice. Non scrivere mai una tua password vera.</p>
+  <ol class="indice-es" data-auto></ol>
+  <aside class="notes">Ordine consigliato: 1 a inizio lezione; 2-7 dopo le slide 3-8 (autenticazione); 8-13 dopo le slide 10-15 (firma, certificato, eIDAS, PEC); 14-15 come ripasso e prova scritta breve; 16-18 in laboratorio; 19 come compito di realtà; 20 a fine lezione. Gli esercizi 1-12, 14 e 20 si correggono da soli con «Controlla» o «Rivela». Impronte, firme giocattolo e programmi sono stati verificati con python3.</aside>
+</section>
+
+<section class="slide">
+  <p class="liv" data-l="1">Base · Ripasso delle lezioni precedenti</p>
+  <h2>Tre domande veloci su crittografia e Python</h2>
+  <div class="g" style="--c:3">
+    <div class="poll" data-id="info-autenticazione-rip1" data-tipo="quiz" data-risposta="B">
+      <p class="q" style="font-size:26px">Anna vuole scrivere a Marco un segreto. Con quale chiave cifra?</p>
+      <ol><li>la sua chiave privata</li><li>la chiave pubblica di Marco</li><li>la chiave privata di Marco</li><li>la sua chiave pubblica</li></ol>
+      <p class="why">Per mandare un segreto si usa la chiave pubblica del destinatario: solo la sua privata riapre.</p>
+    </div>
+    <div class="poll" data-id="info-autenticazione-rip2" data-tipo="quiz" data-risposta="C">
+      <p class="q" style="font-size:26px">Cifratura simmetrica: quante chiavi servono a 4 amici, una per coppia?</p>
+      <ol><li>4</li><li>8</li><li>6</li><li>12</li></ol>
+      <p class="why">4 × 3 : 2 = 6. Con 12 si conta ogni coppia due volte.</p>
+    </div>
+    <div class="poll" data-id="info-autenticazione-rip3" data-tipo="quiz" data-risposta="A">
+      <p class="q" style="font-size:26px">Quanto vale 17 % 5 in Python?</p>
+      <ol><li>2</li><li>3</li><li>3.4</li><li>12</li></ol>
+      <p class="why">17 diviso 5 fa 3 con resto 2. Il % dà il resto: servirà per la firma giocattolo.</p>
+    </div>
+  </div>
+  <aside class="notes">Ripasso distanziato sulle lezioni 31 (chiave pubblica, numero di chiavi simmetriche) e 26 (resto). Verificato con python3: 17 % 5 = 2.</aside>
+</section>
+
+<section class="slide" data-rif="3">
+  <p class="liv" data-l="1">Base · Dividi in categorie</p>
+  <h2>Identificazione, autenticazione o autorizzazione? Metti ogni azione al suo posto</h2>
+  <div class="puzzle-categorie" data-id="info-autenticazione-tre" style="--cols:3">
+    <div class="cat"><h4>Identificazione: dico chi sono</h4><ul><li>Scrivo il nome utente m.bianchi</li><li>Dico il mio nome alla reception</li></ul></div>
+    <div class="cat"><h4>Autenticazione: lo dimostro</h4><ul><li>Scrivo la password</li><li>Appoggio il dito sul sensore</li><li>Inserisco il codice dell'app</li></ul></div>
+    <div class="cat"><h4>Autorizzazione: che cosa posso fare</h4><ul><li>Posso leggere i voti ma non cambiarli</li><li>Il mio biglietto vale solo per la sala 3</li></ul></div>
+  </div>
+  <aside class="notes">Domanda guida: sto dichiarando, dimostrando o ricevendo un permesso? Il nome utente da solo non dimostra nulla.</aside>
+</section>
+
+<section class="slide" data-rif="4">
+  <p class="liv" data-l="1">Base · Dividi in categorie</p>
+  <h2>Qualcosa che sai, che hai o che sei? Dividi i fattori</h2>
+  <div class="puzzle-categorie" data-id="info-autenticazione-fattori" style="--cols:3">
+    <div class="cat"><h4>Che sai</h4><ul><li>La password</li><li>Il PIN della carta</li><li>Una frase segreta</li></ul></div>
+    <div class="cat"><h4>Che hai</h4><ul><li>Il telefono con l'app dei codici</li><li>La carta d'identità elettronica</li><li>Una chiavetta di sicurezza</li></ul></div>
+    <div class="cat"><h4>Che sei</h4><ul><li>L'impronta digitale</li><li>Il volto</li><li>La voce</li></ul></div>
+  </div>
+  <aside class="notes">Domanda in più: la risposta alla domanda «nome del tuo primo animale» in che categoria va? Che sai, e spesso si scopre dai social.</aside>
+</section>
+
+<section class="slide" data-rif="4">
+  <p class="liv" data-l="1">Base · Quiz a trabocchetto</p>
+  <h2>Quale di queste è una vera verifica in due passaggi?</h2>
+  <div class="poll" data-id="info-autenticazione-2fa" data-tipo="quiz" data-risposta="B">
+    <ol>
+      <li>Password e domanda di sicurezza</li>
+      <li>Password e codice dall'app sul telefono</li>
+      <li>Due password diverse, una dopo l'altra</li>
+      <li>PIN e data di nascita</li>
+    </ol>
+    <p class="why">Servono fattori di tipo diverso: la password è qualcosa che sai, il telefono qualcosa che hai. Nelle altre risposte sono tutte cose che sai, e chi ti ha spiato le può scoprire tutte insieme.</p>
+  </div>
+  <aside class="notes">Risposta B. Il tranello è la A: sembra una doppia protezione, ma la domanda di sicurezza è un altro «che sai», spesso facile da trovare sui social. Lo stesso vale per la D.</aside>
+</section>
+
+<section class="slide" data-rif="5">
+  <p class="liv" data-l="1">Base · Quiz a trabocchetto</p>
+  <h2>Un sito fatto bene come conserva la tua password?</h2>
+  <div class="poll" data-id="info-autenticazione-hash" data-tipo="quiz" data-risposta="C">
+    <ol>
+      <li>In chiaro, in un database ben protetto</li>
+      <li>Cifrata con una chiave segreta del sito</li>
+      <li>Come impronta (hash), con un valore casuale</li>
+      <li>Non la conserva: te la manda per email a ogni accesso</li>
+    </ol>
+    <p class="why">Il sito salva l'impronta, con un «sale» casuale diverso per ogni utente. Se fosse cifrata, chi ruba anche la chiave del sito potrebbe decifrarle tutte: l'hash invece non si inverte.</p>
+  </div>
+  <aside class="notes">Risposta C. Il tranello è la B: «cifrata» sembra la più sicura, ma la cifratura è reversibile. Per questo, quando la dimentichi, un sito serio non può rimandarti la vecchia password: te ne fa scegliere una nuova.</aside>
+</section>
+
+<section class="slide" data-rif="6">
+  <p class="liv" data-l="1">Base · Completa</p>
+  <h2>L'impronta SHA-256: completa</h2>
+  <div class="g" style="--c:2;grid-template-columns:0.9fr 1.2fr">
+    <pre class="code" style="font-size:20px;padding:14px 18px">ciao b133a0c0e9bee3be 64
+Ciao 25c73520e69f4bf2 64
+password 5e884898da280471 64</pre>
+    <div class="puzzle-completa">
+      <p>Un'impronta SHA-256 scritta in esadecimale ha <span class="blank" data-risposta="64"></span> caratteri.</p>
+      <p>Ogni cifra esadecimale vale <span class="blank" data-risposta="4"></span> bit.</p>
+      <p>L'impronta di un libro intero ha <span class="blank" data-risposta="64"></span> caratteri.</p>
+      <p>Se calcoli di nuovo l'impronta di ciao, comincia con <span class="blank" data-risposta="b133a0c0|b133"></span>.</p>
+      <p>In Python le impronte si calcolano con il modulo <span class="blank" data-risposta="hashlib"></span>.</p>
+    </div>
+  </div>
+  <aside class="notes">Verificati con python3: tutte le impronte SHA-256 hanno 64 caratteri esadecimali, cioè 256 bit; la stessa parola dà sempre la stessa impronta. Domanda in più: perché ciao e Ciao danno impronte senza niente in comune? Perché una funzione di hash cambia tutto anche per un solo bit diverso.</aside>
+</section>
+
+<section class="slide" data-rif="8">
+  <p class="liv" data-l="1">Base · Metti in ordine</p>
+  <h2>Accesso con verifica in due passaggi: metti in ordine i passi</h2>
+  <ol class="puzzle-ordina" data-id="info-autenticazione-ordine2fa">
+    <li>Scrivi nome utente e password</li>
+    <li>Il server confronta l'impronta della password con quella salvata</li>
+    <li>Il server ti chiede il codice a 6 cifre</li>
+    <li>Apri l'app di autenticazione e leggi il codice</li>
+    <li>Il server calcola il codice con la stessa chiave e la stessa ora</li>
+    <li>I due codici coincidono: puoi entrare</li>
+  </ol>
+  <aside class="notes">Molti mettono il passo 5 prima del 3: il server potrebbe calcolare il codice in ogni momento, ma lo confronta solo quando glielo mandi. La password non viene mai confrontata «nuda»: si confrontano impronte.</aside>
+</section>
+
+<section class="slide" data-rif="11">
+  <p class="liv" data-l="2">Intermedio · Quiz a trabocchetto</p>
+  <h2>Marco ha firmato un documento. Per verificare la firma, Anna usa…</h2>
+  <div class="poll" data-id="info-autenticazione-verifica" data-tipo="quiz" data-risposta="A">
+    <ol>
+      <li>la chiave pubblica di Marco</li>
+      <li>la chiave privata di Marco</li>
+      <li>la chiave pubblica di Anna</li>
+      <li>la chiave privata di Anna</li>
+    </ol>
+    <p class="why">Marco firma con la sua chiave privata; chiunque può verificare con la sua chiave pubblica, che si trova nel certificato. Se Anna avesse la chiave privata di Marco, potrebbe firmare al suo posto.</p>
+  </div>
+  <aside class="notes">Risposta A. Errore tipico: la D, per abitudine alla cifratura della lezione 31, dove chi riceve usa la propria chiave privata. Schema da lasciare alla lavagna: segreto → chiave pubblica del destinatario; firma → chiave privata di chi firma.</aside>
+</section>
+
+<section class="slide" data-rif="11">
+  <p class="liv" data-l="2">Intermedio · Metti in ordine</p>
+  <h2>Marco firma, Anna verifica: metti in ordine</h2>
+  <ol class="puzzle-ordina" data-id="info-autenticazione-ordinefirma">
+    <li>Marco prepara il documento da firmare</li>
+    <li>Il programma calcola l'impronta del documento</li>
+    <li>L'impronta viene cifrata con la chiave privata di Marco</li>
+    <li>Ad Anna arrivano documento, firma e certificato di Marco</li>
+    <li>Anna apre la firma con la chiave pubblica scritta nel certificato</li>
+    <li>Anna ricalcola l'impronta: se coincide, la firma è valida</li>
+  </ol>
+  <aside class="notes">In pratica i passi 5 e 6 li fa il programma di verifica, per esempio il lettore PDF, in un attimo. Il tranello: molti mettono il certificato all'inizio. Il certificato serve a chi verifica, per sapere che quella chiave pubblica è davvero di Marco.</aside>
+</section>
+
+<section class="slide" data-rif="14">
+  <p class="liv" data-l="2">Intermedio · Abbina</p>
+  <h2>Abbina ogni strumento a quello che garantisce</h2>
+  <dl class="puzzle-abbina" data-id="info-autenticazione-strumenti">
+    <dt>Firma semplice</dt><dd>Un clic su «Accetto» in un modulo online</dd>
+    <dt>Firma avanzata</dt><dd>La firma con la penna sul tablet allo sportello</dd>
+    <dt>Firma qualificata</dt><dd>Vale come la firma a penna in tutta l'UE</dd>
+    <dt>Certificato digitale</dt><dd>Lega una chiave pubblica a una persona</dd>
+    <dt>Marca temporale</dt><dd>Data e ora certe del documento</dd>
+    <dt>PEC</dt><dd>Email con ricevute che vale come raccomandata</dd>
+  </dl>
+  <aside class="notes">A coppie, 3 minuti. Le prime tre sono i tipi di firma del regolamento eIDAS (UE 910/2014). In Italia la firma digitale è un tipo di firma qualificata.</aside>
+</section>
+
+<section class="slide" data-rif="15">
+  <p class="liv" data-l="2">Intermedio · Quiz a trabocchetto</p>
+  <h2>Mandi una PEC a un indirizzo email normale, non PEC. Che cosa ottieni?</h2>
+  <div class="poll" data-id="info-autenticazione-pec" data-tipo="quiz" data-risposta="D">
+    <ol>
+      <li>Lo stesso valore di una raccomandata con ricevuta di ritorno</li>
+      <li>Niente: il messaggio viene bloccato e non parte</li>
+      <li>Una firma digitale automatica sul messaggio</li>
+      <li>Solo la ricevuta di accettazione: nessuna prova legale della consegna</li>
+    </ol>
+    <p class="why">Il messaggio parte e arriva come una normale email, ma il gestore del destinatario non è un gestore PEC: manca la ricevuta di consegna. Il valore legale c'è solo tra due caselle PEC.</p>
+  </div>
+  <aside class="notes">Risposta D. Lo sbagliano anche molti adulti. Allo stesso modo una email normale mandata a una casella PEC può essere rifiutata o arrivare senza valore legale, secondo come è configurata la casella.</aside>
+</section>
+
+<section class="slide" data-rif="12">
+  <p class="liv" data-l="2">Intermedio · Esempio da completare</p>
+  <h2>La firma giocattolo: n = 33, chiave pubblica 3, chiave privata 7</h2>
+  <div class="g" style="--c:2;grid-template-columns:0.9fr 1.2fr">
+    <div class="esempio">
+      <p class="es-tit">Già svolto: Marco firma l'impronta 9</p>
+      <ol>
+        <li>Firma: pow(9, 7, 33) = 15.</li>
+        <li>Verifica: pow(15, 3, 33) = 9.</li>
+        <li>Esce l'impronta di partenza.</li>
+      </ol>
+      <p class="es-ris">firma 15, valida</p>
+    </div>
+    <div class="puzzle-completa">
+      <p>Con l'impronta 4 la firma di Marco è <span class="blank" data-risposta="16"></span>.</p>
+      <p>Anna verifica: pow(16, 3, 33) dà <span class="blank" data-risposta="4"></span>.</p>
+      <p>Con l'impronta 2 la firma è <span class="blank" data-risposta="29"></span>.</p>
+      <p>Un falsario cambia l'impronta in 5 e tiene la firma 15: la verifica dà <span class="blank" data-risposta="9"></span>, quindi la firma non vale.</p>
+      <p>Per firmare, Marco usa l'esponente <span class="blank" data-risposta="7"></span>.</p>
+    </div>
+  </div>
+  <aside class="notes">Verificati con python3: pow(4, 7, 33) = 16; pow(16, 3, 33) = 4; pow(2, 7, 33) = 29 (2 alla 7 = 128, 128 − 99 = 29); pow(15, 3, 33) = 9, diverso da 5. Si può fare anche con la calcolatrice: 4 alla 7 = 16&nbsp;384, 16&nbsp;384 − 496 × 33 = 16.</aside>
+</section>
+
+<section class="slide" data-rif="12">
+  <p class="liv" data-l="2">Intermedio · Trova l'errore</p>
+  <h2>Questo programma ha due errori: trovali</h2>
+  <div class="g" style="--c:2;grid-template-columns:1.1fr 1fr">
+    <pre class="code" style="font-size:22px;padding:16px 22px">N = <span class="s">33</span>
+PUBBLICA = <span class="s">3</span>
+PRIVATA = <span class="s">7</span>
+
+<span class="k">def</span> firma(impronta):
+    <span class="k">return</span> pow(impronta, PUBBLICA, N)
+
+<span class="k">def</span> verifica(impronta, f):
+    <span class="k">return</span> pow(f, PUBBLICA, N) = impronta
+
+f = firma(<span class="s">9</span>)
+print(<span class="s">"firma:"</span>, f)
+print(<span class="s">"vera:"</span>, verifica(<span class="s">9</span>, f))</pre>
+    <div class="col">
+      <p class="small">Dovrebbe stampare firma: 15 e vera: True. Così non parte nemmeno: SyntaxError. Corretto il primo errore, stampa firma: 3 e vera: False. Per ogni errore scrivi che cosa non va e come lo correggi.</p>
+      <details class="soluzione"><summary>Soluzione</summary>1. Nella verifica c'è = invece di ==: per confrontare serve ==. 2. La funzione firma usa PUBBLICA: Marco deve firmare con la sua chiave PRIVATA, cioè pow(impronta, PRIVATA, N). Con la chiave pubblica chiunque potrebbe «firmare» al suo posto.</details>
+    </div>
+  </div>
+  <aside class="notes">Verificato con python3, un errore alla volta: SyntaxError alla riga del return; poi firma: 3 e vera: False (pow(9, 3, 33) = 3, pow(3, 3, 33) = 27); corretto stampa firma: 15 e vera: True, come firma.py della slide 12.</aside>
+</section>
+
+<section class="slide" data-rif="4, 14">
+  <p class="liv" data-l="2">Intermedio · Completa</p>
+  <h2>Il lucchetto: ogni domanda dà una cifra della combinazione</h2>
+  <div class="g" style="--c:2;grid-template-columns:1.5fr 1fr">
+    <div class="col">
+      <p class="small"><b>1ª cifra:</b> quanti sono i tipi di fattori di autenticazione</p>
+      <p class="small"><b>2ª cifra:</b> quanti tipi di firma elettronica prevede il regolamento eIDAS</p>
+      <p class="small"><b>3ª cifra:</b> quante cifre ha di solito un codice dell'app di autenticazione</p>
+      <p class="small"><b>4ª cifra:</b> quante chiavi ha ogni persona nella crittografia asimmetrica</p>
+    </div>
+    <div class="puzzle-completa">
+      <p>1ª cifra: <span class="blank" data-risposta="3"></span></p>
+      <p>2ª cifra: <span class="blank" data-risposta="3"></span></p>
+      <p>3ª cifra: <span class="blank" data-risposta="6"></span></p>
+      <p>4ª cifra: <span class="blank" data-risposta="2"></span></p>
+    </div>
+  </div>
+  <aside class="notes">Combinazione 3362: tre fattori (sai, hai, sei), tre firme (semplice, avanzata, qualificata), 6 cifre, 2 chiavi (pubblica e privata). Gara a squadre: la prima che apre prende 2 punti.</aside>
+</section>
+
+<section class="slide" data-rif="11">
+  <p class="liv" data-l="2">Intermedio · Domande da verifica</p>
+  <h2>Rispondi in 2-3 righe, poi confronta con la soluzione</h2>
+  <div class="g" style="--c:2">
+    <div class="col">
+      <p class="small"><b>1.</b> Che differenza c'è tra autenticazione e autorizzazione? Fai un esempio.</p>
+      <details class="soluzione"><summary>Soluzione</summary>Con l'autenticazione dimostri chi sei (password, codice); con l'autorizzazione il sistema decide che cosa puoi fare. Nel registro studente e docente si autenticano allo stesso modo, ma solo il docente può cambiare i voti.</details>
+      <p class="small"><b>2.</b> Perché password e domanda di sicurezza non sono due fattori?</p>
+      <details class="soluzione"><summary>Soluzione</summary>Perché sono due cose che sai, dello stesso tipo: chi le scopre (anche dai social) le ha tutte e due. Servono fattori di tipo diverso, come password e telefono.</details>
+      <p class="small"><b>3.</b> Perché un sito salva l'impronta e non la password cifrata?</p>
+      <details class="soluzione"><summary>Soluzione</summary>Perché dall'impronta non si torna indietro, mentre una password cifrata si decifra con la chiave: chi ruba database e chiave legge tutte le password.</details>
+    </div>
+    <div class="col">
+      <p class="small"><b>4.</b> Come fanno l'app e il server ad avere lo stesso codice senza parlarsi?</p>
+      <details class="soluzione"><summary>Soluzione</summary>Hanno la stessa chiave segreta, scambiata una volta con il codice QR, e lo stesso orologio: ogni 30 secondi fanno lo stesso calcolo e ottengono lo stesso codice.</details>
+      <p class="small"><b>5.</b> Come firma Marco e come verifica Anna?</p>
+      <details class="soluzione"><summary>Soluzione</summary>Marco calcola l'impronta del documento e la cifra con la sua chiave privata. Anna apre la firma con la chiave pubblica di Marco e la confronta con l'impronta che ricalcola: se coincidono, la firma è valida.</details>
+      <p class="small"><b>6.</b> A che cosa servono la marca temporale e la PEC?</p>
+      <details class="soluzione"><summary>Soluzione</summary>La marca temporale dà data e ora certe a un documento firmato. La PEC prova invio e consegna di un messaggio, come una raccomandata con ricevuta di ritorno, ma solo tra caselle PEC.</details>
+    </div>
+  </div>
+  <aside class="notes">Come prova scritta: 15 minuti, 6 domande da 1,5 punti più 1 punto per la chiarezza.</aside>
+</section>
+
+<section class="slide lab" data-rif="6">
+  <p class="lab-tag">Al computer <span class="time">· 25 minuti</span></p>
+  <p class="liv" data-l="3">Avanzato · Laboratorio</p>
+  <h2>Impronte in Python e in PowerShell</h2>
+  <div class="cols-2">
+    <ol class="steps small">
+      <li>In IDLE, oppure su onlinegdb.com con <b>Python 3</b>, scrivi impronta.py della slide 6 e aggiungi alla lista la parola <b>ciao!</b>.</li>
+      <li>Con Blocco note crea <b>contratto.txt</b> con il testo <b>Prezzo: 100 euro</b> in una cartella <b>firma</b>. Fai una copia: <b>copia.txt</b>.</li>
+      <li>Nella cartella: clic destro, <b>Apri nel Terminale</b> (su Windows 10: Maiusc + clic destro, «Apri finestra di PowerShell qui»).</li>
+      <li>Scrivi <code>Get-FileHash contratto.txt</code> e poi <code>Get-FileHash copia.txt</code>.</li>
+      <li>Nella copia cambia 100 in 1000, salva e ricalcola. Annota tutto in <b>impronte.txt</b>.</li>
+    </ol>
+    <div class="stack">
+      <div class="check"><b>Controllo:</b> ciao dà b133a0c0…, ciao! dà eefe92e0…. In PowerShell l'algoritmo è SHA256 e ogni impronta ha 64 caratteri. Le due copie identiche hanno la stessa impronta; dopo la modifica non hanno più niente in comune.</div>
+      <div class="card soft"><p class="tag">Sfida</p><p class="small">Salva in Blocco note un file con solo la parola ciao, senza andare a capo. La sua impronta in PowerShell coincide con quella di Python? Che cosa succede se premi Invio alla fine?</p></div>
+    </div>
+  </div>
+  <aside class="notes">Verificato con python3: SHA-256 di «ciao!» inizia con eefe92e093e75943. PowerShell scrive l'impronta in maiuscolo: B133A0C0… è la stessa di b133a0c0…. Sfida: un file con solo «ciao» salvato in UTF-8 senza a capo dà la stessa impronta di Python; con Invio alla fine il file contiene due caratteri in più e l'impronta cambia del tutto. Il Blocco note di Windows 10 e 11 salva in UTF-8 senza BOM per impostazione predefinita; se le impronte non coincidono, controllare la codifica in «Salva con nome». Usare file .txt, non PDF: un PDF esportato due volte cambia anche se il testo è uguale.</aside>
+</section>
+
+<section class="slide lab" data-rif="7">
+  <p class="lab-tag">Al computer <span class="time">· 25 minuti · in coppia</span></p>
+  <p class="liv" data-l="3">Avanzato · Laboratorio</p>
+  <h2>Login con l'impronta e codice a tempo</h2>
+  <div class="cols-2">
+    <ol class="steps small">
+      <li>Scrivi login.py della slide 7. Provalo: una password sbagliata, poi quella giusta; poi tre sbagliate.</li>
+      <li>Cambia la passphrase salvata con una inventata da voi due (non una vera).</li>
+      <li>Ora codice.py della slide 8: <b>tutti e due</b> scrivete la stessa CHIAVE di prova.</li>
+      <li>Eseguite il programma nello stesso momento sui due PC e confrontate i codici. Aspettate 30 secondi e rifate.</li>
+      <li>Uno dei due cambia una lettera della CHIAVE. Annotate i risultati in <b>codici.txt</b>.</li>
+    </ol>
+    <div class="stack">
+      <div class="check"><b>Controllo:</b> dopo tre errori login.py stampa Account bloccato. Con la stessa chiave nello stesso momento esce lo stesso codice di 6 cifre, anche senza collegarsi tra loro; dopo 30 secondi cambia; con una chiave diversa esce un codice diverso.</div>
+      <div class="card soft"><p class="tag">Sfida</p><p class="small">Unisci i due programmi: dopo la password giusta, login.py chiede anche il codice e lo confronta con codice(CHIAVE, finestra).</p></div>
+    </div>
+  </div>
+  <aside class="notes">Verificati con python3 (login.py con tre prove; codice.py stampa 6 cifre). Se con la stessa chiave i codici sono diversi: gli orologi dei due PC non sono sincronizzati (ora automatica di Windows) oppure siete a cavallo di due finestre di 30 secondi: riprovate. codice.py è una versione semplificata dell'idea; le app vere usano lo standard TOTP. Sfida: str(codice(CHIAVE, finestra)).zfill(6) == input("Codice: "), da mettere dentro l'if della password giusta.</aside>
+</section>
+
+<section class="slide lab" data-rif="12">
+  <p class="lab-tag">Al computer <span class="time">· 25 minuti</span></p>
+  <p class="liv" data-l="3">Avanzato · Laboratorio</p>
+  <h2>La firma giocattolo in Calc e in Python</h2>
+  <div class="cols-2">
+    <ol class="steps small">
+      <li>In Calc: in B1 <b>33</b> (il numero n), in B2 <b>3</b> (chiave pubblica), in B3 <b>7</b> (chiave privata), in B5 l'impronta <b>9</b>.</li>
+      <li>Firma in B6: <code>=RESTO(POTENZA(B5;B3);B1)</code>. Verifica in B7: <code>=RESTO(POTENZA(B6;B2);B1)</code>.</li>
+      <li>Prova con le impronte 4 e 2. Salva come <b>firma-giocattolo.ods</b>.</li>
+      <li>In Python scrivi firma.py della slide 12 e aggiungi un for che firma e verifica tutte le impronte da 0 a 32.</li>
+    </ol>
+    <div class="stack">
+      <div class="check"><b>Controllo:</b> con impronta 9 la firma è 15 e la verifica torna 9; con 4 la firma è 16; con 2 è 29. Nel for la verifica stampa True per tutte le 33 impronte.</div>
+      <div class="card soft"><p class="tag">Sfida</p><p class="small">Fai il falsario: con un for prova tutte le firme da 0 a 32 e trova quella che la verifica accetta per l'impronta 5. Perché le chiavi vere hanno centinaia di cifre?</p></div>
+    </div>
+  </div>
+  <aside class="notes">Verificati con python3: pow(9, 7, 33) = 15, pow(4, 7, 33) = 16, pow(2, 7, 33) = 29; per tutte le impronte da 0 a 32 la verifica restituisce l'impronta di partenza. In Calc 9 alla 7 = 4&nbsp;782&nbsp;969 è ancora un numero esatto. Sfida: la firma 14 passa la verifica per l'impronta 5 (pow(14, 3, 33) = 5), ed è proprio pow(5, 7, 33): con numeri piccoli il falsario trova la firma provando. Con numeri di centinaia di cifre i tentativi sarebbero troppi.</aside>
+</section>
+
+<section class="slide lab" data-rif="5, 11, 15">
+  <p class="lab-tag">Compito di realtà <span class="time">· in coppia, 2 ore</span></p>
+  <p class="liv" data-l="4">Avanzato · Compito di realtà</p>
+  <h2>Il notaio digitale della classe</h2>
+  <div class="g" style="--c:2;grid-template-columns:1.1fr 1fr">
+    <div class="col">
+      <p class="small">La classe organizza un'uscita didattica e vuole essere sicura che il programma della giornata (orari, luogo di ritrovo) non venga cambiato di nascosto. Voi fate da «notai»: registrate l'impronta del programma e preparate per le famiglie una guida per entrare in sicurezza nei servizi online.</p>
+      <ol class="steps small">
+        <li><b>Fate (pratica)</b>: un programma Python con un menu: registra l'impronta di un testo, verifica se un testo è uguale a quello registrato, esci.</li>
+        <li><b>Scrivete (scritta)</b>: la guida in Writer, una pagina: fattori e verifica in due passaggi, SPID e CIE, codici da non dettare, la firma digitale in un disegno.</li>
+        <li><b>Discutete (orale)</b>: spiegate perché basta l'impronta per scoprire una modifica, e con quali chiavi si firma e si verifica.</li>
+      </ol>
+    </div>
+    <div class="col">
+      <table class="data compact">
+        <tr><th>Pratica · programma</th><th>Punti</th></tr>
+        <tr><td>Menu e impronte corretti</td><td class="mono">2</td></tr>
+        <tr><td>Scopre anche una modifica di un carattere</td><td class="mono">2</td></tr>
+      </table>
+      <table class="data compact">
+        <tr><th>Scritta · guida</th><th>Punti</th></tr>
+        <tr><td>Contenuti corretti e disegno giusto</td><td class="mono">2</td></tr>
+        <tr><td>Chiara per chi non sa di informatica</td><td class="mono">1</td></tr>
+      </table>
+      <table class="data compact">
+        <tr><th>Orale · spiegazione</th><th>Punti</th></tr>
+        <tr><td>Spiega impronta, firma e verifica</td><td class="mono">2</td></tr>
+        <tr><td>Usa i termini giusti</td><td class="mono">1</td></tr>
+      </table>
+    </div>
+  </div>
+  <aside class="notes">Tre valutazioni separate: pratica (4 punti), scritta (3), orale (3), in decimi. Prova di riferimento verificata con python3: «Ritrovo alle 8:00 davanti alla scuola» ha un'impronta che inizia con a50aa9573b06424f; con 9:00 al posto di 8:00 inizia con dd8527370e673461. Menu: un while True con input della scelta e break (lezione 27); la verifica confronta impronta(testo) con quella salvata in una variabile. Livelli: base (6) calcola e confronta un'impronta; intermedio (7-8) menu completo e guida corretta; avanzato (9-10) aggiunge la firma giocattolo dell'impronta ridotta, int(imp, 16) % 33, e spiega con precisione. Niente dati personali nella guida e nei testi di prova.</aside>
+</section>
+
+<section class="slide" data-rif="18">
+  <p class="liv" data-l="1">Base · Biglietto d'uscita</p>
+  <h2>Trascina le parole prima di uscire</h2>
+  <div class="puzzle-trascina" data-id="info-autenticazione-uscita" data-extra="autorizzazione|pubblica">
+    <p>Dimostrare di essere chi dici di essere si chiama <span class="slot" data-risposta="autenticazione"></span>.</p>
+    <p>Il telefono con l'app è un fattore di tipo «qualcosa che <span class="slot" data-risposta="hai"></span>».</p>
+    <p>Un sito serio conserva l'<span class="slot" data-risposta="impronta"></span> della password, non la password.</p>
+    <p>Per firmare un documento si usa la propria chiave <span class="slot" data-risposta="privata"></span>.</p>
+    <p>Il documento che lega una chiave pubblica a una persona è il <span class="slot" data-risposta="certificato"></span>.</p>
+  </div>
+  <div class="timer" data-min="3"></div>
+  <aside class="notes">Tre minuti. Distrattori: autorizzazione (che cosa puoi fare, non chi sei) e pubblica (serve a verificare, non a firmare). Chi sbaglia la quarta va ripreso sul quiz 8.</aside>
+</section>
+
+<script src="percorso.js"></script>
+</body>
+</html>

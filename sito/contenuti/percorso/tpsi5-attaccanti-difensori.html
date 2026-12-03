@@ -1,0 +1,404 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Attaccanti e difensori · Novaula</title>
+<link rel="stylesheet" href="percorso.css">
+</head>
+<body data-accent="rosa" data-esercizi="tpsi5-attaccanti-difensori-esercizi.html">
+
+<section class="slide cover">
+  <p class="kicker">TPSI · Cybersecurity · Lezione 2 di 3</p>
+  <h1>Attaccanti<br>e difensori</h1>
+  <div class="g" style="--c:2;gap:40px;max-width:1560px">
+    <p class="lead">Dietro ogni attacco c'è qualcuno con un motivo, un'organizzazione e un metodo; dietro ogni difesa c'è una squadra con ruoli, strumenti e tempi precisi. Conoscere come si muove l'avversario serve a spezzare l'attacco il prima possibile, e a reagire bene quando l'allarme è vero.</p>
+    <div class="card" style="background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.12);color:var(--night-ink)">
+      <p class="tag" style="color:var(--hl)">Alla fine della lezione saprai</p>
+      <ul class="points small">
+        <li>riconoscere i profili degli attaccanti e che cosa li muove</li>
+        <li>spiegare come funziona il ransomware «come servizio»</li>
+        <li>descrivere un attacco con la Cyber Kill Chain e con MITRE ATT&amp;CK</li>
+        <li>distinguere red, blue e purple team e i ruoli di un SOC</li>
+        <li>seguire le sei fasi della risposta a un incidente</li>
+        <li>rispettare i tempi di notifica di NIS2 e GDPR</li>
+      </ul>
+    </div>
+  </div>
+  <aside class="notes">Durata: 4 ore più gli esercizi. Copre gli argomenti classici «Attaccanti: i cybercriminali» (profili, cappelli, codice penale, RaaS, ingegneria sociale, Cyber Kill Chain, MITRE ATT&amp;CK) e «Difensori: gli esperti di cybersecurity» (profili ECSF, red, blue e purple team, SOC, SIEM e SOAR, falsi positivi e negativi, risposta agli incidenti, notifiche NIS2 e GDPR, percorsi dopo il diploma). Le singole tecniche di attacco e di difesa sono già state viste in «Cybersecurity: attacchi e difese»: qui si guarda chi le usa e come si organizza. Divisione consigliata: ora 1 slide 2-6 con il laboratorio 16; ora 2 slide 7-10 con il laboratorio 17; ora 3 slide 11-13 con il laboratorio 18; ora 4 slide 14-18 e avvio del compito di realtà. Regola da dire subito e ripetere: queste tecniche si studiano per difendersi; provarle su sistemi altrui senza autorizzazione scritta è reato. Lezione precedente: «Principi di sicurezza e cybersecurity aziendale». Dopo questa lezione: «Network e Web App Security, Capture the Flag».</aside>
+</section>
+
+<section class="slide" data-es="1">
+  <div class="head"><p class="kicker">Da dove ripartiamo</p><h2>Il registro di Verdeluce dice che cosa proteggere; ora guardiamo chi attacca davvero e chi lavora per fermarlo</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1.1fr 1fr">
+    <div class="col">
+      <table class="data compact">
+        <tr><th>Rischio di Verdeluce</th><th>R</th><th>La domanda di oggi</th></tr>
+        <tr><td>R1 · Phishing sulle caselle</td><td class="mono"><b>16</b></td><td>chi manda quelle mail, e perché?</td></tr>
+        <tr><td>R2 · Ransomware sul server</td><td class="mono"><b>15</b></td><td>come entra, e quanto tempo resta dentro?</td></tr>
+        <tr><td>R3 · SQL injection sul database</td><td class="mono">10</td><td>chi se ne accorge, e in quanto tempo?</td></tr>
+      </table>
+      <p class="small">I rapporti annuali del <b>Clusit</b> classificano la grande maggioranza degli incidenti gravi noti come <b>cybercrime</b>: attacchi per denaro, non per sfida.</p>
+    </div>
+    <div class="col">
+      <div class="card soft"><p class="tag">Che cosa sappiamo già</p><p class="small">Le tecniche: phishing, malware, password, DDoS, SQL injection. Le difese: MFA, aggiornamenti, backup 3-2-1. Principi, rischio, NIST CSF, NIS2.</p></div>
+      <div class="card soft"><p class="tag">Che cosa manca</p><p class="small">Chi sta dall'altra parte, come combina le tecniche in un attacco, e come una squadra di difesa rileva, risponde e avvisa le autorità in tempo.</p></div>
+    </div>
+  </div>
+  <aside class="notes">Il Clusit è l'Associazione Italiana per la Sicurezza Informatica e pubblica ogni anno un rapporto sugli incidenti gravi noti. Le percentuali esatte cambiano: se si vogliono citare, prenderle dall'ultimo rapporto. Gli incidenti causati da insider sono probabilmente sottostimati, perché raramente diventano pubblici. Regola di questa lezione e della prossima: tutto ciò che vediamo degli attaccanti serve a riconoscerli e a fermarli; nessuna prova si fa su sistemi che non sono nostri. Esercizio 1.</aside>
+</section>
+
+<section class="slide" data-es="2, 15">
+  <div class="head"><p class="kicker">Attaccanti · I profili</p><h2>Non esiste «l'hacker»: esistono avversari diversi, con motivi, risorse e pazienza diversi</h2></div>
+  <table class="data compact">
+    <tr><th>Profilo</th><th>Che cosa lo muove</th><th>Risorse e pazienza</th><th>Che cosa fa di solito</th></tr>
+    <tr><td><b>Script kiddie</b></td><td>curiosità, sfida, notorietà</td><td>strumenti già pronti, poca competenza</td><td>prova attacchi trovati in rete su chi capita</td></tr>
+    <tr><td><b>Cybercriminale</b></td><td>denaro</td><td>organizzazioni con ruoli e «fornitori»</td><td>ransomware, frodi, furto di dati da rivendere</td></tr>
+    <tr><td><b>Hacktivista</b></td><td>ideologia, protesta</td><td>gruppi aperti, molti volontari</td><td>DDoS, siti deturpati, documenti pubblicati</td></tr>
+    <tr><td><b>Gruppo statale (APT)</b></td><td>spionaggio, sabotaggio, influenza</td><td>altissime: mesi di lavoro, falle sconosciute</td><td>resta nascosto nella rete a lungo</td></tr>
+    <tr><td><b>Insider</b></td><td>vendetta, denaro, o un semplice errore</td><td>accessi legittimi dall'interno</td><td>usa permessi mai revocati, sbaglia un invio</td></tr>
+  </table>
+  <div class="g" style="--c:2">
+    <div class="def" data-label="APT · Advanced Persistent Threat">Avanzata per competenze e strumenti, persistente perché resta a lungo, minaccia con un obiettivo preciso.</div>
+    <div class="callout small" style="align-self:center">I confini sono sfumati: alcuni gruppi statali fanno anche crimine per finanziarsi. Le attribuzioni a uno Stato sono dichiarazioni di governi e aziende, non sentenze.</div>
+  </div>
+  <aside class="notes">Nomi noti, da citare con prudenza. LockBit: uno dei gruppi ransomware più attivi tra il 2020 e il 2024; a febbraio 2024 l'operazione internazionale Cronos, guidata dalla National Crime Agency britannica con FBI ed Europol, ne ha sequestrato l'infrastruttura. NoName057(16): dal 2022 rivendica DDoS contro siti di paesi che sostengono l'Ucraina, Italia compresa. Lazarus Group: attribuito dai governi USA e di altri paesi alla Corea del Nord, noto per furti di criptovalute. Stuxnet (scoperto nel 2010): sabotaggio delle centrifughe di Natanz, attribuito da molti analisti a Stati, mai rivendicato ufficialmente. L'insider involontario non è un criminale, ma il risultato può essere lo stesso. Esercizi 2 e 15.</aside>
+</section>
+
+<section class="slide" data-es="3">
+  <div class="head"><p class="kicker">Il colore del cappello</p><h2>Stesse competenze, scelte diverse: a separare chi difende da chi commette un reato è l'autorizzazione</h2></div>
+  <div class="g" style="--c:3">
+    <div class="card soft"><p class="tag">White hat</p><p class="small">Lavora con l'<b>autorizzazione scritta</b> del proprietario: penetration test con contratto, bug bounty, ricerca con divulgazione responsabile.</p></div>
+    <div class="card soft"><p class="tag">Grey hat</p><p class="small">Entra senza permesso, poi magari avvisa. Anche con buone intenzioni, in Italia l'accesso resta un <b>reato</b>.</p></div>
+    <div class="card soft"><p class="tag">Black hat</p><p class="small">Attacca per profitto o per danneggiare: è il cybercriminale di questa lezione.</p></div>
+  </div>
+  <div class="g" style="--c:2;grid-template-columns:1.3fr 1fr">
+    <table class="data compact">
+      <tr><th>Codice penale</th><th>Reato</th></tr>
+      <tr><td><b>Art. 615-ter</b></td><td>accesso abusivo a un sistema informatico protetto, anche senza rubare o rompere nulla</td></tr>
+      <tr><td><b>Art. 615-quater</b></td><td>procurarsi o diffondere abusivamente password e codici di accesso</td></tr>
+      <tr><td><b>Art. 635-bis</b></td><td>danneggiamento di dati e programmi</td></tr>
+      <tr><td><b>Art. 640-ter</b></td><td>frode informatica</td></tr>
+    </table>
+    <div class="callout hl small" style="align-self:center">Studiare un attacco è lecito. Provarlo su un sistema che non è tuo, senza un permesso scritto, no: nemmeno per «vedere se funziona» o per avvisare dopo.</div>
+  </div>
+  <aside class="notes">Il nome viene dai vecchi film western: i buoni con il cappello bianco, i cattivi con quello nero. La parola «hacker» in origine (MIT, anni Sessanta) indicava chi esplora i sistemi con creatività; il significato negativo è arrivato dopo. Gli articoli sono stati introdotti soprattutto dalla legge 547/1993 e modificati più volte; la legge 90/2024 ha inasprito diverse pene. Non serve ricordare le pene: serve sapere che anche il solo accesso senza autorizzazione è reato, e che detenere password altrui lo è a sua volta. Nella lezione 3 questa regola vale per le CTF: si attaccano solo bersagli costruiti apposta. Esercizio 3.</aside>
+</section>
+
+<section class="slide" data-es="4">
+  <div class="head"><p class="kicker">Il crimine come servizio</p><h2>Il ransomware oggi è un'industria: chi scrive il malware non è chi entra nella rete, e ognuno prende la sua parte</h2></div>
+  <div class="flow" style="gap:20px;font-size:21px">
+    <div class="card soft"><b>Broker di accessi</b><span>vende password o accessi già ottenuti a reti aziendali</span></div>
+    <div class="card fill"><b>Affiliato</b><span>entra, esplora la rete, ruba i dati, lancia la cifratura</span></div>
+    <div class="card soft"><b>Sviluppatori RaaS</b><span>malware, portale per i riscatti, sito dove pubblicare i dati</span></div>
+    <div class="card soft"><b>Riciclaggio</b><span>ripulisce i pagamenti in criptovaluta</span></div>
+  </div>
+  <div class="g" style="--c:2">
+    <div class="col">
+      <div class="def" data-label="RaaS · Ransomware as a Service">Gli sviluppatori «affittano» il ransomware agli affiliati e trattengono una percentuale di ogni riscatto. Specializzazione e divisione del lavoro: per attaccare basta molta meno competenza.</div>
+    </div>
+    <div class="col">
+      <p class="small"><b>Condotto da persone:</b> l'affiliato resta nella rete giorni o settimane, cerca i backup, copia i dati e solo alla fine cifra. È il tempo in cui il difensore può accorgersene.</p>
+      <p class="small"><b>Doppia estorsione:</b> «paga, o pubblichiamo i dati». Il backup salva i file, non la riservatezza.</p>
+    </div>
+  </div>
+  <aside class="notes">È lo stesso modello del software as a service, applicato al crimine. Le forze dell'ordine colpiscono i «servizi» centrali (infrastruttura, riciclaggio) per fermare molti affiliati insieme, come nell'operazione Cronos contro LockBit (febbraio 2024). Le percentuali di spartizione dichiarate variano tra i gruppi: non serve citarle. WannaCry (2017) era davvero un worm che si diffondeva da solo; la gran parte del ransomware degli ultimi anni è invece «human-operated». Pagare il riscatto non garantisce di riavere i dati né che non vengano pubblicati, e finanzia il prossimo attacco. Esercizio 4.</aside>
+</section>
+
+<section class="slide" data-es="16">
+  <div class="head"><p class="kicker">La persona, prima del computer</p><h2>Molti attacchi non forzano un computer: ingannano una persona, e oggi l'inganno ha anche voce e volto</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1fr 1.05fr">
+    <div class="col">
+      <p class="cit">«Il fattore umano è davvero l'anello più debole della sicurezza.» <span>Kevin Mitnick, L'arte dell'inganno, 2002</span></p>
+      <div class="card soft"><p class="tag">Il caso Arup, 2024</p><p class="small">Un dipendente della sede di Hong Kong della società di ingegneria trasferisce circa 25 milioni di dollari dopo una videochiamata in cui il direttore finanziario e i colleghi erano <b>deepfake</b> generati con l'AI.</p></div>
+    </div>
+    <div class="col">
+      <div class="def" data-label="Ingegneria sociale">Manipolare una persona perché faccia qualcosa che aiuta l'attaccante: aprire un file, dare una password, fare un bonifico. Leve tipiche: urgenza, autorità, paura, curiosità.</div>
+      <div class="esempio">
+        <p class="es-tit">La difesa che regge anche ai deepfake</p>
+        <ol>
+          <li>Ogni richiesta di pagamento insolita si verifica <b>fuori banda</b>: si richiama a un numero già noto.</li>
+          <li>Sopra una soglia servono <b>due approvazioni</b>.</li>
+          <li>Chi segnala un dubbio viene ringraziato, mai rimproverato.</li>
+        </ol>
+        <p class="es-ris">La procedura non si fida della faccia sullo schermo</p>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">Citazione: traduzione nostra da «The Art of Deception» (2002), scritto da Mitnick con William L. Simon: «the human factor is truly security's weakest link». Mitnick, condannato negli anni Novanta, è diventato poi consulente di sicurezza; è morto nel 2023. Caso Arup: riportato dalla polizia di Hong Kong a febbraio 2024 senza il nome dell'azienda, confermato da Arup a maggio 2024; circa 200 milioni di dollari di Hong Kong. Anche gli attaccanti usano l'AI: a febbraio 2024 Microsoft e OpenAI hanno descritto gruppi legati a Stati che usavano i modelli linguistici per tradurre, scrivere e-mail credibili e correggere script; un aiuto, non una superarma, e le difese di base funzionano ancora. Laboratorio 16: un comando codificato, come lo vede un analista.</aside>
+</section>
+
+<section class="slide" data-es="5, 6">
+  <div class="head"><p class="kicker">Le fasi di un attacco</p><h2>La Cyber Kill Chain divide un attacco in sette fasi: il difensore vince se ne spezza una, e prima la spezza meglio è</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1.25fr 1fr">
+    <table class="data compact">
+      <tr><th>Fase</th><th>Che cosa fa l'attaccante</th><th>Come si spezza</th></tr>
+      <tr><td><b>1 · Ricognizione</b></td><td>raccoglie informazioni sul bersaglio</td><td>pubblicare meno dettagli interni</td></tr>
+      <tr><td><b>2 · Armamento</b></td><td>prepara l'arma, per esempio un documento con macro</td><td>threat intelligence</td></tr>
+      <tr><td><b>3 · Consegna</b></td><td>la recapita: e-mail, link, chiavetta</td><td>filtro della posta</td></tr>
+      <tr><td><b>4 · Sfruttamento</b></td><td>una falla, o una persona, fa partire il codice</td><td>aggiornamenti, macro bloccate</td></tr>
+      <tr><td><b>5 · Installazione</b></td><td>lascia un accesso che sopravvive al riavvio</td><td>EDR, minimo privilegio</td></tr>
+      <tr><td><b>6 · Comando e controllo</b></td><td>il malware contatta l'attaccante</td><td>firewall in uscita, DNS filtrato</td></tr>
+      <tr><td><b>7 · Azioni sull'obiettivo</b></td><td>furto di dati, cifratura, sabotaggio</td><td>backup offline, cifratura dei dati</td></tr>
+    </table>
+    <div class="col">
+      <div class="def" data-label="Cyber Kill Chain">Modello pubblicato nel 2011 da ricercatori di Lockheed Martin, preso dal linguaggio militare: un attacco è una catena, e basta un anello rotto.</div>
+      <p class="small">L'<b>armamento</b> avviene sui computer dell'attaccante: il difensore quasi non lo vede, e lo combatte solo conoscendo in anticipo gli strumenti dei gruppi.</p>
+      <div class="callout small">Limite: è lineare e centrata sul malware. Racconta male un insider o un attacco fatto solo con password rubate. Per questo si usa insieme a MITRE ATT&amp;CK.</div>
+    </div>
+  </div>
+  <aside class="notes">Autori: Hutchins, Cloppert e Amin (Lockheed Martin, 2011). Nomi originali: Reconnaissance, Weaponization, Delivery, Exploitation, Installation, Command and Control, Actions on Objectives. Esempio di anello spezzato su larga scala: dal 2022 Microsoft blocca di default le macro nei file Office scaricati da Internet, e gli attaccanti hanno dovuto cambiare formato. Esercizi 5 e 6.</aside>
+</section>
+
+<section class="slide">
+  <div class="head"><p class="kicker">Esempio svolto · Verdeluce</p><h2>Un attacco a Verdeluce, fase per fase: l'anello più facile da spezzare arriva presto</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1.3fr 1fr">
+    <table class="data compact">
+      <tr><th>Fase</th><th>Che cosa succede</th></tr>
+      <tr><td>1 · Ricognizione</td><td>sul sito trova l'indirizzo ordini@ e il nome del fornitore di vasi</td></tr>
+      <tr><td>2 · Armamento</td><td>prepara un finto ordine compresso con un collegamento malevolo</td></tr>
+      <tr><td>3 · Consegna</td><td>la mail arriva «dal fornitore» all'ufficio acquisti</td></tr>
+      <tr><td>4 · Sfruttamento</td><td>l'impiegato apre il file e il codice parte</td></tr>
+      <tr><td>5 · Installazione</td><td>un programma si riavvia a ogni accensione del PC</td></tr>
+      <tr><td>6 · Comando e controllo</td><td>ogni ora contatta un server esterno per ricevere ordini</td></tr>
+      <tr><td>7 · Azioni</td><td>dopo dieci giorni copia il database clienti e cifra il server del sito</td></tr>
+    </table>
+    <div class="esempio">
+      <p class="es-tit">Dove conviene spezzare la catena?</p>
+      <ol>
+        <li>Fase 3: il filtro della posta blocca gli allegati compressi con collegamenti eseguibili.</li>
+        <li>Fase 4: l'impiegato, formato, segnala la mail strana invece di aprirla.</li>
+        <li>Fase 6: il firewall blocca le connessioni in uscita verso destinazioni sconosciute.</li>
+        <li>Dieci giorni dentro: tempo prezioso per un sistema che rileva.</li>
+      </ol>
+      <p class="es-ris">Più difese su fasi diverse: se una cede, la successiva ferma l'attacco</p>
+    </div>
+  </div>
+  <aside class="notes">Caso inventato, costruito sul rischio R2 della lezione 1. È la difesa in profondità vista in «Cybersecurity: attacchi e difese», letta lungo la catena. I dieci giorni tra l'ingresso e la cifratura sono tipici del ransomware condotto da persone (slide 5): è il tempo in cui un SOC, interno o esterno, può accorgersene. Il backup offline non spezza nessun anello prima della fase 7, ma riduce l'impatto (lezione 1). Il laboratorio 17 fa lo stesso lavoro su un altro caso, aggiungendo le tecniche ATT&amp;CK.</aside>
+</section>
+
+<section class="slide" data-es="7, 17">
+  <div class="head"><p class="kicker">Il vocabolario comune</p><h2>MITRE ATT&amp;CK descrive il «perché» e il «come» degli attacchi reali con tattiche e tecniche numerate</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1fr 1.1fr">
+    <div class="col">
+      <div class="def" data-label="MITRE ATT&amp;CK">Base di conoscenza pubblica e gratuita dei comportamenti di attaccanti reali, osservati negli incidenti. La matrice Enterprise ha <b>14 tattiche</b>, da Reconnaissance a Impact.</div>
+      <ul class="points small">
+        <li><b>Tattica:</b> l'obiettivo del momento (entrare, restare, muoversi…)</li>
+        <li><b>Tecnica:</b> il modo per ottenerlo, con un codice: T1566 Phishing</li>
+        <li><b>Sotto-tecnica:</b> T1566.001, allegato di spear phishing</li>
+        <li>Per ogni tecnica: gruppi che la usano, come rilevarla, mitigazioni</li>
+      </ul>
+    </div>
+    <div class="col">
+      <table class="data compact">
+        <tr><th>Tattica</th><th>Tecnica d'esempio</th></tr>
+        <tr><td>Initial Access</td><td><b>T1566</b> Phishing</td></tr>
+        <tr><td>Credential Access</td><td><b>T1110</b> Brute Force</td></tr>
+        <tr><td>Lateral Movement</td><td><b>T1021</b> Remote Services</td></tr>
+        <tr><td>Exfiltration</td><td><b>T1567</b> Exfiltration Over Web Service</td></tr>
+        <tr><td>Impact</td><td><b>T1486</b> Data Encrypted for Impact</td></tr>
+      </table>
+      <div class="callout hl small">Kill chain: la storia in sette capitoli. ATT&amp;CK: il dizionario di tutte le mosse. Red team e blue team usano gli stessi codici.</div>
+    </div>
+  </div>
+  <aside class="notes">ATT&amp;CK = Adversarial Tactics, Techniques, and Common Knowledge, curato da MITRE, organizzazione statunitense senza scopo di lucro che gestisce anche il programma CVE. Le 14 tattiche Enterprise: Reconnaissance, Resource Development, Initial Access, Execution, Persistence, Privilege Escalation, Defense Evasion, Credential Access, Discovery, Lateral Movement, Collection, Command and Control, Exfiltration, Impact. Il sito attack.mitre.org è pubblico e non richiede account. Una tecnica può servire a più tattiche: T1078 Valid Accounts compare in Initial Access, Persistence, Privilege Escalation e Defense Evasion. I codici e i nomi vengono aggiornati con le nuove versioni: verificare sul sito il giorno prima. Esercizio 7, laboratorio 17.</aside>
+</section>
+
+<section class="slide">
+  <div class="head"><p class="kicker">Esempio svolto su un caso nuovo</p><h2>Un account di gioco rubato, letto con le tattiche di ATT&amp;CK: anche un furto piccolo segue lo stesso schema</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1.2fr 1fr">
+    <table class="data compact">
+      <tr><th>Che cosa succede</th><th>Tattica</th></tr>
+      <tr><td>Il profilo pubblico mostra nickname, gioco e server della squadra</td><td>Reconnaissance</td></tr>
+      <tr><td>Arriva un messaggio privato: «skin gratis, accedi da qui»</td><td>Initial Access · phishing</td></tr>
+      <tr><td>La pagina falsa chiede password e codice di verifica, e li usa subito</td><td>Credential Access</td></tr>
+      <tr><td>L'attaccante cambia e-mail e password dell'account</td><td>Persistence</td></tr>
+      <tr><td>Dall'account parte lo stesso link a tutti gli amici</td><td>Lateral Movement</td></tr>
+      <tr><td>Gli oggetti dell'inventario vengono venduti</td><td>Impact</td></tr>
+    </table>
+    <div class="esempio">
+      <p class="es-tit">Dove si ferma</p>
+      <ol>
+        <li>Mai un login da un link arrivato in chat: si apre l'app o si scrive l'indirizzo.</li>
+        <li>Il password manager non compila la password su un dominio falso: è un campanello.</li>
+        <li>Una passkey o una chiavetta non funzionano sul sito falso.</li>
+        <li>Codici di recupero conservati: si riprende l'account senza attese.</li>
+      </ol>
+      <p class="es-ris">Il punto più economico è il secondo: il link non si apre</p>
+    </div>
+  </div>
+  <aside class="notes">Caso generico e inventato, nessun gioco reale nominato. È la stessa struttura di un attacco a un'azienda, in piccolo: ricognizione su informazioni pubbliche, accesso con phishing, furto delle credenziali, persistenza, diffusione ai contatti, danno. Il codice di verifica via SMS o app non ferma un phishing in tempo reale: la pagina falsa lo inoltra subito al sito vero. Le passkey invece sono legate al dominio e non funzionano su un sito falso: si approfondiscono in Cybersecurity avanzata. Un furto di account è anche un reato: si denuncia alla Polizia Postale.</aside>
+</section>
+
+<section class="slide" data-es="8">
+  <div class="head"><p class="kicker">Difensori · I ruoli</p><h2>Chi difende lavora in squadra: profili tecnici, gestionali e legali, e team rossi e blu che si allenano insieme</h2></div>
+  <div class="g" style="--c:3">
+    <div class="card soft"><p class="tag">Red team</p><p class="small">Simula un attaccante reale con <b>autorizzazione scritta</b> e regole d'ingaggio. Ha un obiettivo e cerca di non farsi scoprire.</p></div>
+    <div class="card soft"><p class="tag">Blue team</p><p class="small">Difende ogni giorno: monitora, rileva, risponde, migliora le configurazioni.</p></div>
+    <div class="card soft"><p class="tag">Purple team</p><p class="small">Rossi e blu lavorano insieme: ogni tecnica provata diventa una regola di rilevamento.</p></div>
+  </div>
+  <div class="g" style="--c:2;grid-template-columns:1.1fr 1fr">
+    <div class="col">
+      <div class="def" data-label="ECSF · European Cybersecurity Skills Framework">Pubblicato dall'agenzia europea <b>ENISA</b> nel 2022: descrive <b>12 profili</b>, dal CISO all'Incident Responder, dal Penetration Tester al Digital Forensics Investigator, fino a ruoli legali e di formazione.</div>
+    </div>
+    <div class="col">
+      <p class="small"><b>Penetration test:</b> cerca più falle possibile in un perimetro concordato, in poco tempo. <b>Bug bounty:</b> un'azienda paga chi segnala falle in modo responsabile, secondo regole pubblicate.</p>
+      <p class="small"><b>CISO:</b> dirige la sicurezza e porta i rischi alla direzione. Il <b>DPO</b> del GDPR è un'altra figura, legata ai dati personali.</p>
+    </div>
+  </div>
+  <aside class="notes">I 12 profili ECSF: CISO, Incident Responder, Legal Policy and Compliance Officer, Threat Intelligence Specialist, Cybersecurity Architect, Cybersecurity Auditor, Cybersecurity Educator, Cybersecurity Implementer, Cybersecurity Researcher, Cyber Risk Manager, Digital Forensics Investigator, Penetration Tester. Per ogni profilo l'ECSF descrive missione, compiti e competenze: utile anche per l'orientamento. Il red team mette alla prova il blue team: le regole d'ingaggio dicono che cosa è permesso, quando e chi avvisare; senza autorizzazione scritta è reato (slide 4). Il purple team usa spesso ATT&amp;CK come elenco comune di tecniche da provare. Percorsi dopo il diploma: lauree in informatica o ingegneria informatica con curriculum di sicurezza, ITS Academy del settore ICT, certificazioni professionali quando c'è una base, e l'allenamento con le CTF della lezione 3. Un mestiere nuovo: l'AI red teamer, che cerca di far rompere le regole a un modello di AI. Esercizio 8.</aside>
+</section>
+
+<section class="slide" data-es="9">
+  <div class="head"><p class="kicker">Il centro operativo</p><h2>Un SOC raccoglie i log di tutta l'azienda, li correla in allarmi e li fa esaminare da analisti a più livelli</h2></div>
+  <div class="flow" style="gap:20px;font-size:21px">
+    <div class="card soft"><b>Fonti</b><span>log di firewall, server, VPN, EDR, posta, cloud</span></div>
+    <div class="card fill"><b>SIEM</b><span>raccoglie, normalizza, correla, genera allarmi</span></div>
+    <div class="card soft"><b>Analisti L1 · L2 · L3</b><span>smistamento, indagine, casi complessi e caccia</span></div>
+    <div class="card soft"><b>SOAR</b><span>automatizza i playbook: blocca un IP, isola un PC</span></div>
+  </div>
+  <div class="g" style="--c:2">
+    <div class="col">
+      <div class="def" data-label="Falso positivo · falso negativo">Falso positivo: un allarme senza attacco. Falso negativo: un attacco <b>senza allarme</b>, il caso più pericoloso perché nessuno lo vede.</div>
+      <p class="small">Abbassare la soglia riduce i falsi negativi ma aumenta i falsi positivi, e troppi allarmi stancano gli analisti.</p>
+    </div>
+    <div class="col">
+      <p class="small"><b>MTTD:</b> tempo medio per rilevare un incidente. <b>MTTR:</b> tempo medio per rispondere e risolvere. Più sono bassi, meno dura l'attaccante nella rete.</p>
+      <p class="nota-ai">Un assistente AI nel SOC riassume un allarme e suggerisce i passi successivi. Ma può sbagliare con sicurezza, e un log può contenere testo scritto apposta per ingannarlo (prompt injection): la decisione resta all'analista.</p>
+    </div>
+  </div>
+  <aside class="notes">SOC = Security Operations Center: interno o servizio esterno (MSSP), che per molte PMI come Verdeluce è l'unica scelta sostenibile. SIEM = Security Information and Event Management; SOAR = Security Orchestration, Automation and Response; EDR = Endpoint Detection and Response. Il threat hunter non aspetta l'allarme: parte da un'ipotesi e cerca nei dati, per trovare i falsi negativi. Una storia da raccontare: nel 1986 Clifford Stoll, al Lawrence Berkeley Laboratory, indagando su un ammanco di 75 centesimi nella contabilità del tempo macchina scoprì un intruso che rivendeva informazioni al KGB; lo racconta in «The Cuckoo's Egg» (1989). Aveva fatto, senza nome, monitoraggio dei log, caccia e una trappola con file falsi. Nel laboratorio 18 la soglia è 3: con soglia 1 anche chi sbaglia la password una volta diventa un allarme, cioè un falso positivo. Esercizio 9.</aside>
+</section>
+
+<section class="slide" data-es="12, 18">
+  <div class="head"><p class="kicker">Esempio svolto · Una regola del SIEM</p><h2>Una regola semplice trasforma nove righe di log in due allarmi, e distingue un tentativo fallito da un'intrusione riuscita</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1fr 1.1fr">
+    <div class="col">
+      <pre class="code" style="font-size:20px;line-height:1.45;padding:12px 18px"><span class="c">ora      esito utente    ip</span>
+03:10:02 FAIL  admin     203.0.113.7
+03:10:03 FAIL  admin     203.0.113.7
+03:10:04 FAIL  root      203.0.113.7
+03:10:05 OK    admin     203.0.113.7
+08:01:10 FAIL  magazzino 198.51.100.20
+08:01:25 OK    magazzino 198.51.100.20
+09:15:00 FAIL  test      192.0.2.44
+09:15:01 FAIL  test      192.0.2.44
+09:15:02 FAIL  guest     192.0.2.44</pre>
+      <p class="small">Regola: <b>almeno 3 accessi falliti</b> dallo stesso indirizzo.</p>
+    </div>
+    <div class="esempio">
+      <p class="es-tit">Il ragionamento della regola, riga per riga</p>
+      <ol>
+        <li>Conta i FAIL per indirizzo IP.</li>
+        <li>203.0.113.7: 3 falliti, poi un OK come admin. Qualcuno ha indovinato: <b>allarme alto</b>.</li>
+        <li>198.51.100.20: un errore e poi l'accesso. Una password sbagliata: nessun allarme.</li>
+        <li>192.0.2.44: 3 falliti e nessun accesso: <b>allarme medio</b>, tentativo in corso.</li>
+      </ol>
+      <p class="es-ris">2 allarmi: il primo va all'analista subito, alle 3 di notte</p>
+    </div>
+  </div>
+  <aside class="notes">Gli indirizzi sono negli intervalli riservati alla documentazione (RFC 5737): non appartengono a nessuno. Accessi falliti su admin, root, test e guest sono il segno di un attacco a forza bruta o con password comuni (T1110). L'accesso riuscito alle 3 di notte come admin è il caso peggiore: l'analista chiude la sessione, blocca l'account e verifica che cosa è stato fatto. Limiti della regola: un attaccante lento, che prova una password all'ora o da molti indirizzi diversi, non la fa scattare (falso negativo). Esercizio 12, laboratorio 18 (la regola in Java).</aside>
+</section>
+
+<section class="slide" data-es="10, 14, 19">
+  <div class="head"><p class="kicker">Quando l'allarme è vero</p><h2>La risposta a un incidente segue sei fasi, dalla preparazione alle lezioni apprese</h2></div>
+  <div class="flow" style="gap:12px;font-size:18px">
+    <div class="card soft"><b>Preparazione</b><span>piano, ruoli, contatti, esercitazioni</span></div>
+    <div class="card soft"><b>Identificazione</b><span>è un incidente? quanto grave? che cosa coinvolge?</span></div>
+    <div class="card fill"><b>Contenimento</b><span>isolare, bloccare, cambiare le password</span></div>
+    <div class="card soft"><b>Eradicazione</b><span>togliere malware, account creati, falla</span></div>
+    <div class="card soft"><b>Ripristino</b><span>ripartire da sistemi puliti, sorvegliando</span></div>
+    <div class="card soft"><b>Lezioni apprese</b><span>che cosa cambiamo perché non ricapiti</span></div>
+  </div>
+  <div class="g" style="--c:2">
+    <div class="esempio">
+      <p class="es-tit">Verdeluce: password inserita su una pagina falsa</p>
+      <ol>
+        <li>L'impiegato segnala la mail con il pulsante apposito.</li>
+        <li>Il tecnico conferma: la pagina era falsa, la password è stata inserita.</li>
+        <li>Password nuova, sessioni chiuse, MFA verificata.</li>
+        <li>Nei log: altri accessi con quell'account? Chi ha ricevuto la stessa mail?</li>
+      </ol>
+      <p class="es-ris">Prima si mette al sicuro l'account, poi si allarga l'indagine</p>
+    </div>
+    <div class="col">
+      <div class="callout hl small">Prima di spegnere o formattare un PC colpito si conservano le prove: copia dei log, immagine del disco, con l'hash che ne dimostra l'integrità.</div>
+      <p class="small">Il riscatto non si paga per scelta del tecnico: lo decide la direzione, con il legale, sapendo che pagare non garantisce nulla.</p>
+    </div>
+  </div>
+  <aside class="notes">Sono le sei fasi del modello SANS, ricordate con la sigla PICERL (Preparation, Identification, Containment, Eradication, Recovery, Lessons learned). La guida NIST SP 800-61, nella revisione 3 pubblicata nel 2025, raggruppa le attività in modo diverso e le collega alle funzioni del CSF 2.0 viste nella lezione 1. Le fasi non sono rigide: durante il contenimento si continua a indagare. Chiudere le sessioni è fondamentale: con il cookie di sessione rubato l'attaccante resta dentro anche dopo il cambio password. Lezioni apprese senza colpevolizzare: chi viene punito per una segnalazione la prossima volta tace. All'orale: elencare e giustificare le fasi su un caso concreto è una domanda tipica. Esercizi 10 e 14, compito di realtà (esercizio 19).</aside>
+</section>
+
+<section class="slide" data-es="11, 13">
+  <div class="head"><p class="kicker">Gli obblighi di legge</p><h2>Un incidente significativo fa partire l'orologio: 24 ore per il preallarme NIS2, 72 ore per il Garante se ci sono dati personali</h2></div>
+  <div class="g" style="--c:3">
+    <div class="card soft"><p class="tag">Entro 24 ore</p><p class="small"><b>Preallarme</b> al CSIRT Italia: c'è un incidente, forse doloso, forse con effetti su altri paesi.</p></div>
+    <div class="card soft"><p class="tag">Entro 72 ore</p><p class="small"><b>Notifica</b> con una prima valutazione: gravità, impatto, indicatori di compromissione.</p></div>
+    <div class="card soft"><p class="tag">Entro un mese</p><p class="small"><b>Relazione finale:</b> causa, misure adottate, effetti.</p></div>
+  </div>
+  <div class="g" style="--c:2;grid-template-columns:1.25fr 1fr">
+    <table class="data compact">
+      <tr><th></th><th>NIS2 · D.Lgs. 138/2024</th><th>GDPR · art. 33</th></tr>
+      <tr><td><b>Chi</b></td><td>soggetti essenziali e importanti</td><td>chiunque tratti dati personali</td></tr>
+      <tr><td><b>Che cosa</b></td><td>incidenti significativi sui servizi</td><td>violazioni dei dati personali</td></tr>
+      <tr><td><b>A chi</b></td><td>CSIRT Italia, presso l'ACN</td><td>Garante per la protezione dei dati</td></tr>
+      <tr><td><b>Quando</b></td><td>24 h, 72 h, un mese</td><td>entro 72 ore</td></tr>
+    </table>
+    <div class="col">
+      <p class="small">Le ore partono da quando si <b>viene a conoscenza</b> dell'incidente. Le due notifiche sono distinte: un ransomware con dati dei clienti può richiederle tutte e due.</p>
+      <div class="callout small">Verdeluce, fuori dalla NIS2, se le copiano il database clienti avvisa comunque il Garante entro 72 ore.</div>
+    </div>
+  </div>
+  <aside class="notes">Riferimenti: articolo 23 della direttiva NIS2, recepito dal D.Lgs. 138/2024; le notifiche vanno al CSIRT Italia tramite il portale dell'ACN, che può chiedere anche una relazione intermedia. Un incidente è «significativo» se ha causato o può causare gravi perturbazioni dei servizi o perdite finanziarie, o danni rilevanti ad altre persone; i criteri di dettaglio li definiscono l'ACN e gli atti di esecuzione europei. GDPR: la notifica al Garante si fa entro 72 ore dalla scoperta, salvo che sia improbabile un rischio per le persone; se il rischio è elevato vanno avvisati anche gli interessati (art. 34). Meglio un preallarme presto con poche informazioni che tardi con tutte. Esercizi 11 e 13.</aside>
+</section>
+
+<section class="slide">
+  <div class="head"><p class="kicker">Attenzione</p><h2>Gli errori più comuni su attaccanti e difensori</h2></div>
+  <div class="errori">
+    <div class="no">«Gli attaccanti sono ragazzi annoiati»</div>
+    <div class="si">Quasi sempre è cybercrime organizzato, per denaro.</div>
+    <div class="no">«Sono entrato, ma poi ho avvisato: è legale»</div>
+    <div class="si">Senza autorizzazione scritta è accesso abusivo, art. 615-ter.</div>
+    <div class="no">Armamento e consegna sono la stessa fase</div>
+    <div class="si">Armamento: si prepara l'arma. Consegna: parte verso la vittima.</div>
+    <div class="no">Falso negativo = allarme inutile</div>
+    <div class="si">Quello è il falso positivo. Il falso negativo è un attacco senza allarme.</div>
+    <div class="no">Formattare subito il PC infetto</div>
+    <div class="si">Prima si isola e si conservano le prove, poi si ripulisce.</div>
+    <div class="no">Preallarme NIS2 entro 72 ore, come il GDPR</div>
+    <div class="si">Preallarme entro 24 ore; la notifica completa entro 72.</div>
+  </div>
+  <aside class="notes">Altri errori frequenti: confondere tattica (l'obiettivo) e tecnica (il modo) in ATT&amp;CK; pensare che il red team possa attaccare senza regole d'ingaggio; credere che con il backup il ransomware non faccia più danni (la doppia estorsione colpisce la riservatezza); dimenticare la fase delle lezioni apprese; pensare che la notifica NIS2 sostituisca quella al Garante.</aside>
+</section>
+
+<section class="slide dark" data-es="20">
+  <div class="head"><p class="kicker">Riepilogo</p><h2>Che cosa portiamo a casa</h2></div>
+  <div class="g" style="--c:2">
+    <div class="col">
+      <ul class="points">
+        <li>Profili: script kiddie, cybercriminali, hacktivisti, APT, insider</li>
+        <li>Il ransomware è un'industria (RaaS), condotta da persone</li>
+        <li>Kill Chain in sette fasi; ATT&amp;CK con tattiche e tecniche</li>
+        <li>Red, blue, purple team; 12 profili ECSF; l'autorizzazione fa la differenza</li>
+        <li>SOC: fonti, SIEM, analisti, SOAR; falsi positivi e negativi</li>
+        <li>Sei fasi di risposta; NIS2 24 h · 72 h · un mese; GDPR 72 h</li>
+      </ul>
+      <div class="callout hl small"><b>In verifica:</b> riconosci un profilo, metti in ordine le fasi di un attacco e collochi le contromisure, applichi una regola a un log e scrivi la risposta a un incidente con le notifiche giuste.</div>
+    </div>
+    <dl class="glossario">
+      <dt>APT</dt><dd>gruppo avanzato e persistente</dd>
+      <dt>RaaS</dt><dd>ransomware in affitto agli affiliati</dd>
+      <dt>Kill chain</dt><dd>sette fasi di un attacco</dd>
+      <dt>ATT&amp;CK</dt><dd>tattiche e tecniche numerate</dd>
+      <dt>SIEM</dt><dd>raccoglie e correla i log</dd>
+      <dt>Falso negativo</dt><dd>attacco senza allarme</dd>
+      <dt>PICERL</dt><dd>le sei fasi di risposta</dd>
+      <dt>CSIRT Italia</dt><dd>riceve le notifiche NIS2</dd>
+    </dl>
+  </div>
+  <aside class="notes">Gli esercizi sono nel file a parte: quiz su profili, legalità, RaaS, kill chain, falsi negativi e NIS2; puzzle su kill chain, tattiche ATT&amp;CK, ruoli e risposta al phishing; una regola del SIEM da completare, un caso di notifica, un rapporto d'incidente da correggere, domande da verifica; tre laboratori (comando codificato con CyberChef, un attacco ricostruito con ATT&amp;CK, il mini-SIEM in Java) e il compito di realtà, un'esercitazione a tavolino su un ransomware. Prossima lezione: «Network e Web App Security, Capture the Flag».</aside>
+</section>
+
+<script src="percorso.js"></script>
+</body>
+</html>

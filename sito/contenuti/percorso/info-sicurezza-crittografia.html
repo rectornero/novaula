@@ -1,0 +1,388 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sicurezza in rete e crittografia · Novaula</title>
+<link rel="stylesheet" href="percorso.css">
+</head>
+<body data-accent="viola" data-esercizi="info-sicurezza-crittografia-esercizi.html">
+
+<section class="slide cover">
+  <p class="kicker">Informatica · Reti e sicurezza · Lezione 31</p>
+  <h1>Sicurezza in rete e crittografia</h1>
+  <div class="g" style="--c:2;gap:40px;max-width:1500px">
+    <p class="lead">I pacchetti attraversano router, cavi e aria che non controlliamo. Oggi vediamo chi può approfittarne, come ci si difende, e come si scrive un messaggio che solo il destinatario può leggere: da Giulio Cesare al lucchetto del browser.</p>
+    <div class="card" style="background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.12);color:var(--night-ink)">
+      <p class="tag" style="color:var(--hl)">Alla fine della lezione saprai</p>
+      <ul class="points small">
+        <li>dire quale proprietà della sicurezza viene violata in un caso</li>
+        <li>riconoscere malware, phishing e attacchi in rete, e le difese</li>
+        <li>cifrare e decifrare con Cesare, a mano e in Python</li>
+        <li>spiegare con un disegno la cifratura simmetrica e asimmetrica</li>
+        <li>dire che cosa garantisce HTTPS e come scegliere una password</li>
+      </ul>
+    </div>
+  </div>
+  <aside class="notes">Durata: 3 ore più gli esercizi a parte (i laboratori chiedono altre 2 ore). Copre due lezioni del programma classico: «La sicurezza nelle reti» (proprietà della sicurezza, minacce, malware, attacchi, difese) e «Principi di crittografia» (lessico, Cesare, sostituzione e trasposizione, crittoanalisi, Kerckhoffs, simmetrica e asimmetrica), più HTTPS e password. Livello da primo anno: nessuna matematica della crittografia moderna, solo disegni. Divisione consigliata: ora 1 slide 2-6 (sicurezza); ora 2 slide 7-12 (crittografia classica, anche in Python); ora 3 slide 13-18 (chiavi, HTTPS, password, errori). La prossima lezione (autenticazione e firma digitale) riprende password, secondo fattore e chiave privata. Laboratori: Python (IDLE o OnlineGDB) e il browser della scuola; nessuna password vera.</aside>
+</section>
+
+<section class="slide">
+  <div class="head"><p class="kicker">Da dove ripartiamo</p><h2>Un pacchetto attraversa tanti router e passa nell'aria: chiunque sia lungo la strada potrebbe leggerlo</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1.1fr 1fr">
+    <table class="data compact">
+      <tr><th>Già visto</th><th>Oggi serve per</th></tr>
+      <tr><td>Pacchetti e router (lezione 29)</td><td>capire chi può intercettare</td></tr>
+      <tr><td>Il Wi-Fi viaggia nell'aria (lezione 29)</td><td>i rischi del Wi-Fi pubblico</td></tr>
+      <tr><td>DNS e indirizzi pubblici (lezione 30)</td><td>riconoscere i link falsi</td></tr>
+      <tr><td>Stringhe, for, % e funzioni in Python (lezioni 26-28)</td><td>scrivere il cifrario di Cesare</td></tr>
+    </table>
+    <div class="col">
+      <div class="def" data-label="Sicurezza informatica">L'insieme di regole, strumenti e abitudini che proteggono dati, dispositivi e persone da danni, furti e inganni.</div>
+      <div class="callout small">Due strade, da usare insieme: <b>difendere</b> i sistemi (aggiornamenti, backup, attenzione) e <b>cifrare</b> i dati, così chi li intercetta non li capisce.</div>
+    </div>
+  </div>
+  <aside class="notes">Domanda guida della lezione: se un pacchetto passa da dieci router, quanti possono leggerlo? Senza cifratura, tutti. Il % di Python (lezione 26) serve per far ripartire l'alfabeto dalla A dopo la Z.</aside>
+</section>
+
+<section class="slide" data-es="2">
+  <div class="head"><p class="kicker">Che cosa proteggiamo</p><h2>Un sistema è sicuro se i dati restano riservati, integri e disponibili</h2></div>
+  <div class="g" style="--c:3">
+    <div class="card"><p class="tag">R · Riservatezza</p><p>Solo chi è autorizzato può leggere i dati.</p><p class="small">Violata se un estraneo legge le chat del gruppo.</p></div>
+    <div class="card"><p class="tag">I · Integrità</p><p>I dati non cambiano senza permesso.</p><p class="small">Violata se qualcuno cambia un voto nel registro.</p></div>
+    <div class="card"><p class="tag">D · Disponibilità</p><p>Dati e servizi ci sono quando servono.</p><p class="small">Violata se il sito della scuola è bloccato.</p></div>
+  </div>
+  <div class="g" style="--c:2">
+    <div class="def" data-label="Autenticità">Sapere con certezza chi ha scritto un messaggio. Violata da un'email che sembra della preside ma non lo è.</div>
+    <div class="card soft"><p class="tag">Le minacce non sono solo attacchi</p><p class="small"><b>Accidentali:</b> il disco che si rompe, il file cancellato, un blackout. <b>Intenzionali:</b> truffatori, malware, furto del telefono.</p></div>
+  </div>
+  <aside class="notes">In inglese è la triade CIA: Confidentiality, Integrity, Availability; in italiano si trova anche RID. Per uno studente la perdita di dati più probabile non è un attacco ma un telefono rotto o perso senza backup. Un ransomware viola soprattutto la disponibilità, e spesso anche la riservatezza, perché i criminali minacciano di pubblicare i dati. Esercizio 2.</aside>
+</section>
+
+<section class="slide" data-es="3, 14">
+  <div class="head"><p class="kicker">Il malware</p><h2>Programmi cattivi con nomi diversi: conta come si diffondono e che cosa fanno</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1.3fr 1fr">
+    <table class="data">
+      <tr><th>Tipo</th><th>Che cosa fa</th></tr>
+      <tr><td><b>Virus</b></td><td>si attacca a un file e parte quando lo apri</td></tr>
+      <tr><td><b>Worm</b></td><td>si diffonde da solo attraverso la rete</td></tr>
+      <tr><td><b>Trojan</b></td><td>sembra utile, ma nasconde una funzione dannosa</td></tr>
+      <tr><td><b>Ransomware</b></td><td>cifra i tuoi file e chiede un riscatto</td></tr>
+      <tr><td><b>Spyware</b></td><td>spia ciò che fai, anche i tasti premuti</td></tr>
+    </table>
+    <div class="col">
+      <div class="esempio">
+        <p class="es-tit">2 novembre 1988, il worm di Morris</p>
+        <ol>
+          <li>Uno studente lancia un programma che si copia da solo di computer in computer.</li>
+          <li>Un errore lo fa replicare troppo.</li>
+          <li>Rallenta o blocca circa 6000 computer.</li>
+        </ol>
+        <p class="es-ris">forse un decimo dell'Internet di allora</p>
+      </div>
+      <p class="small"><b>Come entra:</b> allegati e link, programmi da siti sconosciuti, chiavette USB, sistemi non aggiornati.</p>
+    </div>
+  </div>
+  <aside class="notes">Malware = malicious software. Il trojan prende il nome dal cavallo di Troia; esempio tipico per i ragazzi: il «trucco» o la versione gratuita di un gioco a pagamento scaricata da un sito sconosciuto. Robert Tappan Morris fu il primo condannato negli USA con la legge sui crimini informatici del 1986. Il worm sfruttava programmi non aggiornati. Esercizi 3, 5 e 14.</aside>
+</section>
+
+<section class="slide" data-es="4, 5">
+  <div class="head"><p class="kicker">Gli attacchi</p><h2>Molti attacchi ingannano le persone, altri colpiscono la rete</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1fr 1.1fr">
+    <div class="col">
+      <div class="card"><p class="tag">Contro le persone</p><p class="small"><b>Phishing:</b> email o SMS falsi per rubare dati. <b>Ingegneria sociale:</b> la telefonata del finto tecnico. <b>Furto di password:</b> provare milioni di combinazioni.</p></div>
+      <div class="card"><p class="tag">Contro la rete</p><p class="small"><b>DDoS:</b> migliaia di dispositivi infetti inondano un server di richieste finte. <b>Sniffing:</b> spiare il traffico. <b>Man in the middle:</b> mettersi in mezzo tra due che comunicano.</p></div>
+    </div>
+    <div class="col">
+      <div class="esempio">
+        <p class="es-tit">Un SMS: «Il tuo pacco è in giacenza. Paga 1,99 € per la consegna: pacchi-consegna-rapida.example»</p>
+        <ol>
+          <li>Non ci sono errori: oggi non sono più un indizio.</li>
+          <li>La cifra è piccola apposta: serve a farti inserire la carta.</li>
+          <li>Il link non porta al sito ufficiale di un corriere.</li>
+        </ol>
+        <p class="es-ris">non cliccare: apri tu l'app o il sito ufficiale</p>
+      </div>
+      <p class="nota-ai">Con l'AI generativa i truffatori scrivono messaggi senza errori in ogni lingua e possono imitare una voce da brevi registrazioni: l'italiano perfetto non prova nulla.</p>
+    </div>
+  </div>
+  <aside class="notes">Il dominio dell'esempio è inventato (.example è riservato agli esempi). Il DDoS colpisce la disponibilità; i dispositivi infetti usati insieme formano una botnet, spesso fatta di telecamere e router con la password di fabbrica. Per le voci clonate si può concordare in famiglia una parola di controllo. Esercizi 4 e 5.</aside>
+</section>
+
+<section class="slide" data-es="14">
+  <div class="head"><p class="kicker">Le difese</p><h2>La sicurezza è fatta a strati: se uno cede, il successivo regge</h2></div>
+  <div class="g" style="--c:3">
+    <div class="card"><p class="tag">Aggiornamenti</p><p class="small">Chiudono le vulnerabilità che worm e malware sfruttano. La difesa più semplice, e la più trascurata.</p></div>
+    <div class="card"><p class="tag">Backup 3-2-1</p><p class="small">3 copie dei dati, su 2 supporti diversi, 1 fuori casa o in cloud. Contro guasti, furti e ransomware.</p></div>
+    <div class="card"><p class="tag">Firewall e antimalware</p><p class="small">Il firewall filtra il traffico tra rete ed esterno; l'antimalware, sempre aggiornato, blocca i programmi dannosi.</p></div>
+    <div class="card"><p class="tag">Minimo privilegio</p><p class="small">Ognuno ha solo i permessi che servono: per questo a scuola non sei amministratore del PC.</p></div>
+    <div class="card"><p class="tag">Persone formate</p><p class="small">Contro phishing e ingegneria sociale nessun programma basta: serve chi si ferma a controllare.</p></div>
+    <div class="card"><p class="tag">Wi-Fi pubblico</p><p class="small">Rete aperta: niente banca né acquisti, meglio la rete dati. Due reti con nomi simili: chiedi qual è quella vera.</p></div>
+  </div>
+  <aside class="notes">La rete gemella con nome simile si chiama «evil twin»: chi la crea si mette in mezzo (man in the middle). Gli antimalware moderni usano anche il machine learning per notare comportamenti sospetti, come un programma che cifra centinaia di file in pochi secondi. Il rischio zero non esiste: si riduce a strati. Esercizi 14 e 15.</aside>
+</section>
+
+<section class="slide">
+  <div class="head"><p class="kicker">Le parole della crittografia</p><h2>Cifrare vuol dire trasformare un testo con un algoritmo e una chiave, in modo che legga solo chi deve</h2></div>
+  <div class="flow" style="gap:30px;font-size:23px">
+    <div class="card soft"><b>Testo in chiaro</b><span>CIAO: quello che vuoi dire</span></div>
+    <div class="card fill"><b>Cifratura</b><span>algoritmo + chiave: la regola e il suo segreto</span></div>
+    <div class="card"><b>Testo cifrato</b><span>FLDR: illeggibile senza chiave</span></div>
+    <div class="card soft"><b>Decifratura</b><span>chi ha la chiave torna a CIAO</span></div>
+  </div>
+  <div class="g" style="--c:2">
+    <div class="def" data-label="Crittoanalisi">Provare a leggere un messaggio cifrato senza conoscere la chiave: il lavoro di chi «rompe» i cifrari.</div>
+    <div class="callout">La parola viene dal greco <i>kryptós</i>, nascosto, e <i>gráphein</i>, scrivere: scrivere in modo nascosto.</div>
+  </div>
+  <aside class="notes">Far ripetere le quattro parole: testo in chiaro, chiave, testo cifrato, crittoanalisi. L'algoritmo è la ricetta, la chiave il dosaggio segreto. Il crittografo costruisce i cifrari, il crittoanalista prova a romperli.</aside>
+</section>
+
+<section class="slide" data-es="6, 7, 8, 19">
+  <div class="head"><p class="kicker">Il cifrario di Cesare</p><h2>Nel cifrario di Cesare ogni lettera avanza di 3 posti, e dopo la Z si riparte dalla A</h2></div>
+  <table class="data compact" style="font-family:var(--mono)">
+    <tr><th>chiaro</th><td>A</td><td>B</td><td>C</td><td>D</td><td>E</td><td>F</td><td>G</td><td>H</td><td>I</td><td>J</td><td>K</td><td>L</td><td>M</td><td>N</td><td>O</td><td>P</td><td>Q</td><td>R</td><td>S</td><td>T</td><td>U</td><td>V</td><td>W</td><td>X</td><td>Y</td><td>Z</td></tr>
+    <tr><th>cifrato</th><td>D</td><td>E</td><td>F</td><td>G</td><td>H</td><td>I</td><td>J</td><td>K</td><td>L</td><td>M</td><td>N</td><td>O</td><td>P</td><td>Q</td><td>R</td><td>S</td><td>T</td><td>U</td><td>V</td><td>W</td><td>X</td><td>Y</td><td>Z</td><td>A</td><td>B</td><td>C</td></tr>
+  </table>
+  <div class="g" style="--c:2">
+    <div class="esempio">
+      <p class="es-tit">Cifra SCUOLA con chiave 3</p>
+      <ol>
+        <li>S → V, C → F, U → X.</li>
+        <li>O → R, L → O, A → D.</li>
+        <li>Per decifrare si torna indietro di 3.</li>
+      </ol>
+      <p class="es-ris">SCUOLA → VFXROD</p>
+    </div>
+    <div class="col">
+      <ul class="points small">
+        <li>La <b>chiave</b> è lo spostamento: qui 3.</li>
+        <li>Come su un orologio: X → A, Y → B, Z → C.</li>
+        <li>Lo storico romano Svetonio racconta che Giulio Cesare scriveva così le lettere riservate.</li>
+      </ul>
+      <div class="callout small">È una <b>sostituzione</b>: ogni lettera viene scambiata con un'altra, sempre la stessa.</div>
+    </div>
+  </div>
+  <aside class="notes">Usiamo l'alfabeto internazionale di 26 lettere, quello dei computer. Fonte: Svetonio, Vite dei Cesari, Vita di Cesare, 56. Verificati con python3: CIAO → FLDR, SCUOLA → VFXROD, ROMA → URPD. Il ROT13 dei forum è un Cesare con chiave 13: applicato due volte torna al testo di partenza. Esercizi 6, 7 e 8.</aside>
+</section>
+
+<section class="slide" data-es="13, 16, 19">
+  <div class="head"><p class="kicker">Cesare in Python</p><h2>Con una stringa, un for e il resto % 26 Python cifra e decifra con qualsiasi chiave</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1.25fr 1fr">
+    <pre class="code" style="font-size:22px;padding:16px 20px">ALFABETO = <span class="s">"ABCDEFGHIJKLMNOPQRSTUVWXYZ"</span>
+
+<span class="k">def</span> cesare(testo, chiave):
+    risultato = <span class="s">""</span>
+    <span class="k">for</span> c <span class="k">in</span> testo:
+        <span class="k">if</span> c <span class="k">in</span> ALFABETO:
+            i = ALFABETO.index(c)
+            risultato += ALFABETO[(i + chiave) % <span class="s">26</span>]
+        <span class="k">else</span>:
+            risultato += c          <span class="c"># spazi e segni restano</span>
+    <span class="k">return</span> risultato
+
+print(cesare(<span class="s">"CIAO"</span>, <span class="s">3</span>))
+print(cesare(<span class="s">"FLDR"</span>, -<span class="s">3</span>))
+print(cesare(<span class="s">"CIAO ZOE"</span>, <span class="s">3</span>))</pre>
+    <div class="col">
+      <pre class="code" style="font-size:22px;padding:14px 18px">FLDR
+CIAO
+FLDR CRH</pre>
+      <ul class="points small">
+        <li><code>ALFABETO.index(c)</code> dà la posizione della lettera: A è 0, Z è 25.</li>
+        <li><code>% 26</code> fa ripartire dalla A: Z (25) + 3 = 28, e 28 % 26 = 2, cioè C.</li>
+        <li>Con la chiave −3 si decifra: in Python anche −1 % 26 fa 25.</li>
+        <li>L'else lascia passare spazi e segni.</li>
+      </ul>
+    </div>
+  </div>
+  <aside class="notes">Verificato con python3: stampa FLDR, CIAO, FLDR CRH. index sulle stringhe funziona come la ricerca sulle liste della lezione 28; += su una stringa attacca in fondo. Il % di Python con i negativi dà sempre un resto positivo (in C no: lezione 26). Esercizio 13 (trova l'errore) e laboratorio 16.</aside>
+</section>
+
+<section class="slide" data-es="10, 12, 17">
+  <div class="head"><p class="kicker">Rompere Cesare</p><h2>Cesare si rompe in due modi: provando tutte le chiavi, o contando le lettere</h2></div>
+  <div class="g" style="--c:2">
+    <div class="col">
+      <p class="tag">Forza bruta: le chiavi utili sono solo 25</p>
+      <pre class="code" style="font-size:20px;padding:14px 18px">segreto = <span class="s">"VDOD JLRFKL"</span>
+<span class="k">for</span> k <span class="k">in</span> range(<span class="s">1</span>, <span class="s">26</span>):
+    print(k, cesare(segreto, -k))</pre>
+      <pre class="code" style="font-size:20px;padding:12px 18px">1 UCNC IKQEJK
+2 TBMB HJPDIJ
+3 SALA GIOCHI
+…</pre>
+      <p class="small">Alla chiave 3 compare un testo sensato: trovato.</p>
+    </div>
+    <div class="col">
+      <p class="tag">Analisi delle frequenze</p>
+      <p>In italiano le lettere più usate sono <b>E, A, I, O</b>. La lettera più frequente nel testo cifrato è probabilmente una E travestita.</p>
+      <div class="esempio">
+        <p class="es-tit">Nel testo cifrato la più frequente è L</p>
+        <ol>
+          <li>Supponiamo che L stia per E.</li>
+          <li>Da E (4) a L (11) ci sono 7 posti.</li>
+          <li>Proviamo a decifrare con chiave 7.</li>
+        </ol>
+        <p class="es-ris">ULS TLKPVLCV → NEL MEDIOEVO</p>
+      </div>
+      <p class="small">Il metodo fu descritto dal filosofo arabo Al-Kindi, a Baghdad, nel IX secolo.</p>
+    </div>
+  </div>
+  <aside class="notes">Verificato con python3: forza_bruta.py stampa 25 righe; alla 3 compare SALA GIOCHI. frequenze.py trova L, 22 volte, chiave 7; il testo decifrato inizia con NEL MEDIOEVO A BAGHDAD. La forza bruta funziona perché le chiavi sono poche: un cifrario moderno ne ha così tante che provarle tutte richiederebbe più dell'età dell'universo. Esercizi 10, 12 e laboratorio 17.</aside>
+</section>
+
+<section class="slide" data-es="8">
+  <div class="head"><p class="kicker">Sostituzione e trasposizione</p><h2>I cifrari antichi usano due trucchi: cambiare le lettere oppure spostarle</h2></div>
+  <div class="g" style="--c:2">
+    <div class="card">
+      <p class="tag">Sostituzione con alfabeto mescolato</p>
+      <p class="small">Ogni lettera diventa un'altra lettera, scelta a caso invece che spostata di 3. Le chiavi sono 26! ≈ 4 × 10<sup>26</sup>: la forza bruta non basta più.</p>
+      <p class="small">Ma la E resta sempre la stessa lettera travestita: l'analisi delle frequenze la scopre comunque.</p>
+    </div>
+    <div class="card">
+      <p class="tag">Trasposizione</p>
+      <p class="small">Le lettere restano le stesse ma cambiano di posto. Prima le lettere in posizione dispari, poi le pari:</p>
+      <p class="mono" style="font-size:30px">SCUOLA → SULCOA</p>
+      <p class="small">Gli Spartani avvolgevano una striscia di cuoio su un bastone, la <b>scitala</b>: srotolata, le lettere apparivano mescolate.</p>
+    </div>
+  </div>
+  <div class="callout">I cifrari moderni usano tutti e due i trucchi, ripetuti molte volte su blocchi di bit e con chiavi lunghissime.</div>
+  <aside class="notes">Verificati con python3: 26! = 403291461126605635584000000, circa 4,03 × 10^26; SCUOLA con le posizioni 1, 3, 5 e poi 2, 4, 6 dà SULCOA. Con la scitala solo chi aveva un bastone dello stesso diametro rileggeva il messaggio: il diametro era la chiave. AES, lo standard di oggi, alterna sostituzioni e spostamenti per 10-14 giri. Esercizio 8.</aside>
+</section>
+
+<section class="slide" data-es="15">
+  <div class="head"><p class="kicker">Il segreto sta nella chiave</p><h2>L'algoritmo può essere pubblico: il segreto deve stare solo nella chiave</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1fr 1.1fr">
+    <div class="col">
+      <p class="cit">«Il sistema non deve richiedere il segreto, e deve poter cadere senza inconvenienti nelle mani del nemico.» <span>Auguste Kerckhoffs, La cryptographie militaire, 1883 (traduzione)</span></p>
+      <div class="card soft"><p class="tag">Algoritmo pubblico</p><p class="small">Chiunque può studiarlo: più esperti lo controllano, prima si trovano i difetti.</p></div>
+      <div class="card soft"><p class="tag">Chiave segreta</p><p class="small">Se qualcuno la scopre, basta cambiarla. Un algoritmo scoperto andrebbe buttato.</p></div>
+    </div>
+    <div class="esempio">
+      <p class="es-tit">Enigma, 1939-1945</p>
+      <ol>
+        <li>La macchina tedesca a rotori cambiava la sostituzione a ogni tasto premuto.</li>
+        <li>I matematici polacchi la attaccarono per primi; a Bletchley Park, in Inghilterra, Alan Turing progettò una macchina per trovare le chiavi.</li>
+        <li>Lavoravano migliaia di persone, in gran parte donne.</li>
+        <li>Il punto debole: una lettera non veniva mai cifrata in sé stessa, e gli operatori ripetevano parole prevedibili.</li>
+      </ol>
+      <p class="es-ris">gli Alleati conoscevano la macchina: serviva trovare le chiavi</p>
+    </div>
+  </div>
+  <aside class="notes">Traduzione nostra: Kerckhoffs scrisse in francese «Il faut qu'il n'exige pas le secret, et qu'il puisse sans inconvénient tomber entre les mains de l'ennemi», il secondo dei suoi sei principi (Journal des sciences militaires, 1883). Claude Shannon lo riassunse nel 1949: «il nemico conosce il sistema». Enigma: Marian Rejewski, Jerzy Różycki e Henryk Zygalski la attaccarono dal 1932; la macchina di Turing si chiamava Bombe. Gli algoritmi di oggi, come AES e RSA, sono pubblici. Esercizio 15.</aside>
+</section>
+
+<section class="slide" data-es="10, 14, 19">
+  <div class="head"><p class="kicker">Cifratura simmetrica</p><h2>Nella cifratura simmetrica la stessa chiave chiude e apre: veloce, ma va consegnata di nascosto</h2></div>
+  <svg viewBox="0 0 1150 390" width="100%" style="max-width:1150px;display:block;margin:0 auto;font-family:var(--body)" role="img" aria-label="Cifratura simmetrica: Anna chiude con la chiave K, Marco apre con la stessa chiave K; il problema è consegnare K"><circle cx="110" cy="50" r="26" style="fill:var(--card);stroke:var(--ink)" stroke-width="2.5"/><path d="M70,128 Q110,70 150,128 Z" style="fill:var(--card);stroke:var(--ink)" stroke-width="2.5"/><text x="110" y="150" font-size="22" text-anchor="middle" dominant-baseline="central" style="fill:var(--ink)" font-weight="800">Anna</text><circle cx="1040" cy="50" r="26" style="fill:var(--card);stroke:var(--ink)" stroke-width="2.5"/><path d="M1000,128 Q1040,70 1080,128 Z" style="fill:var(--card);stroke:var(--ink)" stroke-width="2.5"/><text x="1040" y="150" font-size="22" text-anchor="middle" dominant-baseline="central" style="fill:var(--ink)" font-weight="800">Marco</text><circle cx="70" cy="215" r="16.0" style="fill:none;stroke:var(--accent)" stroke-width="6.0"/><line x1="86.0" y1="215" x2="138.0" y2="215" style="stroke:var(--accent)" stroke-width="7.0" stroke-linecap="round"/><line x1="126.0" y1="215" x2="126.0" y2="229.0" style="stroke:var(--accent)" stroke-width="6.0"/><line x1="114.0" y1="215" x2="114.0" y2="226.0" style="stroke:var(--accent)" stroke-width="6.0"/><text x="104.0" y="255.0" font-size="18" text-anchor="middle" dominant-baseline="central" style="fill:var(--accent)" font-weight="800">chiave K</text><circle cx="990" cy="215" r="16.0" style="fill:none;stroke:var(--accent)" stroke-width="6.0"/><line x1="1006.0" y1="215" x2="1058.0" y2="215" style="stroke:var(--accent)" stroke-width="7.0" stroke-linecap="round"/><line x1="1046.0" y1="215" x2="1046.0" y2="229.0" style="stroke:var(--accent)" stroke-width="6.0"/><line x1="1034.0" y1="215" x2="1034.0" y2="226.0" style="stroke:var(--accent)" stroke-width="6.0"/><text x="1024.0" y="255.0" font-size="18" text-anchor="middle" dominant-baseline="central" style="fill:var(--accent)" font-weight="800">stessa chiave K</text><rect x="500" y="40" width="150" height="96" rx="8" style="fill:var(--soft);stroke:var(--ink)" stroke-width="2.5"/><text x="575.0" y="158" font-size="18" text-anchor="middle" dominant-baseline="central" style="fill:var(--muted)" font-weight="700">il messaggio, chiuso</text><path d="M559.0,75 V63.0 A16.0,16.0 0 0 1 591.0,63.0 V75" style="fill:none;stroke:var(--ink)" stroke-width="6.0"/><rect x="548.0" y="75" width="54.0" height="42.0" rx="6" style="fill:var(--accent);stroke:var(--ink)" stroke-width="2"/><circle cx="575" cy="96.0" r="5.0" style="fill:var(--ink)"/><line x1="200" y1="88" x2="476" y2="88" style="stroke:var(--ink)" stroke-width="3"/><polygon points="490,88 476,80 476,96" style="fill:var(--ink)"/><line x1="660" y1="88" x2="946" y2="88" style="stroke:var(--ink)" stroke-width="3"/><polygon points="960,88 946,80 946,96" style="fill:var(--ink)"/><text x="345" y="64" font-size="19" text-anchor="middle" dominant-baseline="central" style="fill:var(--ink)" font-weight="700">chiude con K</text><text x="810" y="64" font-size="19" text-anchor="middle" dominant-baseline="central" style="fill:var(--ink)" font-weight="700">apre con K</text><text x="575" y="190" font-size="18" text-anchor="middle" dominant-baseline="central" style="fill:var(--muted)" font-weight="700">in rete: chi lo intercetta non lo apre</text><path d="M150,285 Q575,385 1030,285" style="fill:none;stroke:var(--bad)" stroke-width="3" stroke-dasharray="9 7"/><text x="575" y="300" font-size="20" text-anchor="middle" dominant-baseline="central" style="fill:var(--bad)" font-weight="800">Ma come arriva K a Marco senza che nessuno la copi?</text></svg>
+  <div class="g" style="--c:3">
+    <div class="card soft"><p class="tag">Pregio</p><p class="small">È veloce: cifra film e dischi interi. Lo standard di oggi è <b>AES</b> (2001): Wi-Fi, chiavette e dischi cifrati.</p></div>
+    <div class="card soft"><p class="tag">Problema</p><p class="small">La chiave deve arrivare al destinatario senza che nessuno la copi. Cesare ed Enigma erano simmetrici.</p></div>
+    <div class="card"><p class="tag">Quante chiavi?</p><p class="small">Una per ogni coppia: con n persone n × (n − 1) : 2. In 10 servono 45 chiavi, in 25 ne servono 300.</p></div>
+  </div>
+  <aside class="notes">Verificati con python3: 4 persone 6 chiavi, 10 → 45, 25 → 300, 1000 → 499500. Il tranello del conteggio: 10 × 9 = 90 conta ogni coppia due volte (Anna-Marco e Marco-Anna). AES è stato scelto nel 2001 dal NIST statunitense dopo una gara pubblica; l'hanno inventato i belgi Joan Daemen e Vincent Rijmen. Esercizio 10.</aside>
+</section>
+
+<section class="slide" data-es="9, 10">
+  <div class="head"><p class="kicker">Cifratura asimmetrica</p><h2>Nella cifratura asimmetrica ognuno ha due chiavi: una pubblica per chiudere, una privata per aprire</h2></div>
+  <svg viewBox="0 0 1150 420" width="100%" style="max-width:1150px;display:block;margin:0 auto;font-family:var(--body)" role="img" aria-label="Cifratura asimmetrica: Marco dà a tutti lucchetti aperti (chiave pubblica) e tiene la chiave privata; Anna chiude con il lucchetto di Marco"><text x="575" y="18" font-size="19" text-anchor="middle" dominant-baseline="central" style="fill:var(--ink)" font-weight="800">Marco dà a chiunque i suoi lucchetti aperti: è la chiave pubblica</text><path d="M488.6,70 V51.3 A13.6,13.6 0 0 0 461.4,51.3 V59.8" style="fill:none;stroke:var(--ink)" stroke-width="5.1"/><rect x="452.05" y="70" width="45.9" height="35.699999999999996" rx="6" style="fill:var(--hl);stroke:var(--ink)" stroke-width="2"/><path d="M588.6,70 V51.3 A13.6,13.6 0 0 0 561.4,51.3 V59.8" style="fill:none;stroke:var(--ink)" stroke-width="5.1"/><rect x="552.05" y="70" width="45.9" height="35.699999999999996" rx="6" style="fill:var(--hl);stroke:var(--ink)" stroke-width="2"/><path d="M688.6,70 V51.3 A13.6,13.6 0 0 0 661.4,51.3 V59.8" style="fill:none;stroke:var(--ink)" stroke-width="5.1"/><rect x="652.05" y="70" width="45.9" height="35.699999999999996" rx="6" style="fill:var(--hl);stroke:var(--ink)" stroke-width="2"/><path d="M1010,160 Q900,85 720,88" style="fill:none;stroke:var(--ink)" stroke-width="2.5" stroke-dasharray="7 6"/><path d="M430,88 Q260,90 150,150" style="fill:none;stroke:var(--ink)" stroke-width="2.5" stroke-dasharray="7 6"/><polygon points="143,155 152,140 160,152" style="fill:var(--ink)"/><circle cx="110" cy="180" r="26" style="fill:var(--card);stroke:var(--ink)" stroke-width="2.5"/><path d="M70,258 Q110,200 150,258 Z" style="fill:var(--card);stroke:var(--ink)" stroke-width="2.5"/><text x="110" y="280" font-size="22" text-anchor="middle" dominant-baseline="central" style="fill:var(--ink)" font-weight="800">Anna</text><circle cx="1040" cy="180" r="26" style="fill:var(--card);stroke:var(--ink)" stroke-width="2.5"/><path d="M1000,258 Q1040,200 1080,258 Z" style="fill:var(--card);stroke:var(--ink)" stroke-width="2.5"/><text x="1040" y="280" font-size="22" text-anchor="middle" dominant-baseline="central" style="fill:var(--ink)" font-weight="800">Marco</text><rect x="500" y="175" width="150" height="96" rx="8" style="fill:var(--soft);stroke:var(--ink)" stroke-width="2.5"/><text x="575.0" y="293" font-size="18" text-anchor="middle" dominant-baseline="central" style="fill:var(--muted)" font-weight="700">il messaggio, chiuso</text><path d="M559.0,210 V198.0 A16.0,16.0 0 0 1 591.0,198.0 V210" style="fill:none;stroke:var(--ink)" stroke-width="6.0"/><rect x="548.0" y="210" width="54.0" height="42.0" rx="6" style="fill:var(--hl);stroke:var(--ink)" stroke-width="2"/><circle cx="575" cy="231.0" r="5.0" style="fill:var(--ink)"/><line x1="200" y1="222" x2="476" y2="222" style="stroke:var(--ink)" stroke-width="3"/><polygon points="490,222 476,214 476,230" style="fill:var(--ink)"/><line x1="660" y1="222" x2="946" y2="222" style="stroke:var(--ink)" stroke-width="3"/><polygon points="960,222 946,214 946,230" style="fill:var(--ink)"/><text x="345" y="198" font-size="18" text-anchor="middle" dominant-baseline="central" style="fill:var(--ink)" font-weight="700">chiude con un lucchetto di Marco</text><text x="810" y="198" font-size="18" text-anchor="middle" dominant-baseline="central" style="fill:var(--ink)" font-weight="700">apre con la sua chiave</text><circle cx="965" cy="345" r="16.0" style="fill:none;stroke:var(--accent)" stroke-width="6.0"/><line x1="981.0" y1="345" x2="1033.0" y2="345" style="stroke:var(--accent)" stroke-width="7.0" stroke-linecap="round"/><line x1="1021.0" y1="345" x2="1021.0" y2="359.0" style="stroke:var(--accent)" stroke-width="6.0"/><line x1="1009.0" y1="345" x2="1009.0" y2="356.0" style="stroke:var(--accent)" stroke-width="6.0"/><text x="1000" y="392" font-size="19" text-anchor="middle" dominant-baseline="central" style="fill:var(--accent)" font-weight="800">chiave privata: solo Marco</text><text x="575" y="340" font-size="20" text-anchor="middle" dominant-baseline="central" style="fill:var(--ok)" font-weight="800">Nessuna chiave segreta viaggia in rete</text></svg>
+  <div class="g" style="--c:2">
+    <div class="callout small"><b>Anna scrive a Marco</b>, e solo Marco deve leggere: Anna usa la chiave <b>pubblica di Marco</b>. Solo la chiave privata di Marco riapre.</div>
+    <div class="callout small">Proposta da Diffie e Hellman nel 1976; il primo sistema completo, <b>RSA</b>, è del 1977. Ognuno ha 2 chiavi: in 25 persone, 50 chiavi in tutto.</div>
+  </div>
+  <aside class="notes">Il lucchetto aperto è un'immagine: nella realtà la chiave pubblica è un numero molto grande. Si scoprì poi che al servizio segreto britannico Clifford Cocks ci era arrivato nel 1973, ma il lavoro rimase segreto fino al 1997. Con la chiave privata di Anna si fa un'altra cosa, la firma digitale: è la prossima lezione. Un futuro computer quantistico potrebbe rompere le chiavi pubbliche di oggi: per questo nel 2024 il NIST ha pubblicato i primi standard post-quantistici. Esercizio 9.</aside>
+</section>
+
+<section class="slide" data-es="11, 19">
+  <div class="head"><p class="kicker">HTTPS e il lucchetto</p><h2>Il lucchetto del browser dice che il collegamento è cifrato, non che il sito è onesto</h2></div>
+  <div class="flow" style="gap:30px;font-size:21px">
+    <div class="card soft"><b>1 · Il browser chiede</b><span>https://www.scuola.example</span></div>
+    <div class="card"><b>2 · Il server risponde</b><span>con un certificato: il nome del sito e la sua chiave pubblica</span></div>
+    <div class="card fill"><b>3 · Si accordano</b><span>con l'asimmetrica, su una chiave simmetrica nuova</span></div>
+    <div class="card soft"><b>4 · Tutto il resto</b><span>viaggia cifrato con quella chiave, veloce</span></div>
+  </div>
+  <div class="g" style="--c:2">
+    <div class="card"><p class="tag">Che cosa garantisce</p><p class="small">Chi è lungo la strada, anche sul Wi-Fi pubblico, non legge e non cambia i dati. Il certificato dice che stai parlando con il proprietario di quel nome.</p></div>
+    <div class="card"><p class="tag">Che cosa non garantisce</p><p class="small">Che il sito sia onesto. Anche un sito truffa può avere il lucchetto: controlla sempre il <b>nome</b> nella barra degli indirizzi.</p></div>
+  </div>
+  <aside class="notes">HTTPS = HTTP sopra TLS. Il certificato è firmato da un'autorità di certificazione di cui il browser si fida (lo vedremo nella lezione sulla firma digitale). Le due cifrature lavorano insieme: l'asimmetrica risolve la consegna della chiave, la simmetrica è veloce. Alcuni browser oggi mostrano al posto del lucchetto un'icona con due cursori: cliccandola si leggono comunque le informazioni sul certificato. Esercizio 11 e laboratorio 18.</aside>
+</section>
+
+<section class="slide" data-es="18">
+  <div class="head"><p class="kicker">Le password</p><h2>Una password resiste se è lunga e unica: ogni carattere in più moltiplica i tentativi</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1.25fr 1fr">
+    <div class="col">
+      <table class="data compact">
+        <tr><th>Password</th><th>Combinazioni</th><th>Tempo per provarle tutte</th></tr>
+        <tr><td>PIN di 4 cifre</td><td class="mono">10<sup>4</sup></td><td>un istante</td></tr>
+        <tr><td>8 lettere minuscole</td><td class="mono">26<sup>8</sup></td><td>circa 21 secondi</td></tr>
+        <tr><td>8 tra lettere e cifre</td><td class="mono">62<sup>8</sup></td><td>circa 6 ore</td></tr>
+        <tr><td>5 parole a caso</td><td class="mono">7776<sup>5</sup></td><td>circa 90 anni</td></tr>
+        <tr><td>12 tra lettere e cifre</td><td class="mono">62<sup>12</sup></td><td>circa 10&nbsp;000 anni</td></tr>
+      </table>
+      <p class="small">Ipotesi: un computer potente che prova 10 miliardi di password al secondo. Calcoli fatti con password.py.</p>
+    </div>
+    <div class="col">
+      <ul class="points small">
+        <li><b>Lunga</b>: meglio una frase di parole a caso che 8 caratteri strani.</li>
+        <li><b>Unica</b>: se un sito la perde, le altre restano al sicuro.</li>
+        <li><b>Segreta</b>: non si presta, neanche all'amico.</li>
+        <li>Un <b>gestore di password</b> le ricorda per te.</li>
+        <li>Il <b>secondo fattore</b> (un codice sul telefono) protegge anche se la password è rubata.</li>
+      </ul>
+      <div class="callout small">Nei laboratori non scrivere mai una tua password vera: inventane.</div>
+    </div>
+  </div>
+  <aside class="notes">Verificati con password.py (python3): 10^4 → 0 s; 26^8 → 21 s; 62^8 → 21834 s, 6,1 ore; 7776^5 → 90,2 anni; 62^12 → circa 10&nbsp;230 anni. 62 = 26 minuscole + 26 maiuscole + 10 cifre; 7776 è l'elenco di parole del metodo Diceware (5 lanci di dado per parola). La velocità è un'ipotesi per un attacco a un archivio di password rubato: online i siti bloccano dopo pochi tentativi. Una password famosa o già trapelata («123456», il nome della squadra) si indovina subito, qualunque sia la lunghezza. Autenticazione a più fattori: prossima lezione. Laboratorio 18.</aside>
+</section>
+
+<section class="slide">
+  <div class="head"><p class="kicker">Attenzione</p><h2>Gli errori più comuni nelle verifiche su sicurezza e crittografia</h2></div>
+  <div class="errori">
+    <div class="no">Virus e worm sono la stessa cosa.</div>
+    <div class="si">Il worm si diffonde da solo in rete; il virus ha bisogno di un file.</div>
+    <div class="no">Per decifrare FLDR vado avanti di 3: IOGU.</div>
+    <div class="si">Si torna indietro di 3: CIAO.</div>
+    <div class="no">Il segreto di un cifrario è l'algoritmo.</div>
+    <div class="si">L'algoritmo è pubblico; il segreto è la chiave.</div>
+    <div class="no">Anna scrive a Marco con la sua chiave privata.</div>
+    <div class="si">Usa la chiave pubblica di Marco; apre la privata di Marco.</div>
+    <div class="no">Con il lucchetto il sito è sicuro.</div>
+    <div class="si">Il collegamento è cifrato; il nome va controllato.</div>
+    <div class="no">P@ss1 è una password forte perché ha simboli.</div>
+    <div class="si">Conta di più la lunghezza: una frase lunga e unica.</div>
+  </div>
+  <aside class="notes">Ripasso prima della verifica: coprire la colonna destra e far correggere. Il secondo errore (cifrare invece di decifrare) è il più frequente con Cesare.</aside>
+</section>
+
+<section class="slide dark" data-es="15, 20">
+  <div class="head"><p class="kicker">Riepilogo</p><h2>Che cosa portiamo a casa</h2></div>
+  <div class="g" style="--c:2">
+    <div class="col">
+      <ul class="points">
+        <li>Riservatezza, integrità, disponibilità, più autenticità</li>
+        <li>Virus, worm, trojan, ransomware, spyware; phishing e DDoS</li>
+        <li>Difese a strati: aggiornamenti, backup 3-2-1, persone attente</li>
+        <li>Cesare: sostituzione con chiave; si rompe con forza bruta e frequenze</li>
+        <li>Kerckhoffs: algoritmo pubblico, chiave segreta</li>
+        <li>Simmetrica: una chiave; asimmetrica: pubblica e privata</li>
+        <li>HTTPS cifra il collegamento; password lunghe e uniche</li>
+      </ul>
+      <div class="callout hl small"><b>In verifica:</b> riconosci la proprietà violata, cifra e decifra con Cesare, disegna simmetrica e asimmetrica e spiega il lucchetto.</div>
+    </div>
+    <dl class="glossario">
+      <dt>Riservatezza</dt><dd>legge solo chi può</dd>
+      <dt>Worm</dt><dd>si diffonde da solo in rete</dd>
+      <dt>Phishing</dt><dd>messaggio falso per rubare dati</dd>
+      <dt>Chiave</dt><dd>il segreto dell'algoritmo</dd>
+      <dt>Crittoanalisi</dt><dd>leggere senza chiave</dd>
+      <dt>Simmetrica</dt><dd>stessa chiave per chiudere e aprire</dd>
+      <dt>Chiave pubblica</dt><dd>la può avere chiunque</dd>
+      <dt>HTTPS</dt><dd>collegamento cifrato con certificato</dd>
+    </dl>
+  </div>
+  <aside class="notes">Prossima lezione: autenticazione e firma digitale (password, secondo fattore, chiave privata usata per firmare). Gli esercizi sono nel file a parte: ripasso, quiz, puzzle, un esempio sulle frequenze, un programma Python da correggere, il lucchetto, domande da verifica, tre laboratori (Cesare in Python, il detective delle frequenze, password e lucchetto del browser) e un compito di realtà (la caccia al tesoro cifrata dell'open day).</aside>
+</section>
+
+<script src="percorso.js"></script>
+</body>
+</html>

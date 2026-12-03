@@ -1,0 +1,403 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Reticoli PERT e CPM · Novaula</title>
+<link rel="stylesheet" href="percorso.css">
+</head>
+<body data-accent="arancio" data-esercizi="gpoi-reticoli-esercizi.html">
+
+<section class="slide cover">
+  <p class="kicker">GPOI · Pianificare il progetto · Lezione 3 di 4</p>
+  <h1>Reticoli PERT e CPM:<br>in che ordine e in quanto tempo</h1>
+  <div class="g" style="--c:2;gap:40px;max-width:1500px">
+    <p class="lead">La WBS dice <b>che cosa</b> fare, il team dice <b>chi</b> lo fa. Il reticolo dice <b>in che ordine</b>: quali attività devono aspettare, quali vanno in parallelo e quali non possono ritardare nemmeno di un giorno.</p>
+    <div class="card" style="background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.12);color:var(--night-ink)">
+      <p class="tag" style="color:var(--hl)">Alla fine della lezione saprai</p>
+      <ul class="points small">
+        <li>riconoscere dipendenze e vincoli di precedenza, con ritardi e anticipi</li>
+        <li>leggere e disegnare un reticolo con le attività sui nodi, e riconoscerne uno sulle frecce</li>
+        <li>calcolare la durata attesa PERT e la sua deviazione standard</li>
+        <li>fare il calcolo in avanti e all'indietro: ES, EF, LS, LF e slittamento</li>
+        <li>trovare il percorso critico e prevedere l'effetto di un ritardo</li>
+        <li>decidere dove accorciare un progetto e stimare la probabilità di finire entro una data</li>
+      </ul>
+    </div>
+  </div>
+  <aside class="notes">Durata: 3 ore di teoria (slide 2-9 il reticolo e il PERT, slide 10-17 il CPM), poi gli esercizi; i calcoli vanno fatti con calma, sul quaderno. Argomenti del programma classico: La rappresentazione reticolare; Il CPM sotto la lente di ingrandimento. Caso guida: la tabella delle precedenze dell'e-commerce del Panificio Rossi (impresa di esempio), ricavata dai pacchetti della WBS. Esempio nuovo: il torneo di calcetto della scuola. Prerequisiti: la WBS e la lezione sul team (lavoro e durata). Collegamenti: Officina 4 «Reticolo CPM e Gantt», dove i gruppi applicano lo stesso metodo al loro progetto. Prossima lezione: Il Gantt e ProjectLibre.</aside>
+</section>
+
+<section class="slide">
+  <div class="head"><p class="kicker">Da dove ripartiamo</p><h2>La WBS dice che cosa fare e il team dice chi lo fa: ora serve l'ordine</h2></div>
+  <div class="g" style="--c:3">
+    <div class="card">
+      <p class="tag">Che cosa sappiamo già</p>
+      <ul class="points small">
+        <li>La <b>WBS</b> del panificio: 12 pacchetti, 240 ore.</li>
+        <li>L'<b>OBS</b> e la matrice <b>RACI</b>: chi esegue e chi risponde.</li>
+        <li><b>Lavoro</b> e <b>durata</b> sono diversi: 24 ore di una persona a tempo pieno sono 3 giorni da 8 ore.</li>
+      </ul>
+    </div>
+    <div class="card soft">
+      <p class="tag">Che cosa manca</p>
+      <ul class="points small">
+        <li>Quali attività devono <b>aspettarne</b> altre.</li>
+        <li>Quali possono andare <b>in parallelo</b>.</li>
+        <li>Quanto dura il progetto <b>intero</b>.</li>
+        <li>Quali attività <b>non possono ritardare</b>.</li>
+      </ul>
+    </div>
+    <div class="col">
+      <div class="flow" style="gap:24px;font-size:22px;flex-direction:column">
+        <div class="card soft"><b>WBS</b><span>che cosa</span></div>
+        <div class="card fill"><b>Reticolo</b><span>in che ordine, in quanto tempo</span></div>
+        <div class="card soft"><b>Gantt</b><span>in quali date</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="callout">Oggi due metodi nati negli anni Cinquanta e usati ancora da tutti i software: il <b>PERT</b>, per le durate incerte, e il <b>CPM</b>, per trovare le attività senza margine. Nell'<b>Officina 4</b> li applicherete al progetto del vostro gruppo.</div>
+  <aside class="notes">Ripresa veloce: la WBS non dice l'ordine (era il primo errore della lezione sulla WBS). Dalla lezione sul team riprendere la differenza tra lavoro (ore-persona) e durata (giorni di calendario): nel reticolo si usano le durate. Ipotesi di oggi: una persona a tempo pieno per attività, giornate da 8 ore. Il flusso a destra è la strada fino al Gantt della prossima lezione.</aside>
+</section>
+
+<section class="slide">
+  <div class="head"><p class="kicker">Dalla WBS alle attività</p><h2>La tabella delle precedenze contiene tutta la logica del progetto</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1.25fr .75fr">
+    <table class="data compact">
+      <tr><th>Att.</th><th>Che cosa si fa</th><th>WBS</th><th>Durata</th><th>Predecessori</th></tr>
+      <tr><td><b>A</b></td><td>Analizzare i requisiti</td><td>2.1 + 2.2</td><td>3 gg</td><td>–</td></tr>
+      <tr><td><b>B</b></td><td>Progettare la grafica</td><td>3.1</td><td>4 gg</td><td>A</td></tr>
+      <tr><td><b>C</b></td><td>Progettare il database</td><td>3.2</td><td>2 gg</td><td>A</td></tr>
+      <tr><td><b>D</b></td><td>Sviluppare il front-end</td><td>4.1</td><td>6 gg</td><td>B</td></tr>
+      <tr><td><b>E</b></td><td>Sviluppare il back-end</td><td>4.2</td><td>5 gg</td><td>C</td></tr>
+      <tr><td><b>F</b></td><td>Caricare il catalogo</td><td>4.3</td><td>2 gg</td><td>C</td></tr>
+      <tr><td><b>G</b></td><td>Eseguire i test</td><td>5.1</td><td>3 gg</td><td>D, E</td></tr>
+      <tr><td><b>H</b></td><td>Formare i commessi</td><td>5.2</td><td>1 gg</td><td>F</td></tr>
+      <tr><td><b>I</b></td><td>Mettere online il sito</td><td>5.3</td><td>1 gg</td><td>G, H</td></tr>
+    </table>
+    <div class="col">
+      <div class="def" data-label="Predecessore">L'attività che deve <b>finire</b> prima che un'altra possa <b>cominciare</b>. Si scrivono solo i predecessori <b>immediati</b>: G dipende da D ed E, non anche da A.</div>
+      <p class="small">I pacchetti della WBS sono <b>sostantivi</b>; le attività sono <b>verbi</b>: il lavoro da fare per produrre ogni pacchetto.</p>
+      <div class="callout small">Il ramo <b>Gestione</b> non entra nel reticolo: pianificare e fare riunioni dura per tutto il progetto, in parallelo a tutto il resto.</div>
+    </div>
+  </div>
+  <aside class="notes">Le durate vengono dalle ore della WBS a 8 ore al giorno, con una persona per attività: 2.1 + 2.2 = 24 ore = 3 giorni; grafica 32 ore = 4 giorni; front-end 48 ore = 6 giorni e così via. Formazione e messa online sono 8 ore ciascuna, cioè 1 giorno. Questa tabella è la base di oggi e della prossima lezione (Gantt e ProjectLibre): farla copiare sul quaderno. Rilancio: perché G non ha anche A tra i predecessori? Perché A è già prima di D ed E: scriverlo non aggiunge nulla e complica il disegno.</aside>
+</section>
+
+<section class="slide" data-es="3">
+  <div class="head"><p class="kicker">Le dipendenze</p><h2>Non tutte le dipendenze sono uguali: alcune si possono cambiare, altre no</h2></div>
+  <div class="g" style="--c:3">
+    <div class="card"><p class="num">1</p><h3>Obbligatoria</h3><p class="small">La impone la <b>natura del lavoro</b>: non si testa un codice che non c'è.</p><p class="small muted">Test dopo lo sviluppo; back-end dopo il database, perché le query usano le tabelle.</p></div>
+    <div class="card"><p class="num">2</p><h3>Discrezionale</h3><p class="small">È una <b>scelta del team</b>, per abitudine o buona pratica: si può cambiare.</p><p class="small muted">Grafica finita prima del front-end; formazione con il catalogo vero già caricato.</p></div>
+    <div class="card"><p class="num">3</p><h3>Esterna</h3><p class="small">Dipende da <b>qualcuno fuori</b> dal progetto: non la controlliamo.</p><p class="small muted">Le foto inviate dal panificio; il pagamento online attivato dalla banca; l'hosting del fornitore.</p></div>
+  </div>
+  <div class="g" style="--c:2">
+    <div class="callout">Per <b>accorciare</b> un progetto si lavora sulle discrezionali: per esempio si comincia il front-end sulle pagine già disegnate.</div>
+    <div class="callout hl">Le dipendenze esterne si <b>sorvegliano</b>: si chiede una data, la si scrive nel piano e la si ricontrolla.</div>
+  </div>
+  <aside class="notes">Classificazione della guida PMBOK: obbligatorie, discrezionali, esterne (che possono anche essere interne, cioè tra attività dello stesso progetto o con altri progetti dell'organizzazione). La discrezionale è la leva del fast tracking che si vede alla slide 15: fare in parallelo ciò che di solito si fa in sequenza, accettando più rischio. Le esterne sono spesso la causa vera dei ritardi: nel panificio, se le foto non arrivano, il catalogo non parte.</aside>
+</section>
+
+<section class="slide" data-es="4">
+  <div class="head"><p class="kicker">I vincoli di precedenza</p><h2>Quattro tipi di vincolo collegano due attività, con ritardi e anticipi</h2></div>
+  <div class="g" style="--c:4">
+    <div class="card fill"><h3>FS · Fine-Inizio</h3><p class="small">B comincia quando A <b>finisce</b>. È il caso più comune.</p><p class="small">Il test comincia a sviluppo finito.</p></div>
+    <div class="card soft"><h3>SS · Inizio-Inizio</h3><p class="small">B può cominciare quando <b>comincia</b> A.</p><p class="small muted">Il manuale si comincia insieme allo sviluppo.</p></div>
+    <div class="card soft"><h3>FF · Fine-Fine</h3><p class="small">B può finire solo quando <b>finisce</b> A.</p><p class="small muted">La documentazione finisce con il codice.</p></div>
+    <div class="card soft"><h3>SF · Inizio-Fine</h3><p class="small">B può finire solo quando <b>comincia</b> A. Raro.</p><p class="small muted">Il vecchio gestionale resta acceso finché non parte il nuovo.</p></div>
+  </div>
+  <div class="g" style="--c:2">
+    <div class="def" data-label="Ritardo (lag)">Un'attesa obbligata tra le due attività. <b>FS + 2</b>: il dominio si configura 2 giorni dopo l'ordine, perché la registrazione richiede tempo.</div>
+    <div class="def" data-label="Anticipo (lead)">Una sovrapposizione. <b>FS − 1</b>: il test comincia 1 giorno prima della fine dello sviluppo, sulle parti già pronte.</div>
+  </div>
+  <p class="small muted">Le sigle sono inglesi (Finish, Start) e sono quelle dei software, ProjectLibre compreso. Nei calcoli di oggi usiamo solo FS, come nella tabella del panificio.</p>
+  <aside class="notes">Finish-to-Start, Start-to-Start, Finish-to-Finish, Start-to-Finish. La SF è la più difficile: l'attività «tenere acceso il vecchio gestionale» non può finire finché non comincia «usare il nuovo gestionale». È anche l'esempio del cambio turno: il turno di notte finisce quando comincia quello del mattino. Nella prossima lezione la stessa notazione si scrive in ProjectLibre, per esempio «2SS» o «2FS+1 giorno». Far inventare alle coppie un esempio scolastico di SS e di FF.</aside>
+</section>
+
+<section class="slide" data-es="2">
+  <div class="head"><p class="kicker">Due modi di disegnare</p><h2>Il reticolo si disegna con le attività sui nodi o con le attività sulle frecce</h2></div>
+  <div class="g" style="--c:2">
+    <div class="col" style="align-items:center">
+      <p class="tag">AoN · attività sui nodi</p>
+      <svg style="width:520px;max-width:100%;height:auto" viewBox="0 0 560 300" width="560" height="300" role="img" aria-label="Reticolo con le attività sui nodi: A precede B e C, D viene dopo B e C"><defs><marker id="gpoi-reticoli-na" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 Z" style="fill:var(--muted)"/></marker></defs><line x1="135" y1="150" x2="221" y2="70" style="stroke:var(--muted);stroke-width:2.5" marker-end="url(#gpoi-reticoli-na)"/><line x1="135" y1="150" x2="221" y2="230" style="stroke:var(--muted);stroke-width:2.5" marker-end="url(#gpoi-reticoli-na)"/><line x1="335" y1="70" x2="421" y2="150" style="stroke:var(--muted);stroke-width:2.5" marker-end="url(#gpoi-reticoli-na)"/><line x1="335" y1="230" x2="421" y2="150" style="stroke:var(--muted);stroke-width:2.5" marker-end="url(#gpoi-reticoli-na)"/><rect x="25" y="120" width="110" height="60" rx="10" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:2.5"/><text x="80" y="158" text-anchor="middle" style="font:700 22px var(--body);fill:var(--ink)">A</text><rect x="225" y="40" width="110" height="60" rx="10" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:2.5"/><text x="280" y="78" text-anchor="middle" style="font:700 22px var(--body);fill:var(--ink)">B</text><rect x="225" y="200" width="110" height="60" rx="10" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:2.5"/><text x="280" y="238" text-anchor="middle" style="font:700 22px var(--body);fill:var(--ink)">C</text><rect x="425" y="120" width="110" height="60" rx="10" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:2.5"/><text x="480" y="158" text-anchor="middle" style="font:700 22px var(--body);fill:var(--ink)">D</text></svg>
+      <p class="small">Il <b>nodo</b> è l'attività, la <b>freccia</b> è il vincolo. È il metodo delle precedenze (PDM): lo usano ProjectLibre e quasi tutti i software, e lo useremo noi.</p>
+    </div>
+    <div class="col" style="align-items:center">
+      <p class="tag">AoA · attività sulle frecce</p>
+      <svg style="width:520px;max-width:100%;height:auto" viewBox="0 0 560 300" width="560" height="300" role="img" aria-label="Reticolo con le attività sulle frecce: eventi numerati da 1 a 5, attività fittizia tratteggiata da 4 a 3"><defs><marker id="gpoi-reticoli-aa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 Z" style="fill:var(--muted)"/></marker></defs><line x1="66.0" y1="130.0" x2="140.0" y2="130.0" style="stroke:var(--muted);stroke-width:2.5" marker-end="url(#gpoi-reticoli-aa)"/><text x="105.0" y="116.0" text-anchor="middle" style="font:700 22px var(--body);fill:var(--ink)">A</text><line x1="196.0" y1="130.0" x2="340.0" y2="130.0" style="stroke:var(--muted);stroke-width:2.5" marker-end="url(#gpoi-reticoli-aa)"/><text x="270.0" y="116.0" text-anchor="middle" style="font:700 22px var(--body);fill:var(--ink)">B</text><line x1="187.6" y1="149.2" x2="259.7" y2="227.9" style="stroke:var(--muted);stroke-width:2.5" marker-end="url(#gpoi-reticoli-aa)"/><text x="203.0" y="194.0" text-anchor="middle" style="font:700 22px var(--body);fill:var(--ink)">C</text><line x1="295.6" y1="229.2" x2="352.0" y2="154.0" style="stroke:var(--muted);stroke-width:2.5;stroke-dasharray:8 6" marker-end="url(#gpoi-reticoli-aa)"/><text x="387.0" y="196.0" text-anchor="middle" style="font:700 22px var(--body);fill:var(--ink)">fittizia</text><line x1="396.0" y1="130.0" x2="490.0" y2="130.0" style="stroke:var(--muted);stroke-width:2.5" marker-end="url(#gpoi-reticoli-aa)"/><text x="445.0" y="116.0" text-anchor="middle" style="font:700 22px var(--body);fill:var(--ink)">D</text><circle cx="40" cy="130" r="24" style="fill:var(--card);stroke:var(--ink);stroke-width:2"/><text x="40" y="137" text-anchor="middle" style="font:700 22px var(--body);fill:var(--ink)">1</text><circle cx="170" cy="130" r="24" style="fill:var(--card);stroke:var(--ink);stroke-width:2"/><text x="170" y="137" text-anchor="middle" style="font:700 22px var(--body);fill:var(--ink)">2</text><circle cx="370" cy="130" r="24" style="fill:var(--card);stroke:var(--ink);stroke-width:2"/><text x="370" y="137" text-anchor="middle" style="font:700 22px var(--body);fill:var(--ink)">3</text><circle cx="280" cy="250" r="24" style="fill:var(--card);stroke:var(--ink);stroke-width:2"/><text x="280" y="257" text-anchor="middle" style="font:700 22px var(--body);fill:var(--ink)">4</text><circle cx="520" cy="130" r="24" style="fill:var(--card);stroke:var(--ink);stroke-width:2"/><text x="520" y="137" text-anchor="middle" style="font:700 22px var(--body);fill:var(--ink)">5</text></svg>
+      <p class="small">Il nodo è un <b>evento</b>: un istante senza durata, la fine di alcune attività e l'inizio di altre. Le attività sono le frecce.</p>
+    </div>
+  </div>
+  <div class="callout">Lo stesso mini-progetto: D comincia dopo B e C. Nell'AoA ogni attività si riconosce dalla coppia di eventi, quindi B e C non possono andare entrambe da 2 a 3: C finisce nell'evento 4 e una <b>attività fittizia</b> (tratteggiata, durata zero) dice che D aspetta anche C.</div>
+  <aside class="notes">AoN = Activity on Node, AoA = Activity on Arrow. Il PERT classico nacque con le attività sulle frecce, ed è per questo che nei testi si trovano ancora gli eventi numerati. La fittizia non è lavoro: non ha durata, né persone, né costi; serve solo a esprimere un vincolo. Far ridire a voce: «AoN: nodo = attività; AoA: nodo = evento».</aside>
+</section>
+
+<section class="slide" data-es="5">
+  <div class="head"><p class="kicker">Il reticolo del panificio</p><h2>Il reticolo dell'e-commerce ha un inizio, una fine e tre percorsi</h2></div>
+  <div style="display:flex;justify-content:center"><svg style="width:1240px;max-width:100%;height:auto" viewBox="0 0 1180 440" width="1180" height="440" role="img" aria-label="Reticolo dell'e-commerce del Panificio Rossi con le attività sui nodi"><defs><marker id="gpoi-reticoli-pa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 Z" style="fill:var(--muted)"/></marker><marker id="gpoi-reticoli-pb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 Z" style="fill:var(--accent)"/></marker></defs><circle cx="44" cy="210" r="34" style="fill:var(--card);stroke:var(--ink);stroke-width:2"/><text x="44" y="216" text-anchor="middle" style="font:700 17px var(--body);fill:var(--ink)">Inizio</text><circle cx="1140" cy="265" r="34" style="fill:var(--card);stroke:var(--ink);stroke-width:2"/><text x="1140" y="271" text-anchor="middle" style="font:700 17px var(--body);fill:var(--ink)">Fine</text><line x1="78" y1="210" x2="105.0" y2="210" style="stroke:var(--muted);stroke-width:2.5" marker-end="url(#gpoi-reticoli-pa)"/><line x1="281.0" y1="210" x2="300.0" y2="90" style="stroke:var(--muted);stroke-width:2.5" marker-end="url(#gpoi-reticoli-pa)"/><line x1="281.0" y1="210" x2="300.0" y2="320" style="stroke:var(--muted);stroke-width:2.5" marker-end="url(#gpoi-reticoli-pa)"/><line x1="476.0" y1="90" x2="510.0" y2="90" style="stroke:var(--muted);stroke-width:2.5" marker-end="url(#gpoi-reticoli-pa)"/><line x1="476.0" y1="320" x2="510.0" y2="230" style="stroke:var(--muted);stroke-width:2.5" marker-end="url(#gpoi-reticoli-pa)"/><line x1="476.0" y1="320" x2="510.0" y2="370" style="stroke:var(--muted);stroke-width:2.5" marker-end="url(#gpoi-reticoli-pa)"/><line x1="686.0" y1="90" x2="725.0" y2="160" style="stroke:var(--muted);stroke-width:2.5" marker-end="url(#gpoi-reticoli-pa)"/><line x1="686.0" y1="230" x2="725.0" y2="160" style="stroke:var(--muted);stroke-width:2.5" marker-end="url(#gpoi-reticoli-pa)"/><line x1="686.0" y1="370" x2="725.0" y2="370" style="stroke:var(--muted);stroke-width:2.5" marker-end="url(#gpoi-reticoli-pa)"/><line x1="901.0" y1="160" x2="920.0" y2="265" style="stroke:var(--muted);stroke-width:2.5" marker-end="url(#gpoi-reticoli-pa)"/><line x1="901.0" y1="370" x2="920.0" y2="265" style="stroke:var(--muted);stroke-width:2.5" marker-end="url(#gpoi-reticoli-pa)"/><line x1="1096.0" y1="265" x2="1102" y2="265" style="stroke:var(--muted);stroke-width:2.5" marker-end="url(#gpoi-reticoli-pa)"/><rect x="109.0" y="172.0" width="172" height="76" rx="12" style="fill:var(--card);stroke:var(--ink);stroke-width:2"/><text x="195" y="204" text-anchor="middle" style="font:700 21px var(--body);fill:var(--ink)">A · Analisi</text><text x="195" y="234" text-anchor="middle" style="font:18px var(--body);fill:var(--ink)">3 giorni</text><rect x="304.0" y="52.0" width="172" height="76" rx="12" style="fill:var(--card);stroke:var(--ink);stroke-width:2"/><text x="390" y="84" text-anchor="middle" style="font:700 21px var(--body);fill:var(--ink)">B · Grafica</text><text x="390" y="114" text-anchor="middle" style="font:18px var(--body);fill:var(--ink)">4 giorni</text><rect x="304.0" y="282.0" width="172" height="76" rx="12" style="fill:var(--card);stroke:var(--ink);stroke-width:2"/><text x="390" y="314" text-anchor="middle" style="font:700 21px var(--body);fill:var(--ink)">C · Database</text><text x="390" y="344" text-anchor="middle" style="font:18px var(--body);fill:var(--ink)">2 giorni</text><rect x="514.0" y="52.0" width="172" height="76" rx="12" style="fill:var(--card);stroke:var(--ink);stroke-width:2"/><text x="600" y="84" text-anchor="middle" style="font:700 21px var(--body);fill:var(--ink)">D · Front-end</text><text x="600" y="114" text-anchor="middle" style="font:18px var(--body);fill:var(--ink)">6 giorni</text><rect x="514.0" y="192.0" width="172" height="76" rx="12" style="fill:var(--card);stroke:var(--ink);stroke-width:2"/><text x="600" y="224" text-anchor="middle" style="font:700 21px var(--body);fill:var(--ink)">E · Back-end</text><text x="600" y="254" text-anchor="middle" style="font:18px var(--body);fill:var(--ink)">5 giorni</text><rect x="514.0" y="332.0" width="172" height="76" rx="12" style="fill:var(--card);stroke:var(--ink);stroke-width:2"/><text x="600" y="364" text-anchor="middle" style="font:700 21px var(--body);fill:var(--ink)">F · Catalogo</text><text x="600" y="394" text-anchor="middle" style="font:18px var(--body);fill:var(--ink)">2 giorni</text><rect x="729.0" y="122.0" width="172" height="76" rx="12" style="fill:var(--card);stroke:var(--ink);stroke-width:2"/><text x="815" y="154" text-anchor="middle" style="font:700 21px var(--body);fill:var(--ink)">G · Test</text><text x="815" y="184" text-anchor="middle" style="font:18px var(--body);fill:var(--ink)">3 giorni</text><rect x="729.0" y="332.0" width="172" height="76" rx="12" style="fill:var(--card);stroke:var(--ink);stroke-width:2"/><text x="815" y="364" text-anchor="middle" style="font:700 21px var(--body);fill:var(--ink)">H · Formazione</text><text x="815" y="394" text-anchor="middle" style="font:18px var(--body);fill:var(--ink)">1 giorni</text><rect x="924.0" y="227.0" width="172" height="76" rx="12" style="fill:var(--card);stroke:var(--ink);stroke-width:2"/><text x="1010" y="259" text-anchor="middle" style="font:700 21px var(--body);fill:var(--ink)">I · Online</text><text x="1010" y="289" text-anchor="middle" style="font:18px var(--body);fill:var(--ink)">1 giorni</text></svg></div>
+  <div class="g" style="--c:3">
+    <div class="card soft"><p class="tag">Le regole</p><p class="small">Un solo inizio e una sola fine; i nodi da sinistra a destra, dopo i loro predecessori; <b>nessun ciclo</b>: nessuna freccia riporta indietro.</p></div>
+    <div class="card soft"><p class="tag">I tre percorsi</p><p class="small">A-B-D-G-I: 3+4+6+3+1 = <b>17</b> giorni<br>A-C-E-G-I: 3+2+5+3+1 = <b>14</b><br>A-C-F-H-I: 3+2+2+1+1 = <b>9</b></p></div>
+    <div class="card fill"><p class="tag" style="color:#fff">Il più lungo comanda</p><p class="small">Il progetto non può durare meno di <b>17 giorni</b>: è la lunghezza del percorso più lungo. Il CPM lo trova con un metodo che funziona anche con mille attività.</p></div>
+  </div>
+  <aside class="notes">Costruzione: elencare le attività, stimare le durate, scrivere i predecessori, disegnare i nodi da sinistra a destra, collegare, controllare un inizio, una fine e nessun ciclo. Un ciclo (A prima di B, B prima di C, C prima di A) non si può calcolare: è una contraddizione logica e va corretto nella tabella. Per un informatico il reticolo è un grafo orientato aciclico (DAG). Elencare i percorsi a mano funziona qui, ma con 50 attività i percorsi diventano centinaia: per questo serve il CPM.</aside>
+</section>
+
+<section class="slide" data-es="6">
+  <div class="head"><p class="kicker">Il PERT</p><h2>Quando la durata è incerta, il PERT usa tre stime invece di una</h2></div>
+  <div class="g" style="--c:2">
+    <div class="col">
+      <div class="g" style="--c:3;gap:14px">
+        <div class="card soft"><h3>o</h3><p class="small">ottimistica: va tutto bene</p></div>
+        <div class="card soft"><h3>m</h3><p class="small">più probabile: quello che succede di solito</p></div>
+        <div class="card soft"><h3>p</h3><p class="small">pessimistica: va storto quasi tutto</p></div>
+      </div>
+      <div class="formula"><small>durata attesa</small>t<sub>e</sub> = (o + 4m + p) / 6</div>
+      <div class="formula"><small>deviazione standard</small>σ = (p − o) / 6 <small>· varianza σ²</small></div>
+    </div>
+    <div class="col">
+      <div class="esempio">
+        <p class="es-tit">Il front-end del panificio: o = 4, m = 5, p = 12 giorni</p>
+        <ol><li>Durata attesa: (4 + 4·5 + 12) / 6 = 36 / 6 = <b>6 giorni</b>.</li><li>Deviazione standard: (12 − 4) / 6 = 8 / 6 ≈ <b>1,33 giorni</b>.</li><li>Varianza: 1,33² ≈ 1,78 (esatta: 16/9).</li></ol>
+        <p class="es-ris">si pianifica con 6 giorni, non con i 5 «più probabili»</p>
+      </div>
+      <div class="callout small">Quando la stima pessimistica è lontana, la durata attesa supera la più probabile. Pianificare con il solo valore più probabile porta a promettere date troppo ottimistiche.</div>
+    </div>
+  </div>
+  <aside class="notes">La formula nasce dall'ipotesi che la durata segua una distribuzione beta: la stima più probabile pesa 4, le estreme 1 ciascuna, il totale dei pesi è 6. La deviazione standard misura l'incertezza: più o e p sono lontane, più la stima è incerta. Le durate della tabella delle precedenze sono proprio durate attese PERT; le tre stime complete sono nella slide 16 e nel secondo laboratorio. Esercizio a voce, senza calcolatrice: o = 2, m = 4, p = 12 dà 30/6 = 5.</aside>
+</section>
+
+<section class="slide" data-es="7">
+  <div class="head"><p class="kicker">Un po' di storia</p><h2>CPM e PERT sono nati a un anno di distanza, per problemi diversi</h2></div>
+  <table class="data">
+    <tr><th></th><th>CPM · Critical Path Method</th><th>PERT · Program Evaluation and Review Technique</th></tr>
+    <tr><td><b>Nascita</b></td><td>1957, DuPont con Remington Rand (Walker e Kelley), per la manutenzione degli impianti chimici</td><td>1958, Marina degli Stati Uniti, con Booz Allen Hamilton e Lockheed, per il programma missilistico Polaris</td></tr>
+    <tr><td><b>Durate</b></td><td>deterministiche: una stima certa</td><td>probabilistiche: tre stime e una durata attesa</td></tr>
+    <tr><td><b>Adatto a</b></td><td>lavori ripetuti e noti: cantieri, impianti</td><td>progetti nuovi e incerti: ricerca, software</td></tr>
+    <tr><td><b>Punto forte</b></td><td>percorso critico, legame tra tempi e costi</td><td>probabilità di finire entro una data</td></tr>
+  </table>
+  <div class="g" style="--c:2;align-items:center">
+    <div class="callout hl">Oggi si usano <b>insieme</b>: il reticolo e il percorso critico del CPM, le tre stime del PERT quando le durate sono incerte.</div>
+    <p class="cit">«Sono andati storti più progetti software per mancanza di tempo di calendario che per tutte le altre cause messe insieme.» <span>Fred Brooks, The Mythical Man-Month, 1975</span></p>
+  </div>
+  <aside class="notes">Il CPM fu sviluppato da Morgan R. Walker (DuPont) e James E. Kelley Jr. (Remington Rand); il PERT dallo Special Projects Office della Marina statunitense con Booz Allen Hamilton e Lockheed, per coordinare migliaia di fornitori del missile Polaris. La citazione apre il capitolo 2 del libro di Brooks (traduzione nostra da «More software projects have gone awry for lack of calendar time than for all other causes combined»): il tempo di calendario è proprio ciò che il reticolo misura. Brooks lo ha imparato guidando il sistema operativo IBM OS/360.</aside>
+</section>
+
+<section class="slide" data-es="8">
+  <div class="head"><p class="kicker">Il CPM</p><h2>Nel CPM ogni attività porta cinque numeri, calcolati in sette passi</h2></div>
+  <div class="g" style="--c:2">
+    <div class="col">
+      <div style="display:flex;justify-content:center"><svg style="width:430px;max-width:100%;height:auto" viewBox="0 0 450 250" width="450" height="250" role="img" aria-label="Nodo del back-end: ES 5, durata 5, EF 10 in alto; LS 8, slittamento 3, LF 13 in basso"><rect x="5" y="5" width="440" height="240" rx="14" style="fill:var(--card);stroke:var(--accent);stroke-width:3"/><line x1="5" y1="85" x2="445" y2="85" style="stroke:var(--accent);stroke-width:2"/><line x1="5" y1="165" x2="445" y2="165" style="stroke:var(--accent);stroke-width:2"/><line x1="152" y1="5" x2="152" y2="85" style="stroke:var(--accent);stroke-width:2"/><line x1="152" y1="165" x2="152" y2="245" style="stroke:var(--accent);stroke-width:2"/><line x1="298" y1="5" x2="298" y2="85" style="stroke:var(--accent);stroke-width:2"/><line x1="298" y1="165" x2="298" y2="245" style="stroke:var(--accent);stroke-width:2"/><text x="78" y="36" text-anchor="middle" style="font:18px var(--body);fill:var(--muted)">ES</text><text x="78" y="70" text-anchor="middle" style="font:700 28px var(--body);fill:var(--ink)">5</text><text x="225" y="36" text-anchor="middle" style="font:18px var(--body);fill:var(--muted)">Durata</text><text x="225" y="70" text-anchor="middle" style="font:700 28px var(--body);fill:var(--ink)">5</text><text x="372" y="36" text-anchor="middle" style="font:18px var(--body);fill:var(--muted)">EF</text><text x="372" y="70" text-anchor="middle" style="font:700 28px var(--body);fill:var(--ink)">10</text><text x="225" y="134" text-anchor="middle" style="font:700 28px var(--body);fill:var(--ink)">E · Back-end</text><text x="78" y="196" text-anchor="middle" style="font:18px var(--body);fill:var(--muted)">LS</text><text x="78" y="230" text-anchor="middle" style="font:700 28px var(--body);fill:var(--ink)">8</text><text x="225" y="196" text-anchor="middle" style="font:18px var(--body);fill:var(--muted)">Slitt.</text><text x="225" y="230" text-anchor="middle" style="font:700 28px var(--body);fill:var(--ink)">3</text><text x="372" y="196" text-anchor="middle" style="font:18px var(--body);fill:var(--muted)">LF</text><text x="372" y="230" text-anchor="middle" style="font:700 28px var(--body);fill:var(--ink)">13</text></svg></div>
+      <ul class="points small">
+        <li><b>ES</b> inizio al più presto · <b>EF</b> fine al più presto</li>
+        <li><b>LS</b> inizio al più tardi · <b>LF</b> fine al più tardi</li>
+        <li><b>Slittamento</b>: di quanto può ritardare senza ritardare il progetto</li>
+      </ul>
+      <p class="small muted">Il progetto parte al tempo 0. ES = 5 vuol dire «dopo 5 giorni», cioè dal 6° giorno.</p>
+    </div>
+    <ol class="steps small">
+      <li>Scrivi attività, durate e predecessori.</li>
+      <li>Disegna il reticolo.</li>
+      <li><b>Calcolo in avanti</b>: ES ed EF di ogni attività.</li>
+      <li>La durata del progetto è la EF più grande.</li>
+      <li><b>Calcolo all'indietro</b>: LF e LS, partendo dalla fine.</li>
+      <li>Slittamento = LS − ES per ogni attività.</li>
+      <li>Le attività con slittamento zero formano il <b>percorso critico</b>.</li>
+    </ol>
+  </div>
+  <aside class="notes">Le sigle sono inglesi (Early/Late Start/Finish) e sono quelle dei software; in italiano si dice anche tempi minimi e massimi di inizio e di fine. Lo slittamento si chiama anche margine, scorrimento o float. L'ordine dei passi non si può cambiare: il calcolo all'indietro parte dalla durata del progetto, che si conosce solo dopo il calcolo in avanti. Lasciare i sette passi scritti alla lavagna per le slide successive. Il nodo mostrato è il back-end: i suoi numeri si ritrovano nelle prossime due slide.</aside>
+</section>
+
+<section class="slide" data-es="9">
+  <div class="head"><p class="kicker">Calcolo in avanti</p><h2>Calcolo in avanti: ogni attività aspetta il predecessore più lento</h2></div>
+  <div class="g" style="--c:2">
+    <div class="col">
+      <div class="formula" style="font-size:34px"><small>da sinistra a destra</small>ES = MAX(EF dei predecessori)<br>EF = ES + durata</div>
+      <p class="small">La prima attività ha ES = 0. Un'attività comincia solo quando <b>tutti</b> i suoi predecessori sono finiti, quindi aspetta quello che finisce <b>più tardi</b>.</p>
+      <div class="esempio">
+        <p class="es-tit">Il punto delicato: G ha due predecessori</p>
+        <ol><li>D finisce a 13, E finisce a 10.</li><li>ES di G = MAX(13; 10) = 13.</li><li>EF di G = 13 + 3 = 16.</li></ol>
+        <p class="es-ris">il test aspetta il front-end, che è più lento</p>
+      </div>
+    </div>
+    <table class="data compact">
+      <tr><th>Att.</th><th>Durata</th><th>Calcolo</th><th>ES → EF</th></tr>
+      <tr><td><b>A</b></td><td>3</td><td>inizio</td><td>0 → 3</td></tr>
+      <tr><td><b>B</b></td><td>4</td><td>dopo A</td><td>3 → 7</td></tr>
+      <tr><td><b>C</b></td><td>2</td><td>dopo A</td><td>3 → 5</td></tr>
+      <tr><td><b>D</b></td><td>6</td><td>dopo B</td><td>7 → 13</td></tr>
+      <tr><td><b>E</b></td><td>5</td><td>dopo C</td><td>5 → 10</td></tr>
+      <tr><td><b>F</b></td><td>2</td><td>dopo C</td><td>5 → 7</td></tr>
+      <tr><td><b>G</b></td><td>3</td><td>MAX(13; 10)</td><td>13 → 16</td></tr>
+      <tr><td><b>H</b></td><td>1</td><td>dopo F</td><td>?</td></tr>
+      <tr><td><b>I</b></td><td>1</td><td>MAX(16; ?)</td><td>?</td></tr>
+    </table>
+  </div>
+  <aside class="notes">L'errore tipico è prendere il minimo (10) o sommare le EF. H e I si completano negli esercizi: H va da 7 a 8; I comincia a MAX(16; 8) = 16 e finisce a 17. La durata del progetto è la EF più grande: 17 giorni lavorativi, come il percorso più lungo della slide 7. Errore da intercettare: dare 16 come durata del progetto, dimenticando la durata di I.</aside>
+</section>
+
+<section class="slide" data-es="10,15,17">
+  <div class="head"><p class="kicker">Calcolo all'indietro</p><h2>Calcolo all'indietro: ogni attività deve finire in tempo per il successore più urgente</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1fr 1fr">
+    <div class="col">
+      <div class="formula" style="font-size:34px"><small>da destra a sinistra</small>LF = MIN(LS dei successori)<br>LS = LF − durata</div>
+      <p class="small">Si parte dalla fine: la LF dell'ultima attività è la durata del progetto, <b>17</b>.</p>
+      <div class="esempio">
+        <p class="es-tit">Il punto delicato: C ha due successori</p>
+        <ol><li>E deve cominciare al più tardi a 8, F al più tardi a 13.</li><li>LF di C = MIN(8; 13) = 8; LS di C = 8 − 2 = 6.</li><li>Slittamento di C = 6 − 3 = 3.</li></ol>
+        <p class="es-ris">C deve finire in tempo per E, il successore più urgente</p>
+      </div>
+    </div>
+    <table class="data compact">
+      <tr><th>Att.</th><th>Dur.</th><th>ES</th><th>EF</th><th>LS</th><th>LF</th><th>Slitt.</th></tr>
+      <tr><td><b>A</b></td><td>3</td><td>0</td><td>3</td><td>0</td><td>3</td><td><b>0</b></td></tr>
+      <tr><td><b>B</b></td><td>4</td><td>3</td><td>7</td><td>3</td><td>7</td><td><b>0</b></td></tr>
+      <tr><td>C</td><td>2</td><td>3</td><td>5</td><td>6</td><td>8</td><td>3</td></tr>
+      <tr><td><b>D</b></td><td>6</td><td>7</td><td>13</td><td>7</td><td>13</td><td><b>0</b></td></tr>
+      <tr><td>E</td><td>5</td><td>5</td><td>10</td><td>8</td><td>13</td><td>3</td></tr>
+      <tr><td>F</td><td>2</td><td>5</td><td>7</td><td>13</td><td>15</td><td>8</td></tr>
+      <tr><td><b>G</b></td><td>3</td><td>13</td><td>16</td><td>13</td><td>16</td><td><b>0</b></td></tr>
+      <tr><td>H</td><td>1</td><td>7</td><td>8</td><td>15</td><td>16</td><td>8</td></tr>
+      <tr><td><b>I</b></td><td>1</td><td>16</td><td>17</td><td>16</td><td>17</td><td><b>0</b></td></tr>
+    </table>
+  </div>
+  <aside class="notes">Ordine del calcolo: I (16 ← 17), G e H (devono finire per 16: G 13 ← 16, H 15 ← 16), D ed E (devono finire per 13), F (deve finire per 15, la LS di H: 13 ← 15), C (MIN(8; 13) = 8), B (7, la LS di D), A (MIN(3; 6) = 3, LS 0). Chi prende il massimo per C ottiene 13 ed è un errore grave: E partirebbe troppo tardi e ritarderebbe il progetto. Controllo incrociato su ogni riga: slittamento = LS − ES = LF − EF. Tabella di riferimento da copiare: torna nel Gantt della prossima lezione.</aside>
+</section>
+
+<section class="slide" data-es="11,16">
+  <div class="head"><p class="kicker">Il percorso critico</p><h2>Il percorso critico A-B-D-G-I dura 17 giorni e non ha margine</h2></div>
+  <div style="display:flex;justify-content:center"><svg style="width:1320px;max-width:100%;height:auto" viewBox="0 0 1180 440" width="1180" height="440" role="img" aria-label="Reticolo dell'e-commerce del Panificio Rossi con le attività sui nodi"><defs><marker id="gpoi-reticoli-ca" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 Z" style="fill:var(--muted)"/></marker><marker id="gpoi-reticoli-cb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 Z" style="fill:var(--accent)"/></marker></defs><circle cx="44" cy="210" r="34" style="fill:var(--card);stroke:var(--ink);stroke-width:2"/><text x="44" y="216" text-anchor="middle" style="font:700 17px var(--body);fill:var(--ink)">Inizio</text><circle cx="1140" cy="265" r="34" style="fill:var(--card);stroke:var(--ink);stroke-width:2"/><text x="1140" y="271" text-anchor="middle" style="font:700 17px var(--body);fill:var(--ink)">Fine</text><line x1="78" y1="210" x2="105.0" y2="210" style="stroke:var(--accent);stroke-width:4" marker-end="url(#gpoi-reticoli-cb)"/><line x1="281.0" y1="210" x2="300.0" y2="90" style="stroke:var(--accent);stroke-width:4" marker-end="url(#gpoi-reticoli-cb)"/><line x1="281.0" y1="210" x2="300.0" y2="320" style="stroke:var(--muted);stroke-width:2.5" marker-end="url(#gpoi-reticoli-ca)"/><line x1="476.0" y1="90" x2="510.0" y2="90" style="stroke:var(--accent);stroke-width:4" marker-end="url(#gpoi-reticoli-cb)"/><line x1="476.0" y1="320" x2="510.0" y2="230" style="stroke:var(--muted);stroke-width:2.5" marker-end="url(#gpoi-reticoli-ca)"/><line x1="476.0" y1="320" x2="510.0" y2="370" style="stroke:var(--muted);stroke-width:2.5" marker-end="url(#gpoi-reticoli-ca)"/><line x1="686.0" y1="90" x2="725.0" y2="160" style="stroke:var(--accent);stroke-width:4" marker-end="url(#gpoi-reticoli-cb)"/><line x1="686.0" y1="230" x2="725.0" y2="160" style="stroke:var(--muted);stroke-width:2.5" marker-end="url(#gpoi-reticoli-ca)"/><line x1="686.0" y1="370" x2="725.0" y2="370" style="stroke:var(--muted);stroke-width:2.5" marker-end="url(#gpoi-reticoli-ca)"/><line x1="901.0" y1="160" x2="920.0" y2="265" style="stroke:var(--accent);stroke-width:4" marker-end="url(#gpoi-reticoli-cb)"/><line x1="901.0" y1="370" x2="920.0" y2="265" style="stroke:var(--muted);stroke-width:2.5" marker-end="url(#gpoi-reticoli-ca)"/><line x1="1096.0" y1="265" x2="1102" y2="265" style="stroke:var(--accent);stroke-width:4" marker-end="url(#gpoi-reticoli-cb)"/><rect x="109.0" y="172.0" width="172" height="76" rx="12" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:4"/><text x="195" y="204" text-anchor="middle" style="font:700 21px var(--body);fill:var(--ink)">A · Analisi</text><text x="195" y="234" text-anchor="middle" style="font:18px var(--body);fill:var(--ink)">3 gg · slitt. 0</text><rect x="304.0" y="52.0" width="172" height="76" rx="12" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:4"/><text x="390" y="84" text-anchor="middle" style="font:700 21px var(--body);fill:var(--ink)">B · Grafica</text><text x="390" y="114" text-anchor="middle" style="font:18px var(--body);fill:var(--ink)">4 gg · slitt. 0</text><rect x="304.0" y="282.0" width="172" height="76" rx="12" style="fill:var(--card);stroke:var(--ink);stroke-width:2"/><text x="390" y="314" text-anchor="middle" style="font:700 21px var(--body);fill:var(--ink)">C · Database</text><text x="390" y="344" text-anchor="middle" style="font:18px var(--body);fill:var(--ink)">2 gg · slitt. 3</text><rect x="514.0" y="52.0" width="172" height="76" rx="12" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:4"/><text x="600" y="84" text-anchor="middle" style="font:700 21px var(--body);fill:var(--ink)">D · Front-end</text><text x="600" y="114" text-anchor="middle" style="font:18px var(--body);fill:var(--ink)">6 gg · slitt. 0</text><rect x="514.0" y="192.0" width="172" height="76" rx="12" style="fill:var(--card);stroke:var(--ink);stroke-width:2"/><text x="600" y="224" text-anchor="middle" style="font:700 21px var(--body);fill:var(--ink)">E · Back-end</text><text x="600" y="254" text-anchor="middle" style="font:18px var(--body);fill:var(--ink)">5 gg · slitt. 3</text><rect x="514.0" y="332.0" width="172" height="76" rx="12" style="fill:var(--card);stroke:var(--ink);stroke-width:2"/><text x="600" y="364" text-anchor="middle" style="font:700 21px var(--body);fill:var(--ink)">F · Catalogo</text><text x="600" y="394" text-anchor="middle" style="font:18px var(--body);fill:var(--ink)">2 gg · slitt. 8</text><rect x="729.0" y="122.0" width="172" height="76" rx="12" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:4"/><text x="815" y="154" text-anchor="middle" style="font:700 21px var(--body);fill:var(--ink)">G · Test</text><text x="815" y="184" text-anchor="middle" style="font:18px var(--body);fill:var(--ink)">3 gg · slitt. 0</text><rect x="729.0" y="332.0" width="172" height="76" rx="12" style="fill:var(--card);stroke:var(--ink);stroke-width:2"/><text x="815" y="364" text-anchor="middle" style="font:700 21px var(--body);fill:var(--ink)">H · Formazione</text><text x="815" y="394" text-anchor="middle" style="font:18px var(--body);fill:var(--ink)">1 gg · slitt. 8</text><rect x="924.0" y="227.0" width="172" height="76" rx="12" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:4"/><text x="1010" y="259" text-anchor="middle" style="font:700 21px var(--body);fill:var(--ink)">I · Online</text><text x="1010" y="289" text-anchor="middle" style="font:18px var(--body);fill:var(--ink)">1 gg · slitt. 0</text></svg></div>
+  <div class="g" style="--c:2">
+    <div class="def" data-label="Percorso critico">La catena di attività con <b>slittamento zero</b>: è il percorso più lungo. Se una sua attività ritarda di un giorno, ritarda di un giorno tutto il progetto.</div>
+    <div class="col">
+      <p class="small"><b>Slittamento totale</b> = LS − ES: quanto può ritardare un'attività senza spostare la fine del progetto. <b>Slittamento libero</b> = ES del successore − EF: quanto può ritardare senza spostare nemmeno il successore.</p>
+      <p class="small">Il catalogo F ha slittamento totale 8 ma libero 0: se ritarda, sposta la formazione H. Il margine del ramo C-F-H è <b>condiviso</b>, non si somma.</p>
+    </div>
+  </div>
+  <aside class="notes">Le attività arancioni sono critiche. Criticità non vuol dire difficoltà o importanza: il database è tecnicamente fondamentale, ma ha 3 giorni di slittamento. Un progetto può avere più percorsi critici, se due percorsi hanno la stessa lunghezza massima, e il percorso critico può cambiare durante il progetto: per questo il calcolo si rifà a ogni aggiornamento, e i software lo fanno da soli. Slittamenti liberi del panificio: C 0, E 3, F 0, H 8; le critiche 0. Nell'Officina 4 ogni gruppo evidenzia il suo percorso critico allo stesso modo.</aside>
+</section>
+
+<section class="slide" data-es="14,19">
+  <div class="head"><p class="kicker">Esempio svolto</p><h2>Un caso nuovo: il torneo di calcetto della scuola parte tra 14 giorni lavorativi</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:.9fr 1.1fr">
+    <div class="col">
+      <table class="data compact">
+        <tr><th>Att.</th><th>Che cosa</th><th>Dur.</th><th>Pred.</th></tr>
+        <tr><td>A</td><td>Scrivere il regolamento</td><td>2</td><td>–</td></tr>
+        <tr><td>B</td><td>Raccogliere le iscrizioni</td><td>5</td><td>A</td></tr>
+        <tr><td>C</td><td>Prenotare la palestra</td><td>3</td><td>A</td></tr>
+        <tr><td>D</td><td>Fare il calendario</td><td>2</td><td>B, C</td></tr>
+        <tr><td>E</td><td>Ordinare le magliette</td><td>6</td><td>B</td></tr>
+        <tr><td>F</td><td>Arbitri e referti</td><td>3</td><td>D</td></tr>
+        <tr><td>G</td><td>Prima giornata</td><td>1</td><td>E, F</td></tr>
+      </table>
+      <p class="small muted">Le magliette si ordinano quando si sanno squadre e taglie, cioè a iscrizioni chiuse.</p>
+    </div>
+    <div class="esempio">
+      <p class="es-tit">Passo per passo</p>
+      <ol>
+        <li><b>Avanti</b>: A 0→2; B 2→7; C 2→5; D = MAX(7; 5) → 7→9; E 7→13; F 9→12; G = MAX(13; 12) → 13→14.</li>
+        <li><b>Durata</b>: 14 giorni.</li>
+        <li><b>Indietro</b>: G 13←14; E 7←13; F 10←13; D 8←10; C 5←8; B = MIN(8; 7) → 2←7; A 0←2.</li>
+        <li><b>Slittamenti</b>: C 3, D 1, F 1; A, B, E, G zero.</li>
+      </ol>
+      <p class="es-ris">percorso critico A-B-E-G: le magliette, non il calendario</p>
+    </div>
+  </div>
+  <div class="callout">La decisione del PM: chiudere le iscrizioni puntuali e ordinare le magliette il giorno dopo. Il calendario può aspettare un giorno; le magliette no.</div>
+  <aside class="notes">Esempio nuovo, non legato al panificio, per mostrare che il metodo si trasferisce. I punti delicati sono D in avanti (due predecessori: si prende il massimo, 7) e B all'indietro (due successori: si prende il minimo tra LS di D, 8, e LS di E, 7). Slittamento libero di C: ES di D − EF di C = 7 − 5 = 2, quindi C può ritardare 2 giorni senza toccare nessuno, 3 senza toccare la fine. Rilancio: se il fornitore consegna le magliette in 4 giorni invece di 6? Il percorso A-B-E-G scende a 12, mentre A-B-D-F-G dura 13: il torneo può partire dopo 13 giorni e diventa critico il calendario.</aside>
+</section>
+
+<section class="slide" data-es="12,13">
+  <div class="head"><p class="kicker">Ritardi e accelerazioni</p><h2>Un ritardo sposta la fine solo se supera lo slittamento, e si accorcia solo il percorso critico</h2></div>
+  <div class="g" style="--c:2">
+    <div class="esempio">
+      <p class="es-tit">Il back-end E ritarda (slittamento 3)</p>
+      <ol><li>Ritardo di <b>2 giorni</b>: E finisce a 12, il test parte comunque a 13. Fine del progetto: <b>17</b>, nessun danno.</li><li>Ritardo di <b>4 giorni</b>: E finisce a 14, il test parte a 14. Fine: <b>18</b>.</li><li>Nuovo percorso critico: A-C-E-G-I = 3 + 2 + 9 + 3 + 1 = 18.</li></ol>
+      <p class="es-ris">i primi 3 giorni li assorbe lo slittamento, il quarto no</p>
+    </div>
+    <div class="col">
+      <div class="card"><h3>Crashing: comprimere le attività critiche</h3><p class="small">Si aggiungono risorse alle attività <b>critiche</b>, partendo da quella che costa meno per giorno guadagnato. Front-end da 6 a 4 giorni: il progetto passa a <b>15</b>. Da 6 a 3: <b>14</b>, ma ora i percorsi critici sono due e oltre non si guadagna più nulla.</p></div>
+      <div class="card"><h3>Fast tracking: sovrapporre</h3><p class="small">Si cambia una dipendenza <b>discrezionale</b>: il front-end comincia sulle prime pagine disegnate (SS + 2) invece di aspettare tutta la grafica. Costa poco, ma aumenta il rischio di rifare lavoro.</p></div>
+    </div>
+  </div>
+  <div class="callout small">Accorciare un'attività non critica non accorcia il progetto. E aggiungere persone a un lavoro già avviato può rallentarlo: è la legge di Brooks, vista nella lezione sul team.</div>
+  <aside class="notes">Crashing e fast tracking sono le due tecniche di compressione dei tempi della guida PMBOK. Il crashing ha un costo (persone, straordinari), da confrontare con il beneficio: lo si riprende nella lezione su costi e preventivi. Verifica del caso D = 3: A-B-D-G-I = 3+4+3+3+1 = 14 e A-C-E-G-I = 14, quindi i percorsi critici sono due; ridurre ancora D non serve, bisognerebbe accorciare anche il ramo C-E. Lo scenario «la grafica dura 6 giorni» porta il progetto a 19 giorni e lo slittamento di C ed E a 5: è la prova del laboratorio in Calc.</aside>
+</section>
+
+<section class="slide" data-es="18">
+  <div class="head"><p class="kicker">Esempio svolto con il PERT</p><h2>Con tre stime per attività si calcola la probabilità di finire entro una data</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1fr 1fr">
+    <div class="col">
+      <table class="data compact">
+        <tr><th>Critica</th><th>o</th><th>m</th><th>p</th><th>t<sub>e</sub></th><th>σ²</th></tr>
+        <tr><td>A Analisi</td><td>2</td><td>3</td><td>4</td><td>3</td><td>1/9</td></tr>
+        <tr><td>B Grafica</td><td>2</td><td>4</td><td>6</td><td>4</td><td>4/9</td></tr>
+        <tr><td>D Front-end</td><td>4</td><td>5</td><td>12</td><td>6</td><td>16/9</td></tr>
+        <tr><td>G Test</td><td>2</td><td>2</td><td>8</td><td>3</td><td>9/9</td></tr>
+        <tr><td>I Online</td><td>1</td><td>1</td><td>1</td><td>1</td><td>0</td></tr>
+        <tr><td><b>Percorso</b></td><td></td><td><b>15</b></td><td></td><td><b>17</b></td><td><b>30/9</b></td></tr>
+      </table>
+      <p class="small">Le durate attese si <b>sommano</b>, e anche le <b>varianze</b>: σ = √(30/9) ≈ <b>1,83 giorni</b>.</p>
+    </div>
+    <div class="col">
+      <div class="esempio">
+        <p class="es-tit">Entro quale giorno possiamo promettere il sito?</p>
+        <ol><li>z = (giorno promesso − 17) / 1,83.</li><li>Giorno 17: z = 0, probabilità <b>50%</b>.</li><li>Giorno 19: z ≈ 1,1, probabilità circa <b>86%</b>.</li><li>Giorno 20: z ≈ 1,64, probabilità circa <b>95%</b>.</li></ol>
+        <p class="es-ris">promettere 15 giorni (le stime più probabili) vuol dire riuscirci circa 1 volta su 7</p>
+      </div>
+      <p class="nota-ai">Il calcolo considera solo il percorso critico, ma anche il back-end è incerto e ha poco margine. I software fanno una simulazione Monte Carlo: estraggono a caso migliaia di durate e contano quante volte si finisce in tempo. Un assistente di AI può proporre le tre stime; il calcolo resta un algoritmo esatto.</p>
+    </div>
+  </div>
+  <aside class="notes">Ipotesi del PERT: durate indipendenti e somma approssimata da una distribuzione normale (teorema del limite centrale), quindi i valori sono indicativi. Probabilità calcolate con la normale standard: 18 giorni circa 71%, 19 circa 86%, 20 circa 95%, 15 circa 14%. Regola pratica: durata attesa + σ dà circa l'84%, + 2σ circa il 98%. Il limite del metodo: il percorso A-C-E-G-I (14 giorni attesi) ha anch'esso incertezza e può diventare critico; per questo il PERT tende a essere ottimista e la simulazione Monte Carlo lo corregge. Collegamento con Matematica (distribuzione normale) e con Informatica: il calcolo in avanti è la ricerca del cammino più lungo in un grafo aciclico, in tempo lineare con l'ordinamento topologico.</aside>
+</section>
+
+<section class="slide">
+  <div class="head"><p class="kicker">Attenzione</p><h2>Gli errori più frequenti nei reticoli, nelle verifiche e nei progetti veri</h2></div>
+  <div class="errori">
+    <div class="no">Nel calcolo in avanti prendere il minimo delle EF dei predecessori.</div>
+    <div class="si">Si prende il <b>massimo</b>: si aspetta il predecessore più lento. Il minimo si usa all'indietro.</div>
+    <div class="no">Slittamento = LF − ES.</div>
+    <div class="si">Slittamento = <b>LS − ES</b> (oppure LF − EF): due inizi o due fine, mai mescolati.</div>
+    <div class="no">Durata del progetto = ES dell'ultima attività, o somma di tutte le durate.</div>
+    <div class="si">È la <b>EF più grande</b>: 17 giorni, non 16 e non 27.</div>
+    <div class="no">«Il back-end è critico perché è la parte più difficile.»</div>
+    <div class="si">Critico vuol dire <b>slittamento zero</b>, non difficile né importante.</div>
+    <div class="no">Per finire prima, mettere più persone sull'attività con più slittamento.</div>
+    <div class="si">Si accorcia solo il <b>percorso critico</b>, e si ricontrolla se ne compare un altro.</div>
+  </div>
+  <aside class="notes">Usare questa slide come ripasso prima della verifica. Il 27 è la somma di tutte le durate: sarebbe vero solo se nessuna attività andasse in parallelo. Altri errori da segnalare a voce: frecce che tornano indietro (cicli), predecessori non immediati scritti per sicurezza, PERT con la media semplice (o + m + p)/3 invece dei pesi 1-4-1.</aside>
+</section>
+
+<section class="slide dark">
+  <div class="head"><p class="kicker">Riepilogo</p><h2>Il reticolo dice in che ordine, il CPM dice quali attività non possono ritardare</h2></div>
+  <div class="g" style="--c:2">
+    <div class="col">
+      <ul class="points small">
+        <li>Dipendenze obbligatorie, discrezionali, esterne; vincoli FS, SS, FF, SF con ritardi e anticipi</li>
+        <li>AoN: il nodo è l'attività. AoA: il nodo è un evento, con le fittizie</li>
+        <li>PERT: t<sub>e</sub> = (o + 4m + p) / 6, σ = (p − o) / 6</li>
+        <li>In avanti ES = MAX delle EF; all'indietro LF = MIN delle LS</li>
+        <li>Slittamento = LS − ES; percorso critico: slittamento zero, il più lungo</li>
+        <li>Si accorcia solo il percorso critico: crashing o fast tracking</li>
+      </ul>
+      <div class="callout hl small"><b>In verifica:</b> dalla tabella delle precedenze al reticolo, calcolo in avanti e all'indietro, slittamenti e percorso critico; una durata attesa PERT; l'effetto di un ritardo. Scrivi sempre il calcolo, non solo il risultato.</div>
+    </div>
+    <dl class="glossario">
+      <dt>Predecessore</dt><dd>attività che deve finire prima che un'altra cominci</dd>
+      <dt>Vincolo FS</dt><dd>fine-inizio: il caso più comune</dd>
+      <dt>Attività fittizia</dt><dd>freccia di durata zero nei reticoli AoA</dd>
+      <dt>Durata attesa</dt><dd>media pesata PERT delle tre stime</dd>
+      <dt>ES, EF</dt><dd>inizio e fine al più presto</dd>
+      <dt>LS, LF</dt><dd>inizio e fine al più tardi</dd>
+      <dt>Slittamento</dt><dd>ritardo possibile senza spostare la fine</dd>
+      <dt>Percorso critico</dt><dd>catena di attività con slittamento zero</dd>
+      <dt>Crashing</dt><dd>accorciare le attività critiche con più risorse</dd>
+    </dl>
+  </div>
+  <aside class="notes">Prossima lezione: Il Gantt e ProjectLibre, cioè la tabella del CPM trasformata in calendario, con date, risorse e costi. Poi l'Officina 4 «Reticolo CPM e Gantt»: ogni gruppo costruisce reticolo, percorso critico e Gantt del proprio progetto, con le tre stime PERT. Gli esercizi della lezione sono nel file a parte (pulsante Esercizi in basso): ripasso, puzzle, calcoli guidati, domande da verifica, due laboratori in Calc e un compito di realtà.</aside>
+</section>
+
+<script src="percorso.js"></script>
+</body>
+</html>

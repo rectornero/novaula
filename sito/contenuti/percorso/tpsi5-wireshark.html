@@ -1,0 +1,381 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Wireshark, leggere il traffico · Novaula</title>
+<link rel="stylesheet" href="percorso.css">
+</head>
+<body data-accent="rosa" data-esercizi="tpsi5-wireshark-esercizi.html">
+
+<section class="slide cover">
+  <p class="kicker">TPSI · Cybersecurity avanzata · Lezione 7 di 8</p>
+  <h1>Wireshark,<br>leggere il traffico</h1>
+  <div class="g" style="--c:2;gap:40px;max-width:1560px">
+    <p class="lead">Wireshark mostra ogni pacchetto che entra ed esce dal tuo PC, byte per byte: è lo strumento con cui i tecnici capiscono perché una rete è lenta e i difensori scoprono un attacco. Oggi impariamo a leggerlo sul nostro traffico, su 127.0.0.1, e vediamo che cosa protegge HTTPS e che cosa lascia scoperto. E perché catturare il traffico degli altri è un reato.</p>
+    <div class="card" style="background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.12);color:var(--night-ink)">
+      <p class="tag" style="color:var(--hl)">Alla fine della lezione saprai</p>
+      <ul class="points small">
+        <li>dire che cosa si può catturare su una rete e che cosa la legge vieta</li>
+        <li>usare Wireshark: i tre riquadri, i filtri di cattura e di visualizzazione</li>
+        <li>leggere byte per byte un frame Ethernet, IP e TCP</li>
+        <li>riconoscere in una cattura l'handshake TCP, il DNS e l'inizio di TLS</li>
+        <li>vedere sul tuo PC la differenza tra HTTP e HTTPS</li>
+        <li>usare le statistiche per trovare un problema di rete</li>
+      </ul>
+    </div>
+  </div>
+  <aside class="notes">Durata: 3 ore più gli esercizi a parte. Corrisponde a Cybersecurity avanzata 7 del programma classico. Divisione consigliata: ora 1 slide 2-6 (che cosa si cattura e la legge, i tre riquadri, i byte, TCP) con il laboratorio 17; ora 2 slide 7-10 (filtri, password in chiaro, DNS, TLS) con il laboratorio 16; ora 3 slide 11-15 (statistiche, il download lento, difesa, casi reali, errori) con il laboratorio 18. REGOLA DEI LABORATORI: si cattura solo il traffico del proprio PC con se stesso (interfaccia di loopback, 127.0.0.1), oppure si leggono catture inventate; mai il Wi-Fi o la rete della scuola, mai il traffico dei compagni, mai la modalità monitor. Utenti e password solo inventati. Wireshark è gratuito; su Windows si installa insieme a Npcap. Il traffico usato negli esempi è stato generato e controllato offline sul PC dell'autore, solo in loopback. Lezione precedente: «Cybersecurity avanzata 6: anatomia di un'e-mail». Dopo questa lezione: «Cybersecurity avanzata 8: informatica forense».</aside>
+</section>
+
+<section class="slide" data-es="1">
+  <div class="head"><p class="kicker">Da dove ripartiamo</p><h2>Sapete già come viaggiano i dati a livelli; oggi li guardiamo passare uno per uno</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1.2fr 1fr">
+    <div class="col">
+      <table class="data compact">
+        <tr><th>Già visto</th><th>Dove</th><th>Oggi</th></tr>
+        <tr><td>I livelli TCP/IP e l'incapsulamento</td><td>Sistemi e reti</td><td>li vediamo dentro un pacchetto vero</td></tr>
+        <tr><td>Porte, socket e TCP</td><td>Socket</td><td>l'handshake, riga per riga</td></tr>
+        <tr><td>TLS cifra la connessione</td><td>TLS e certificati</td><td>che cosa resta visibile</td></tr>
+        <tr><td>La mail viaggia tra server</td><td>Anatomia di un'e-mail</td><td>come si legge qualsiasi protocollo</td></tr>
+      </table>
+      <p class="small">Fin qui i pacchetti erano disegni. Oggi diventano <b>byte che puoi contare</b>: 14 per Ethernet, 20 per IP, 20 per TCP.</p>
+    </div>
+    <div class="col">
+      <div class="card soft"><p class="tag">Lo strumento</p><p class="small">Wireshark è gratuito e open source, nato nel 1998. Lo usano amministratori di rete, sviluppatori, chi difende e chi indaga.</p></div>
+      <div class="card soft"><p class="tag">La regola di oggi</p><p class="small">Catturiamo solo il traffico del nostro PC con se stesso, su 127.0.0.1, con utenti e password inventati. Mai quello degli altri.</p></div>
+    </div>
+  </div>
+  <aside class="notes">Wireshark nasce nel 1998 con il nome Ethereal, scritto da Gerald Combs; cambia nome nel 2006. Licenza GPL. Il collegamento con la lezione sui socket: il server Python di quella lezione è un ottimo traffico da catturare in loopback. Esercizio 1.</aside>
+</section>
+
+<section class="slide" data-es="2">
+  <div class="head"><p class="kicker">Che cosa si può catturare</p><h2>Su una rete con switch il tuo PC vede il suo traffico e poco altro, e catturare le comunicazioni degli altri è un reato</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1.25fr 1fr">
+    <table class="data compact">
+      <tr><th>Situazione</th><th>Che cosa si vede</th></tr>
+      <tr><td><b>PC su uno switch</b></td><td>il proprio traffico, più broadcast e multicast</td></tr>
+      <tr><td><b>Modalità promiscua</b></td><td>tutti i frame che arrivano alla scheda: su uno switch, quasi niente in più</td></tr>
+      <tr><td><b>Wi-Fi in modalità monitor</b></td><td>i frame radio di tutti i vicini, cifrati se la rete usa WPA2 o WPA3</td></tr>
+      <tr><td><b>Porta mirror (SPAN)</b></td><td>lo switch copia il traffico su una porta: solo per chi gestisce la rete</td></tr>
+      <tr><td><b>Loopback</b></td><td>il PC che parla con se stesso, su 127.0.0.1: il nostro laboratorio</td></tr>
+    </table>
+    <div class="col">
+      <div class="def" data-label="Intercettazione">Prendere conoscenza di comunicazioni informatiche altrui. In Italia è reato (art. 617-quater del codice penale); installare strumenti per farlo è un reato a sé (art. 617-quinquies).</div>
+      <p class="small"><b>Anche il GDPR:</b> una cattura contiene indirizzi, nomi, a volte password. Sono dati personali.</p>
+      <div class="callout hl small"><b>La regola:</b> si cattura solo il proprio traffico, o una rete per cui si ha un'autorizzazione scritta di chi la gestisce.</div>
+    </div>
+  </div>
+  <aside class="notes">Lo switch impara su quale porta sta ogni indirizzo MAC e manda i frame solo lì: per questo un PC collegato non vede il traffico degli altri. Un hub, oggi raro, ripeteva tutto su tutte le porte. La modalità monitor del Wi-Fi è vietata fuori dalla propria rete anche se il contenuto è cifrato: si raccolgono comunque dati di altre persone. Il traffico della rete della scuola lo può catturare solo chi la amministra, per motivi tecnici e con regole scritte. Le pene dell'art. 617-quater (reclusione) sono state inasprite più volte: verificare il testo vigente prima di citarle. Collegamento con la lezione 4: l'esempio del Wi-Fi della stazione. Esercizio 2.</aside>
+</section>
+
+<section class="slide" data-es="3, 4">
+  <div class="head"><p class="kicker">Wireshark in tre riquadri</p><h2>Wireshark mostra l'elenco dei pacchetti, i livelli di quello scelto e i suoi byte, e ogni livello è chiuso dentro quello sotto</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1fr 1.1fr">
+    <div class="col">
+      <table class="data compact">
+        <tr><th>Riquadro</th><th>Che cosa mostra</th></tr>
+        <tr><td><b>Elenco</b></td><td>un pacchetto per riga: numero, tempo, sorgente, destinazione, protocollo, lunghezza, info</td></tr>
+        <tr><td><b>Dettagli</b></td><td>i livelli del pacchetto scelto, uno dentro l'altro, da aprire con la freccia</td></tr>
+        <tr><td><b>Byte</b></td><td>i byte in esadecimale; cliccando un campo nei dettagli, si illumina qui</td></tr>
+      </table>
+      <div class="def" data-label="Incapsulamento">Ogni livello prende i dati di quello sopra e ci mette davanti la sua intestazione, come una busta dentro un'altra busta.</div>
+    </div>
+    <div class="col">
+      <table class="data compact">
+        <tr><th>Livello</th><th>Intestazione</th><th>Che cosa aggiunge</th></tr>
+        <tr><td>Applicazione</td><td>HTTP, DNS</td><td>la richiesta: <code>GET /</code></td></tr>
+        <tr><td>Trasporto</td><td>TCP o UDP</td><td>porte, numeri di sequenza, flag</td></tr>
+        <tr><td>Rete</td><td>IP</td><td>indirizzi IP, TTL, protocollo</td></tr>
+        <tr><td>Collegamento</td><td>Ethernet</td><td>indirizzi MAC, tipo del contenuto</td></tr>
+      </table>
+      <p class="small"><b>In Wireshark</b> i dettagli si leggono dall'alto: Frame, Ethernet II, Internet Protocol, TCP, HTTP. Dal livello più esterno al più interno.</p>
+    </div>
+  </div>
+  <aside class="notes">Le colonne dell'elenco si possono aggiungere: tasto destro su un campo nei dettagli, «Apply as Column». I colori delle righe seguono regole predefinite (View, Coloring Rules): per esempio TCP in viola chiaro, DNS e UDP in azzurro, i problemi TCP in nero con il testo rosso. L'interfaccia di Wireshark è in inglese; i nomi dei menu nelle slide restano in inglese. Esercizi 3 e 4.</aside>
+</section>
+
+<section class="slide" data-es="5, 12, 17">
+  <div class="head"><p class="kicker">Leggere i byte</p><h2>Un frame si legge contando i byte: i primi 14 sono Ethernet, i 20 dopo IP, i 20 dopo ancora TCP</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:0.92fr 1.1fr">
+    <div class="col">
+      <pre class="code" style="font-size:21px;line-height:1.5;padding:14px 18px">0000  <span class="k">02 00 00 00 00 02 02 00 00 00 00 01 08 00</span> <span class="s">45 00</span>
+0010  <span class="s">00 28 1c 46 40 00 40 06 32 38 c0 00 02 0a c6 33</span>
+0020  <span class="s">64 14</span> c9 58 00 50 3a 1f 0c 27 00 00 00 00 50 02
+0030  fa f0 b8 b0 00 00</pre>
+      <p class="small"><b>Colori:</b> Ethernet in arancione, IP in verde, TCP in bianco. 54 byte in tutto: un SYN senza dati.</p>
+      <p class="small"><b>A sinistra</b> c'è l'offset, in esadecimale: la riga 0010 inizia dal byte 16.</p>
+    </div>
+    <table class="data compact">
+      <tr><th>Byte</th><th>Valore</th><th>Significato</th></tr>
+      <tr><td style="white-space:nowrap">0-11</td><td class="mono">02:…:02, 02:…:01</td><td>MAC di destinazione e di sorgente</td></tr>
+      <tr><td style="white-space:nowrap">12-13</td><td class="mono">08 00</td><td>dentro c'è IPv4</td></tr>
+      <tr><td>14</td><td class="mono">45</td><td>IPv4, intestazione di 5 × 4 = 20 byte</td></tr>
+      <tr><td>22</td><td class="mono">40</td><td>TTL 64</td></tr>
+      <tr><td>23</td><td class="mono">06</td><td>protocollo 6: TCP</td></tr>
+      <tr><td style="white-space:nowrap">26-29</td><td class="mono">c0 00 02 0a</td><td>sorgente 192.0.2.10</td></tr>
+      <tr><td style="white-space:nowrap">30-33</td><td class="mono">c6 33 64 14</td><td>destinazione 198.51.100.20</td></tr>
+      <tr><td style="white-space:nowrap">34-37</td><td class="mono">c9 58, 00 50</td><td>porte 51544 → 80</td></tr>
+      <tr><td>47</td><td class="mono">02</td><td>flag: solo SYN</td></tr>
+    </table>
+  </div>
+  <aside class="notes">Frame inventato, con indirizzi di documentazione, ma corretto: le somme di controllo IP (32 38) e TCP (b8 b0) sono state calcolate e verificate, e lo script pacchetto.py del laboratorio 17 lo decodifica così. Conti da fare alla lavagna: 0xc0 = 192, 0x0a = 10, 0xc6 = 198, 0x33 = 51, 0x64 = 100, 0x14 = 20; 0xc958 = 51544; 0x0050 = 80; il numero di sequenza 3a 1f 0c 27 vale 975113255. Il byte 46 (0x50) dice che l'intestazione TCP è lunga 5 × 4 = 20 byte. Wireshark su Windows di solito non mostra il CRC finale di Ethernet: la scheda lo toglie prima. Esercizi 5, 12 e 17.</aside>
+</section>
+
+<section class="slide" data-es="6">
+  <div class="head"><p class="kicker">TCP in una cattura</p><h2>Una connessione TCP si apre con tre pacchetti, si chiude con i FIN, e una porta chiusa risponde con un RST</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1.25fr 1fr">
+    <div class="col">
+      <table class="data compact">
+        <tr><th>N.</th><th>Da → a</th><th>Flag</th><th>Seq, Ack</th><th>Che cosa succede</th></tr>
+        <tr><td>1</td><td>client → server</td><td class="mono">SYN</td><td class="mono">0, –</td><td>vorrei aprire</td></tr>
+        <tr><td>2</td><td>server → client</td><td class="mono">SYN, ACK</td><td class="mono">0, 1</td><td>va bene, e apro anch'io</td></tr>
+        <tr><td>3</td><td>client → server</td><td class="mono">ACK</td><td class="mono">1, 1</td><td>connessione aperta</td></tr>
+        <tr><td>4</td><td>client → server</td><td class="mono">PSH, ACK</td><td class="mono">1, 1</td><td>GET, 108 byte</td></tr>
+        <tr><td>5</td><td>server → client</td><td class="mono">ACK</td><td class="mono">1, 109</td><td>ricevuti fino al byte 108</td></tr>
+        <tr><td>…</td><td>tutti e due</td><td class="mono">FIN, ACK</td><td></td><td>chiusura ordinata</td></tr>
+      </table>
+      <p class="small"><b>Porta chiusa:</b> al SYN il PC risponde <b>RST, ACK</b>. Il programma riceve «connessione rifiutata».</p>
+    </div>
+    <div class="col">
+      <div class="def" data-label="Handshake a tre vie">L'apertura di una connessione TCP: SYN, SYN-ACK, ACK. Ognuno sceglie il suo numero di sequenza e conferma quello dell'altro più uno.</div>
+      <p class="small"><b>Numeri relativi:</b> Wireshark mostra seq e ack partendo da 0. Quello vero è casuale: nel frame della slide 5 è 975113255.</p>
+      <p class="small"><b>L'ack</b> dice «ho ricevuto tutto fino qui, mandami il byte successivo».</p>
+    </div>
+  </div>
+  <aside class="notes">Sequenza ricostruita da una cattura reale in loopback (richiesta GET con curl verso il server di Python sulla porta 8080, 108 byte di richiesta; poi una connessione alla porta 9, chiusa, con risposta RST, ACK). Il SYN e il FIN «consumano» un numero di sequenza: per questo dopo il SYN con seq 0 l'ack è 1. Wireshark mostra i numeri relativi per comodità (Preferences, Protocols, TCP, «Relative sequence numbers»). Su Windows un client che riceve RST riprova di solito un paio di volte prima di arrendersi: nella cattura si vedono più SYN. Esercizio 6.</aside>
+</section>
+
+<section class="slide" data-es="7, 8">
+  <div class="head"><p class="kicker">I filtri</p><h2>Il filtro di cattura decide che cosa salvare, il filtro di visualizzazione che cosa mostrare, e si scrivono in due lingue diverse</h2></div>
+  <div class="g" style="--c:2">
+    <div class="col">
+      <p class="small"><b>Filtro di cattura</b> (sintassi BPF), prima di iniziare: quello che non passa non viene salvato.</p>
+      <table class="data compact">
+        <tr><th>Filtro</th><th>Tiene</th></tr>
+        <tr><td class="mono">host 192.0.2.10</td><td>da o verso quell'indirizzo</td></tr>
+        <tr><td class="mono">tcp port 8080</td><td>TCP con porta 8080</td></tr>
+        <tr><td class="mono">udp port 53</td><td>il DNS</td></tr>
+        <tr><td class="mono">not port 22</td><td>tutto tranne SSH</td></tr>
+      </table>
+    </div>
+    <div class="col">
+      <p class="small"><b>Filtro di visualizzazione</b>, anche dopo: nasconde le righe, ma i pacchetti restano.</p>
+      <table class="data compact">
+        <tr><th>Filtro</th><th>Mostra</th></tr>
+        <tr><td class="mono">ip.addr == 192.0.2.10</td><td>da o verso quell'indirizzo</td></tr>
+        <tr><td class="mono">tcp.port == 8080</td><td>TCP con porta 8080</td></tr>
+        <tr><td class="mono">http.request</td><td>solo le richieste HTTP</td></tr>
+        <tr><td class="mono">tcp.flags.reset == 1</td><td>i pacchetti con RST</td></tr>
+        <tr><td class="mono">frame contains "password"</td><td>i pacchetti con quella parola</td></tr>
+      </table>
+    </div>
+  </div>
+  <div class="callout small"><b>La barra del filtro</b> diventa verde se l'espressione è giusta, rossa se è sbagliata. Un trucco: tasto destro su un campo nei dettagli, «Apply as Filter».</div>
+  <aside class="notes">I filtri di cattura usano la sintassi di libpcap (BPF), la stessa di tcpdump: conoscono indirizzi, porte e protocolli di base, non i campi di HTTP. I filtri di visualizzazione conoscono migliaia di campi, uno per ogni dettaglio mostrato. Operatori: ==, !=, &amp;&amp; (and), || (or), ! (not), contains, matches. «frame contains» cerca nei byte grezzi: trova le password solo se viaggiano in chiaro. Esercizi 7 e 8.</aside>
+</section>
+
+<section class="slide" data-es="9, 16">
+  <div class="head"><p class="kicker">Esempio svolto · La password in chiaro</p><h2>Sul proprio PC si vede con Wireshark che HTTP mostra la password a chiunque catturi, mentre HTTPS mostra solo byte cifrati</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1fr 1.1fr">
+    <div class="esempio">
+      <p class="es-tit">Login di prova su 127.0.0.1</p>
+      <ol>
+        <li><b>Il server:</b> <code>python -m http.server 8080 --bind 127.0.0.1</code>.</li>
+        <li><b>La cattura:</b> sull'interfaccia di loopback, filtro <code>tcp port 8080 or tcp port 8443</code>.</li>
+        <li><b>In HTTP:</b> una richiesta con utente anna e password inventata Prova-123.</li>
+        <li><b>Il filtro</b> <code>http.request</code>, poi tasto destro, Follow, TCP Stream.</li>
+        <li><b>In HTTPS:</b> la stessa richiesta al server TLS della lezione 4, sulla porta 8443.</li>
+      </ol>
+      <p class="es-ris">HTTP: la password si legge. HTTPS: si vede solo il nome localhost nel ClientHello</p>
+    </div>
+    <div class="col">
+      <pre class="code" style="font-size:18px;line-height:1.45;padding:12px 16px"><span class="c"># HTTP, Follow TCP Stream</span>
+GET /?utente=anna&amp;<span class="s">password=Prova-123</span> HTTP/1.1
+Host: 127.0.0.1:8080
+User-Agent: curl/8.5.0</pre>
+      <pre class="code" style="font-size:18px;line-height:1.45;padding:12px 16px"><span class="c"># HTTPS, la stessa richiesta (Application Data)</span>
+17 03 03 00 7d 28 4d 04 5e 72 0c 14 4d db 2b f6 …</pre>
+      <p class="small"><b>Il primo byte 17</b> vuol dire «dati dell'applicazione, cifrati»: il resto è illeggibile senza le chiavi.</p>
+    </div>
+  </div>
+  <aside class="notes">Cattura reale fatta offline in loopback con curl, server http.server di Python sulla porta 8080 e openssl s_server con un certificato di prova sulla porta 8443: la richiesta HTTP compare intera, quella HTTPS no; il ClientHello contiene in chiaro il nome «localhost» (SNI) e nessuna password. Con il browser l'User-Agent è diverso e le intestazioni sono di più. Password in una URL: anche in HTTPS è una cattiva idea, perché finisce nella cronologia e nei log del server; qui serve solo a renderla visibile. Wireshark riconosce HTTP sulla porta 8080 da solo; se sulla 8443 mostra solo TCP, tasto destro, «Decode As…», TLS. Esercizi 9 e 16.</aside>
+</section>
+
+<section class="slide" data-es="10">
+  <div class="head"><p class="kicker">Il DNS</p><h2>Prima di ogni connessione il PC chiede al DNS l'indirizzo del sito, e quella domanda di solito viaggia in chiaro</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1.35fr 1fr">
+    <div class="col">
+      <table class="data compact">
+        <tr><th>N.</th><th>Tempo</th><th>Da → a</th><th>Info</th></tr>
+        <tr><td>1</td><td class="mono">0.000</td><td>192.168.1.23 → 192.168.1.1</td><td>query <span class="mono">0x3f2a</span> A www.scuola.example</td></tr>
+        <tr><td>2</td><td class="mono">0.018</td><td>192.168.1.1 → 192.168.1.23</td><td>risposta <span class="mono">0x3f2a</span> A 192.0.2.80</td></tr>
+        <tr><td>3</td><td class="mono">0.021</td><td>192.168.1.23 → 192.0.2.80</td><td>TCP 52114 → 443 [SYN]</td></tr>
+      </table>
+      <p class="small"><b>Si legge così:</b> domanda su UDP porta 53; la risposta ha lo stesso numero (0x3f2a) e arriva in 18 millisecondi; subito dopo parte la connessione all'indirizzo ricevuto.</p>
+      <p class="small"><b>Filtri utili:</b> <code>dns</code>, <code>dns.qry.name contains "scuola"</code>.</p>
+    </div>
+    <div class="col">
+      <div class="def" data-label="DNS">Domain Name System: il servizio che traduce un nome come www.scuola.example in un indirizzo IP. Di solito usa UDP sulla porta 53.</div>
+      <p class="small"><b>Che cosa rivela:</b> anche se il sito è in HTTPS, chi vede le domande DNS sa quali siti visiti.</p>
+      <p class="small"><b>DNS cifrato:</b> con DNS su HTTPS (DoH) o su TLS (DoT) le domande non si leggono più. I browser lo offrono nelle impostazioni.</p>
+    </div>
+  </div>
+  <aside class="notes">Cattura inventata (192.168.1.x è una rete privata di casa, il router 192.168.1.1 fa anche da DNS). Il record A dà un indirizzo IPv4, il record AAAA un IPv6: spesso il PC chiede entrambi. Il DNS usa TCP per le risposte grandi. DoH è la RFC 8484 (2018), DoT la RFC 7858 (2016). Con DoH il fornitore del DNS cifrato vede comunque le domande: si sposta la fiducia, non la si elimina. Collegamento con la lezione 6: anche i record MX, SPF e DMARC si leggono con domande DNS di questo tipo. Esercizio 10.</aside>
+</section>
+
+<section class="slide" data-es="11">
+  <div class="head"><p class="kicker">TLS nel traffico</p><h2>Con HTTPS chi cattura non legge pagine, password e cookie, ma vede ancora con chi parli, quando e quanto</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1.1fr 1fr">
+    <div class="col">
+      <table class="data compact">
+        <tr><th>Si vede</th><th>Non si vede</th></tr>
+        <tr><td>indirizzi IP e porte</td><td>l'indirizzo completo della pagina</td></tr>
+        <tr><td>il nome del sito nel ClientHello (SNI)</td><td>password e dati dei moduli</td></tr>
+        <tr><td>orari e quantità di dati</td><td>cookie e intestazioni HTTP</td></tr>
+        <tr><td>la versione di TLS scelta</td><td>il contenuto delle pagine</td></tr>
+      </table>
+      <p class="small"><b>Filtri:</b> <code>tls.handshake.type == 1</code> mostra i ClientHello; <code>tls.handshake.extensions_server_name</code> il nome del sito.</p>
+    </div>
+    <div class="col">
+      <div class="def" data-label="SNI">Server Name Indication: il nome del sito che il browser scrive in chiaro nel ClientHello, perché un server può ospitarne molti.</div>
+      <p class="small"><b>Con una VPN</b> chi gestisce il Wi-Fi vede solo la connessione cifrata verso il server VPN; quello che vedeva lui, ora lo vede il fornitore della VPN.</p>
+      <p class="small"><b>Per il proprio browser</b> si possono far scrivere le chiavi in un file (SSLKEYLOGFILE) e decifrare la cattura in Wireshark. Poi il file si cancella.</p>
+    </div>
+  </div>
+  <aside class="notes">Nella cattura del laboratorio 16 il ClientHello verso localhost:8443 contiene «localhost» in chiaro, nei byte 00 00 09 6c 6f 63 61 6c 68 6f 73 74 dell'estensione server_name. Con un indirizzo IP (https://127.0.0.1) il client non invia SNI. Encrypted Client Hello (ECH) cifra anche il nome del sito e si sta diffondendo nei browser e in alcune reti di distribuzione. SSLKEYLOGFILE è una variabile d'ambiente letta da Chrome e Firefox; in Wireshark si indica il file in Preferences, Protocols, TLS. Chi ha quel file può leggere tutto il traffico registrato: si usa solo sul proprio PC e si cancella subito. Esercizio 11.</aside>
+</section>
+
+<section class="slide" data-es="18">
+  <div class="head"><p class="kicker">Le statistiche</p><h2>Con migliaia di pacchetti non si legge riga per riga: le statistiche dicono chi parla con chi, quanto e con quali protocolli</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1.55fr 1fr">
+    <table class="data compact">
+      <tr><th>Menu</th><th>Risponde a</th></tr>
+      <tr><td class="mono">Statistics › Conversations</td><td>chi parla con chi, con quanti pacchetti e byte, per quanto tempo</td></tr>
+      <tr><td class="mono">Statistics › Protocol Hierarchy</td><td>quanta parte del traffico è DNS, TLS, HTTP, QUIC…</td></tr>
+      <tr><td class="mono">Statistics › Endpoints</td><td>l'elenco degli indirizzi, con il traffico di ciascuno</td></tr>
+      <tr><td class="mono">Statistics › I/O Graphs</td><td>pacchetti al secondo nel tempo: picchi e buchi</td></tr>
+      <tr><td class="mono">Statistics › Flow Graph</td><td>le frecce di una connessione, come nella slide 6</td></tr>
+      <tr><td class="mono">Analyze › Expert Information</td><td>i problemi trovati: ritrasmissioni, RST, errori</td></tr>
+    </table>
+    <div class="col">
+      <div class="def" data-label="Conversazione">L'insieme dei pacchetti scambiati tra due indirizzi, o tra due coppie indirizzo e porta per TCP e UDP.</div>
+      <p class="small"><b>Il metodo:</b> prima le statistiche per capire dove guardare, poi un filtro, poi i singoli pacchetti.</p>
+      <p class="small"><b>QUIC</b> è il trasporto cifrato su UDP usato da HTTP/3: lo si vede sempre più spesso al posto di TCP e TLS.</p>
+    </div>
+  </div>
+  <aside class="notes">Nel laboratorio 18 le statistiche si usano sulla cattura in loopback, piccola; il metodo è lo stesso su catture di milioni di pacchetti. Da una conversazione si può applicare un filtro con il tasto destro. QUIC è la RFC 9000 (2021); in una cattura del proprio PC durante una navigazione normale ha spesso una quota importante, perché i grandi siti lo usano. Esercizio 18.</aside>
+</section>
+
+<section class="slide" data-es="13">
+  <div class="head"><p class="kicker">Esempio svolto · Il download lento</p><h2>Se l'aggiornamento del gioco scarica lentissimo, una cattura mostra se si perdono pacchetti e dove</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1.1fr 1fr">
+    <div class="esempio">
+      <p class="es-tit">2 MB al secondo invece di 40</p>
+      <ol>
+        <li><b>La cattura:</b> 10 secondi di download, sul proprio PC, filtro <code>host 203.0.113.80</code>.</li>
+        <li><b>Expert Information:</b> molte righe nere, [TCP Retransmission] e [TCP Dup ACK].</li>
+        <li><b>Il conto:</b> filtro <code>tcp.analysis.retransmission</code>: 96 pacchetti su 1 200, cioè l'8%.</li>
+        <li><b>La prova:</b> stesso download con il cavo, ritrasmissioni 1 su 1 150, meno dello 0,1%.</li>
+      </ol>
+      <p class="es-ris">I pacchetti si perdono sul Wi-Fi di camera: si avvicina il router o si usa il cavo, non si cambia gestore</p>
+    </div>
+    <div class="col">
+      <div class="def" data-label="Ritrasmissione">Un segmento TCP spedito di nuovo perché la conferma (ack) non è arrivata in tempo: di solito il pacchetto si è perso per strada.</div>
+      <p class="small"><b>Perché rallenta così tanto:</b> TCP interpreta le perdite come rete intasata e riduce la velocità di invio. Poche perdite bastano a dimezzarla.</p>
+      <p class="small"><b>Dup ACK:</b> il destinatario ripete lo stesso ack perché gli manca un pezzo; tre di fila fanno ritrasmettere subito.</p>
+    </div>
+  </div>
+  <aside class="notes">Caso e numeri inventati ma realistici; 96/1 200 = 8%, 1/1 150 ≈ 0,09%. L'indirizzo del server è di documentazione. Si cattura solo sul proprio PC: è il tuo download. I giochi in tempo reale usano spesso UDP, dove non esistono ritrasmissioni: lì si guardano i buchi nel grafico I/O e il ping; il download degli aggiornamenti invece è TCP (o QUIC). La riduzione della velocità dopo una perdita è il controllo della congestione di TCP (algoritmi come CUBIC e BBR). Esercizio 13.</aside>
+</section>
+
+<section class="slide" data-es="14">
+  <div class="head"><p class="kicker">Difendere una rete</p><h2>Chi difende una rete legge il traffico in cerca di comportamenti strani, con autorizzazione, e tratta le catture come dati personali</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1.2fr 1fr">
+    <table class="data compact">
+      <tr><th>Nel traffico</th><th>Può voler dire</th></tr>
+      <tr><td>Un PC manda SYN a centinaia di porte in pochi secondi, e riceve RST</td><td>una scansione delle porte</td></tr>
+      <tr><td>Domande DNS a un nome strano ogni 60 secondi esatti, giorno e notte</td><td>un malware che chiama il suo server di comando</td></tr>
+      <tr><td>Un PC dell'ufficio carica 5 GB verso un indirizzo sconosciuto alle 3 di notte</td><td>dati che escono di nascosto</td></tr>
+      <tr><td>Molti tentativi di login da un solo indirizzo</td><td>un attacco a forza bruta</td></tr>
+    </table>
+    <div class="col">
+      <div class="def" data-label="IDS">Intrusion Detection System: un programma che legge il traffico di una rete e avvisa quando trova schemi noti di attacco. Esempi gratuiti: Suricata, Zeek.</div>
+      <ol class="steps small">
+        <li>Si cattura solo con autorizzazione scritta, e solo quello che serve.</li>
+        <li>Le catture si conservano poco e in un posto protetto.</li>
+        <li>Prima di condividerle si tagliano e si anonimizzano.</li>
+      </ol>
+    </div>
+  </div>
+  <aside class="notes">Le interpretazioni sono ipotesi da verificare: anche un aggiornamento automatico può caricare molti dati di notte. La scansione delle porte si fa solo sui propri sistemi o con autorizzazione: su sistemi altrui può configurare reati (art. 615-ter c.p., accesso abusivo, se poi si entra) e comunque viola le regole di quasi tutti i fornitori di rete. Con il traffico sempre più cifrato, i difensori guardano soprattutto metadati: chi, quando, quanto, con quale ritmo. Collegamento con la lezione 8: una cattura può diventare una prova, e allora serve la catena di custodia. Esercizio 14.</aside>
+</section>
+
+<section class="slide">
+  <div class="head"><p class="kicker">Due casi reali</p><h2>Il traffico in chiaro sul Wi-Fi è stato raccolto con strumenti semplici, e ha cambiato il modo in cui il web usa HTTPS</h2></div>
+  <div class="g" style="--c:2">
+    <div class="card soft">
+      <p class="tag">Firesheep, 2010 · i cookie in chiaro</p>
+      <p class="small">Un ricercatore pubblica un'estensione per Firefox: su un Wi-Fi aperto mostra con un clic le sessioni di Facebook, Twitter e altri siti degli altri clienti del locale. Quei siti usavano HTTPS solo per il login.</p>
+      <p class="small"><b>Conseguenze:</b> in pochi anni i grandi siti passano a HTTPS su tutte le pagine.</p>
+    </div>
+    <div class="card soft">
+      <p class="tag">Google Street View, 2007-2010 · dati raccolti per strada</p>
+      <p class="small">Le auto che fotografavano le strade registravano anche i dati delle reti Wi-Fi aperte che incontravano: frammenti di mail, indirizzi, a volte password.</p>
+      <p class="small"><b>Conseguenze:</b> indagini in molti paesi; nel 2013 un accordo da 7 milioni di dollari con 38 stati americani.</p>
+    </div>
+  </div>
+  <div class="callout small"><b>Che cosa insegnano:</b> chi raccoglie traffico altrui sbaglia anche se non lo usa; e un dato in chiaro sul Wi-Fi è un dato pubblico. Oggi HTTPS è ovunque anche per questo.</div>
+  <aside class="notes">Firesheep fu presentato da Eric Butler nell'ottobre 2010 alla conferenza ToorCon; sfruttava il fatto che dopo il login il cookie di sessione viaggiava in HTTP. Facebook rese HTTPS l'impostazione predefinita tra il 2011 e il 2013, Twitter nel 2012. Street View: Google ammise la raccolta nel maggio 2010, dicendo che era stata un errore; l'accordo con 38 stati e il Distretto di Columbia è del marzo 2013. Anche il Garante per la privacy italiano si occupò delle auto di Street View. Cifre e date da ricontrollare prima della lezione.</aside>
+</section>
+
+<section class="slide">
+  <div class="head"><p class="kicker">Attenzione</p><h2>Gli errori più comuni con Wireshark e con il traffico</h2></div>
+  <div class="errori">
+    <div class="no">Con HTTPS chi cattura non vede niente</div>
+    <div class="si">Non vede il contenuto; indirizzi, nome del sito, orari e quantità si vedono.</div>
+    <div class="no">Con Wireshark vedo il traffico di tutta la classe</div>
+    <div class="si">Su uno switch vedi il tuo e i broadcast; e catturare quello altrui è reato.</div>
+    <div class="no">Filtro di cattura e di visualizzazione si scrivono uguali</div>
+    <div class="si">Cattura: <code>tcp port 80</code>. Visualizzazione: <code>tcp.port == 80</code>.</div>
+    <div class="no">I byte si leggono come numeri decimali</div>
+    <div class="si">Sono esadecimali: 0x50 vale 80, 0x40 vale 64.</div>
+    <div class="no">Un RST vuol dire che c'è un attacco</div>
+    <div class="si">Di solito è una porta chiusa o una connessione interrotta.</div>
+    <div class="no">Una cattura si può condividere così com'è</div>
+    <div class="si">Contiene dati personali: si taglia e si anonimizza.</div>
+  </div>
+  <aside class="notes">Altri errori frequenti: catturare per ore senza filtro e riempire il disco; cercare la password con «frame contains» in una cattura HTTPS; dimenticare che l'orario della colonna Time è, per impostazione, in secondi dall'inizio della cattura; confondere l'indirizzo del router (che appare in tutto il traffico verso Internet) con il sito visitato; pensare che una VPN renda anonimi.</aside>
+</section>
+
+<section class="slide dark" data-es="15, 19, 20">
+  <div class="head"><p class="kicker">Riepilogo</p><h2>Che cosa portiamo a casa</h2></div>
+  <div class="g" style="--c:2">
+    <div class="col">
+      <ul class="points">
+        <li>Si cattura solo il proprio traffico o con autorizzazione scritta</li>
+        <li>Elenco, dettagli, byte; i livelli uno dentro l'altro</li>
+        <li>14 byte Ethernet, 20 IP, 20 TCP, in esadecimale</li>
+        <li>SYN, SYN-ACK, ACK; FIN per chiudere; RST per rifiutare</li>
+        <li>Filtro di cattura (BPF) e di visualizzazione</li>
+        <li>HTTPS nasconde il contenuto, non i metadati</li>
+      </ul>
+      <div class="callout hl small"><b>In verifica:</b> dici che cosa si può catturare e che cosa vieta la legge, decodifichi un frame in esadecimale, leggi un handshake, scegli il filtro giusto, spieghi che cosa vede chi cattura HTTP e HTTPS, interpreti una statistica.</div>
+    </div>
+    <dl class="glossario">
+      <dt>Cattura</dt><dd>registrazione dei pacchetti di un'interfaccia</dd>
+      <dt>Loopback</dt><dd>il PC che parla con se stesso, 127.0.0.1</dd>
+      <dt>Incapsulamento</dt><dd>intestazioni una dentro l'altra</dd>
+      <dt>Handshake</dt><dd>SYN, SYN-ACK, ACK</dd>
+      <dt>RST</dt><dd>flag che rifiuta o interrompe</dd>
+      <dt>BPF</dt><dd>sintassi dei filtri di cattura</dd>
+      <dt>SNI</dt><dd>nome del sito in chiaro in TLS</dd>
+      <dt>Ritrasmissione</dt><dd>segmento TCP spedito di nuovo</dd>
+    </dl>
+  </div>
+  <aside class="notes">Gli esercizi sono nel file a parte: quiz su switch, byte, handshake, filtri, DNS, TLS; puzzle sull'incapsulamento, campi e livelli, filtri, HTTP e HTTPS; un frame in esadecimale da completare, il caso del download lento, una relazione con sei errori, domande da verifica; tre laboratori in loopback (password in chiaro e HTTPS, decodifica con Python, handshake, RST e statistiche) e il compito di realtà, la guida al traffico del proprio PC. Prossima lezione: «Cybersecurity avanzata 8: informatica forense».</aside>
+</section>
+
+<script src="percorso.js"></script>
+</body>
+</html>

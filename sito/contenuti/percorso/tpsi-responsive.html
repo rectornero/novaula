@@ -1,0 +1,638 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Il sito responsive · Novaula</title>
+<link rel="stylesheet" href="percorso.css">
+</head>
+<body data-accent="verde" data-esercizi="tpsi-responsive-esercizi.html">
+
+<section class="slide cover">
+  <p class="kicker">TPSI · Il web e le pagine web · Lezione 8</p>
+  <h1>Il sito<br>responsive</h1>
+  <div class="g" style="--c:2;gap:40px;max-width:1500px">
+    <p class="lead">Lo stesso sito deve stare bene su un telefono largo 390 pixel e su un monitor da 1920. Non si fanno due siti: si scrive <b>un solo HTML</b> e un CSS che si adatta, con le <b>media query</b> dove la pagina deve cambiare forma e con griglie, immagini e testi <b>fluidi</b> che si sistemano da soli.</p>
+    <div class="card" style="background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.12);color:var(--night-ink)">
+      <p class="tag" style="color:var(--hl)">Alla fine della lezione saprai</p>
+      <ul class="points small">
+        <li>spiegare il meta viewport e la differenza tra pixel fisici e pixel CSS</li>
+        <li>scrivere media query mobile first con min-width e scegliere i breakpoint</li>
+        <li>rendere fluidi immagini e testi con max-width, srcset e clamp()</li>
+        <li>costruire griglie che si adattano senza media query, con auto-fit e minmax()</li>
+        <li>usare le container query per un componente che cambia con il suo spazio</li>
+        <li>collaudare un sito da 320 a 1920 px con i DevTools</li>
+      </ul>
+    </div>
+  </div>
+  <aside class="notes">Durata: 4 ore di teoria più 4 di laboratorio, oltre agli esercizi a parte. Copre le lezioni del programma classico «La progettazione di un sito web responsive», «Laboratorio: realizziamo un sito responsive con Flexbox e Grid Layout» e «Sito web responsive senza media query» (deck responsive-mobile-first, sito-responsive-flexbox-grid e responsive-senza-media-query). Caso guida: il sito della cartella torneo/ (torneo di calcetto della 3E), che nella lezione precedente è passato a Flexbox e Grid. Caso nuovo: il catalogo di un negozio di biciclette. Divisione consigliata: ora 1 slide 2-5 (il problema, che cos'è il responsive, viewport e pixel, sintassi delle media query); ora 2 slide 6-9 (mobile first, breakpoint e ordine, il torneo, immagini); ora 3 slide 10-13 (altre condizioni, unità e clamp, auto-fit, container query); ora 4 slide 14-18 (catalogo, collaudo, scelta degli strumenti, errori, riepilogo). Laboratori: esercizi 17 e 18. Strumenti: VS Code o Blocco note, un browser con i DevTools, un telefono se c'è. Prossima lezione del percorso: «Progetto: la casa intelligente», una dashboard che deve funzionare anche sul telefono.</aside>
+</section>
+
+<section class="slide" data-es="1">
+  <div class="head"><p class="kicker">Da dove ripartiamo</p><h2>Il sito del torneo ha una griglia ordinata, ma su un telefono la colonna da 300 px schiaccia tutto il resto</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+    <div class="col">
+      <div class="card soft">
+        <p class="tag">Che cosa sappiamo già</p>
+        <ul class="points small">
+          <li><code>.pagina</code> è una <b>griglia</b> con le aree testa, menu, principale, laterale, piede e colonne <code>1fr 300px</code>, gap 20 px.</li>
+          <li>Le card delle squadre sono in fila con <code>flex: 1 1 250px</code> e <b>flex-wrap</b>.</li>
+          <li>Nel head di ogni pagina c'è un <code>&lt;meta name="viewport"&gt;</code>, copiato dalla lezione su HTML senza spiegarlo.</li>
+          <li>I <b>DevTools</b> mostrano le linee e le aree della griglia.</li>
+        </ul>
+      </div>
+      <div class="card bad">
+        <p class="tag">Che cosa succede su un telefono largo 390 px</p>
+        <div style="display:flex;gap:22px;align-items:center">
+          <div style="flex:0 0 auto;width:170px;height:240px;border:6px solid #172033;border-radius:22px;padding:8px;background:#fff;display:grid;grid-template-columns:22px 1fr;grid-template-rows:30px 18px 1fr 22px;gap:4px">
+            <div style="grid-column:1 / -1;background:#11845f;border-radius:4px"></div>
+            <div style="grid-column:1 / -1;background:#0b5d8f;border-radius:4px"></div>
+            <div style="background:#8a96a3;border-radius:4px"></div>
+            <div style="background:#d9822b;border-radius:4px"></div>
+            <div style="grid-column:1 / -1;background:#172033;border-radius:4px"></div>
+          </div>
+          <p class="small">Per le notizie restano <b>390 − 300 − 20 = 70&nbsp;px</b>: le parole non ci stanno, la pagina esce dallo schermo e scorre di lato. In grigio main, in arancione l'aside.</p>
+        </div>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card">
+        <p class="tag">Che cosa vediamo oggi</p>
+        <table class="data compact">
+          <tr><th>Domanda</th><th>Slide</th></tr>
+          <tr><td>Che cosa vuol dire responsive?</td><td class="mono">3</td></tr>
+          <tr><td>Quanto è largo davvero un telefono?</td><td class="mono">4</td></tr>
+          <tr><td>Come cambio il layout a una certa larghezza?</td><td class="mono">5-8</td></tr>
+          <tr><td>E le immagini, e le altre condizioni?</td><td class="mono">9-10</td></tr>
+          <tr><td>Si può adattare tutto senza media query?</td><td class="mono">11-14</td></tr>
+          <tr><td>Come controllo che funzioni?</td><td class="mono">15-16</td></tr>
+        </table>
+      </div>
+      <div class="callout"><b>Il filo della lezione:</b> il sito del torneo diventa mobile first, con una sola media query. Poi un caso nuovo, il catalogo di un negozio di bici, che si adatta senza nessuna media query.</div>
+    </div>
+  </div>
+  <aside class="notes">Collegamenti: lezione su Flexbox e Grid (la griglia del torneo, le card con flex: 1 1 250px), lezione su HTML (il meta viewport, promesso per questa lezione), lezione sul box model (larghezze fisse e max-width). Il disegno del telefono è una griglia vera con colonne 22px 1fr: è la proporzione di 70 px contro 300 px. In realtà una colonna 1fr non scende sotto la parola più lunga del suo contenuto, quindi la griglia esce dallo schermo e compare lo scorrimento orizzontale. Mostrarlo dal vivo: DevTools, modalità dispositivo, 390 px. L'esercizio 1 ripassa tre punti delle lezioni precedenti.</aside>
+</section>
+
+<section class="slide" data-es="2">
+  <div class="head"><p class="kicker">L'idea</p><h2>Un sito responsive è un solo sito, con un solo HTML, che adatta il layout allo spazio che trova</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+    <div class="col">
+      <div class="def" data-label="Responsive web design"><b>Progettare una pagina</b> in modo che contenuto e layout si adattino alla larghezza disponibile, dal telefono al monitor grande, senza versioni separate del sito.</div>
+      <div style="display:flex;align-items:flex-end;gap:26px;background:#fff;border:2px solid var(--line);border-radius:16px;padding:18px 22px;font-family:Verdana,Arial,sans-serif;font-size:17px;color:#1d2b25">
+        <div style="text-align:center"><div style="width:96px;height:170px;border:5px solid #172033;border-radius:16px;padding:6px;display:flex;flex-direction:column;gap:4px"><div style="height:18px;background:#11845f;border-radius:3px"></div><div style="flex:1;background:#8a96a3;border-radius:3px"></div><div style="flex:1;background:#8a96a3;border-radius:3px"></div><div style="height:26px;background:#d9822b;border-radius:3px"></div></div><p style="margin-top:6px">1 colonna</p></div>
+        <div style="text-align:center"><div style="width:170px;height:200px;border:5px solid #172033;border-radius:14px;padding:7px;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:20px 1fr 1fr;gap:5px"><div style="grid-column:1 / -1;background:#11845f;border-radius:3px"></div><div style="background:#8a96a3;border-radius:3px"></div><div style="background:#8a96a3;border-radius:3px"></div><div style="background:#8a96a3;border-radius:3px"></div><div style="background:#d9822b;border-radius:3px"></div></div><p style="margin-top:6px">2 colonne</p></div>
+        <div style="flex:1;text-align:center"><div style="height:170px;border:5px solid #172033;border-radius:10px;padding:7px;display:grid;grid-template-columns:1fr 1fr 1fr 70px;grid-template-rows:20px 1fr 1fr;gap:5px"><div style="grid-column:1 / -1;background:#11845f;border-radius:3px"></div><div style="background:#8a96a3;border-radius:3px"></div><div style="background:#8a96a3;border-radius:3px"></div><div style="background:#8a96a3;border-radius:3px"></div><div style="grid-row:2 / 4;grid-column:4;background:#d9822b;border-radius:3px"></div><div style="background:#8a96a3;border-radius:3px"></div><div style="background:#8a96a3;border-radius:3px"></div><div style="background:#8a96a3;border-radius:3px"></div></div><p style="margin-top:6px">3 colonne e laterale</p></div>
+      </div>
+      <p class="small">Stesso HTML, stesse notizie, stesso indirizzo: cambia solo come il CSS dispone le scatole.</p>
+    </div>
+    <div class="col">
+      <div class="card">
+        <p class="tag">I tre ingredienti (Ethan Marcotte, 2010)</p>
+        <table class="data compact">
+          <tr><th>Ingrediente</th><th>Che cosa vuol dire oggi</th><th>Slide</th></tr>
+          <tr><td><b>griglia fluida</b></td><td>misure in fr, %, rem, non larghezze fisse in px</td><td class="mono">11-12</td></tr>
+          <tr><td><b>immagini flessibili</b></td><td>mai più larghe della loro colonna</td><td class="mono">9</td></tr>
+          <tr><td><b>media query</b></td><td>regole che valgono solo da una certa larghezza</td><td class="mono">5-8</td></tr>
+        </table>
+      </div>
+      <div class="card soft">
+        <p class="tag">Prima del responsive</p>
+        <p class="small">Molti siti avevano una seconda versione per il telefono, spesso su un indirizzo con <code>m.</code> davanti: due codici da aggiornare, contenuti diversi, link condivisi che aprivano la versione sbagliata.</p>
+      </div>
+      <div class="callout small">Oggi più della metà delle visite ai siti arriva da un telefono: il responsive non è un'aggiunta, è il modo normale di fare un sito.</div>
+    </div>
+  </div>
+  <aside class="notes">Ethan Marcotte ha usato l'espressione «Responsive Web Design» in un articolo su A List Apart nel maggio 2010, proponendo i tre ingredienti della tabella. I tre disegni sono griglie vere fatte con CSS Grid. Il dato sulle visite da telefono viene dalle statistiche di StatCounter, che negli ultimi anni danno il telefono sopra il 50% a livello mondiale; in Italia la quota cambia con il tipo di sito (un sito scolastico la sera è quasi tutto da telefono). Esercizio 2: abbinare i termini della lezione.</aside>
+</section>
+
+<section class="slide" data-es="3">
+  <div class="head"><p class="kicker">Viewport e pixel</p><h2>Il meta viewport dice al telefono di usare la sua larghezza vera, misurata in pixel CSS</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr)">
+    <div class="col">
+      <pre class="code" style="font-size:22px;padding:14px 20px"><span class="c">&lt;!-- nel head di ogni pagina --&gt;</span>
+&lt;<span class="hl">meta</span> <span class="k">name</span>=<span class="s">"viewport"</span>
+      <span class="k">content</span>=<span class="s">"width=device-width, initial-scale=1"</span>&gt;</pre>
+      <table class="data compact">
+        <tr><th>Pezzo</th><th>Che cosa dice al browser</th></tr>
+        <tr><td class="mono">width=device-width</td><td>la pagina è larga quanto lo schermo, in pixel CSS</td></tr>
+        <tr><td class="mono">initial-scale=1</td><td>all'apertura niente zoom: 1 pixel CSS resta 1 pixel CSS</td></tr>
+      </table>
+      <div style="display:flex;gap:30px;align-items:flex-end;background:#fff;border:2px solid var(--line);border-radius:16px;padding:14px 20px;font-family:Verdana,Arial,sans-serif;font-size:17px;color:#1d2b25">
+        <div style="text-align:center"><div style="width:110px;height:180px;border:5px solid #172033;border-radius:16px;padding:6px"><div style="display:grid;grid-template-columns:1fr 18px;gap:2px;height:52px"><div style="grid-column:1 / -1;height:8px;background:#11845f"></div><div style="background:#8a96a3"></div><div style="background:#d9822b"></div></div></div><p style="margin-top:6px">senza: 980 px rimpiccioliti</p></div>
+        <div style="text-align:center"><div style="width:110px;height:180px;border:5px solid #172033;border-radius:16px;padding:6px;display:flex;flex-direction:column;gap:4px"><div style="height:16px;background:#11845f"></div><div style="flex:1;background:#8a96a3"></div><div style="height:30px;background:#d9822b"></div></div><p style="margin-top:6px">con: 390 px veri</p></div>
+        <p class="small" style="flex:1">Senza meta il telefono <b>finge</b> di essere largo circa 980 px, poi rimpicciolisce tutto: testo minuscolo, e le media query per il telefono non scattano mai.</p>
+      </div>
+    </div>
+    <div class="col">
+      <div class="def" data-label="Pixel CSS"><b>L'unità px del CSS</b>: una misura che il browser fa corrispondere a uno o più pixel fisici dello schermo, perché le cose abbiano circa la stessa grandezza su schermi diversi.</div>
+      <div class="formula" style="font-size:32px"><small>quanti pixel fisici per un pixel CSS: devicePixelRatio</small>pixel CSS = pixel fisici ÷ devicePixelRatio</div>
+      <table class="data compact">
+        <tr><th>Schermo</th><th>Pixel fisici</th><th>Rapporto</th><th>Pixel CSS</th></tr>
+        <tr><td>telefono recente</td><td class="mono">1170</td><td class="mono">3</td><td class="mono"><b>390</b></td></tr>
+        <tr><td>telefono Android</td><td class="mono">1080</td><td class="mono">3</td><td class="mono"><b>360</b></td></tr>
+        <tr><td>portatile con zoom 125%</td><td class="mono">1920</td><td class="mono">1,25</td><td class="mono"><b>1536</b></td></tr>
+        <tr><td>monitor da ufficio</td><td class="mono">1920</td><td class="mono">1</td><td class="mono"><b>1920</b></td></tr>
+      </table>
+      <p class="small">Le media query e tutte le misure del CSS ragionano in <b>pixel CSS</b>. Nella console dei DevTools: <code>innerWidth</code> e <code>devicePixelRatio</code>.</p>
+    </div>
+  </div>
+  <aside class="notes">Il viewport di 980 px nasce con il primo iPhone (2007): Safari mostrava i siti per computer interi e rimpiccioliti, e l'utente ingrandiva con le dita. Il meta viewport è il modo di dire «questa pagina è pensata anche per il telefono». Le cifre della tabella sono esempi tipici: ogni modello ha le sue (un telefono da 1170 pixel fisici con rapporto 3, come diversi modelli recenti, vale 390 pixel CSS). Lo zoom di Windows al 125% cambia il rapporto del portatile: è per questo che su molti portatili un sito «vede» 1536 px. Far provare dal vivo innerWidth e devicePixelRatio nella console, poi cambiare lo zoom del browser con Ctrl + e Ctrl − e rileggerli. Esercizio 3: un calcolo di pixel CSS.</aside>
+</section>
+
+<section class="slide" data-es="4">
+  <div class="head"><p class="kicker">Media query</p><h2>Una media query applica un blocco di regole solo quando la condizione sulla finestra è vera</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+    <div class="col">
+      <pre class="code" style="font-size:24px;padding:14px 22px"><span class="c">/* vale sempre */</span>
+<span class="hl">.pagina</span> { <span class="k">display</span>: <span class="s">grid</span>; <span class="k">gap</span>: <span class="s">20px</span>; }
+
+<span class="c">/* vale solo da 768 px in su */</span>
+<span class="k">@media</span> <span class="s">(min-width: 768px)</span> {
+  <span class="hl">.pagina</span> {
+    <span class="k">grid-template-columns</span>: <span class="s">1fr 300px</span>;
+  }
+}</pre>
+      <div class="def" data-label="Media query"><b>Una condizione sul dispositivo</b> (larghezza, orientamento, preferenze, stampa) seguita da un blocco di regole CSS che valgono solo quando la condizione è vera.</div>
+    </div>
+    <div class="col">
+      <table class="data compact">
+        <tr><th>Scritto</th><th>Vuol dire</th></tr>
+        <tr><td class="mono">(min-width: 768px)</td><td>larghezza <b>almeno</b> 768: vale anche a 768 esatti</td></tr>
+        <tr><td class="mono">(max-width: 767px)</td><td>larghezza <b>al massimo</b> 767</td></tr>
+        <tr><td class="mono">(min-width: 600px) and (max-width: 959px)</td><td>tutte e due vere: da 600 a 959</td></tr>
+        <tr><td class="mono">screen, print</td><td>la virgola vuol dire «oppure»</td></tr>
+        <tr><td class="mono">print</td><td>solo quando si stampa la pagina</td></tr>
+      </table>
+      <div style="background:#fff;border:2px solid var(--line);border-radius:16px;padding:16px 22px;font-family:Verdana,Arial,sans-serif;font-size:17px;color:#1d2b25">
+        <div style="position:relative;height:88px">
+          <div style="position:absolute;left:0;right:0;top:34px;height:4px;background:#172033"></div>
+          <div style="position:absolute;left:0;width:30%;top:6px;height:22px;background:#d9822b;border-radius:4px;color:#fff;font-weight:700;padding-left:8px">max-width: 767px</div>
+          <div style="position:absolute;left:30%;right:0;top:6px;height:22px;background:#11845f;border-radius:4px;color:#fff;font-weight:700;padding-left:8px">min-width: 768px</div>
+          <span style="position:absolute;left:0;top:46px">320</span>
+          <span style="position:absolute;left:30%;top:46px;transform:translateX(-50%);font-weight:700">768</span>
+          <span style="position:absolute;right:0;top:46px">1920 px</span>
+        </div>
+        <p style="margin-top:4px">Le due condizioni non si sovrappongono e non lasciano buchi.</p>
+      </div>
+      <div class="callout small">La media query <b>non sostituisce</b> le regole di prima: aggiunge regole che, quando la condizione è vera, vincono perché scritte dopo.</div>
+    </div>
+  </div>
+  <aside class="notes">Il tipo di media (screen, print, all) si può omettere: senza, vale all. min e max sono inclusivi: min-width: 768px è vera a 768 e oltre, max-width: 768px è vera fino a 768 compreso; per questo le coppie si scrivono 767/768, così nessuna larghezza ha due regole in conflitto. Le media query sono diventate raccomandazione del W3C nel 2012. Dal 2023 tutti i browser principali capiscono anche la scrittura con gli intervalli, per esempio @media (width >= 768px): in terza usiamo min-width e max-width, che si trovano in quasi tutto il codice esistente. Esercizio 4: il trabocchetto di min-width a 768 esatti.</aside>
+</section>
+
+<section class="slide" data-es="5">
+  <div class="head"><p class="kicker">Mobile first</p><h2>Mobile first: si scrive prima il CSS per il telefono, poi con min-width si aggiunge ciò che serve agli schermi larghi</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+    <div class="col">
+      <table class="data compact">
+        <tr><th></th><th>Mobile first</th><th>Desktop first</th></tr>
+        <tr><td>CSS di base</td><td>per il <b>telefono</b></td><td>per il computer</td></tr>
+        <tr><td>media query con</td><td class="mono"><b>min-width</b></td><td class="mono">max-width</td></tr>
+        <tr><td>dentro le media query</td><td>si <b>aggiunge</b>: colonne, spazi</td><td>si <b>annulla</b>: float, larghezze</td></tr>
+        <tr><td>una colonna</td><td>gratis: è il flusso normale</td><td>va ricostruita</td></tr>
+      </table>
+      <div style="display:flex;align-items:flex-end;gap:10px;background:#fff;border:2px solid var(--line);border-radius:16px;padding:16px 20px;font-family:Verdana,Arial,sans-serif;font-size:17px;color:#fff;font-weight:700">
+        <div style="flex:1;height:70px;background:#11845f;border-radius:6px;padding:8px">base<br><span style="font-weight:400">telefono</span></div>
+        <div style="flex:1;height:120px;background:#0b5d8f;border-radius:6px;padding:8px">+ da 600 px<br><span style="font-weight:400">2 colonne di card</span></div>
+        <div style="flex:1;height:170px;background:#172033;border-radius:6px;padding:8px">+ da 960 px<br><span style="font-weight:400">colonna laterale</span></div>
+      </div>
+    </div>
+    <div class="col">
+      <div class="g" style="--c:2;gap:14px">
+        <pre class="code" style="font-size:19px;padding:12px 16px"><span class="c">/* mobile first */</span>
+<span class="hl">.card</span> { <span class="k">width</span>: <span class="s">100%</span>; }
+
+<span class="k">@media</span> <span class="s">(min-width: 600px)</span> {
+  <span class="hl">.card</span> { <span class="k">width</span>: <span class="s">50%</span>; }
+}</pre>
+        <pre class="code" style="font-size:19px;padding:12px 16px"><span class="c">/* desktop first */</span>
+<span class="hl">.card</span> { <span class="k">width</span>: <span class="s">50%</span>; }
+
+<span class="k">@media</span> <span class="s">(max-width: 599px)</span> {
+  <span class="hl">.card</span> { <span class="k">width</span>: <span class="s">100%</span>; }
+}</pre>
+      </div>
+      <div class="card">
+        <p class="tag">Perché partire dal telefono</p>
+        <ul class="points small">
+          <li>Lo schermo piccolo obbliga a scegliere che cosa è <b>essenziale</b> (Luke Wroblewski, 2009).</li>
+          <li>Il CSS di base è più corto: una colonna non chiede quasi nessuna regola.</li>
+          <li>Aggiungere è più semplice che annullare: meno regole che si contraddicono.</li>
+        </ul>
+      </div>
+      <div class="callout small">Stesso risultato, due strade: noi scriviamo <b>mobile first</b>, con min-width in ordine crescente.</div>
+    </div>
+  </div>
+  <aside class="notes">Luke Wroblewski ha proposto il «mobile first» nel 2009 e ci ha scritto un libro nel 2011. Anche i motori di ricerca vanno in questa direzione: Google valuta i siti guardando la versione per il telefono (mobile-first indexing), e nel 2023 ha annunciato di aver completato il passaggio. I due blocchi di codice danno lo stesso risultato: 100% sotto i 600 px, 50% da 600 in su. La scaletta a sinistra mostra l'idea: ogni media query aggiunge un gradino sopra la base. Esercizio 5: dividere in categorie le caratteristiche dei due approcci.</aside>
+</section>
+
+<section class="slide" data-es="6">
+  <div class="head"><p class="kicker">Breakpoint e ordine</p><h2>I breakpoint li decide il contenuto, e tra due media query vere vince quella scritta per ultima</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+    <div class="col">
+      <div class="def" data-label="Breakpoint"><b>La larghezza a cui il layout cambia</b>, cioè il numero dentro la media query.</div>
+      <div class="card">
+        <p class="tag">Come si sceglie</p>
+        <ol class="points small">
+          <li>Parti dal telefono e allarga piano la finestra, da 320 px in su.</li>
+          <li>Fermati quando la pagina <b>si rompe</b> o spreca spazio: righe di testo troppo lunghe, card troppo larghe, grandi vuoti.</li>
+          <li>Lì metti un breakpoint, con un numero tondo vicino.</li>
+        </ol>
+      </div>
+      <div class="card bad">
+        <p class="tag">Da evitare</p>
+        <p class="small">Un breakpoint per ogni modello di telefono: ne escono di nuovi ogni anno. Numeri comodi come <b>600</b> e <b>960</b> sono un punto di partenza, non una regola.</p>
+      </div>
+    </div>
+    <div class="col">
+      <pre class="code" style="font-size:23px;padding:14px 22px"><span class="hl">p</span> { <span class="k">font-size</span>: <span class="s">16px</span>; }
+
+<span class="k">@media</span> <span class="s">(min-width: 900px)</span> {
+  <span class="hl">p</span> { <span class="k">font-size</span>: <span class="s">20px</span>; }
+}
+<span class="k">@media</span> <span class="s">(min-width: 600px)</span> {
+  <span class="hl">p</span> { <span class="k">font-size</span>: <span class="s">18px</span>; }
+}</pre>
+      <div class="card">
+        <p class="tag">Che cosa succede a 1000 px?</p>
+        <p class="small">Sono vere <b>tutte e due</b> le media query. Il selettore è lo stesso, quindi la specificità è la stessa: vince la regola scritta <b>dopo</b>. Il testo è di <b>18 px</b>, non 20.</p>
+      </div>
+      <div class="callout hl small"><b>Regola:</b> una media query non aumenta la specificità. In mobile first le min-width si scrivono dalla più piccola alla più grande.</div>
+    </div>
+  </div>
+  <aside class="notes">Collegamento con la lezione sul CSS: cascata e specificità. Una media query è solo una condizione: le regole dentro hanno la specificità del loro selettore, e a parità vince l'ultima. Per correggere l'esempio basta scambiare i due blocchi: 600 prima, 900 dopo. Così a 1000 px il testo è di 20 px, a 700 px di 18 px, a 400 px di 16 px. La scelta dei breakpoint si fa dal vivo con i DevTools: allargando la finestra si vede dove la riga di testo supera i 75 caratteri o dove le card diventano enormi. Esercizio 6: un altro caso d'ordine.</aside>
+</section>
+
+<section class="slide" data-es="7, 17">
+  <div class="head"><p class="kicker">Esempio svolto</p><h2>Il sito del torneo diventa mobile first: una colonna di base e una sola media query per le due colonne</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+    <div class="esempio">
+      <p class="es-tit">Il torneo sul telefono</p>
+      <ol>
+        <li><b>Controlla</b> che index, calendario e squadre abbiano il meta viewport nel head.</li>
+        <li><b>Base</b>: in <code>.pagina</code> togli le colonne e scrivi le aree in <b>una</b> colonna: testa, menu, principale, laterale, piede.</li>
+        <li><b>Menu</b>: nel nav aggiungi <code>flex-wrap: wrap</code>, così i link vanno a capo invece di uscire.</li>
+        <li><b>Breakpoint</b>: allargando, a circa 750 px le notizie hanno spazio per la colonna laterale. Scegli <b>768</b>.</li>
+        <li><b>Media query</b> con <code>min-width: 768px</code>: colonne <code>1fr 300px</code> e le aree a due colonne della lezione scorsa.</li>
+        <li><b>Prova</b>: a 768 px le notizie sono larghe 768 − 300 − 20 = <b>448&nbsp;px</b>.</li>
+      </ol>
+      <p class="es-ris">Una colonna sotto i 768 px, due da 768 in su</p>
+    </div>
+    <div class="col">
+      <pre class="code" style="font-size:19px;padding:12px 18px"><span class="hl">.pagina</span> { <span class="k">display</span>: <span class="s">grid</span>; <span class="k">gap</span>: <span class="s">20px</span>;
+  <span class="k">grid-template-areas</span>: <span class="s">"testa"</span> <span class="s">"menu"</span>
+    <span class="s">"principale"</span> <span class="s">"laterale"</span> <span class="s">"piede"</span>; }
+
+<span class="k">@media</span> <span class="s">(min-width: 768px)</span> {
+  <span class="hl">.pagina</span> {
+    <span class="k">grid-template-columns</span>: <span class="s">1fr 300px</span>;
+    <span class="k">grid-template-areas</span>: <span class="s">"testa testa"</span>
+      <span class="s">"menu menu"</span> <span class="s">"principale laterale"</span>
+      <span class="s">"piede piede"</span>; }
+}</pre>
+      <div style="display:flex;gap:22px;align-items:flex-end;background:#fff;border:2px solid var(--line);border-radius:16px;padding:14px 20px;font-family:Verdana,Arial,sans-serif;font-size:16px;color:#1d2b25">
+        <div style="text-align:center"><div style="width:100px;height:170px;border:5px solid #172033;border-radius:16px;padding:6px;display:flex;flex-direction:column;gap:4px"><div style="height:16px;background:#11845f;border-radius:3px"></div><div style="height:10px;background:#0b5d8f;border-radius:3px"></div><div style="flex:2;background:#8a96a3;border-radius:3px"></div><div style="flex:1;background:#d9822b;border-radius:3px"></div><div style="height:12px;background:#172033;border-radius:3px"></div></div><p style="margin-top:6px">390 px</p></div>
+        <div style="flex:1;text-align:center"><div style="height:150px;border:5px solid #172033;border-radius:10px;padding:7px;display:grid;grid-template-columns:1fr 70px;grid-template-rows:20px 12px 1fr 14px;gap:5px"><div style="grid-column:1 / -1;background:#11845f;border-radius:3px"></div><div style="grid-column:1 / -1;background:#0b5d8f;border-radius:3px"></div><div style="background:#8a96a3;border-radius:3px"></div><div style="background:#d9822b;border-radius:3px"></div><div style="grid-column:1 / -1;background:#172033;border-radius:3px"></div></div><p style="margin-top:6px">da 768 px in su</p></div>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">È il primo laboratorio dell'esercizio 17. La griglia di base con una sola colonna non chiede grid-template-columns: c'è una colonna sola che prende tutta la larghezza. Il nav resta sticky con top: 0 anche sul telefono; se il menu va su due righe, occupa più spazio in alto: per questo il menu del telefono deve avere pochi link. Il conto di 448 px non considera il padding della pagina: con 16 px per lato sarebbero 416. Per l'aside sul telefono una domanda di progetto: le classifiche servono subito o dopo le notizie? L'ordine dell'HTML decide anche l'ordine sul telefono. Esercizio 7: mettere in ordine i passi.</aside>
+</section>
+
+<section class="slide" data-es="8">
+  <div class="head"><p class="kicker">Immagini fluide</p><h2>Un'immagine fluida non esce mai dalla sua colonna, e con srcset il telefono scarica il file della misura giusta</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr)">
+    <div class="col">
+      <pre class="code" style="font-size:24px;padding:14px 22px"><span class="hl">img</span> {
+  <span class="k">max-width</span>: <span class="s">100%</span>;
+  <span class="k">height</span>: <span class="s">auto</span>;
+}</pre>
+      <table class="data compact">
+        <tr><th>Regola</th><th>Effetto</th></tr>
+        <tr><td class="mono">max-width: 100%</td><td>mai più larga del contenitore; se è piccola resta piccola</td></tr>
+        <tr><td class="mono">height: auto</td><td>l'altezza segue la larghezza: niente foto schiacciate</td></tr>
+        <tr><td class="mono">width: 100%</td><td>da evitare: allarga anche le immagini piccole, che sgranano</td></tr>
+      </table>
+      <div class="card soft"><p class="tag">Una riga per tutto il sito</p><p class="small">Si mette all'inizio del foglio di stile e vale per ogni immagine, insieme a <code>video</code> e <code>iframe</code> se ci sono.</p></div>
+    </div>
+    <div class="col">
+      <pre class="code" style="font-size:20px;padding:12px 18px">&lt;<span class="hl">img</span> <span class="k">src</span>=<span class="s">"falchi-800.jpg"</span>
+     <span class="k">srcset</span>=<span class="s">"falchi-400.jpg 400w,
+             falchi-800.jpg 800w,
+             falchi-1600.jpg 1600w"</span>
+     <span class="k">sizes</span>=<span class="s">"100vw"</span>
+     <span class="k">alt</span>=<span class="s">"I Falchi con la coppa"</span>&gt;</pre>
+      <div class="card">
+        <p class="tag">Come sceglie il browser</p>
+        <p class="small"><b>400w</b> vuol dire «questo file è largo 400 pixel». <b>sizes</b> dice quanto sarà larga l'immagine sulla pagina, qui tutta la finestra. Il browser calcola i pixel che servono e prende il file più piccolo che basta.</p>
+        <table class="data compact">
+          <tr><th>Schermo</th><th>Pixel che servono</th><th>File</th></tr>
+          <tr><td>telefono, 390 px, rapporto 3</td><td class="mono">390 × 3 = 1170</td><td class="mono"><b>1600w</b></td></tr>
+          <tr><td>telefono economico, 360 px, rapporto 2</td><td class="mono">360 × 2 = 720</td><td class="mono"><b>800w</b></td></tr>
+        </table>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">src resta per i browser che non conoscono srcset (oggi quasi nessuno) ed è il file di riserva. I numeri con w sono la larghezza reale del file in pixel, non pixel CSS. Il browser «di solito» sceglie così: può anche prendere un file più piccolo con una connessione lenta, o uno già in memoria. Per preparare i tre file basta un programma come GIMP (Immagine, Scala immagine) o un sito come Squoosh, che lavora nel browser senza account. Collegamento con la lezione sulle immagini raster: pixel, peso in byte, compressione. Esiste anche l'elemento picture, per cambiare il taglio della foto tra telefono e computer: non serve in questa lezione. Esercizio 8: un calcolo con srcset.</aside>
+</section>
+
+<section class="slide" data-es="9">
+  <div class="head"><p class="kicker">Non solo la larghezza</p><h2>Le media query leggono anche orientamento, tema scuro, movimento ridotto, tipo di puntatore e stampa</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr)">
+    <div class="col">
+      <table class="data compact">
+        <tr><th>Condizione</th><th>Quando è vera</th><th>A che cosa serve</th></tr>
+        <tr><td class="mono">(orientation: landscape)</td><td>finestra più larga che alta</td><td>telefono girato: meno altezza per il menu</td></tr>
+        <tr><td class="mono">(prefers-color-scheme: dark)</td><td>l'utente ha scelto il tema scuro</td><td>colori scuri, senza chiedere niente</td></tr>
+        <tr><td class="mono">(prefers-reduced-motion: reduce)</td><td>l'utente ha chiesto meno animazioni</td><td>togliere movimenti che danno fastidio o capogiri</td></tr>
+        <tr><td class="mono">(hover: none)</td><td>non c'è un mouse, si usa il dito</td><td>niente menu che compaiono solo al passaggio del mouse</td></tr>
+        <tr><td class="mono">print</td><td>si stampa la pagina</td><td>nascondere menu e pulsanti, testo nero su bianco</td></tr>
+      </table>
+      <div class="callout small">Tema scuro e movimento ridotto si scelgono nelle impostazioni del telefono o del sistema: il sito <b>rispetta</b> una scelta già fatta.</div>
+    </div>
+    <div class="col">
+      <pre class="code" style="font-size:21px;padding:14px 20px"><span class="k">@media</span> <span class="s">(prefers-color-scheme: dark)</span> {
+  <span class="hl">body</span> { <span class="k">background</span>: <span class="s">#10201a</span>;
+         <span class="k">color</span>: <span class="s">#e8f5ef</span>; }
+}
+<span class="k">@media</span> <span class="s">(prefers-reduced-motion: reduce)</span> {
+  <span class="hl">.stemma</span> { <span class="k">animation</span>: <span class="s">none</span>; }
+}
+<span class="k">@media</span> <span class="s">print</span> {
+  <span class="hl">nav</span>, <span class="hl">aside</span> { <span class="k">display</span>: <span class="s">none</span>; }
+}</pre>
+      <div class="card soft"><p class="tag">Sul sito del torneo</p><p class="small">Lo stemma animato della lezione sulla grafica vettoriale si ferma per chi ha chiesto meno movimento; il calendario si stampa senza menu.</p></div>
+    </div>
+  </div>
+  <aside class="notes">Le condizioni sulle preferenze dell'utente sono un pezzo di accessibilità, collegato alla lezione su HTML semantico e accessibilità: animazioni ampie o lampeggianti possono dare capogiri o nausea a chi ha disturbi dell'equilibrio. Per il tocco: le WCAG 2.2 chiedono bersagli di almeno 24 × 24 px (livello AA); 44 × 44 px è la misura consigliata per un dito. Con pointer: coarse si può anche ingrandire i pulsanti quando il puntatore è impreciso. In DevTools (Chrome ed Edge, pannello Rendering; le voci possono cambiare tra versioni) si possono simulare tema scuro, movimento ridotto e stampa senza cambiare le impostazioni del computer. Esercizio 9: abbinare le condizioni.</aside>
+</section>
+
+<section class="slide" data-es="10">
+  <div class="head"><p class="kicker">Misure fluide</p><h2>Con unità relative e clamp() testi e larghezze crescono con lo schermo, ma dentro un minimo e un massimo</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+    <div class="col">
+      <table class="data compact">
+        <tr><th>Unità</th><th>Misura relativa a</th></tr>
+        <tr><td class="mono">%</td><td>la larghezza del contenitore</td></tr>
+        <tr><td class="mono">vw</td><td>la finestra: 1vw è l'1% della sua larghezza</td></tr>
+        <tr><td class="mono">rem</td><td>il testo della pagina: di solito 16 px, ma lo sceglie l'utente</td></tr>
+        <tr><td class="mono">ch</td><td>la larghezza della cifra «0» nel font in uso</td></tr>
+        <tr><td class="mono">fr</td><td>lo spazio che resta nella griglia (lezione scorsa)</td></tr>
+      </table>
+      <div class="card soft"><p class="tag">Righe che si leggono bene</p><p class="small">Un testo si legge meglio con righe da circa <b>45 a 75 caratteri</b>: <code>max-width: 70ch</code> sul paragrafo, e la riga non diventa lunga un metro sul monitor grande.</p></div>
+      <div class="formula" style="font-size:28px"><small>il più piccolo dei due: sul telefono la finestra meno 32 px, sul monitor 70ch</small>width: min(100% - 32px, 70ch);</div>
+    </div>
+    <div class="col">
+      <div class="formula" style="font-size:30px"><small>clamp(minimo, valore ideale, massimo)</small>font-size: clamp(1.5rem, 1rem + 4vw, 3rem);</div>
+      <table class="data compact">
+        <tr><th>Finestra</th><th>Ideale: 16 + 4% della finestra</th><th>Risultato</th></tr>
+        <tr><td class="mono">300 px</td><td class="mono">16 + 12 = 28</td><td class="mono"><b>28 px</b></td></tr>
+        <tr><td class="mono">400 px</td><td class="mono">16 + 16 = 32</td><td class="mono"><b>32 px</b></td></tr>
+        <tr><td class="mono">800 px</td><td class="mono">16 + 32 = 48</td><td class="mono"><b>48 px</b></td></tr>
+        <tr><td class="mono">1200 px</td><td class="mono">16 + 48 = 64</td><td class="mono"><b>48 px</b>, il massimo</td></tr>
+      </table>
+      <div class="callout hl small"><b>clamp()</b> prende il valore ideale, ma mai sotto il minimo (24 px) né sopra il massimo (48 px). Il titolo cresce con la finestra senza nessuna media query.</div>
+    </div>
+  </div>
+  <aside class="notes">1rem = 16 px solo se l'utente non ha cambiato la dimensione del testo nelle impostazioni del browser: per questo i testi si scrivono in rem e non in px, così chi ha bisogno di caratteri più grandi li ottiene. Perché nel valore ideale c'è anche 1rem e non solo 4vw: con il solo vw il testo non crescerebbe quando l'utente fa zoom, e sarebbe un problema di accessibilità. Il minimo di 24 px scatta sotto i 200 px di finestra (16 + 8 = 24), cioè quasi mai: nella tabella non compare. Dentro min(), max() e clamp() i conti con + e - funzionano senza calc(), ma gli operatori vanno staccati con uno spazio. Esercizio 10: un calcolo con clamp().</aside>
+</section>
+
+<section class="slide" data-es="11, 12">
+  <div class="head"><p class="kicker">Griglie intrinseche</p><h2>Con auto-fit e minmax() la griglia decide da sola quante colonne ci stanno, senza media query</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+    <div class="col">
+      <pre class="code" style="font-size:22px;padding:14px 22px"><span class="hl">.galleria</span> {
+  <span class="k">display</span>: <span class="s">grid</span>;
+  <span class="k">grid-template-columns</span>:
+    <span class="s">repeat(auto-fit, minmax(240px, 1fr))</span>;
+  <span class="k">gap</span>: <span class="s">20px</span>;
+}</pre>
+      <table class="data compact">
+        <tr><th>Pezzo</th><th>Che cosa dice</th></tr>
+        <tr><td class="mono">minmax(240px, 1fr)</td><td>ogni colonna almeno 240 px, poi si allarga</td></tr>
+        <tr><td class="mono">auto-fit</td><td>tante colonne quante ne stanno</td></tr>
+      </table>
+      <div class="card">
+        <p class="tag">Il conto a 1000 px</p>
+        <p class="small">4 colonne: 4 × 240 + 3 × 20 = 1020, troppo. 3 colonne: 720 + 40 = 760, ci stanno. Larghezza: (1000 − 40) / 3 = <b>320&nbsp;px</b>.</p>
+      </div>
+    </div>
+    <div class="col">
+      <div style="background:#fff;border:2px solid var(--line);border-radius:16px;padding:14px 18px;font-family:Verdana,Arial,sans-serif;font-size:16px;color:#1d2b25">
+        <p style="margin-bottom:6px">Griglie vere con <span class="mono">minmax(80px, 1fr)</span>, larghe 150, 250 e 440 px:</p>
+        <div style="display:flex;gap:14px;align-items:flex-start">
+          <div style="width:150px;flex:0 0 auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(80px,1fr));gap:8px;background:#eef3f0;border-radius:6px;padding:0"><span style="height:34px;background:#11845f;border-radius:4px"></span><span style="height:34px;background:#11845f;border-radius:4px"></span><span style="height:34px;background:#11845f;border-radius:4px"></span><span style="height:34px;background:#11845f;border-radius:4px"></span><span style="height:34px;background:#11845f;border-radius:4px"></span></div>
+          <div style="width:250px;flex:0 0 auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(80px,1fr));gap:8px;background:#eef3f0;border-radius:6px"><span style="height:34px;background:#0b5d8f;border-radius:4px"></span><span style="height:34px;background:#0b5d8f;border-radius:4px"></span><span style="height:34px;background:#0b5d8f;border-radius:4px"></span><span style="height:34px;background:#0b5d8f;border-radius:4px"></span><span style="height:34px;background:#0b5d8f;border-radius:4px"></span></div>
+        </div>
+        <div style="width:440px;margin-top:12px;display:grid;grid-template-columns:repeat(auto-fit,minmax(80px,1fr));gap:8px;background:#eef3f0;border-radius:6px"><span style="height:34px;background:#d9822b;border-radius:4px"></span><span style="height:34px;background:#d9822b;border-radius:4px"></span><span style="height:34px;background:#d9822b;border-radius:4px"></span><span style="height:34px;background:#d9822b;border-radius:4px"></span><span style="height:34px;background:#d9822b;border-radius:4px"></span></div>
+        <p style="margin-top:8px">1, 2 e 5 colonne: stesso CSS, nessuna media query.</p>
+      </div>
+      <table class="data compact">
+        <tr><th>2 card, 1000 px, minmax(200px, 1fr), gap 0</th><th>Card</th></tr>
+        <tr><td><b>auto-fill</b>: tiene le colonne vuote</td><td class="mono">200 px</td></tr>
+        <tr><td><b>auto-fit</b>: chiude le vuote e allarga le card</td><td class="mono">500 px</td></tr>
+      </table>
+      <div class="callout small">Con Flexbox l'idea è la stessa: <code>flex-wrap: wrap</code> e card con <code>flex: 1 1 250px</code>.</div>
+    </div>
+  </div>
+  <aside class="notes">Le tre griglie a destra sono vere: stesso CSS, cinque elementi, larghezze diverse. Il conto: n colonne da 80 px con gap 8 chiedono 88n − 8 px; in 150 ne sta 1, in 250 ne stanno 2 (3 vorrebbero 256), in 440 ne stanno 5 (432). Su schermi più stretti di 240 px la colonna minima uscirebbe dallo schermo: la variante sicura è minmax(min(240px, 100%), 1fr). La differenza tra auto-fill e auto-fit si vede solo quando le card sono poche: con tante card si comportano uguale. Il nome di questo approccio, «intrinsic web design», è di Jen Simmons (2018): il layout si adatta al contenuto e allo spazio, non a un elenco di breakpoint. Esercizi 11 e 12.</aside>
+</section>
+
+<section class="slide" data-es="13">
+  <div class="head"><p class="kicker">Container query</p><h2>Con le container query un componente si adatta allo spazio del suo contenitore, non alla larghezza dello schermo</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+    <div class="col">
+      <div class="card bad">
+        <p class="tag">Il problema</p>
+        <p class="small">La card di una squadra compare nella colonna principale (larga) e nella colonna laterale (300 px). Una media query guarda la <b>finestra</b>: a 1280 px dà alla card il layout largo anche nella colonna stretta.</p>
+      </div>
+      <pre class="code" style="font-size:23px;padding:14px 22px"><span class="c">/* il contenitore: il genitore */</span>
+<span class="hl">main</span>, <span class="hl">aside</span> {
+  <span class="k">container-type</span>: <span class="s">inline-size</span>;
+}
+<span class="c">/* la card guarda il contenitore */</span>
+<span class="k">@container</span> <span class="s">(min-width: 400px)</span> {
+  <span class="hl">.card</span> { <span class="k">display</span>: <span class="s">flex</span>; <span class="k">gap</span>: <span class="s">16px</span>; }
+}</pre>
+      <div class="def" data-label="Container query"><b>Una condizione sulla larghezza del contenitore</b> più vicino che ha <code>container-type</code>, invece che sulla finestra.</div>
+    </div>
+    <div class="col">
+      <div style="display:grid;grid-template-columns:1fr 190px;gap:16px;background:#fff;border:2px solid var(--line);border-radius:16px;padding:16px 18px;font-family:Verdana,Arial,sans-serif;font-size:16px;color:#1d2b25">
+        <div>
+          <p style="margin-bottom:6px;font-weight:700">main, 600 px</p>
+          <div style="display:flex;gap:12px;border:2px solid #11845f;border-radius:10px;padding:10px"><div style="flex:0 0 90px;height:90px;background:#11845f;border-radius:8px"></div><div><b>Falchi 3E</b><p>4 vittorie, 1 pareggio</p><p>12 gol fatti, 4 subiti</p></div></div>
+        </div>
+        <div>
+          <p style="margin-bottom:6px;font-weight:700">aside, 300 px</p>
+          <div style="border:2px solid #11845f;border-radius:10px;padding:10px"><div style="height:60px;background:#11845f;border-radius:8px;margin-bottom:6px"></div><b>Falchi 3E</b><p>4 vittorie</p></div>
+        </div>
+      </div>
+      <p class="small">Stessa card, stesso HTML, stessa finestra: nella colonna larga va in fila, in quella stretta va in colonna.</p>
+      <div class="card soft">
+        <p class="tag">Due regole da ricordare</p>
+        <ul class="points small">
+          <li><code>container-type</code> va sul <b>genitore</b>: un elemento non può interrogare se stesso.</li>
+          <li><code>inline-size</code> vuol dire «guarda la larghezza».</li>
+        </ul>
+      </div>
+      <div class="callout small">Funzionano in tutti i browser principali dal 2023.</div>
+    </div>
+  </div>
+  <aside class="notes">Le container query sono arrivate in Chrome ed Edge 105 e in Safari 16 nel 2022, in Firefox 110 a febbraio 2023. Sono lo strumento giusto per i componenti riutilizzabili: una card, un widget, un riquadro che finisce in posti diversi della pagina. La media query resta lo strumento per la struttura della pagina. Il disegno a destra è statico (due versioni della stessa card). Errore tipico, ripreso nell'esercizio 13: mettere container-type sulla card stessa e poi chiedersi perché @container non scatta. Esercizio 13.</aside>
+</section>
+
+<section class="slide" data-es="14">
+  <div class="head"><p class="kicker">Esempio svolto · caso nuovo</p><h2>Il catalogo di un negozio di bici si adatta dal telefono al monitor senza nessuna media query</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr)">
+    <div class="esempio">
+      <p class="es-tit">Il catalogo di «Ruota Libera»</p>
+      <ol>
+        <li><b>Contenitore</b>: <code>width: min(100% - 32px, 1200px)</code> e <code>margin-inline: auto</code>. Telefono da 390: 358 px. Monitor da 1920: 1200 px, centrato.</li>
+        <li><b>Titolo</b>: <code>clamp(1.75rem, 1rem + 3vw, 3rem)</code>. A 390 px: 16 + 11,7 = 27,7, sotto il minimo: <b>28 px</b>. A 1920: 16 + 57,6, sopra il massimo: <b>48 px</b>.</li>
+        <li><b>Griglia</b>: <code>repeat(auto-fit, minmax(260px, 1fr))</code>, gap 16 px.</li>
+        <li><b>Conto a 1200 px</b>: 5 colonne chiedono 1300 + 64, troppo; 4 chiedono 1040 + 48 = 1088, ci stanno. Larghezza: (1200 − 48) / 4 = <b>288 px</b>.</li>
+        <li><b>Foto</b>: <code>max-width: 100%</code>, <code>height: auto</code>; con <code>aspect-ratio: 4 / 3</code> tutte le foto hanno la stessa forma.</li>
+      </ol>
+      <p class="es-ris">1 colonna da 358 px sul telefono, 4 da 288 px sul monitor</p>
+    </div>
+    <div class="col">
+      <table class="data compact">
+        <tr><th>Finestra</th><th>Contenitore</th><th>Colonne</th><th>Card</th></tr>
+        <tr><td class="mono">390</td><td class="mono">358</td><td class="mono">1</td><td class="mono">358</td></tr>
+        <tr><td class="mono">768</td><td class="mono">736</td><td class="mono">2</td><td class="mono">360</td></tr>
+        <tr><td class="mono">1024</td><td class="mono">992</td><td class="mono">3</td><td class="mono">320</td></tr>
+        <tr><td class="mono">1920</td><td class="mono">1200</td><td class="mono">4</td><td class="mono">288</td></tr>
+      </table>
+      <div style="background:#fff;border:2px solid var(--line);border-radius:16px;padding:12px 16px;font-family:Verdana,Arial,sans-serif;font-size:15px;color:#1d2b25">
+        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px">
+          <div style="border:2px solid #d0e4da;border-radius:8px;padding:6px"><div style="aspect-ratio:4/3;background:#0b5d8f;border-radius:4px"></div><b>City</b><p>349 €</p></div>
+          <div style="border:2px solid #d0e4da;border-radius:8px;padding:6px"><div style="aspect-ratio:4/3;background:#11845f;border-radius:4px"></div><b>Gravel</b><p>890 €</p></div>
+          <div style="border:2px solid #d0e4da;border-radius:8px;padding:6px"><div style="aspect-ratio:4/3;background:#d9822b;border-radius:4px"></div><b>Bimbo</b><p>159 €</p></div>
+          <div style="border:2px solid #d0e4da;border-radius:8px;padding:6px"><div style="aspect-ratio:4/3;background:#8a96a3;border-radius:4px"></div><b>E-bike</b><p>1490 €</p></div>
+        </div>
+      </div>
+      <div class="callout small">Una media query servirebbe solo per cambiare la <b>struttura</b>, per esempio i filtri che passano di lato da 960 px.</div>
+    </div>
+  </div>
+  <aside class="notes">Il negozio è inventato. Conti della tabella, da far rifare a coppie: a 768 px il contenitore è 736; 3 colonne chiederebbero 780 + 32 = 812, troppo; 2 colonne: (736 − 16) / 2 = 360. A 1024 px il contenitore è 992; 4 colonne chiederebbero 1088, troppo; 3: (992 − 32) / 3 = 320. Il 3vw del titolo: a 390 px vale 11,7 px. margin-inline: auto è la versione moderna di margin: 0 auto (margini a sinistra e a destra). Il disegno è la vista a 4 colonne, rimpicciolita. È il caso del secondo laboratorio (esercizio 18) e dell'esempio da completare (esercizio 14).</aside>
+</section>
+
+<section class="slide" data-es="18">
+  <div class="head"><p class="kicker">Collaudo</p><h2>Un sito responsive si collauda stringendo e allargando la finestra da 320 a 1920 px, non guardando solo due misure</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr)">
+    <div class="col">
+      <table class="data compact">
+        <tr><th>Prova</th><th>Come</th><th>Che cosa deve succedere</th></tr>
+        <tr><td><b>1. Modalità dispositivo</b></td><td>DevTools, <span class="mono">Ctrl+Shift+M</span></td><td>la pagina si vede bene a 360, 390, 768, 1024</td></tr>
+        <tr><td><b>2. Trascina</b></td><td>larghezza libera da 320 a 1920</td><td>mai scorrimento orizzontale, nessun salto brutto</td></tr>
+        <tr><td><b>3. Zoom al 200%</b></td><td><span class="mono">Ctrl +</span> più volte</td><td>il testo cresce e resta leggibile, niente si sovrappone</td></tr>
+        <tr><td><b>4. Tastiera</b></td><td>tasto <span class="mono">Tab</span></td><td>l'ordine ha senso anche in una colonna</td></tr>
+        <tr><td><b>5. Telefono vero</b></td><td>se c'è, in verticale e orizzontale</td><td>pulsanti comodi da toccare, testo leggibile</td></tr>
+        <tr><td><b>6. Validatore</b></td><td>W3C, inserimento diretto</td><td>nessun errore nell'HTML e nel CSS</td></tr>
+      </table>
+      <div class="callout hl small">Le linee guida WCAG chiedono che a <b>320 px</b> di larghezza tutto si legga senza scorrere di lato (criterio 1.4.10, «Reflow»).</div>
+    </div>
+    <div class="col">
+      <div class="card bad">
+        <p class="tag">Chi fa scorrere la pagina di lato</p>
+        <ul class="points small">
+          <li>una larghezza fissa: <code>width: 1200px</code></li>
+          <li>un'immagine senza <code>max-width: 100%</code></li>
+          <li>una tabella larga: mettila in un div con <code>overflow-x: auto</code></li>
+          <li>un indirizzo lunghissimo: <code>overflow-wrap: anywhere</code></li>
+        </ul>
+      </div>
+      <pre class="code" style="font-size:22px;padding:14px 20px"><span class="c">/* trucco temporaneo: chi esce? */</span>
+<span class="hl">*</span> { <span class="k">outline</span>: <span class="s">1px solid red</span>; }</pre>
+      <p class="small">L'<b>outline</b> disegna il bordo di ogni scatola senza cambiarne le misure: l'elemento che sporge a destra si vede subito. Poi si toglie.</p>
+    </div>
+  </div>
+  <aside class="notes">Collegamenti: lezione sul box model (outline non occupa spazio, a differenza del bordo) e lezione su accessibilità (WCAG, tastiera, zoom). Il criterio 1.4.10 Reflow è di livello AA dalle WCAG 2.1: 320 pixel CSS corrispondono a una finestra da 1280 px con zoom al 400%. La prova con lo zoom al 200% riprende il criterio 1.4.4 sul ridimensionamento del testo. In DevTools si possono scegliere modelli di telefono, ma conviene usare la larghezza libera e trascinare: i problemi stanno spesso tra una misura e l'altra. Lighthouse (in Chrome ed Edge) aggiunge un controllo automatico di accessibilità e prestazioni. Esercizio 18: laboratorio sul catalogo con il collaudo.</aside>
+</section>
+
+<section class="slide" data-es="19">
+  <div class="head"><p class="kicker">Quale strumento</p><h2>Oggi si combinano gli strumenti: media query per la struttura, griglie intrinseche e container query per i componenti</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr)">
+    <div class="col">
+      <table class="data compact">
+        <tr><th>Che cosa deve cambiare</th><th>Strumento</th><th>Esempio</th></tr>
+        <tr><td>la struttura della pagina: colonne, menu</td><td><b>media query</b> con min-width</td><td>il torneo da 1 a 2 colonne</td></tr>
+        <tr><td>quante card per riga</td><td><b>auto-fit</b> e minmax(), o flex-wrap</td><td>il catalogo delle bici</td></tr>
+        <tr><td>un componente che sta in posti diversi</td><td><b>container query</b></td><td>la card di una squadra</td></tr>
+        <tr><td>titoli e spazi</td><td><b>clamp()</b>, rem</td><td>il titolo da 28 a 48 px</td></tr>
+        <tr><td>immagini</td><td><b>max-width: 100%</b>, srcset</td><td>la foto dei Falchi</td></tr>
+        <tr><td>preferenze dell'utente, stampa</td><td><b>media query</b> prefers-…, print</td><td>tema scuro, calendario</td></tr>
+      </table>
+      <p class="cit">«Dovremmo accettare il fatto che il web non ha gli stessi vincoli della carta, e progettare per questa flessibilità.» <span>John Allsopp, A Dao of Web Design, A List Apart, 2000</span></p>
+    </div>
+    <div class="col">
+      <div class="card">
+        <p class="tag">Una regola pratica</p>
+        <p class="small">Prima prova a far adattare le cose <b>da sole</b> (fr, auto-fit, clamp, max-width). Aggiungi una media query solo dove la pagina deve davvero <b>cambiare forma</b>.</p>
+      </div>
+      <div class="card soft">
+        <p class="tag">Meno codice</p>
+        <p class="small">Un sito con dieci media query per dieci telefoni è difficile da mantenere. Con due o tre breakpoint ben scelti e griglie intrinseche, il CSS resta corto e regge anche i telefoni che usciranno domani.</p>
+      </div>
+      <p class="nota-ai">Un assistente AI scrive in un attimo dieci media query per dieci telefoni. Ora sai chiedergli una griglia con auto-fit e un solo breakpoint, e sai controllarla trascinando la finestra.</p>
+    </div>
+  </div>
+  <aside class="notes">La citazione è tradotta dall'inglese: John Allsopp, «A Dao of Web Design», A List Apart, aprile 2000 («We should embrace the fact that the web doesn't have the same constraints, and design for this flexibility»). Dieci anni prima del termine «responsive», Allsopp chiedeva già di smettere di trattare la pagina web come un foglio di carta di misura fissa. Collegamento con il compito di realtà dell'esercizio 19: il sito della mostra va reso responsive scegliendo e motivando lo strumento giusto per ogni parte.</aside>
+</section>
+
+<section class="slide" data-es="15">
+  <div class="head"><p class="kicker">Attenzione</p><h2>Gli errori più comuni con il responsive</h2></div>
+  <div class="errori">
+    <div class="no">Dimenticare il meta viewport.</div>
+    <div class="si">Senza, il telefono finge 980 px e le media query non scattano.</div>
+    <div class="no">«Il breakpoint è la larghezza del mio telefono.»</div>
+    <div class="si">Lo decide il contenuto: dove il layout si rompe.</div>
+    <div class="no">Le min-width scritte dalla più grande alla più piccola.</div>
+    <div class="si">Dalla più piccola alla più grande: vince l'ultima vera.</div>
+    <div class="no">«min-width: 768px vale da 769 px in su.»</div>
+    <div class="si">Vale anche a 768: min e max sono inclusivi.</div>
+    <div class="no"><code>img { width: 100%; }</code> per tutte le immagini.</div>
+    <div class="si"><code>max-width: 100%; height: auto;</code>: le piccole restano piccole.</div>
+    <div class="no"><code>width: 1200px</code> sul contenitore della pagina.</div>
+    <div class="si"><code>max-width</code>, oppure <code>min(100% - 32px, 1200px)</code>.</div>
+    <div class="no"><code>container-type</code> sulla card che deve cambiare.</div>
+    <div class="si">Sul genitore: un elemento non interroga se stesso.</div>
+    <div class="no">Provare solo a 390 e a 1920 px.</div>
+    <div class="si">Trascina da 320 a 1920: i guai stanno in mezzo.</div>
+  </div>
+  <aside class="notes">Ripasso prima della verifica: coprire la colonna destra e far correggere a voce. L'esercizio 15 «Trova l'errore» riprende alcuni di questi casi in un foglio di stile vero.</aside>
+</section>
+
+<section class="slide dark" data-es="16, 20">
+  <div class="head"><p class="kicker">Riepilogo</p><h2>Che cosa portiamo a casa</h2></div>
+  <div class="g" style="--c:2">
+    <ul class="points">
+      <li><b>Un solo HTML</b>, un CSS che si adatta allo spazio</li>
+      <li><b>meta viewport</b>: il telefono usa la sua larghezza in pixel CSS</li>
+      <li><b>Mobile first</b>: base per il telefono, poi min-width in ordine crescente</li>
+      <li>Il <b>breakpoint</b> lo decide il contenuto; a parità vince l'ultima regola</li>
+      <li>Immagini fluide con <b>max-width: 100%</b>, il file giusto con srcset</li>
+      <li><b>clamp()</b>, <b>auto-fit</b> e <b>minmax()</b>: si adattano senza media query</li>
+      <li><b>Container query</b> per i componenti; collaudo da 320 a 1920 px</li>
+    </ul>
+    <div class="col">
+      <div class="callout hl small"><b>In verifica:</b> spiegare il meta viewport e calcolare i pixel CSS; dire quale media query vale a una certa larghezza e quale regola vince; scrivere il CSS mobile first di un layout; calcolare clamp() e le colonne di auto-fit; scegliere lo strumento giusto motivando.</div>
+      <dl class="glossario">
+        <dt>Responsive</dt><dd>un sito che si adatta allo spazio</dd>
+        <dt>Viewport</dt><dd>l'area della finestra dove si vede la pagina</dd>
+        <dt>Pixel CSS</dt><dd>pixel fisici ÷ devicePixelRatio</dd>
+        <dt>Media query</dt><dd>regole che valgono se una condizione è vera</dd>
+        <dt>Breakpoint</dt><dd>la larghezza a cui il layout cambia</dd>
+        <dt>Mobile first</dt><dd>base per il telefono, poi min-width</dd>
+        <dt>auto-fit</dt><dd>tante colonne quante ne stanno</dd>
+        <dt>Container query</dt><dd>condizione sullo spazio del contenitore</dd>
+      </dl>
+    </div>
+  </div>
+  <aside class="notes">Prossima lezione del percorso: «Progetto: la casa intelligente», una dashboard web che mostra lo stato di sensori e luci di una casa, con le card in una griglia auto-fit e il collaudo sul telefono. Gli esercizi sono nel file a parte: quiz, calcoli di pixel, clamp e colonne, un foglio di stile da correggere, un esempio da completare, domande da verifica, due laboratori (il torneo mobile first; il catalogo delle bici con il collaudo) e un compito di realtà sul sito della mostra di fine anno.</aside>
+</section>
+
+<script src="percorso.js"></script>
+</body>
+</html>

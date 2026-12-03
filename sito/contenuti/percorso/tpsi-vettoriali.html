@@ -1,0 +1,497 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Immagini vettoriali e in movimento · Novaula</title>
+<link rel="stylesheet" href="percorso.css">
+</head>
+<body data-accent="verde" data-esercizi="tpsi-vettoriali-esercizi.html">
+
+<section class="slide cover">
+  <p class="kicker">TPSI · Codifica delle informazioni · Lezione 8</p>
+  <h1>Immagini vettoriali<br>e in movimento</h1>
+  <div class="g" style="--c:2;gap:40px;max-width:1500px">
+    <p class="lead">Le immagini raster salvano pixel. Oggi due strade diverse: le immagini vettoriali, che salvano forme e si scrivono a mano in SVG come una pagina web, e le immagini in movimento, cioè tante immagini al secondo, che senza compressione non starebbero in nessuna connessione.</p>
+    <div class="card" style="background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.12);color:var(--night-ink)">
+      <p class="tag" style="color:var(--hl)">Alla fine della lezione saprai</p>
+      <ul class="points small">
+        <li>scegliere tra raster e vettoriale in base all'immagine</li>
+        <li>scrivere un SVG a mano: coordinate, viewBox, forme e tracciati</li>
+        <li>mettere un SVG in una pagina e colorarlo con il CSS</li>
+        <li>animare con il CSS e capire che cosa sono fotogrammi e fps</li>
+        <li>calcolare peso e bitrate di un video, non compresso e compresso</li>
+        <li>distinguere codec, contenitore e fotogrammi I, P e B</li>
+      </ul>
+    </div>
+  </div>
+  <aside class="notes">Durata: 3 ore di teoria più 2 di laboratorio, oltre agli esercizi a parte. Copre le lezioni del programma classico «Le immagini vettoriali» e «Le immagini in movimento» (deck immagini-vettoriali e immagini-in-movimento). Rispetto al programma classico, qui la classe conosce già HTML e CSS: l'SVG entra direttamente nelle pagine del sito del torneo e si anima con il CSS. Divisione consigliata: ora 1 slide 2-7 (raster e vettoriale, coordinate, forme, tracciati, esempio dello stemma); ora 2 slide 8-11 (SVG nella pagina, rasterizzare, fotogrammi, animazione); ora 3 slide 12-17 (peso del video, esempio, compressione, codec e contenitori, errori, riepilogo); laboratori: esercizi 17 e 18. Strumenti: VS Code e il browser; facoltativi Photopea e le proprietà dei file di Windows, tutto senza account.</aside>
+</section>
+
+<section class="slide" data-es="1">
+  <div class="head"><p class="kicker">Da dove ripartiamo</p><h2>Una foto è una griglia di pixel che pesa larghezza × altezza × bit; ma non tutte le immagini sono foto</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+    <div class="col">
+      <div class="card soft">
+        <p class="tag">Che cosa sappiamo già</p>
+        <ul class="points small">
+          <li>Un'immagine raster è una griglia di <b>pixel</b>, ognuno un numero di colore.</li>
+          <li>Non compressa pesa <b>L × A × bit ÷ 8</b> byte: una foto Full HD a 24 bit fa 6&nbsp;220&nbsp;800 byte.</li>
+          <li>Si comprime <b>senza perdita</b> (PNG) o <b>con perdita</b> (JPEG).</li>
+          <li>Ingrandita oltre la sua risoluzione si vedono i quadretti.</li>
+          <li>Sappiamo scrivere <b>HTML e CSS</b>: tag, attributi, selettori, box model.</li>
+        </ul>
+      </div>
+      <div class="formula" style="font-size:32px"><small>un fotogramma Full HD</small>1920 × 1080 × 3 = 6&nbsp;220&nbsp;800 byte</div>
+    </div>
+    <div class="col">
+      <div class="card">
+        <p class="tag">Che cosa manca, e dove lo vediamo oggi</p>
+        <table class="data compact">
+          <tr><th>Domanda</th><th>Slide</th></tr>
+          <tr><td>Esiste un'immagine che non si sgrana mai?</td><td class="mono">3</td></tr>
+          <tr><td>Come si scrive un disegno con un editor di testo?</td><td class="mono">4-7</td></tr>
+          <tr><td>Come si mette un disegno in una pagina, e lo si anima?</td><td class="mono" style="white-space:nowrap">8-11</td></tr>
+          <tr><td>Quanto pesa un video, e come fa a passare in rete?</td><td class="mono" style="white-space:nowrap">12-15</td></tr>
+        </table>
+      </div>
+      <div class="callout small"><b>Il filo della lezione:</b> per salvare un'immagine si possono salvare i <b>punti</b> oppure le <b>istruzioni</b> per disegnarla. Per un video, salvare tutti i punti di ogni fotogramma è impossibile.</div>
+    </div>
+  </div>
+  <aside class="notes">Il numero 6 220 800 tornerà nella slide 12 come mattone del peso di un video. Collegamento con la lezione sul box model: l'SVG si scrive con tag e attributi come l'HTML, e nella pagina è una scatola come le altre.</aside>
+</section>
+
+<section class="slide" data-es="2, 3">
+  <div class="head"><p class="kicker">Due filosofie</p><h2>Un'immagine raster salva i pixel; una vettoriale salva le forme e le ridisegna a ogni dimensione</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.1fr)">
+    <div class="col" style="align-items:center">
+      <svg viewBox="0 0 16 16" width="300" height="300" role="img" aria-label="Un cerchio fatto di pixel quadrati, ingrandito: i bordi sono a scalini" style="background:#fff;border:2px solid var(--line);border-radius:12px;shape-rendering:crispEdges"><g fill="#11845f"><rect x="6" y="2" width="1" height="1"/><rect x="7" y="2" width="1" height="1"/><rect x="8" y="2" width="1" height="1"/><rect x="9" y="2" width="1" height="1"/><rect x="4" y="3" width="1" height="1"/><rect x="5" y="3" width="1" height="1"/><rect x="6" y="3" width="1" height="1"/><rect x="7" y="3" width="1" height="1"/><rect x="8" y="3" width="1" height="1"/><rect x="9" y="3" width="1" height="1"/><rect x="10" y="3" width="1" height="1"/><rect x="11" y="3" width="1" height="1"/><rect x="3" y="4" width="1" height="1"/><rect x="4" y="4" width="1" height="1"/><rect x="5" y="4" width="1" height="1"/><rect x="6" y="4" width="1" height="1"/><rect x="7" y="4" width="1" height="1"/><rect x="8" y="4" width="1" height="1"/><rect x="9" y="4" width="1" height="1"/><rect x="10" y="4" width="1" height="1"/><rect x="11" y="4" width="1" height="1"/><rect x="12" y="4" width="1" height="1"/><rect x="3" y="5" width="1" height="1"/><rect x="4" y="5" width="1" height="1"/><rect x="5" y="5" width="1" height="1"/><rect x="6" y="5" width="1" height="1"/><rect x="7" y="5" width="1" height="1"/><rect x="8" y="5" width="1" height="1"/><rect x="9" y="5" width="1" height="1"/><rect x="10" y="5" width="1" height="1"/><rect x="11" y="5" width="1" height="1"/><rect x="12" y="5" width="1" height="1"/><rect x="2" y="6" width="1" height="1"/><rect x="3" y="6" width="1" height="1"/><rect x="4" y="6" width="1" height="1"/><rect x="5" y="6" width="1" height="1"/><rect x="6" y="6" width="1" height="1"/><rect x="7" y="6" width="1" height="1"/><rect x="8" y="6" width="1" height="1"/><rect x="9" y="6" width="1" height="1"/><rect x="10" y="6" width="1" height="1"/><rect x="11" y="6" width="1" height="1"/><rect x="12" y="6" width="1" height="1"/><rect x="13" y="6" width="1" height="1"/><rect x="2" y="7" width="1" height="1"/><rect x="3" y="7" width="1" height="1"/><rect x="4" y="7" width="1" height="1"/><rect x="5" y="7" width="1" height="1"/><rect x="6" y="7" width="1" height="1"/><rect x="7" y="7" width="1" height="1"/><rect x="8" y="7" width="1" height="1"/><rect x="9" y="7" width="1" height="1"/><rect x="10" y="7" width="1" height="1"/><rect x="11" y="7" width="1" height="1"/><rect x="12" y="7" width="1" height="1"/><rect x="13" y="7" width="1" height="1"/><rect x="2" y="8" width="1" height="1"/><rect x="3" y="8" width="1" height="1"/><rect x="4" y="8" width="1" height="1"/><rect x="5" y="8" width="1" height="1"/><rect x="6" y="8" width="1" height="1"/><rect x="7" y="8" width="1" height="1"/><rect x="8" y="8" width="1" height="1"/><rect x="9" y="8" width="1" height="1"/><rect x="10" y="8" width="1" height="1"/><rect x="11" y="8" width="1" height="1"/><rect x="12" y="8" width="1" height="1"/><rect x="13" y="8" width="1" height="1"/><rect x="2" y="9" width="1" height="1"/><rect x="3" y="9" width="1" height="1"/><rect x="4" y="9" width="1" height="1"/><rect x="5" y="9" width="1" height="1"/><rect x="6" y="9" width="1" height="1"/><rect x="7" y="9" width="1" height="1"/><rect x="8" y="9" width="1" height="1"/><rect x="9" y="9" width="1" height="1"/><rect x="10" y="9" width="1" height="1"/><rect x="11" y="9" width="1" height="1"/><rect x="12" y="9" width="1" height="1"/><rect x="13" y="9" width="1" height="1"/><rect x="3" y="10" width="1" height="1"/><rect x="4" y="10" width="1" height="1"/><rect x="5" y="10" width="1" height="1"/><rect x="6" y="10" width="1" height="1"/><rect x="7" y="10" width="1" height="1"/><rect x="8" y="10" width="1" height="1"/><rect x="9" y="10" width="1" height="1"/><rect x="10" y="10" width="1" height="1"/><rect x="11" y="10" width="1" height="1"/><rect x="12" y="10" width="1" height="1"/><rect x="3" y="11" width="1" height="1"/><rect x="4" y="11" width="1" height="1"/><rect x="5" y="11" width="1" height="1"/><rect x="6" y="11" width="1" height="1"/><rect x="7" y="11" width="1" height="1"/><rect x="8" y="11" width="1" height="1"/><rect x="9" y="11" width="1" height="1"/><rect x="10" y="11" width="1" height="1"/><rect x="11" y="11" width="1" height="1"/><rect x="12" y="11" width="1" height="1"/><rect x="4" y="12" width="1" height="1"/><rect x="5" y="12" width="1" height="1"/><rect x="6" y="12" width="1" height="1"/><rect x="7" y="12" width="1" height="1"/><rect x="8" y="12" width="1" height="1"/><rect x="9" y="12" width="1" height="1"/><rect x="10" y="12" width="1" height="1"/><rect x="11" y="12" width="1" height="1"/><rect x="6" y="13" width="1" height="1"/><rect x="7" y="13" width="1" height="1"/><rect x="8" y="13" width="1" height="1"/><rect x="9" y="13" width="1" height="1"/></g><g stroke="#dcdfe8" stroke-width="0.04"><line x1="1" y1="0" x2="1" y2="16"/><line x1="0" y1="1" x2="16" y2="1"/><line x1="2" y1="0" x2="2" y2="16"/><line x1="0" y1="2" x2="16" y2="2"/><line x1="3" y1="0" x2="3" y2="16"/><line x1="0" y1="3" x2="16" y2="3"/><line x1="4" y1="0" x2="4" y2="16"/><line x1="0" y1="4" x2="16" y2="4"/><line x1="5" y1="0" x2="5" y2="16"/><line x1="0" y1="5" x2="16" y2="5"/><line x1="6" y1="0" x2="6" y2="16"/><line x1="0" y1="6" x2="16" y2="6"/><line x1="7" y1="0" x2="7" y2="16"/><line x1="0" y1="7" x2="16" y2="7"/><line x1="8" y1="0" x2="8" y2="16"/><line x1="0" y1="8" x2="16" y2="8"/><line x1="9" y1="0" x2="9" y2="16"/><line x1="0" y1="9" x2="16" y2="9"/><line x1="10" y1="0" x2="10" y2="16"/><line x1="0" y1="10" x2="16" y2="10"/><line x1="11" y1="0" x2="11" y2="16"/><line x1="0" y1="11" x2="16" y2="11"/><line x1="12" y1="0" x2="12" y2="16"/><line x1="0" y1="12" x2="16" y2="12"/><line x1="13" y1="0" x2="13" y2="16"/><line x1="0" y1="13" x2="16" y2="13"/><line x1="14" y1="0" x2="14" y2="16"/><line x1="0" y1="14" x2="16" y2="14"/><line x1="15" y1="0" x2="15" y2="16"/><line x1="0" y1="15" x2="16" y2="15"/></g></svg>
+      <p class="small"><b>Raster</b>, ingrandito 19 volte: 16 × 16 pixel, gli scalini si vedono.</p>
+    </div>
+    <div class="col" style="align-items:center">
+      <svg viewBox="0 0 16 16" width="300" height="300" role="img" aria-label="Lo stesso cerchio in vettoriale: bordo liscio" style="background:#fff;border:2px solid var(--line);border-radius:12px"><circle cx="8" cy="8" r="6" fill="#11845f"/></svg>
+      <p class="small"><b>Vettoriale</b>, ingrandito quanto vuoi: <code>&lt;circle cx="8" cy="8" r="6"/&gt;</code></p>
+    </div>
+    <div class="col">
+      <table class="data compact" style="font-size:23px">
+        <tr><th></th><th>Raster</th><th>Vettoriale</th></tr>
+        <tr><td>salva</td><td>i pixel</td><td>forme e coordinate</td></tr>
+        <tr><td>ingrandito</td><td>si sgrana</td><td>sempre nitido</td></tr>
+        <tr><td>peso</td><td>cresce con i pixel</td><td>cresce con le forme</td></tr>
+        <tr><td>adatto a</td><td>foto, scansioni</td><td>loghi, icone, caratteri, schemi, mappe</td></tr>
+        <tr><td>formati</td><td>JPEG, PNG, WebP</td><td>SVG, PDF, i font</td></tr>
+      </table>
+      <div class="def" data-label="Rasterizzare">Trasformare un disegno vettoriale in pixel. Lo fa il browser ogni volta che mostra un SVG, alla risoluzione dello schermo.</div>
+    </div>
+  </div>
+  <aside class="notes">La grafica vettoriale non va bene per le foto: una foto ha milioni di sfumature che non sono forme geometriche. Le lettere che leggiamo sullo schermo sono vettoriali: un font contiene il contorno di ogni carattere fatto di curve, e il sistema operativo le rasterizza a ogni dimensione (per questo un testo resta nitido con lo zoom al 400%). Un po' di storia: nel 1963 Ivan Sutherland, al MIT, con Sketchpad disegnava linee e cerchi sullo schermo con una penna luminosa; il computer ricordava le forme, non i punti (premio Turing 1988). Il PDF è un formato misto: testo e grafica vettoriali, foto raster.</aside>
+</section>
+
+<section class="slide" data-es="4, 15">
+  <div class="head"><p class="kicker">Il formato SVG</p><h2>Un SVG è un file di testo con tag e attributi, come l'HTML: le coordinate partono in alto a sinistra</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr)">
+    <div class="col">
+      <pre class="code" style="font-size:22px;padding:16px 24px">&lt;<span class="k">svg</span> xmlns=<span class="s">"http://www.w3.org/2000/svg"</span>
+     viewBox=<span class="s">"0 0 200 120"</span>&gt;
+  &lt;<span class="k">rect</span> x=<span class="s">"10"</span> y=<span class="s">"10"</span> width=<span class="s">"180"</span> height=<span class="s">"100"</span>
+        fill=<span class="s">"#daf2e8"</span>/&gt;
+  &lt;<span class="k">circle</span> cx=<span class="s">"60"</span> cy=<span class="s">"60"</span> r=<span class="s">"30"</span> fill=<span class="s">"#11845f"</span>/&gt;
+  &lt;<span class="k">text</span> x=<span class="s">"105"</span> y=<span class="s">"72"</span> font-size=<span class="s">"36"</span>&gt;3E&lt;/<span class="k">text</span>&gt;
+&lt;/<span class="k">svg</span>&gt;</pre>
+      <div class="def" data-label="viewBox">«0 0 200 120»: la tela va da x 0 a 200 e da y 0 a 120, in unità sue. Sullo schermo può essere grande 100 o 1000 pixel: le proporzioni restano.</div>
+      <p class="small"><b>SVG</b> = Scalable Vector Graphics, standard del W3C dal 2001. <code>xmlns</code> serve quando l'SVG è un file a sé.</p>
+    </div>
+    <div class="col">
+      <svg viewBox="-24 -22 236 160" width="100%" role="img" aria-label="Il disegno del codice a sinistra con gli assi: x verso destra, y verso il basso" style="background:#fff;border:2px solid var(--line);border-radius:12px">
+        <rect x="10" y="10" width="180" height="100" fill="#daf2e8"/>
+        <circle cx="60" cy="60" r="30" fill="#11845f"/>
+        <text x="105" y="72" font-size="36" font-family="Verdana, sans-serif" fill="#172033">3E</text>
+        <g stroke="#d0541f" stroke-width="1.5" fill="#d0541f"><line x1="0" y1="0" x2="200" y2="0"/><path d="M 200 -4 L 208 0 L 200 4 Z"/><line x1="0" y1="0" x2="0" y2="124"/><path d="M -4 124 L 0 132 L 4 124 Z"/></g>
+        <g font-family="Verdana, sans-serif" font-size="9" fill="#d0541f"><text x="-20" y="-8">(0, 0)</text><text x="186" y="-8">x</text><text x="6" y="134">y</text><text x="62" y="64" fill="#fff" font-size="8">(60, 60)</text></g>
+        <circle cx="60" cy="60" r="2" fill="#fff"/>
+      </svg>
+      <div class="callout hl small"><b>La y cresce verso il basso.</b> Come i pixel dello schermo, contati riga per riga dall'alto: y = 100 sta più in basso di y = 20.</div>
+    </div>
+  </div>
+  <aside class="notes">Il disegno a destra è esattamente il codice a sinistra, con in più gli assi. L'errore più frequente è pensare con la y verso l'alto, come sul quaderno di matematica: disegnando una casa, il tetto finisce sotto i muri. In text, x e y indicano l'inizio della linea di base del testo (il fondo delle lettere senza gambe), non l'angolo in alto: per questo y = 72 e non 40. Un SVG si apre trascinandolo nel browser; il Blocco note va salvato come «Tutti i file» in UTF-8, altrimenti diventa logo.svg.txt.</aside>
+</section>
+
+<section class="slide" data-es="5">
+  <div class="head"><p class="kicker">Le forme</p><h2>Sei elementi bastano per quasi tutto; fill riempie, stroke disegna il contorno</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr)">
+    <table class="data compact" style="font-size:23px">
+      <tr><th>Elemento</th><th>Attributi</th><th>Disegna</th></tr>
+      <tr><td class="mono">&lt;rect&gt;</td><td class="mono">x y width height rx</td><td>rettangolo; rx arrotonda gli angoli</td></tr>
+      <tr><td class="mono">&lt;circle&gt;</td><td class="mono">cx cy r</td><td>cerchio: centro e raggio</td></tr>
+      <tr><td class="mono">&lt;ellipse&gt;</td><td class="mono">cx cy rx ry</td><td>ellisse: due raggi</td></tr>
+      <tr><td class="mono">&lt;line&gt;</td><td class="mono">x1 y1 x2 y2</td><td>segmento tra due punti</td></tr>
+      <tr><td class="mono">&lt;polygon&gt;</td><td class="mono">points="x,y x,y …"</td><td>figura chiusa da un elenco di punti</td></tr>
+      <tr><td class="mono">&lt;path&gt;</td><td class="mono">d="M … L … Q … Z"</td><td>qualsiasi tracciato, anche curvo</td></tr>
+      <tr><td class="mono">&lt;text&gt;</td><td class="mono">x y font-size</td><td>una scritta, che resta testo vero</td></tr>
+    </table>
+    <div class="col">
+      <svg viewBox="0 0 240 150" width="100%" role="img" aria-label="Esempi: un rettangolo arrotondato pieno, un cerchio solo contorno, un triangolo con riempimento e contorno, una linea tratteggiata" style="background:#fff;border:2px solid var(--line);border-radius:12px">
+        <rect x="15" y="15" width="90" height="55" rx="12" fill="#11845f"/>
+        <circle cx="175" cy="45" r="30" fill="none" stroke="#172033" stroke-width="5"/>
+        <polygon points="20,135 65,85 110,135" fill="#fddd9b" stroke="#d0541f" stroke-width="4"/>
+        <line x1="140" y1="130" x2="225" y2="95" stroke="#2f6fde" stroke-width="5" stroke-dasharray="10 6"/>
+      </svg>
+      <table class="data compact" style="font-size:22px">
+        <tr><th>Stile</th><th>Effetto</th></tr>
+        <tr><td class="mono">fill="none"</td><td>forma vuota</td></tr>
+        <tr><td class="mono">stroke="#172033"</td><td>colore del contorno</td></tr>
+        <tr><td class="mono">stroke-width="5"</td><td>spessore del contorno</td></tr>
+      </table>
+    </div>
+  </div>
+  <aside class="notes">Nel disegno: rect con rx="12" e fill pieno; circle con fill="none" e stroke; polygon con fill e stroke insieme; line con stroke-dasharray="10 6" (10 di tratto, 6 di vuoto). Una line senza stroke non si vede: è l'errore più comune la prima volta. Il contorno sta per metà dentro e per metà fuori dalla forma: un cerchio di raggio 30 con stroke-width 5 arriva a 32,5 dal centro. Il testo in text si può selezionare, cercare e tradurre, a differenza di una scritta in un PNG.</aside>
+</section>
+
+<section class="slide" data-es="6">
+  <div class="head"><p class="kicker">I tracciati</p><h2>Il path disegna come una penna: M sposta, L traccia una linea, Q e C curvano, Z chiude</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+    <div class="col">
+      <table class="data compact" style="font-size:24px">
+        <tr><th>Comando</th><th>Significato</th></tr>
+        <tr><td class="mono">M x y</td><td>sposta la penna senza disegnare</td></tr>
+        <tr><td class="mono">L x y</td><td>linea fino al punto</td></tr>
+        <tr><td class="mono">H x · V y</td><td>linea solo orizzontale · solo verticale</td></tr>
+        <tr><td class="mono">Q cx cy x y</td><td>curva con un punto di controllo</td></tr>
+        <tr><td class="mono">C …</td><td>curva con due punti di controllo</td></tr>
+        <tr><td class="mono">Z</td><td>chiude tornando al punto di partenza</td></tr>
+      </table>
+      <p class="small">Lettere <b>maiuscole</b>: coordinate assolute. <b>Minuscole</b>: spostamenti dal punto precedente (<code>l 10 0</code> = 10 a destra).</p>
+      <div class="callout small"><b>Il punto di controllo non sta sulla curva:</b> la «tira» verso di sé, come una calamita.</div>
+    </div>
+    <div class="col">
+      <svg viewBox="0 0 300 200" width="100%" role="img" aria-label="A sinistra un tetto triangolare disegnato con M, L e Z; a destra una curva Q con il punto di controllo fuori dalla curva" style="background:#fff;border:2px solid var(--line);border-radius:12px">
+        <path d="M 20 110 L 80 40 L 140 110 Z" fill="#fde4e1" stroke="#b42318" stroke-width="4"/>
+        <rect x="35" y="110" width="90" height="70" fill="#daf2e8" stroke="#11845f" stroke-width="4"/>
+        <g fill="#172033"><circle cx="20" cy="110" r="4"/><circle cx="80" cy="40" r="4"/><circle cx="140" cy="110" r="4"/></g>
+        <path d="M 170 150 Q 225 40 280 150" fill="none" stroke="#2f6fde" stroke-width="5"/>
+        <g stroke="#9aa5b1" stroke-width="1.5" stroke-dasharray="5 4"><line x1="170" y1="150" x2="225" y2="40"/><line x1="225" y1="40" x2="280" y2="150"/></g>
+        <circle cx="225" cy="40" r="5" fill="#d0541f"/>
+        <g font-family="Verdana, sans-serif" font-size="11" fill="#172033"><text x="6" y="128">M</text><text x="74" y="30">L</text><text x="146" y="106">L … Z</text><text x="232" y="38" fill="#d0541f">controllo</text></g>
+      </svg>
+      <pre class="code" style="font-size:20px;padding:12px 20px">&lt;path d=<span class="s">"M 20 110 L 80 40 L 140 110 Z"</span>/&gt;
+&lt;path d=<span class="s">"M 170 150 Q 225 40 280 150"</span>/&gt;</pre>
+    </div>
+  </div>
+  <aside class="notes">Le curve si chiamano di Bézier, da Pierre Bézier, che negli anni '60 alla Renault descriveva con pochi punti di controllo le curve delle carrozzerie; poco prima Paul de Casteljau aveva fatto lo stesso alla Citroën. Le stesse curve sono nei font (TrueType usa le quadratiche Q, OpenType/CFF le cubiche C) e negli strumenti penna di Illustrator e Inkscape. La casetta: il muro è un rect, il tetto un path con tre punti e Z. Con Z si chiude il tracciato e l'angolo di partenza viene disegnato bene; con una L di ritorno l'angolo resterebbe aperto.</aside>
+</section>
+
+<section class="slide" data-es="7, 17">
+  <div class="head"><p class="kicker">Esempio svolto</p><h2>Lo stemma del torneo in poche righe: si parte da un foglio a quadretti e si scrivono le coordinate</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr)">
+    <div class="esempio">
+      <p class="es-tit">Serve un logo per il sito del torneo, nitido sia nel menu sia sul cartellone. Tela da 200 × 220.</p>
+      <ol>
+        <li><b>Scudo</b>: lati dritti da (20, 20) a (180, 120), poi due curve che si incontrano in basso al centro, (100, 210). Il centro orizzontale è (20 + 180) ÷ 2 = 100.</li>
+        <li><b>Fascia</b>: un rect bianco largo quanto lo scudo, da y = 80 a y = 110: height 30.</li>
+        <li><b>Pallone</b>: un circle bianco con contorno, centro (100, 150), raggio 22: sta tra y = 128 e 172, sotto la fascia.</li>
+        <li><b>Scritta</b>: text centrato con <code>text-anchor="middle"</code> in x = 100.</li>
+        <li><b>Prova</b>: apri il file nel browser e ingrandisci al 500%: bordi nitidi.</li>
+      </ol>
+      <p class="es-ris">4 elementi, meno di 600 byte</p>
+    </div>
+    <div class="col">
+      <div class="g" style="grid-template-columns:minmax(0,1.3fr) minmax(0,.7fr);gap:14px;align-items:center">
+        <pre class="code" style="font-size:19px;padding:12px 16px">&lt;svg xmlns="http://www.w3.org/2000/svg"
+     viewBox="0 0 200 220"&gt;
+ &lt;path d="M 20 20 H 180 V 120
+   Q 180 190 100 210
+   Q 20 190 20 120 Z" fill="#11845f"/&gt;
+ &lt;rect x="20" y="80" width="160"
+   height="30" fill="#fff"/&gt;
+ &lt;circle cx="100" cy="150" r="22"
+   fill="#fff" stroke="#172033"
+   stroke-width="4"/&gt;
+ &lt;text x="100" y="62" font-size="40"
+   text-anchor="middle" fill="#fff"&gt;3E&lt;/text&gt;
+&lt;/svg&gt;</pre>
+        <svg viewBox="0 0 200 220" width="100%" role="img" aria-label="Lo stemma del torneo: scudo verde con la scritta 3E, una fascia bianca e un pallone">
+          <path d="M 20 20 H 180 V 120 Q 180 190 100 210 Q 20 190 20 120 Z" fill="#11845f"/>
+          <rect x="20" y="80" width="160" height="30" fill="#fff"/>
+          <circle cx="100" cy="150" r="22" fill="#fff" stroke="#172033" stroke-width="4"/>
+          <text x="100" y="62" font-size="40" text-anchor="middle" fill="#fff" font-family="Verdana, sans-serif" font-weight="bold">3E</text>
+        </svg>
+      </div>
+      <div class="card soft"><p class="tag">Il trucco del quadretto</p><p class="small">Prima si disegna su carta a quadretti, con ogni quadretto da 10 unità: le coordinate si leggono direttamente dal foglio.</p></div>
+    </div>
+  </div>
+  <aside class="notes">Il file pesa circa 500 byte: lo stesso stemma in PNG a 1000 × 1100 pixel, non compresso, sarebbe 1000 × 1100 × 4 = 4,4 MB con la trasparenza. È il laboratorio dell'esercizio 17, dove gli studenti fanno il loro stemma e lo mettono nell'intestazione del sito. Le due Q dello scudo sono simmetriche: ogni punto (x, y) ha il suo gemello (200 − x, y). La fascia copre il tratto dritto dello scudo (fino a y = 120), quindi non esce dalle curve. Il pallone «vero» con i pentagoni è una sfida per chi finisce prima.</aside>
+</section>
+
+<section class="slide" data-es="8, 19">
+  <div class="head"><p class="kicker">SVG nella pagina</p><h2>Un SVG scritto dentro l'HTML diventa parte della pagina: il CSS lo colora, lo ingrandisce e lo anima</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr)">
+    <div class="col">
+      <table class="data compact" style="font-size:22px">
+        <tr><th>Modo</th><th>Codice</th><th>Il CSS lo colora?</th></tr>
+        <tr><td>come immagine</td><td class="mono">&lt;img src="stemma.svg" alt="…"&gt;</td><td>no</td></tr>
+        <tr><td>dentro l'HTML</td><td class="mono">&lt;svg&gt; … &lt;/svg&gt;</td><td><b>sì</b>, forma per forma</td></tr>
+        <tr><td>come sfondo</td><td class="mono">background-image: url(…)</td><td>no</td></tr>
+      </table>
+      <pre class="code" style="font-size:21px;padding:14px 22px">&lt;a href="index.html" class="logo"&gt;
+  &lt;svg viewBox="0 0 200 220" width="60"
+       role="img" aria-label="Torneo 3E"&gt;
+    &lt;title&gt;Torneo 3E&lt;/title&gt; …
+  &lt;/svg&gt;
+&lt;/a&gt;</pre>
+      <pre class="code" style="font-size:21px;padding:14px 22px"><span class="hl">.logo path</span>       { <span class="k">fill</span>: <span class="s">#11845f</span>; }
+<span class="hl">.logo:hover path</span> { <span class="k">fill</span>: <span class="s">#d0541f</span>; }</pre>
+    </div>
+    <div class="col">
+      <div class="card"><p class="tag">Una misura, tutte le misure</p><p class="small"><code>width="60"</code> nel menu, <code>width="600"</code> sul cartellone: stesso file, stesse proporzioni grazie al viewBox. Nessuna versione @2x per gli schermi ad alta densità.</p></div>
+      <div class="card soft"><p class="tag">Anche per chi non vede</p><p class="small">Con <code>&lt;title&gt;</code> e <code>aria-label</code> il disegno ha un nome che il lettore di schermo pronuncia; con <code>&lt;img&gt;</code> serve l'<code>alt</code>, come per ogni immagine.</p></div>
+      <p class="cit">«La forza del Web sta nella sua universalità. L'accesso per tutti, indipendentemente dalla disabilità, è un aspetto essenziale.» <span>Tim Berners-Lee, lancio della Web Accessibility Initiative, 1997</span></p>
+    </div>
+  </div>
+  <aside class="notes">Le proprietà fill e stroke sono anche proprietà CSS: una regola CSS vince sull'attributo fill scritto nel tag. Trucco usato dalle librerie di icone: fill="currentColor" nell'SVG, così l'icona prende il colore del testo intorno (color del link). Con img l'SVG è isolato: niente CSS della pagina, niente script; per questo è il modo più sicuro per SVG che arrivano da fuori. Traduzione nostra dal comunicato del W3C sul lancio della WAI (ottobre 1997). Il dettaglio di role e aria-label arriva nella lezione su HTML semantico e accessibilità.</aside>
+</section>
+
+<section class="slide" data-es="9">
+  <div class="head"><p class="kicker">Avanti e indietro</p><h2>Da vettoriale a raster si passa sempre; da raster a vettoriale solo per approssimazione</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+    <div class="col">
+      <table class="data compact" style="font-size:24px">
+        <tr><th>Lo stemma</th><th>Peso</th></tr>
+        <tr><td>SVG</td><td class="mono">circa 500 byte</td></tr>
+        <tr><td>PNG 300 × 330, non compresso, 24 bit</td><td class="mono">297&nbsp;000 byte</td></tr>
+        <tr><td>PNG 3000 × 3300, non compresso, 24 bit</td><td class="mono">29&nbsp;700&nbsp;000 byte</td></tr>
+      </table>
+      <div class="def" data-label="Vettorializzare">Il viaggio inverso: un programma cerca i contorni nei pixel e li trasforma in tracciati. Funziona su loghi a tinte piatte; su una foto produce migliaia di forme e un file più pesante del JPEG.</div>
+      <div class="card bad"><p class="tag">Quando l'SVG perde</p><p class="small">Una mappa con milioni di punti, o un disegno con sfumature ovunque: il testo delle istruzioni diventa più pesante dei pixel.</p></div>
+    </div>
+    <div class="col">
+      <div class="card">
+        <p class="tag">Attenzione: un SVG è anche codice</p>
+        <p class="small">Un SVG può contenere script. Per questo molte piattaforme non accettano SVG caricati dagli utenti, e un SVG scaricato da fuori si inserisce con <code>&lt;img&gt;</code>, che non esegue script.</p>
+      </div>
+      <p class="nota-ai">Siccome l'SVG è testo, un modello linguistico lo scrive come scrive un programma: chiedi un'icona e ottieni circle e path. Spesso però sbaglia coordinate e proporzioni: il codice va letto e corretto, con le stesse regole di oggi.</p>
+      <p class="small">I generatori di immagini «a pixel», invece, producono raster: per un logo pulito serve comunque un vettoriale.</p>
+    </div>
+  </div>
+  <aside class="notes">Conti: 300 × 330 × 3 = 297 000; 3000 × 3300 × 3 = 29 700 000. Compresso in PNG, lo stemma a tinte piatte pesa molto meno, ma comunque più dell'SVG e solo per una dimensione. Strumenti per vettorializzare: Inkscape (Tracciato › Vettorizza bitmap), oppure i servizi online; non servono in classe. Lo script negli SVG è un rischio reale: un SVG con dentro JavaScript, aperto direttamente nel browser dal sito che lo ospita, può eseguire codice con i permessi di quel sito (cross-site scripting). Demo facoltativa del docente con un chatbot: chiedere un SVG semplice e far trovare gli errori alla classe.</aside>
+</section>
+
+<section class="slide" data-es="10">
+  <div class="head"><p class="kicker">Le immagini in movimento</p><h2>Un video è una sequenza di immagini fisse, mostrate abbastanza in fretta da sembrare movimento</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr)">
+    <div class="col">
+      <table class="data compact" style="font-size:24px">
+        <tr><th>fps</th><th>Dove</th><th>Un fotogramma dura</th></tr>
+        <tr><td class="mono">24</td><td>cinema</td><td class="mono">41,7 ms</td></tr>
+        <tr><td class="mono">25</td><td>televisione europea</td><td class="mono">40 ms</td></tr>
+        <tr><td class="mono">30</td><td>video del telefono, web</td><td class="mono">33,3 ms</td></tr>
+        <tr><td class="mono">60</td><td>giochi, schermi, animazioni del browser</td><td class="mono">16,7 ms</td></tr>
+        <tr><td class="mono">240</td><td>slow motion, poi rivisto a 30</td><td class="mono">4,2 ms</td></tr>
+      </table>
+      <div class="formula" style="font-size:30px"><small>durata di un fotogramma</small>1 ÷ fps · 1 ÷ 25 = 0,04 s = 40 ms</div>
+    </div>
+    <div class="col">
+      <div class="def" data-label="Fotogramma e frame rate">Un <b>fotogramma</b> (frame) è una delle immagini fisse; il <b>frame rate</b> è quanti fotogrammi al secondo si mostrano, in fps.</div>
+      <div class="card">
+        <p class="tag">Il GIF animato</p>
+        <p class="small">Ogni fotogramma è un'immagine intera, con un tempo di attesa in <b>centesimi</b> di secondo: delay 10 = 0,1 s = 10 fps.</p>
+      </div>
+      <div class="card soft">
+        <p class="tag">Slow motion</p>
+        <p class="small">240 fotogrammi al secondo rivisti a 30: 240 ÷ 30 = <b>8</b> volte più lento.</p>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">La vecchia spiegazione della «persistenza retinica» è considerata incompleta: oggi si parla di movimento apparente, elaborato dal cervello. Storia in breve: Muybridge fotografa un cavallo al galoppo con 12 fotocamere (1878), i fratelli Lumière proiettano il primo film a pagamento (Parigi, 28 dicembre 1895), il primo video su YouTube è dell'aprile 2005. Alcune schede video usano l'AI per inventare fotogrammi intermedi (frame generation): il gioco sembra più fluido, ma quei fotogrammi sono stime e aggiungono un po' di ritardo.</aside>
+</section>
+
+<section class="slide" data-es="18">
+  <div class="head"><p class="kicker">Animare con il CSS</p><h2>Con il CSS si descrivono solo i fotogrammi chiave: quelli in mezzo li calcola il browser, 60 volte al secondo</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr)">
+    <div class="col">
+      <pre class="code" style="font-size:22px;padding:16px 24px"><span class="hl">@keyframes</span> rimbalzo {
+  <span class="k">from</span> { <span class="k">transform</span>: <span class="s">translateY(0)</span>; }
+  <span class="k">to</span>   { <span class="k">transform</span>: <span class="s">translateY(120px)</span>; }
+}
+<span class="hl">.palla</span> {
+  <span class="k">animation</span>: <span class="s">rimbalzo 0.5s ease-in
+             infinite alternate</span>;
+}
+<span class="hl">.logo path</span> { <span class="k">transition</span>: <span class="s">fill 0.3s</span>; }</pre>
+      <div class="def" data-label="Fotogramma chiave">Un istante in cui dici tu com'è la scena. Gli istanti in mezzo il browser li <b>interpola</b>: calcola le posizioni intermedie.</div>
+    </div>
+    <div class="col">
+      <svg viewBox="0 0 320 190" width="100%" role="img" aria-label="La palla in sei posizioni successive mentre scende: le prime due sono i fotogrammi chiave, le altre calcolate dal browser" style="background:#fff;border:2px solid var(--line);border-radius:12px">
+        <line x1="10" y1="175" x2="310" y2="175" stroke="#172033" stroke-width="3"/>
+        <g fill="#11845f"><circle cx="40" cy="30" r="14"/><circle cx="280" cy="160" r="14"/></g>
+        <g fill="#11845f" opacity=".3"><circle cx="88" cy="35" r="14"/><circle cx="136" cy="51" r="14"/><circle cx="184" cy="77" r="14"/><circle cx="232" cy="113" r="14"/></g>
+        <g font-family="Verdana, sans-serif" font-size="11" fill="#172033"><text x="22" y="10">from</text><text x="268" y="140">to</text><text x="110" y="120">calcolati dal browser</text></g>
+      </svg>
+      <table class="data compact" style="font-size:22px">
+        <tr><th></th><th>GIF animato</th><th>Animazione CSS</th></tr>
+        <tr><td>salva</td><td>ogni fotogramma, in pixel</td><td>2 fotogrammi chiave e una durata</td></tr>
+        <tr><td>fluidità</td><td>quella decisa da chi l'ha fatto</td><td>quella dello schermo, di solito 60 fps</td></tr>
+      </table>
+    </div>
+  </div>
+  <aside class="notes">ease-in fa partire la palla piano e la fa accelerare, come la gravità: per questo nel disegno le posizioni intermedie si allargano scendendo. alternate fa tornare indietro l'animazione a ogni giro, infinite la ripete per sempre. transition anima il passaggio tra due stati, per esempio il cambio di colore al passaggio del mouse della slide 8. Animazioni e accessibilità: alcune persone soffrono di nausea con i movimenti sullo schermo; il sistema operativo ha l'opzione «riduci il movimento», che il CSS legge con la media query prefers-reduced-motion (lezione sul responsive). È il laboratorio dell'esercizio 18.</aside>
+</section>
+
+<section class="slide" data-es="11">
+  <div class="head"><p class="kicker">Il peso di un video</p><h2>Un secondo di Full HD non compresso pesa 155 MB: nessuna connessione di casa lo regge</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr)">
+    <div class="col">
+      <table class="data compact" style="font-size:25px">
+        <tr><th>Full HD, 24 bit, 25 fps</th><th>Conto</th><th>Byte</th></tr>
+        <tr><td>un fotogramma</td><td class="mono">1920 × 1080 × 3</td><td class="mono">6&nbsp;220&nbsp;800</td></tr>
+        <tr><td>un secondo</td><td class="mono">× 25</td><td class="mono">155&nbsp;520&nbsp;000</td></tr>
+        <tr><td>un minuto</td><td class="mono">× 60</td><td class="mono">9&nbsp;331&nbsp;200&nbsp;000</td></tr>
+      </table>
+      <div class="formula" style="font-size:30px"><small>non compresso</small>L × A × byte per pixel × fps × secondi</div>
+      <div class="def" data-label="Bitrate">I bit usati per ogni secondo di video, in bit/s (Mbit/s). Per un file: <b>byte × 8 ÷ secondi</b>.</div>
+    </div>
+    <div class="col">
+      <div class="card bad"><p class="tag">In bit al secondo</p><p class="small">155&nbsp;520&nbsp;000 × 8 = circa <b>1,24 Gbit/s</b>. Una buona connessione di casa ne porta qualche decina di Mbit/s.</p></div>
+      <div class="card soft"><p class="tag">Uno streaming Full HD</p><p class="small">Circa <b>5 Mbit/s</b>: 5&nbsp;000&nbsp;000 × 60 ÷ 8 = <b>37,5 MB</b> al minuto invece di 9,3 GB. Rapporto di compressione: 9331,2 ÷ 37,5 ≈ <b>249</b>.</p></div>
+      <p class="small">L'audio si aggiunge a parte, ma pesa pochissimo rispetto alle immagini: lo vediamo nella lezione sul suono.</p>
+    </div>
+  </div>
+  <aside class="notes">Stessa formula della lezione sulle immagini raster, moltiplicata per i fotogrammi e i secondi. 1,24 Gbit/s: 155 520 000 × 8 = 1 244 160 000 bit/s. Il bitrate di 5 Mbit/s è un valore di esempio realistico per il Full HD in streaming, non quello di un servizio preciso. In 4K a 60 fps il non compresso arriva a 3840 × 2160 × 3 × 60 = circa 1,49 GB al secondo.</aside>
+</section>
+
+<section class="slide" data-es="12">
+  <div class="head"><p class="kicker">Esempio svolto</p><h2>Il video della finale: quanto è compresso, e quanto ci mette a salire sul sito della scuola?</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr)">
+    <div class="esempio">
+      <p class="es-tit">Un telefono ha registrato 2 minuti della finale in Full HD a 30 fps. Il file .mp4 pesa 180 MB. La rete della scuola carica a 20 Mbit/s.</p>
+      <ol>
+        <li><b>Bitrate del file</b>: 180&nbsp;000&nbsp;000 × 8 ÷ 120 = <b>12 Mbit/s</b>.</li>
+        <li><b>Non compresso</b>: 6&nbsp;220&nbsp;800 × 30 × 120 = 22&nbsp;394&nbsp;880&nbsp;000 byte, circa <b>22,4 GB</b>.</li>
+        <li><b>Rapporto</b>: 22&nbsp;394&nbsp;880&nbsp;000 ÷ 180&nbsp;000&nbsp;000 ≈ <b>124</b> volte.</li>
+        <li><b>Caricamento</b>: 180 MB = 1440 Mbit; 1440 ÷ 20 = <b>72 secondi</b>.</li>
+        <li><b>Non compresso</b> sarebbe 22&nbsp;394&nbsp;880&nbsp;000 × 8 ÷ 20&nbsp;000&nbsp;000 ≈ 8958 s: <b>2 ore e mezza</b>.</li>
+      </ol>
+      <p class="es-ris">12 Mbit/s · compresso 124 volte · 72 s per caricarlo</p>
+    </div>
+    <div class="col">
+      <div class="card">
+        <p class="tag">Dove si leggono i numeri</p>
+        <p class="small">Windows: tasto destro sul file › <b>Proprietà › Dettagli</b>: durata, larghezza, altezza, frequenza fotogrammi, velocità in bit. Il calcolo a mano deve tornare con «velocità in bit totale».</p>
+      </div>
+      <div class="card soft">
+        <p class="tag">Megabyte e megabit</p>
+        <p class="small">MB per i file, Mbit/s per le connessioni: ×8 per passare dai byte ai bit, poi si divide per la velocità.</p>
+      </div>
+      <div class="callout small"><b>Più fps non vuol dire peso doppio:</b> con la compressione conta il bitrate scelto, non il numero di fotogrammi.</div>
+    </div>
+  </div>
+  <aside class="notes">Esempio nuovo, collegato al sito del torneo: il video della finale da pubblicare. Il bitrate letto da Windows comprende video e audio; quello calcolato dal peso del file anche, più qualche byte di intestazione. 8958 s = 2 h 29 min. I tempi reali di caricamento sono un po' più lunghi per i protocolli e il traffico degli altri. Prima di pubblicare un video della scuola con persone riconoscibili servono i consensi: lo si è visto nella lezione sul diritto d'autore.</aside>
+</section>
+
+<section class="slide" data-es="13">
+  <div class="head"><p class="kicker">Compressione video</p><h2>Dentro un fotogramma si comprime come un JPEG; tra fotogrammi vicini si salva solo quello che cambia</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr)">
+    <div class="col">
+      <div class="g" style="--c:3;gap:12px">
+        <div class="card"><p class="big" style="font-size:72px">I</p><h3>Chiave</h3><p class="small">Immagine completa, compressa da sola.</p></div>
+        <div class="card"><p class="big" style="font-size:72px">P</p><h3>Predetto</h3><p class="small">Solo le differenze dal precedente: «questo blocco si è spostato di 3 pixel».</p></div>
+        <div class="card"><p class="big" style="font-size:72px">B</p><h3>Bidirezionale</h3><p class="small">Usa sia il fotogramma prima sia quello dopo.</p></div>
+      </div>
+      <p class="mono" style="font-family:var(--mono);font-size:26px;letter-spacing:.12em;text-align:center">I B B P B B P B B P … I</p>
+    </div>
+    <div class="col">
+      <table class="data compact" style="font-size:23px">
+        <tr><th>Compressione</th><th>Dove lavora</th><th>Si vede quando</th></tr>
+        <tr><td><b>intra</b>-frame</td><td>dentro un fotogramma</td><td>i blocchi di un JPEG troppo compresso</td></tr>
+        <tr><td><b>inter</b>-frame</td><td>tra fotogrammi vicini</td><td>scene con pioggia, coriandoli, acqua</td></tr>
+      </table>
+      <div class="def" data-label="GOP">Group of pictures: un fotogramma I e i P e B che lo seguono, fino al prossimo I. Quando salti avanti, il lettore riparte da un I.</div>
+      <div class="callout small"><b>Una scena ferma costa pochissimo:</b> una lezione ripresa con la telecamera fissa si comprime molto più di una partita.</div>
+    </div>
+  </div>
+  <aside class="notes">Se un fotogramma I si perde o si danneggia compaiono i classici blocchi colorati che si trascinano finché non arriva il successivo. Per questo saltando in un video il punto di arrivo a volte non è preciso: si parte dal fotogramma I più vicino. Coriandoli e pioggia cambiano ogni pixel a ogni fotogramma: le differenze sono tante e il codec deve scegliere se pesare di più o perdere qualità. Il quiz dell'esercizio 13 riprende il caso 30 contro 60 fps.</aside>
+</section>
+
+<section class="slide" data-es="14">
+  <div class="head"><p class="kicker">Codec, contenitore, streaming</p><h2>Il codec comprime e decomprime; il contenitore è la scatola che tiene insieme video, audio e sottotitoli</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr)">
+    <div class="col">
+      <table class="data compact" style="font-size:24px">
+        <tr><th>Contenitore</th><th>Codec video</th><th>Codec audio</th></tr>
+        <tr><td class="mono">.mp4</td><td>H.264, H.265 (HEVC), AV1</td><td>AAC</td></tr>
+        <tr><td class="mono">.webm</td><td>VP9, AV1</td><td>Opus</td></tr>
+        <tr><td class="mono">.mkv</td><td>quasi tutti</td><td>quasi tutti</td></tr>
+        <tr><td class="mono">.mov</td><td>H.264, H.265, ProRes</td><td>AAC</td></tr>
+      </table>
+      <div class="card bad"><p class="tag">Il .mp4 che non parte</p><p class="small">Un vecchio televisore apre un .mp4 in H.264 ma non uno in H.265: stessa estensione, codec diverso. Rinominare il file non cambia il codec.</p></div>
+    </div>
+    <div class="col">
+      <div class="card">
+        <p class="tag">Lo streaming adattivo</p>
+        <ol class="small" style="margin:0;padding-left:28px;display:grid;gap:4px">
+          <li>il video è codificato in più qualità, da 144p a 4K</li>
+          <li>ogni versione è tagliata in pezzi di pochi secondi</li>
+          <li>i pezzi stanno su server vicini agli utenti (CDN)</li>
+          <li>il lettore misura la connessione e sceglie la qualità del pezzo dopo</li>
+          <li>i pezzi già scaricati riempiono il <b>buffer</b></li>
+        </ol>
+      </div>
+      <div class="callout small"><b>La rotellina</b> compare quando il buffer si svuota: la rete porta meno bit al secondo di quelli che il video consuma.</div>
+    </div>
+  </div>
+  <aside class="notes">Codec = codificatore-decodificatore. AV1 è un codec aperto e senza royalty, usato da YouTube e Netflix per parte dei contenuti. VLC apre quasi tutto perché contiene molti decodificatori. I protocolli dello streaming adattivo sono HLS e MPEG-DASH. Su YouTube, tasto destro sul video › «Statistiche per nerd» mostra codec (avc1 = H.264, vp09 = VP9, av01 = AV1; opus o mp4a per l'audio), risoluzione e salute del buffer: demo alla LIM, per non caricare la rete della scuola.</aside>
+</section>
+
+<section class="slide">
+  <div class="head"><p class="kicker">Attenzione</p><h2>Gli errori più comuni su immagini vettoriali e video</h2></div>
+  <div class="errori">
+    <div class="no">«Ingrandito 10 volte, l'SVG pesa 10 volte tanto.»</div>
+    <div class="si">Pesa uguale: le istruzioni non cambiano. Cresce solo il lavoro di chi lo disegna.</div>
+    <div class="no">Pensare con la y verso l'alto.</div>
+    <div class="si">In SVG (0, 0) è in alto a sinistra e la y cresce verso il basso.</div>
+    <div class="no">Una <code>&lt;line&gt;</code> senza <code>stroke</code>.</div>
+    <div class="si">Una linea non ha riempimento: senza stroke non si vede.</div>
+    <div class="no">«Il punto di controllo di Q sta sulla curva.»</div>
+    <div class="si">La tira verso di sé, ma la curva non ci passa.</div>
+    <div class="no">«Le foto vanno salvate in SVG, così non si sgranano.»</div>
+    <div class="si">Le foto restano raster: in vettoriale diventano migliaia di forme e pesano di più.</div>
+    <div class="no">Dimenticare il × 8 o il ÷ 8 tra byte e bit.</div>
+    <div class="si">File in byte, bitrate in bit al secondo: bitrate = byte × 8 ÷ secondi.</div>
+    <div class="no">«Video a 60 fps, file doppio.»</div>
+    <div class="si">Vale solo per il non compresso. Compresso, conta il bitrate.</div>
+    <div class="no">«MP4 è un codec.»</div>
+    <div class="si">È un contenitore: dentro di solito c'è H.264 o H.265 con audio AAC.</div>
+  </div>
+  <aside class="notes">Ripasso prima della verifica: coprire la colonna destra e far correggere a voce. L'esercizio 15 «Trova l'errore» riprende i primi casi dentro un file SVG.</aside>
+</section>
+
+<section class="slide dark" data-es="16, 20">
+  <div class="head"><p class="kicker">Riepilogo</p><h2>Che cosa portiamo a casa</h2></div>
+  <div class="g" style="--c:2">
+    <ul class="points">
+      <li>Raster salva pixel; <b>vettoriale</b> salva forme e non si sgrana</li>
+      <li>SVG: testo, viewBox, (0, 0) in alto a sinistra, y verso il basso</li>
+      <li>rect, circle, line, polygon, <b>path</b> (M L Q Z), text; fill e stroke</li>
+      <li>SVG dentro l'HTML: il CSS lo colora e lo anima</li>
+      <li>Video: fotogrammi al secondo; non compresso = L × A × 3 × fps × s</li>
+      <li>Bitrate = byte × 8 ÷ secondi; fotogrammi I, P, B; codec ≠ contenitore</li>
+    </ul>
+    <div class="col">
+      <div class="callout hl small"><b>In verifica:</b> la scelta tra raster e vettoriale motivata, un piccolo SVG da leggere o da scrivere con le coordinate, il peso di un video non compresso, il bitrate di un file e la differenza tra codec e contenitore.</div>
+      <dl class="glossario">
+        <dt>Vettoriale</dt><dd>immagine fatta di forme e coordinate</dd>
+        <dt>viewBox</dt><dd>il sistema di coordinate dell'SVG</dd>
+        <dt>Path</dt><dd>tracciato con comandi di penna</dd>
+        <dt>Rasterizzare</dt><dd>trasformare forme in pixel</dd>
+        <dt>Frame rate</dt><dd>fotogrammi al secondo (fps)</dd>
+        <dt>Bitrate</dt><dd>bit al secondo di un flusso</dd>
+        <dt>Codec</dt><dd>comprime e decomprime</dd>
+        <dt>Contenitore</dt><dd>il file che tiene insieme i flussi</dd>
+      </dl>
+    </div>
+  </div>
+  <aside class="notes">Prossima lezione del percorso: il suono digitale, con la stessa logica: campioni al posto dei pixel, e un formato «vettoriale» anche per la musica (MIDI). Gli esercizi sono nel file a parte: quiz, coordinate da completare, una bandiera da finire, conti sui video, un SVG da correggere, domande da verifica, due laboratori (lo stemma nel sito, la palla che rimbalza) e un compito di realtà (le icone e l'animazione del sito della mostra).</aside>
+</section>
+
+<script src="percorso.js"></script>
+</body>
+</html>

@@ -1,0 +1,353 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Esercizi · Network e Web App Security, Capture the Flag · Novaula</title>
+<link rel="stylesheet" href="percorso.css">
+</head>
+<body data-accent="rosa" data-lezione="tpsi5-web-security.html">
+
+<section class="slide dark">
+  <div class="head"><p class="kicker">Esercizi · Network e Web App Security, Capture the Flag</p><h2>Prima ripassa, poi allenati, poi mettiti alla prova</h2></div>
+  <p class="small" style="color:var(--night-muted)">Livelli: <b style="color:#7fe0b0">Base</b> ricordare e riconoscere · <b style="color:#9cbcff">Intermedio</b> applicare a un caso · <b style="color:#ffb98a">Avanzato</b> costruire da soli. Laboratori e compito di realtà si consegnano su Google Classroom.</p>
+  <ol class="indice-es" data-auto></ol>
+  <aside class="notes">Ordine consigliato: 1 a inizio lezione; 2-4, 11 e 12 nella prima ora, con firewall, DMZ e VPN; 5 e 13 nella seconda, con OWASP; 6 nella terza, con gli header; 7-10 nella quarta, con le CTF; 14 come ripasso prima della verifica. Laboratori: 15 nella prima ora, 16 nella seconda, 17 nella terza, 18 nella quarta; 19 è il compito di realtà; 20 a fine lezione. Gli esercizi 1-12 e 20 si correggono da soli. Bersagli ammessi: Juice Shop in locale, i programmi Java della classe, CyberChef e OverTheWire Bandit, fatti apposta e senza account. Mai siti reali.</aside>
+</section>
+
+<section class="slide" data-rif="2">
+  <p class="liv" data-l="1">Base · Ripasso delle lezioni precedenti</p>
+  <h2>Ripasso: attaccanti, difensori e principi</h2>
+  <div class="g" style="--c:3">
+    <div class="poll" data-id="tpsi5-web-security-rip1" data-tipo="quiz" data-risposta="A">
+      <p class="q" style="font-size:26px">Il preallarme NIS2 va al CSIRT Italia entro… ore</p>
+      <ol><li>24</li><li>48</li><li>72</li><li>12</li></ol>
+      <p class="why">24 ore per il preallarme, 72 per la notifica completa, un mese per la relazione finale. Le 72 ore sono anche quelle del GDPR verso il Garante.</p>
+    </div>
+    <div class="poll" data-id="tpsi5-web-security-rip2" data-tipo="quiz" data-risposta="B">
+      <p class="q" style="font-size:26px">Un attacco che non genera nessun allarme è un falso…</p>
+      <ol><li>positivo</li><li>negativo</li><li>allarme</li><li>neutro</li></ol>
+      <p class="why">Falso negativo: il caso più pericoloso, perché nessuno lo vede. Il falso positivo è l'allarme senza attacco.</p>
+    </div>
+    <div class="poll" data-id="tpsi5-web-security-rip3" data-tipo="quiz" data-risposta="D">
+      <p class="q" style="font-size:26px">Chi simula l'attaccante, con autorizzazione scritta, è il team…</p>
+      <ol><li>blu</li><li>viola</li><li>verde</li><li>rosso</li></ol>
+      <p class="why">Il red team attacca con regole d'ingaggio; il blue team difende; il purple team li fa lavorare insieme. Juice Shop e le CTF sono la palestra di entrambi.</p>
+    </div>
+  </div>
+  <aside class="notes">Ripasso distanziato della lezione 2. La terza domanda prepara la slide 13: anche in una CTF, come nel red team, si attacca solo con un permesso e dentro un perimetro.</aside>
+</section>
+
+<section class="slide" data-rif="3">
+  <p class="liv" data-l="1">Base · Quiz a trabocchetto</p>
+  <h2>Un firewall stateful ha solo la regola «blocca tutto in ingresso». La risposta del sito a cui ti colleghi…</h2>
+  <div class="poll" data-id="tpsi5-web-security-stateful" data-tipo="quiz" data-risposta="D">
+    <ol><li>viene bloccata, perché arriva dall'esterno</li><li>passa solo se la porta di origine è 443</li><li>passa solo se il server è nella lista dei siti consentiti</li><li>passa, perché appartiene a una connessione aperta dall'interno</li></ol>
+    <p class="why">Il firewall stateful ricorda la connessione in uscita (indirizzi, porte, stato TCP) e lascia entrare solo i pacchetti che ne fanno parte. Un pacchetto in ingresso non richiesto viene scartato.</p>
+  </div>
+  <aside class="notes">A è la risposta di chi immagina il firewall come un muro con una sola direzione. B descrive il trucco con cui si apriva un packet filter stateless, che è proprio il suo punto debole: un attaccante può scegliere 443 come porta di origine. C descrive un filtro applicativo, non lo stato.</aside>
+</section>
+
+<section class="slide" data-rif="3">
+  <p class="liv" data-l="1">Base · Abbina</p>
+  <h2>Abbina ogni difesa di rete a quello che fa</h2>
+  <dl class="puzzle-abbina" data-id="tpsi5-web-security-firewall">
+    <dt>Packet filter</dt><dd>Guarda ogni pacchetto da solo: IP, porte, protocollo</dd>
+    <dt>Firewall stateful</dt><dd>Ricorda le connessioni e lascia entrare le risposte</dd>
+    <dt>NGFW</dt><dd>Riconosce applicazioni e utenti, con firme di attacchi noti</dd>
+    <dt>WAF</dt><dd>Esamina le richieste HTTP verso un'applicazione web</dd>
+    <dt>IDS</dt><dd>Rileva un attacco e avvisa</dd>
+    <dt>IPS</dt><dd>Rileva un attacco e lo blocca</dd>
+  </dl>
+  <aside class="notes">IDS e IPS sono spesso funzioni dentro un NGFW. Rilancio: quale di questi protegge Verdeluce da una SQL injection sul sito? Il WAF può fermarne alcune, ma la correzione vera è nel codice, con PreparedStatement (slide 10).</aside>
+</section>
+
+<section class="slide" data-rif="6">
+  <p class="liv" data-l="1">Base · Dividi in categorie</p>
+  <h2>Una VPN aziendale lo fa o non lo fa?</h2>
+  <div class="puzzle-categorie" data-id="tpsi5-web-security-vpn">
+    <div class="cat"><h4>Lo fa</h4><ul><li>Cifra il traffico tra il portatile e l'azienda</li><li>Protegge da chi intercetta sulla Wi-Fi dell'albergo</li><li>Collega due sedi come se fossero una rete</li><li>Fa arrivare il dipendente alle risorse interne</li></ul></div>
+    <div class="cat"><h4>Non lo fa</h4><ul><li>Bloccare una mail di phishing</li><li>Fermare un malware già sul portatile</li><li>Rendere anonimo chi la usa</li><li>Fermare chi entra con una password rubata, se manca la MFA</li></ul></div>
+  </div>
+  <aside class="notes">L'ultima voce è il caso dello Studio Sorriso. Rilancio: che cosa cambia con lo ZTNA? L'account rubato raggiunge solo le applicazioni assegnate, non tutta la rete; e prima ancora si verifica il dispositivo.</aside>
+</section>
+
+<section class="slide" data-rif="7">
+  <p class="liv" data-l="1">Base · Quiz a trabocchetto</p>
+  <h2>Che cosa c'è al primo posto nella OWASP Top 10 del 2021?</h2>
+  <div class="poll" data-id="tpsi5-web-security-owasp" data-tipo="quiz" data-risposta="B">
+    <ol><li>Injection</li><li>Broken Access Control</li><li>Cross-Site Scripting</li><li>Cryptographic Failures</li></ol>
+    <p class="why">Nel 2021 Broken Access Control è salito al primo posto. Injection, prima nelle edizioni 2010, 2013 e 2017, è scesa al terzo posto e da allora comprende anche l'XSS.</p>
+  </div>
+  <aside class="notes">Quasi tutti rispondono Injection. C è un tranello: dal 2021 l'XSS non è più una categoria a sé. Il controllo d'accesso sbagliato è difficile da trovare con gli scanner automatici perché dipende dalla logica dell'applicazione: chi può vedere l'ordine 1043?</aside>
+</section>
+
+<section class="slide" data-rif="11">
+  <p class="liv" data-l="1">Base · Abbina</p>
+  <h2>Abbina ogni header o attributo al suo scopo</h2>
+  <dl class="puzzle-abbina" data-id="tpsi5-web-security-header">
+    <dt>Strict-Transport-Security</dt><dd>Il browser usa sempre HTTPS con quel sito</dd>
+    <dt>X-Content-Type-Options: nosniff</dt><dd>Il browser non indovina il tipo di un file</dd>
+    <dt>Content-Security-Policy</dt><dd>Dice da dove si possono caricare gli script</dd>
+    <dt>Cookie HttpOnly</dt><dd>Il JavaScript della pagina non legge il cookie</dd>
+    <dt>Cookie Secure</dt><dd>Il cookie viaggia solo su HTTPS</dd>
+  </dl>
+  <aside class="notes">Sono istruzioni che il server dà al browser con la risposta. CSP e l'attributo SameSite si approfondiscono in Cybersecurity avanzata 2. Rilancio: HttpOnly impedisce l'XSS? No: impedisce allo script iniettato di rubare il cookie di sessione.</aside>
+</section>
+
+<section class="slide" data-rif="12">
+  <p class="liv" data-l="1">Base · Abbina</p>
+  <h2>Abbina ogni sfida alla sua categoria CTF</h2>
+  <dl class="puzzle-abbina" data-id="tpsi5-web-security-categorie">
+    <dt>Una pagina di login che cede con un apostrofo</dt><dd>Web</dd>
+    <dt>Un messaggio cifrato con una chiave troppo corta</dt><dd>Crypto</dd>
+    <dt>Un'immagine che nasconde un file al suo interno</dt><dd>Forensics</dd>
+    <dt>Un programma che chiede una password, senza sorgente</dt><dd>Reverse</dd>
+    <dt>Un binario in C che va in crash con un input lungo</dt><dd>Pwn</dd>
+    <dt>Una lunga sequenza di comandi Linux da indovinare</dt><dd>Misc</dd>
+  </dl>
+  <aside class="notes">Nascondere un file in un'immagine si chiama steganografia, di solito nella categoria forensics. Il crash con un input lungo è il sintomo classico di un buffer overflow, il tema della categoria pwn. Rilancio: in quale categoria rientra Bandit? Misc, la riga di comando.</aside>
+</section>
+
+<section class="slide" data-rif="13">
+  <p class="liv" data-l="1">Base · Quiz</p>
+  <h2>Durante una CTF scopri una falla nel sito che ospita la gara, non in una sfida. Che cosa fai?</h2>
+  <div class="poll" data-id="tpsi5-web-security-etica" data-tipo="quiz" data-risposta="C">
+    <ol><li>La sfrutti: è una gara di hacking, vale tutto</li><li>La usi solo per vedere le flag, senza toccare i punteggi</li><li>La segnali agli organizzatori, senza sfruttarla</li><li>La pubblichi sui social per avvisare tutti</li></ol>
+    <p class="why">L'infrastruttura della gara è fuori dal perimetro: attaccarla viola il regolamento e, fuori dalle regole, è accesso abusivo. Si segnala in privato agli organizzatori: è la divulgazione responsabile.</p>
+  </div>
+  <aside class="notes">B è il distrattore insidioso: «guardo e basta» è comunque accesso non autorizzato e scorretto verso le altre squadre. D sembra altruista, ma pubblicare una falla prima che sia corretta aiuta solo chi vuole sfruttarla. Molte gare danno riconoscimenti a chi segnala falle dell'infrastruttura.</aside>
+</section>
+
+<section class="slide" data-rif="15">
+  <p class="liv" data-l="1">Base · Quiz a trabocchetto</p>
+  <h2>Quale di queste trasformazioni protegge davvero un segreto?</h2>
+  <div class="poll" data-id="tpsi5-web-security-codifica" data-tipo="quiz" data-risposta="D">
+    <ol><li>Codifica Base64</li><li>Conversione in esadecimale</li><li>ROT13</li><li>AES con una chiave segreta</li></ol>
+    <p class="why">Base64 ed esadecimale sono codifiche: chiunque le inverte senza chiave. ROT13 sposta ogni lettera di 13 posti, e lo sanno tutti. Solo AES con una chiave segreta è cifratura: senza la chiave il testo resta illeggibile.</p>
+  </div>
+  <aside class="notes">Errore classico anche nel software vero: credenziali «nascoste» in Base64 in un file di configurazione o in un'app. Distinguere: codifica (cambia la forma, nessun segreto), cifratura (serve una chiave), hash (non si inverte, serve a verificare: lezione 1).</aside>
+</section>
+
+<section class="slide" data-rif="14">
+  <p class="liv" data-l="1">Base · Metti in ordine</p>
+  <h2>Il percorso tipico di chi partecipa a CyberChallenge.IT: metti in ordine</h2>
+  <ol class="puzzle-ordina" data-id="tpsi5-web-security-percorso">
+    <li>Ti iscrivi online entro la scadenza del bando</li>
+    <li>Superi il test di ammissione</li>
+    <li>Segui lezioni e laboratori nella tua sede</li>
+    <li>Gareggi nella CTF locale con i compagni della sede</li>
+    <li>La squadra della sede partecipa alla finale nazionale</li>
+    <li>I migliori possono allenarsi con TeamItaly</li>
+  </ol>
+  <aside class="notes">Ordine generale; i dettagli (prove intermedie, criteri per TeamItaly) cambiano tra le edizioni e vanno letti sul bando. Anche senza essere selezionati si può partecipare a moltissime CTF online aperte a tutti, elencate su CTFtime.</aside>
+</section>
+
+<section class="slide" data-rif="5">
+  <p class="liv" data-l="2">Intermedio · Esempio da completare</p>
+  <h2>Completa il ragionamento sulle regole del firewall di Verdeluce</h2>
+  <div class="g" style="--c:2;grid-template-columns:1fr 1.25fr">
+    <div class="col">
+      <p class="small">Riguarda la tabella della slide 5: otto regole, lette dall'alto in basso.</p>
+      <div class="callout hl small">Zone: Internet · DMZ con il sito · Negozio · Ospiti.</div>
+      <p class="small">Scrivi numeri e parole come nella tabella.</p>
+    </div>
+    <div class="puzzle-completa">
+      <p>Da Internet si raggiunge solo la DMZ, sulla porta <span class="blank" data-risposta="443" style="--w:5ch"></span></p>
+      <p>Per ogni pacchetto vince la <span class="blank" data-risposta="prima" style="--w:7ch"></span> regola che corrisponde</p>
+      <p>L'ultima regola, qualsiasi verso qualsiasi, <span class="blank" data-risposta="blocca" style="--w:7ch"></span> e registra</p>
+      <p>Il server web violato non raggiunge la cassa per la regola <span class="blank" data-risposta="7" style="--w:3ch"></span></p>
+      <p>SSH sul sito è permesso solo dal PC del <span class="blank" data-risposta="tecnico" style="--w:8ch"></span></p>
+      <p>La risposta del sito al cliente passa perché il firewall è <span class="blank" data-risposta="stateful|con stato" style="--w:9ch"></span></p>
+    </div>
+  </div>
+  <aside class="notes">Soluzione: 443, prima, blocca, 7, tecnico, stateful. Rilancio: se spostassimo la regola 8 in cima, che cosa succederebbe? Tutto bloccato, sito compreso: le regole dopo non verrebbero mai lette.</aside>
+</section>
+
+<section class="slide" data-rif="5">
+  <p class="liv" data-l="2">Intermedio · Applica al caso</p>
+  <h2>Il server web nella DMZ di Verdeluce è stato violato e prova a collegarsi al gestionale del negozio. Con le regole della slide 5 che cosa succede?</h2>
+  <div class="poll" data-id="tpsi5-web-security-dmz" data-tipo="quiz" data-risposta="B">
+    <ol><li>Passa, grazie alla regola 1 che riguarda il sito</li><li>È bloccato dalla regola 7, e il tentativo finisce nei log</li><li>Passa, perché il firewall è stateful</li><li>Passa, perché è traffico interno all'azienda</li></ol>
+    <p class="why">La regola 7 blocca tutto ciò che va dalla DMZ al Negozio. Lo stato aiuta solo le risposte a connessioni consentite: questa connessione nasce dalla DMZ ed è vietata. Il tentativo è un ottimo allarme per il SIEM.</p>
+  </div>
+  <aside class="notes">D è l'errore della vecchia idea di «rete fidata»: la DMZ esiste proprio perché non ci si fida dei server esposti. A confonde l'origine: la regola 1 riguarda il traffico da Internet verso il sito, non dal sito verso altri. Collegamento con lo zero trust: anche dentro l'azienda ogni accesso si verifica.</aside>
+</section>
+
+<section class="slide" data-rif="9">
+  <p class="liv" data-l="2">Intermedio · Trova l'errore</p>
+  <h2>L'app della biblioteca di classe ha sei errori di sicurezza: trovali tutti</h2>
+  <div class="g" style="--c:2;grid-template-columns:1.2fr 1fr">
+    <div class="card soft">
+      <p class="tag">Biblioteca di classe, progetto di un gruppo</p>
+      <ol class="steps small">
+        <li>La ricerca fa <code>"... WHERE titolo = '" + titolo + "'"</code>.</li>
+        <li>Se la query fallisce, la pagina mostra l'errore SQL completo.</li>
+        <li>GET /api/prestiti/12 mostra il prestito a chiunque sia loggato.</li>
+        <li>La pagina /admin è solo tolta dal menu degli studenti.</li>
+        <li>Il cookie di sessione non ha né HttpOnly né Secure.</li>
+        <li>Il database è raggiungibile da Internet sulla sua porta.</li>
+      </ol>
+    </div>
+    <div class="col">
+      <p class="small">Per ogni riga scrivi la categoria OWASP o la regola violata, e la correzione.</p>
+      <details class="soluzione"><summary>Soluzione</summary>1) A03 Injection: PreparedStatement con il segnaposto. 2) A05: messaggio generico all'utente, dettagli nei log. 3) A01, IDOR: controllo sul server che il prestito sia dell'utente, altrimenti 404. 4) A01: il server verifica il ruolo a ogni richiesta. 5) Cookie con HttpOnly e Secure. 6) Il database non si espone mai: sta in una rete interna e il firewall accetta connessioni solo dal server dell'app.</details>
+    </div>
+  </div>
+  <aside class="notes">App inventata. Le righe 3 e 4 sono lo stesso rischio, A01, in due forme: dati di un altro e funzioni riservate. La riga 6 porta la rete dentro l'applicazione: un database esposto è anche una A05. Rilancio: quale errore correggereste per primo? La 1 o la 6, che portano direttamente a tutti i dati.</aside>
+</section>
+
+<section class="slide" data-rif="3">
+  <p class="liv" data-l="2">Intermedio · Domande da verifica</p>
+  <h2>Rispondi in 3-4 righe, poi confronta con la soluzione</h2>
+  <div class="g" style="--c:2">
+    <div class="col">
+      <p class="small"><b>1.</b> Confronta packet filter, firewall stateful, NGFW e WAF.</p>
+      <details class="soluzione"><summary>Soluzione</summary>Packet filter: ogni pacchetto da solo (IP, porte). Stateful: ricorda le connessioni e lascia entrare le risposte. NGFW: riconosce applicazioni e utenti, con IPS. WAF: esamina le richieste HTTP verso un'applicazione web.</details>
+      <p class="small"><b>2.</b> Che cos'è una DMZ e perché si usa? Che cosa sono le VLAN?</p>
+      <details class="soluzione"><summary>Soluzione</summary>Rete intermedia per i server raggiungibili da Internet: se uno viene violato, l'attaccante non arriva alla LAN. Le VLAN separano reti logiche sullo stesso switch; tra loro il traffico passa dal firewall.</details>
+      <p class="small"><b>3.</b> Che cosa fa e che cosa non fa una VPN? Che cos'è lo zero trust?</p>
+      <details class="soluzione"><summary>Soluzione</summary>Crea un tunnel cifrato; non ferma phishing e malware e, senza MFA, una password rubata apre la rete. Zero trust: nessuna fiducia per posizione, ogni accesso si verifica per utente, dispositivo e risorsa.</details>
+    </div>
+    <div class="col">
+      <p class="small"><b>4.</b> Che cos'è un IDOR e come si corregge in Java?</p>
+      <details class="soluzione"><summary>Soluzione</summary>Cambiando l'identificativo si vede una risorsa altrui (A01). Il server controlla a ogni richiesta che la risorsa appartenga all'utente della sessione, altrimenti risponde 404 o 403.</details>
+      <p class="small"><b>5.</b> Come funziona la SQL injection e come si previene?</p>
+      <details class="soluzione"><summary>Soluzione</summary>Il dato scritto dall'utente viene concatenato nella query e diventa comando (' OR 1=1--). Si previene con PreparedStatement e parametri, e non mostrando gli errori SQL.</details>
+      <p class="small"><b>6.</b> Che cos'è una CTF? Perché ci si allena solo su bersagli autorizzati?</p>
+      <details class="soluzione"><summary>Soluzione</summary>Una gara in cui si cercano flag in sfide costruite apposta (Jeopardy, Attack-Defense, King of the Hill). Perché l'accesso senza autorizzazione a un sistema altrui è reato (art. 615-ter), anche senza danni.</details>
+    </div>
+  </div>
+  <aside class="notes">Come prova scritta: 30 minuti, 6 domande da 1,5 punti più 1 punto per il lessico. Esercizio di progetto da aggiungere: disegnare la rete di uno studio professionale con DMZ, Wi-Fi ospiti e accesso remoto, e scrivere sei regole del firewall motivate.</aside>
+</section>
+
+<section class="slide lab" data-rif="4">
+  <p class="lab-tag">Al computer <span class="time">· 25 minuti</span></p>
+  <p class="liv" data-l="3">Avanzato · Laboratorio</p>
+  <h2>Le regole del firewall della scuola</h2>
+  <div class="cols-2">
+    <div class="stack">
+      <p class="small">Segmenti: Internet, DMZ con il sito della scuola sulla 443, Segreteria, Laboratori, Ospiti (Wi-Fi).</p>
+      <ol class="steps small">
+        <li>In Calc crea <b>firewall-scuola.ods</b> con le colonne N · Origine · Destinazione · Servizio · Azione · Motivo.</li>
+        <li>Scrivi da 6 a 10 regole, lette dall'alto in basso: vince la prima che corrisponde.</li>
+        <li>Prova tre pacchetti, scrivendo quale regola decide: un PC del laboratorio verso la Segreteria; Internet verso il sito; il sito verso la Segreteria.</li>
+        <li>Disegna lo schema della rete, anche a mano, e consegna tutto in un PDF.</li>
+      </ol>
+    </div>
+    <div class="stack">
+      <div class="card soft"><p class="tag">Che cosa impari</p><p class="small">Una rete sicura si progetta prima su carta: zone, chi parla con chi, e un motivo scritto per ogni porta aperta.</p></div>
+      <div class="check"><b>Controllo:</b> da Internet si raggiunge solo la DMZ sulla 443; Laboratori e Ospiti non raggiungono la Segreteria; la DMZ non apre connessioni verso le LAN; l'ultima regola è qualsiasi → qualsiasi: blocca. I tre pacchetti: bloccato, consentito, bloccato.</div>
+    </div>
+  </div>
+  <aside class="notes">Una soluzione possibile: 1) Internet → DMZ web, TCP 443, consenti; 2) Segreteria → Internet, web e DNS verso il resolver interno, consenti; 3) Laboratori → Internet, web, consenti (eventualmente tramite un proxy con filtro); 4) Ospiti → Internet, web e DNS, consenti; 5) PC dell'amministratore → DMZ web, SSH, consenti; 6) Laboratori e Ospiti → Segreteria, qualsiasi, blocca; 7) DMZ → LAN, qualsiasi, blocca; 8) qualsiasi → qualsiasi, blocca e registra. Errori tipici: una regola generale prima di una specifica; dimenticare il DNS; SSH aperto da Internet. È un esercizio su carta: nessuna regola va applicata ai PC o alla rete della scuola.</aside>
+</section>
+
+<section class="slide lab" data-rif="8">
+  <p class="lab-tag">Al computer <span class="time">· 35 minuti</span></p>
+  <p class="liv" data-l="3">Avanzato · Laboratorio</p>
+  <h2>Trova e correggi un IDOR nel tuo server Java</h2>
+  <div class="cols-2">
+    <div class="stack">
+      <ol class="steps small">
+        <li>Scarica da Classroom <b>Ordini.java</b>: un HttpServer su 127.0.0.1:8080 con due ordini, 1042 di cliente1 e 1043 di cliente2. L'utente arriva nell'header X-Utente.</li>
+        <li>Esegui <code>java Ordini.java</code> e, in un altro Prompt, prova da cliente1 il suo ordine e quello di cliente2.</li>
+        <li>Aggiungi nel gestore il controllo della slide 8: senza utente 401; ordine assente o di un altro 404.</li>
+        <li>Riavvia e ripeti le tre prove. Scrivi in <b>idor.md</b> richieste, codici prima e dopo.</li>
+      </ol>
+    </div>
+    <div class="stack">
+      <pre class="code" style="font-size:17px;line-height:1.45;padding:12px 18px">curl.exe -H "X-Utente: cliente1" ^
+  http://127.0.0.1:8080/api/ordini/1043</pre>
+      <div class="check"><b>Controllo:</b> prima della correzione cliente1 legge l'ulivo di cliente2, con 200. Dopo: 1042 dà 200, 1043 dà 404, 9999 dà 404, senza header 401.</div>
+    </div>
+  </div>
+  <aside class="notes">Provato con JDK 21. Il server ascolta solo su 127.0.0.1: nessun altro PC lo raggiunge, e non serve toccare il firewall. Struttura del file da preparare: record Ordine(id, cliente, piante, euro) con un metodo json(); una Map.of con i due ordini; HttpServer.create(new InetSocketAddress("127.0.0.1", 8080), 0); il contesto /api/ordini/ che legge l'header X-Utente e l'id con substring(12) e risponde con il metodo rispondi, che imposta Content-Type e scrive i byte. Nella versione vulnerabile, un id inesistente lancia NullPointerException e curl riceve una risposta vuota: altro difetto da annotare. Il ^ è il «continua a capo» del Prompt; in PowerShell si usa il backtick o tutto su una riga. Discussione finale: l'header X-Utente se lo inventa chiunque; in un'app vera l'utente viene da una sessione verificata con cookie, o da un token: si vedrà in Cybersecurity avanzata 5. Chi finisce prima: aggiungere l'header X-Content-Type-Options: nosniff e controllarlo con curl.exe -I.</aside>
+</section>
+
+<section class="slide lab" data-rif="10">
+  <p class="lab-tag">Al computer <span class="time">· 40 minuti</span></p>
+  <p class="liv" data-l="3">Avanzato · Laboratorio</p>
+  <h2>Juice Shop, solo sul tuo PC: tre sfide e una correzione</h2>
+  <div class="cols-2">
+    <div class="stack">
+      <ol class="steps small">
+        <li>Avvia Juice Shop con il comando della slide 10 e apri http://localhost:3000.</li>
+        <li><b>Score Board:</b> trova la pagina nascosta con la classifica delle sfide. Indizio: DevTools, scheda Sources, cerca «score» in main.js.</li>
+        <li><b>Header:</b> esegui <code>curl.exe -I http://localhost:3000</code> e annota quali header di sicurezza ci sono e quali mancano.</li>
+        <li><b>Login Admin:</b> nel campo e-mail scrivi un apostrofo e leggi l'errore; poi <code>' OR 1=1--</code> con una password qualsiasi.</li>
+        <li>In <b>juice.md</b> scrivi la query risultante, perché funziona e la correzione con PreparedStatement.</li>
+      </ol>
+    </div>
+    <div class="stack">
+      <div class="callout hl small">Solo Juice Shop in locale. Le stesse prove su un sito reale sono accesso abusivo.</div>
+      <div class="check"><b>Controllo:</b> il banner verde segna risolte «Score Board» e «Login Admin»; sei collegato come admin@juice-sh.op. Negli header trovi X-Content-Type-Options: nosniff, ma non Strict-Transport-Security.</div>
+    </div>
+  </div>
+  <aside class="notes">OWASP Juice Shop è open source e pensato per l'addestramento. Lo Score Board è a /#/score-board. L'errore del primo tentativo con l'apostrofo è a sua volta una vulnerabilità (A05: mai mostrare errori SQL all'utente). La query diventa simile a SELECT * FROM Users WHERE email = '' OR 1=1--' AND password = '…': 1=1 è sempre vera, -- commenta il resto, il database restituisce tutti gli utenti e l'applicazione prende il primo, l'amministratore. Strict-Transport-Security manca perché in locale si usa HTTP. A fine lavoro fermare il container con Ctrl+C. Se i PC non hanno Docker, il docente avvia Juice Shop su un server del laboratorio isolato da Internet e gli studenti usano il suo indirizzo al posto di localhost. Chi finisce prima: dallo Score Board, altre sfide da una stella.</aside>
+</section>
+
+<section class="slide lab" data-rif="15">
+  <p class="lab-tag">Al computer <span class="time">· 35 minuti</span></p>
+  <p class="liv" data-l="3">Avanzato · Laboratorio</p>
+  <h2>Due palestre legali: una flag con CyberChef e i primi livelli di Bandit</h2>
+  <div class="cols-2">
+    <div class="stack">
+      <p class="small"><b>1 · Flag.</b> Due strati, in un ordine diverso dalla slide 15. Incolla tutto su una riga in CyberChef:</p>
+      <pre class="code" style="font-size:16px;line-height:1.4;padding:10px 14px">626d39325958567359587477636d6c745956396a
+59584270636d5666634739705833427962335a68
+636d5639</pre>
+      <p class="small"><b>2 · Bandit.</b> <code>ssh bandit0@bandit.labs.overthewire.org -p 2220</code>, password bandit0. Leggi il testo di ogni livello su overthewire.org e vai avanti finché puoi.</p>
+      <p class="small">In <b>palestre.md</b>: la ricetta della flag; per ogni livello il comando e l'idea, mai le password.</p>
+    </div>
+    <div class="stack">
+      <div class="check"><b>Controllo:</b> la flag inizia con novaula{ e il suo testo è un consiglio di metodo. In Bandit ogni password è lunga 32 caratteri; il file del livello 1 si chiama - e si legge con <code>cat ./-</code>.</div>
+      <div class="callout small">Bandit è un «wargame» gratuito, senza account, fatto apposta per imparare la riga di comando Linux.</div>
+    </div>
+  </div>
+  <aside class="notes">Flag verificata: novaula{prima_capire_poi_provare}. Ricetta: From Hex, poi From Base64 (le cifre 0-9 e a-f indicano l'esadecimale; dopo il primo passo compare una stringa che inizia con bm92, tipica di «nov» in Base64). Bandit: OpenSSH è incluso in Windows 10 e 11. Il trattino da solo indica lo standard input, per questo serve ./-. Verificare prima della lezione che la rete della scuola consenta SSH in uscita sulla porta 2220; se no, il docente mostra i primi livelli da un hotspot. OverTheWire chiede di non pubblicare le soluzioni: nella write-up si scrivono idee e comandi, non le password. I server sono condivisi con persone di tutto il mondo: nessuna azione che disturbi gli altri.</aside>
+</section>
+
+<section class="slide lab" data-rif="12">
+  <p class="lab-tag">Compito di realtà <span class="time">· in squadra, 2 settimane</span></p>
+  <p class="liv" data-l="4">Avanzato · Compito di realtà</p>
+  <h2>La mini-CTF della classe: tre sfide costruite da voi, per un'altra squadra</h2>
+  <p class="small">Ogni squadra prepara una piccola gara Jeopardy che gira solo sui PC della classe: una sfida di codifiche, un server Java su 127.0.0.1 con un controllo d'accesso sbagliato apposta, una sfida misc. Le squadre poi si scambiano le gare.</p>
+  <div class="g" style="--c:3">
+    <div class="card soft">
+      <p class="tag">1 · Pratica: fate</p>
+      <p class="small">Le tre sfide funzionanti, ciascuna con una flag novaula{...}; per la sfida web, anche la versione corretta del server.</p>
+      <p class="tiny"><b>Rubrica (4 punti):</b> sfide funzionanti 1 · flag raggiungibili 1 · sfida web e correzione 1 · difficoltà ben dosata 1</p>
+    </div>
+    <div class="card soft">
+      <p class="tag">2 · Scritto: documentate</p>
+      <p class="small">Il regolamento (perimetro, divieti, come segnalare un problema) e la write-up di ogni sfida, con la categoria OWASP o CTF.</p>
+      <p class="tiny"><b>Rubrica (4 punti):</b> conoscenze 1 · analisi del caso 1 · completezza 1 · argomentazione 1</p>
+    </div>
+    <div class="card soft">
+      <p class="tag">3 · Orale: discutete</p>
+      <p class="small">5 minuti a squadra. Poi rispondete: «Perché non facciamo la gara sul sito della scuola, che è più realistico?».</p>
+      <p class="tiny"><b>Rubrica (2 punti):</b> spiega le scelte 1 · risponde con regole e leggi 1</p>
+    </div>
+  </div>
+  <aside class="notes">Vincoli da dare subito: tutto gira in locale, su 127.0.0.1; nessuna sfida tocca la rete della scuola, siti reali o dati personali; nessun malware, nemmeno per finta; flag e nomi inventati. Risposta attesa all'orale: il sito della scuola non è nostro, attaccarlo senza autorizzazione scritta è reato (art. 615-ter) e potrebbe danneggiare un servizio usato da tutti; una CTF esiste proprio per offrire un bersaglio lecito. Chi vuole può proporre la gara a un'altra classe in un'ora di laboratorio. Lo scritto segue i quattro indicatori della seconda prova dell'Esame di Stato. Livelli: base (6), intermedio (7-8), avanzato (9-10).</aside>
+</section>
+
+<section class="slide" data-rif="17">
+  <p class="liv" data-l="1">Base · Biglietto d'uscita</p>
+  <h2>Trascina le parole prima di uscire</h2>
+  <div class="puzzle-trascina" data-id="tpsi5-web-security-uscita" data-extra="VPN|Injection|cifratura">
+    <p>La rete intermedia con i server raggiungibili da Internet si chiama <span class="slot" data-risposta="DMZ"></span>.</p>
+    <p>Un firewall che ricorda le connessioni aperte si dice <span class="slot" data-risposta="stateful"></span>.</p>
+    <p>Vedere l'ordine di un altro cambiando il numero nell'URL è un <span class="slot" data-risposta="IDOR"></span>.</p>
+    <p>Contro la SQL injection in Java si usa <span class="slot" data-risposta="PreparedStatement"></span>.</p>
+    <p>Il cookie che il JavaScript non può leggere ha l'attributo <span class="slot" data-risposta="HttpOnly"></span>.</p>
+    <p>Base64 è una <span class="slot" data-risposta="codifica"></span>: chiunque la inverte.</p>
+  </div>
+  <div class="timer" data-min="3"></div>
+  <aside class="notes">Tre minuti. Distrattori: VPN (tunnel cifrato, non una zona della rete), Injection (la categoria A03, non la difesa), cifratura (serve una chiave, Base64 no).</aside>
+</section>
+
+<script src="percorso.js"></script>
+</body>
+</html>

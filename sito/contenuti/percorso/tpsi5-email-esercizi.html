@@ -1,0 +1,435 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Esercizi · Anatomia di un'e-mail · Novaula</title>
+<link rel="stylesheet" href="percorso.css">
+</head>
+<body data-accent="rosa" data-lezione="tpsi5-email.html">
+
+<section class="slide dark">
+  <div class="head"><p class="kicker">Esercizi · Anatomia di un'e-mail</p><h2>Prima ripassa, poi allenati, poi mettiti alla prova</h2></div>
+  <p class="small" style="color:var(--night-muted)">Livelli: <b style="color:#7fe0b0">Base</b> ricordare e riconoscere · <b style="color:#9cbcff">Intermedio</b> applicare a un caso · <b style="color:#ffb98a">Avanzato</b> costruire da soli. Laboratori e compito di realtà si consegnano su Google Classroom.</p>
+  <ol class="indice-es" data-auto></ol>
+  <aside class="notes">Ordine consigliato: 1 a inizio lezione; 2-5 nella prima ora; 6-9 e 12-13 nella seconda; 10, 11 e 14 nella terza; 15 come ripasso. Laboratori: 16 nella prima ora, 17 e 18 nella seconda; 19 è il compito di realtà; 20 a fine lezione. Gli esercizi 1-12 e 20 si correggono da soli. REGOLA: solo mail inventate, domini riservati .example e indirizzi di documentazione; nessuna mail vera di altre persone, nessun invio, nessuna interrogazione DNS. Serve solo Python 3 con la libreria standard. Tutto è stato provato offline con Python 3.13.</aside>
+</section>
+
+<section class="slide" data-rif="2">
+  <p class="liv" data-l="1">Base · Ripasso delle lezioni precedenti</p>
+  <h2>Ripasso: DNS, firma e TLS</h2>
+  <div class="g" style="--c:3">
+    <div class="poll" data-id="tpsi5-email-rip1" data-tipo="quiz" data-risposta="A">
+      <p class="q" style="font-size:26px">Il DNS traduce un nome di dominio in un…</p>
+      <ol><li>IP</li><li>MAC</li><li>hash</li><li>token</li></ol>
+      <p class="why">Il DNS risponde con l'indirizzo IP. Oggi vediamo che pubblica anche altro: il server della posta (MX) e le regole SPF, DKIM e DMARC (TXT).</p>
+    </div>
+    <div class="poll" data-id="tpsi5-email-rip2" data-tipo="quiz" data-risposta="C">
+      <p class="q" style="font-size:26px">Una firma digitale si crea con la chiave…</p>
+      <ol><li>comune</li><li>breve</li><li>privata</li><li>di rete</li></ol>
+      <p class="why">Si firma con la privata e si verifica con la pubblica. DKIM fa così: la pubblica sta nel DNS.</p>
+    </div>
+    <div class="poll" data-id="tpsi5-email-rip3" data-tipo="quiz" data-risposta="B">
+      <p class="q" style="font-size:26px">Contro lo SSL stripping un sito usa…</p>
+      <ol><li>CSP</li><li>HSTS</li><li>PKCE</li><li>CORS</li></ol>
+      <p class="why">HSTS obbliga il browser a usare HTTPS. Per la posta tra server l'idea simile si chiama MTA-STS.</p>
+    </div>
+  </div>
+  <aside class="notes">Ripasso distanziato di reti, «Crittografia, oggi e domani» e «TLS e certificati». La seconda domanda prepara la slide 7, la terza la slide 12.</aside>
+</section>
+
+<section class="slide" data-rif="3">
+  <p class="liv" data-l="1">Base · Metti in ordine</p>
+  <h2>Metti in ordine il viaggio di una mail</h2>
+  <ol class="puzzle-ordina" data-id="tpsi5-email-viaggio">
+    <li>Il client consegna la mail al server del mittente, sulla porta 587</li>
+    <li>Il server chiede al DNS il record MX del destinatario</li>
+    <li>Si collega al server del destinatario sulla porta 25</li>
+    <li>Il server del destinatario controlla SPF, DKIM e DMARC</li>
+    <li>La mail finisce nella casella o nello spam</li>
+    <li>Il destinatario la legge con IMAP</li>
+  </ol>
+  <aside class="notes">Rilancio: in quale passo chi spedisce deve fare il login? Solo nel primo, con il suo server. Nel terzo nessuno fa login: per questo servono SPF, DKIM e DMARC.</aside>
+</section>
+
+<section class="slide" data-rif="3">
+  <p class="liv" data-l="1">Base · Abbina</p>
+  <h2>Abbina ogni uso della posta alla sua porta</h2>
+  <dl class="puzzle-abbina" data-id="tpsi5-email-porte">
+    <dt>SMTP tra due server</dt><dd>25</dd>
+    <dt>Invio dal client con STARTTLS</dt><dd>587</dd>
+    <dt>Invio dal client con TLS dall'inizio</dt><dd>465</dd>
+    <dt>IMAP con TLS</dt><dd>993</dd>
+    <dt>POP3 con TLS</dt><dd>995</dd>
+    <dt>Webmail nel browser</dt><dd>443</dd>
+  </dl>
+  <aside class="notes">Rilancio: perché molti provider bloccano la porta 25 in uscita dalle reti di casa? Perché un PC infetto non deve poter spedire spam direttamente ai server di tutto il mondo; chi spedisce legittimamente usa la 587 o la 465 con login.</aside>
+</section>
+
+<section class="slide" data-rif="4">
+  <p class="liv" data-l="1">Base · Quiz</p>
+  <h2>Dove finisce l'indirizzo di MAIL FROM dopo la consegna?</h2>
+  <div class="poll" data-id="tpsi5-email-busta" data-tipo="quiz" data-risposta="B">
+    <ol><li>Nel From</li><li>Nel Return-Path</li><li>Nel Reply-To</li><li>Nel Subject</li></ol>
+    <p class="why">Il server che consegna scrive la busta nel Return-Path. Il From è la lettera; il Reply-To è dove va la risposta, e lo sceglie chi spedisce.</p>
+  </div>
+  <aside class="notes">Rilancio: a che cosa serve l'indirizzo della busta? A ricevere i messaggi di errore («mail non consegnata»): per questo si chiama anche indirizzo di ritorno (bounce).</aside>
+</section>
+
+<section class="slide" data-rif="5">
+  <p class="liv" data-l="1">Base · Quiz</p>
+  <h2>Quale riga Received descrive il primo server toccato?</h2>
+  <p class="small">La mail ha tre righe Received, una sotto l'altra.</p>
+  <div class="poll" data-id="tpsi5-email-received" data-tipo="quiz" data-risposta="C">
+    <ol><li>La prima in alto</li><li>Quella con l'orario più tardo</li><li>L'ultima in basso</li><li>Quella vicina ad Authentication-Results</li></ol>
+    <p class="why">Ogni server aggiunge la sua riga in cima: la più bassa è la prima del viaggio. Attenzione: può averla scritta chi spedisce, quindi è anche la meno affidabile.</p>
+  </div>
+  <aside class="notes">B è sbagliata due volte: l'orario più tardo è quello dell'ultimo server, e gli orologi dei server possono essere in fusi diversi (+0000 e +0100 nell'esempio della slide 5). Bisogna sempre convertire allo stesso fuso.</aside>
+</section>
+
+<section class="slide" data-rif="6">
+  <p class="liv" data-l="1">Base · Completa</p>
+  <h2>Scrivi il record SPF della scuola</h2>
+  <div class="g" style="--c:2;grid-template-columns:1fr 1.5fr">
+    <div class="col">
+      <p class="small">La scuola spedisce dai suoi server 192.0.2.0/24 e dal fornitore posta-esempio.example. Tutto il resto va rifiutato.</p>
+      <div class="callout hl small">Il record si legge da sinistra: prima chi può spedire, in fondo che cosa fare con tutti gli altri.</div>
+    </div>
+    <div class="puzzle-completa">
+      <p>Il record inizia con <span class="blank" data-risposta="v=spf1" style="--w:8ch"></span></p>
+      <p>La rete della scuola: <span class="blank" data-risposta="ip4" style="--w:5ch"></span>:192.0.2.0/24</p>
+      <p>Il fornitore: <span class="blank" data-risposta="include" style="--w:9ch"></span>:_spf.posta-esempio.example</p>
+      <p>Tutti gli altri rifiutati: <span class="blank" data-risposta="-all" style="--w:6ch"></span></p>
+      <p>Per un solo avviso, invece del rifiuto: <span class="blank" data-risposta="~all" style="--w:6ch"></span></p>
+      <p>Il record nel DNS è di tipo <span class="blank" data-risposta="TXT" style="--w:5ch"></span></p>
+    </div>
+  </div>
+  <aside class="notes">Soluzione: v=spf1, ip4, include, -all, ~all, TXT. Il record completo è quello della slide 6. Rilancio: quante interrogazioni DNS può fare al massimo un SPF? Dieci; ogni include ne usa almeno una.</aside>
+</section>
+
+<section class="slide" data-rif="7">
+  <p class="liv" data-l="1">Base · Quiz</p>
+  <h2>Mailing list e DKIM: che cosa succede?</h2>
+  <p class="small">Una mailing list aggiunge un piè di pagina a una mail firmata con DKIM e la inoltra.</p>
+  <div class="poll" data-id="tpsi5-email-dkim" data-tipo="quiz" data-risposta="B">
+    <ol><li>Niente: DKIM firma solo gli header</li><li>L'hash del corpo cambia e la firma non torna più</li><li>La mail viene cifrata di nuovo</li><li>Fallisce SPF</li></ol>
+    <p class="why">DKIM firma anche l'hash del corpo (bh): un testo aggiunto lo cambia. È lo stesso effetto della lettera cambiata nel laboratorio 17.</p>
+  </div>
+  <aside class="notes">Per questo le mailing list ben fatte riscrivono il From con il proprio dominio, oppure aggiungono ARC. D: SPF fallisce, sì, ma per un altro motivo (il server della lista non è nell'elenco del mittente), non per il piè di pagina.</aside>
+</section>
+
+<section class="slide" data-rif="8">
+  <p class="liv" data-l="1">Base · Dividi in categorie</p>
+  <h2>SPF, DKIM o DMARC?</h2>
+  <div class="puzzle-categorie" data-id="tpsi5-email-tre" style="--cols:3">
+    <div class="cat"><h4>SPF</h4><ul>
+      <li>Elenco dei server autorizzati a spedire</li>
+      <li>Controlla il dominio della busta</li>
+      <li>Si rompe con l'inoltro automatico</li>
+    </ul></div>
+    <div class="cat"><h4>DKIM</h4><ul>
+      <li>Firma con la chiave privata del dominio</li>
+      <li>Chiave pubblica in selettore._domainkey</li>
+      <li>Scopre se il corpo è stato cambiato</li>
+    </ul></div>
+    <div class="cat"><h4>DMARC</h4><ul>
+      <li>Controlla l'allineamento con il From</li>
+      <li>Dice se rifiutare o mettere nello spam</li>
+      <li>Manda i rapporti all'indirizzo rua</li>
+    </ul></div>
+  </div>
+  <aside class="notes">Rilancio: quale dei tre serve a poco da solo? DMARC senza SPF né DKIM non ha niente da allineare; SPF e DKIM senza DMARC non dicono al server che cosa fare e non guardano il From.</aside>
+</section>
+
+<section class="slide" data-rif="8">
+  <p class="liv" data-l="2">Intermedio · Quiz</p>
+  <h2>La newsletter della scuola: che cosa dice DMARC?</h2>
+  <p class="small">From: info@scuola.example. La spedisce un servizio esterno: SPF pass per invii-servizio.example, DKIM pass con d=invii-servizio.example. scuola.example ha p=reject.</p>
+  <div class="poll" data-id="tpsi5-email-allinea" data-tipo="quiz" data-risposta="B">
+    <ol><li>pass: due controlli su due</li><li>fail: nessun dominio è allineato al From</li><li>pass, ma solo con p=none</li><li>none: manca un record SPF</li></ol>
+    <p class="why">SPF e DKIM passano, ma per invii-servizio.example. Il From è scuola.example: niente allineamento, DMARC fail, e la newsletter viene rifiutata.</p>
+  </div>
+  <aside class="notes">La soluzione pratica: il servizio firma DKIM con d=scuola.example, usando una chiave della scuola pubblicata nel DNS della scuola. È l'errore più comune quando un dominio passa a p=reject: le mail legittime spedite da servizi esterni (newsletter, registro elettronico, moduli online) spariscono. I rapporti rua servono a scoprirle prima.</aside>
+</section>
+
+<section class="slide" data-rif="11">
+  <p class="liv" data-l="2">Intermedio · Quiz a trabocchetto</p>
+  <h2>Dove porta davvero questo link?</h2>
+  <p class="small">Nel testo della mail si legge https://www.scuola.example/registro. Passandoci sopra compare: <code>http://scuola.example.registro-login.example/accedi</code></p>
+  <div class="poll" data-id="tpsi5-email-link" data-tipo="quiz" data-risposta="C">
+    <ol><li>A scuola.example: il nome è all'inizio</li><li>Al registro della scuola, in http</li><li>A registro-login.example: il dominio si legge da destra</li><li>Dipende dal browser</li></ol>
+    <p class="why">Il dominio che conta è quello prima della prima barra, letto da destra: registro-login.example. «scuola.example» qui è solo un sottodominio scelto da chi l'ha registrato.</p>
+  </div>
+  <aside class="notes">È il trucco più comune nei link di phishing: il nome vero all'inizio, il dominio dell'attaccante alla fine. Sul telefono la destinazione si vede con la pressione lunga sul link. Rilancio: e https://scuola.example@registro-login.example/? Tutto ciò che sta prima della @ è un nome utente: si va comunque su registro-login.example.</aside>
+</section>
+
+<section class="slide" data-rif="12">
+  <p class="liv" data-l="1">Base · Quiz</p>
+  <h2>Che cosa garantisce una PEC?</h2>
+  <div class="poll" data-id="tpsi5-email-pec" data-tipo="quiz" data-risposta="B">
+    <ol><li>Che il contenuto sia vero</li><li>L'invio e la consegna, con ricevute che hanno valore legale</li><li>La cifratura end-to-end</li><li>Che nessun server possa leggerla</li></ol>
+    <p class="why">La PEC prova quando è partita e quando è arrivata nella casella, come una raccomandata con ricevuta di ritorno. Non dice nulla sulla verità del testo, e i gestori la possono leggere.</p>
+  </div>
+  <aside class="notes">Rilancio: e STARTTLS? Cifra solo il tratto tra due server, se entrambi lo supportano. Né la PEC né STARTTLS sono end-to-end: per quello servono S/MIME o PGP.</aside>
+</section>
+
+<section class="slide" data-rif="10">
+  <p class="liv" data-l="2">Intermedio · Esempio da completare</p>
+  <h2>Completa l'Authentication-Results</h2>
+  <div class="g" style="--c:2;grid-template-columns:1fr 1.45fr">
+    <div class="col">
+      <p class="small">La mail del registro elettronico. From: avvisi@scuola.example. Busta: bounce@invii-massivi.example, che autorizza 203.0.113.64/26. IP di chi spedisce: 203.0.113.80. Firma DKIM valida con d=scuola.example. Politica: p=reject.</p>
+      <div class="callout hl small">Come nella slide 10: prima SPF, poi DKIM, poi l'allineamento con il From.</div>
+    </div>
+    <div class="puzzle-completa">
+      <p>spf=<span class="blank" data-risposta="pass" style="--w:6ch"></span> smtp.mailfrom=<span class="blank" data-risposta="invii-massivi.example" style="--w:22ch"></span></p>
+      <p>dkim=<span class="blank" data-risposta="pass" style="--w:6ch"></span> header.d=scuola.example</p>
+      <p>dmarc=<span class="blank" data-risposta="pass" style="--w:6ch"></span> header.from=scuola.example</p>
+      <p>DMARC passa grazie a <span class="blank" data-risposta="DKIM" style="--w:6ch"></span>, che è allineato</p>
+      <p>Con la firma d=invii-massivi.example, DMARC darebbe <span class="blank" data-risposta="fail" style="--w:6ch"></span></p>
+    </div>
+  </div>
+  <aside class="notes">Soluzione: pass, invii-massivi.example, pass, pass, DKIM, fail. 203.0.113.80 è dentro 203.0.113.64/26 (da .64 a .127). Risultati controllati con lo script del laboratorio 18, aggiungendo il record di invii-massivi.example. È la configurazione corretta della newsletter dell'esercizio 9.</aside>
+</section>
+
+<section class="slide" data-rif="9">
+  <p class="liv" data-l="2">Intermedio · Applica al caso</p>
+  <h2>Il registro «scade oggi»: che cosa fai?</h2>
+  <p class="small">Da «Segreteria 5G» &lt;segreteria@scuola-avvisi.example&gt;, con dmarc=pass: «Il tuo account del registro elettronico scade oggi. Accedi qui per rinnovarlo».</p>
+  <div class="poll" data-id="tpsi5-email-sosia" data-tipo="quiz" data-risposta="C">
+    <ol><li>Clicco: dmarc=pass vuol dire che è vera</li><li>Rispondo e chiedo se è vera</li><li>Non clicco, apro il registro scrivendo l'indirizzo a mano e segnalo la mail</li><li>La inoltro alla classe per avvisare tutti</li></ol>
+    <p class="why">scuola-avvisi.example non è scuola.example: dmarc=pass vale per il dominio sosia. Se rispondi, risponde il truffatore; se la inoltri, il link arriva a tutti.</p>
+  </div>
+  <aside class="notes">Collegamento con l'esempio della slide 9. D ha una buona intenzione: il modo giusto di avvisare la classe è scrivere «non aprite la mail della finta segreteria», senza inoltrarla, e segnalarla al tecnico, che la blocca per tutti.</aside>
+</section>
+
+<section class="slide" data-rif="14">
+  <p class="liv" data-l="2">Intermedio · Trova l'errore</p>
+  <h2>Sei errori nella posta della polisportiva: trovali tutti</h2>
+  <div class="g" style="--c:2;grid-template-columns:1.2fr 1fr">
+    <div class="card soft">
+      <p class="tag">Note del volontario che gestisce polisportiva.example</p>
+      <ol class="steps small">
+        <li>SPF: «v=spf1 +all», così le mail partono da qualsiasi server.</li>
+        <li>Per la newsletter ho aggiunto un secondo record SPF, accanto al primo.</li>
+        <li>Ho messo nel DNS la chiave privata DKIM, così i server la trovano.</li>
+        <li>La newsletter è firmata con il dominio del servizio che la spedisce.</li>
+        <li>DMARC è p=none da tre anni; i rapporti vanno a una casella che nessuno apre.</li>
+        <li>Ho spento STARTTLS sul server: le mail partivano più lente.</li>
+      </ol>
+    </div>
+    <div class="col">
+      <p class="small">Per ogni riga scrivi che cosa non va e la correzione.</p>
+      <details class="soluzione"><summary>Soluzione</summary>1) +all autorizza tutto il mondo: elencare i server e chiudere con -all. 2) Due record SPF danno permerror: uno solo, con un include per il servizio. 3) Nel DNS va la pubblica; la privata resta sul server che firma. 4) Firma non allineata: il servizio deve firmare con d=polisportiva.example. 5) p=none non protegge: leggere i rapporti, poi quarantine e reject. 6) Senza STARTTLS la posta viaggia in chiaro: riattivarlo, e pubblicare MTA-STS.</details>
+    </div>
+  </div>
+  <aside class="notes">Associazione e dominio inventati. Collegamento con «Dalla falla al CVE»: la riga 3 è una chiave privata esposta, da sostituire subito (nuovo selettore, nuova coppia di chiavi), come un segreto finito in un repository pubblico.</aside>
+</section>
+
+<section class="slide" data-rif="15">
+  <p class="liv" data-l="2">Intermedio · Domande da verifica</p>
+  <h2>Rispondi in 3-4 righe, poi confronta con la soluzione</h2>
+  <div class="g" style="--c:2">
+    <div class="col">
+      <p class="small"><b>1.</b> Spiega la differenza tra busta e lettera.</p>
+      <details class="soluzione"><summary>Soluzione</summary>La busta (MAIL FROM, RCPT TO) la usano i server per consegnare e per gli errori, e diventa Return-Path. La lettera (From, To, Subject) è ciò che vede la persona. SMTP non controlla nessuna delle due.</details>
+      <p class="small"><b>2.</b> Come ricostruisci il percorso di una mail?</p>
+      <details class="soluzione"><summary>Soluzione</summary>Leggo le righe Received dal basso verso l'alto, convertendo gli orari allo stesso fuso. Mi fido solo di quelle aggiunte dai server che conosco e dell'Authentication-Results scritto dal mio server.</details>
+      <p class="small"><b>3.</b> Che cosa controlla SPF e dove si rompe?</p>
+      <details class="soluzione"><summary>Soluzione</summary>Controlla che l'IP di chi spedisce sia nell'elenco pubblicato dal dominio della busta. Non guarda il From e si rompe con l'inoltro automatico.</details>
+    </div>
+    <div class="col">
+      <p class="small"><b>4.</b> Che cosa prova una firma DKIM valida?</p>
+      <details class="soluzione"><summary>Soluzione</summary>Che il dominio d ha firmato la mail e che header firmati e corpo non sono cambiati. Non cifra nulla e sopravvive all'inoltro se il testo resta uguale.</details>
+      <p class="small"><b>5.</b> Che cos'è l'allineamento DMARC?</p>
+      <details class="soluzione"><summary>Soluzione</summary>DMARC passa solo se SPF o DKIM passano per lo stesso dominio del From. Poi la politica (none, quarantine, reject) dice che cosa fare con le mail che falliscono.</details>
+      <p class="small"><b>6.</b> Perché un phishing può passare tutti i controlli?</p>
+      <details class="soluzione"><summary>Soluzione</summary>Se arriva da un dominio sosia con SPF, DKIM e DMARC configurati, i controlli provano solo che viene da lì. Contano il dominio, il link, la richiesta e la verifica con un altro canale.</details>
+    </div>
+  </div>
+  <aside class="notes">Come prova scritta: 30 minuti, 6 domande da 1,5 punti più 1 punto per il lessico. Esercizio da aggiungere: dati gli header completi di una mail inventata, ricostruire il percorso con orari e indirizzi e dire se è sospetta.</aside>
+</section>
+
+<section class="slide lab" data-rif="5">
+  <p class="lab-tag">Al computer <span class="time">· 30 minuti</span></p>
+  <p class="liv" data-l="3">Avanzato · Laboratorio</p>
+  <h2>Leggi gli header di una mail con Python</h2>
+  <div class="cols-2" style="grid-template-columns:1.25fr 1fr">
+    <pre class="code" style="font-size:15px;line-height:1.38;padding:12px 16px;align-self:start;white-space:pre-wrap"><span class="c"># posta1.eml · copiala uguale, riga per riga</span>
+Received: from mx.scuola.example (mx.scuola.example [192.0.2.25])
+ by imap.scuola.example; Thu, 3 Dec 2026 10:15:09 +0100
+Received: from mail.torneo-premi.example (mail.torneo-premi.example [203.0.113.45])
+ by mx.scuola.example with ESMTPS; Thu, 3 Dec 2026 10:15:07 +0100
+Received: from [10.0.0.7] (unknown [198.51.100.77])
+ by mail.torneo-premi.example with ESMTPSA; Thu, 3 Dec 2026 09:15:05 +0000
+Authentication-Results: mx.scuola.example; spf=pass smtp.mailfrom=torneo-premi.example;
+ dkim=pass header.d=torneo-premi.example; dmarc=pass header.from=torneo-premi.example
+DKIM-Signature: v=1; a=rsa-sha256; c=relaxed/relaxed; d=torneo-premi.example;
+ s=s2026; h=from:to:subject:date; bh=LmlIBA8vqyXBS9obLVNRjAUQAIfA5ggc/d24HCmPsKk=; b=kR7sQ...
+Return-Path: &lt;premi@torneo-premi.example&gt;
+From: "Torneo E-sport 5G" &lt;premi@torneo-premi.example&gt;
+Reply-To: &lt;premi@torneo-premi.example&gt;
+To: &lt;studente@scuola.example&gt;
+Subject: Hai vinto! Riscatta il premio entro oggi
+Date: Thu, 3 Dec 2026 09:15:05 +0000
+Message-ID: &lt;a1b2c3@torneo-premi.example&gt;
+Content-Type: text/plain; charset=utf-8
+
+Ciao!
+
+Hai vinto il premio del torneo di e-sport della 5G.
+Per riscattarlo entra entro oggi su http://torneo-premi.example/riscatta
+
+Lo staff del torneo</pre>
+    <div class="stack">
+      <pre class="code" style="font-size:13.5px;line-height:1.36;padding:12px 16px;white-space:pre-wrap"><span class="c"># leggi.py</span>
+<span class="k">from</span> email <span class="k">import</span> policy
+<span class="k">from</span> email.parser <span class="k">import</span> BytesParser
+
+<span class="k">with</span> open(<span class="s">"posta1.eml"</span>, <span class="s">"rb"</span>) <span class="k">as</span> f:
+    m = BytesParser(policy=policy.default).parse(f)
+<span class="k">for</span> nome <span class="k">in</span> (<span class="s">"From"</span>, <span class="s">"Reply-To"</span>, <span class="s">"Return-Path"</span>, <span class="s">"Subject"</span>):
+    print(<span class="s">f"{nome:12} {m[nome]}"</span>)
+print(<span class="s">"Percorso, dal basso verso l'alto:"</span>)
+<span class="k">for</span> i, r <span class="k">in</span> enumerate(reversed(m.get_all(<span class="s">"Received"</span>, [])), 1):
+    print(<span class="s">f"  {i}. {' '.join(str(r).split())}"</span>)
+print(<span class="s">"Autenticazione:"</span>, <span class="s">" "</span>.join(str(m[<span class="s">"Authentication-Results"</span>]).split()))</pre>
+      <ol class="steps small">
+        <li>Salva i due file nella stessa cartella ed esegui leggi.py.</li>
+        <li>Da quale IP è partita? Quanti secondi dura il viaggio?</li>
+        <li>Copia in posta3.eml e cambia il Reply-To in un altro dominio: rileggi.</li>
+      </ol>
+      <div class="check"><b>Controllo:</b> il percorso 1 inizia con «from [10.0.0.7] (unknown [198.51.100.77])»; il viaggio dura 4 secondi; in posta3 il Reply-To è diverso dal From: un segnale da notare.</div>
+    </div>
+  </div>
+  <aside class="notes">Provato offline con Python 3.13, anche con il file salvato con a capo di Windows. Le righe che iniziano con uno spazio continuano la riga precedente: copiarle con lo spazio. La riga di commento in cima non fa parte del file. Il docente può distribuire posta1.eml su Classroom per risparmiare la copiatura, purché sia identico al testo della slide (il corpo serve anche al laboratorio 17). b=kR7sQ... è una firma accorciata. Chi finisce prima: stampare anche Date e Message-ID, e far scrivere allo script «ATTENZIONE» quando il dominio del Reply-To è diverso da quello del From.</aside>
+</section>
+
+<section class="slide lab" data-rif="7">
+  <p class="lab-tag">Al computer <span class="time">· 30 minuti</span></p>
+  <p class="liv" data-l="3">Avanzato · Laboratorio</p>
+  <h2>Calcola l'impronta DKIM del corpo</h2>
+  <div class="cols-2" style="grid-template-columns:1.25fr 1fr">
+    <pre class="code" style="font-size:17px;line-height:1.42;padding:12px 16px;align-self:start"><span class="c"># bh.py · l'impronta del corpo come la calcola DKIM (relaxed)</span>
+<span class="k">import</span> base64, hashlib, re
+<span class="k">from</span> email <span class="k">import</span> policy
+<span class="k">from</span> email.parser <span class="k">import</span> BytesParser
+
+<span class="k">def</span> canonico(corpo):
+    righe = [re.sub(<span class="s">r"[ \t]+"</span>, <span class="s">" "</span>, r).rstrip(<span class="s">" "</span>)
+             <span class="k">for</span> r <span class="k">in</span> corpo.splitlines()]
+    <span class="k">while</span> righe <span class="k">and</span> righe[-1] == <span class="s">""</span>:
+        righe.pop()
+    <span class="k">return</span> <span class="s">""</span>.join(r + <span class="s">"\r\n"</span> <span class="k">for</span> r <span class="k">in</span> righe)
+
+<span class="k">with</span> open(<span class="s">"posta1.eml"</span>, <span class="s">"rb"</span>) <span class="k">as</span> f:
+    m = BytesParser(policy=policy.default).parse(f)
+corpo = m.get_body().get_content()
+calcolato = base64.b64encode(hashlib.sha256(canonico(corpo).encode()).digest())
+print(<span class="s">"calcolato:"</span>, calcolato.decode())
+print(<span class="s">"nell'header:"</span>, str(m[<span class="s">"DKIM-Signature"</span>]).split(<span class="s">"bh="</span>)[1].split(<span class="s">";"</span>)[0])</pre>
+    <div class="stack">
+      <ol class="steps small">
+        <li>Usa posta1.eml del laboratorio 16 ed esegui bh.py.</li>
+        <li>Cambia una sola lettera del corpo: premio diventa premiO.</li>
+        <li>Rimetti premio, poi aggiungi spazi a fine riga e righe vuote in fondo.</li>
+        <li>Cambia il Subject e riesegui.</li>
+      </ol>
+      <div class="check"><b>Controllo:</b> 1: le due righe coincidono, LmlIBA8v…. 2: calcolato E9y/RXmS…, diverso. 3: di nuovo uguali: relaxed ignora quegli spazi. 4: bh non cambia, perché il Subject è protetto dalla firma b, non da bh.</div>
+    </div>
+  </div>
+  <aside class="notes">Provato offline con Python 3.13; il calcolo segue la canonicalizzazione relaxed del corpo della RFC 6376 ed è stato controllato sull'esempio della RFC (risultato 2jUSOH9NhtVGCQWNr9BrIAPreKQjO6Sn7XIkfJVOzv8=) e sul corpo vuoto (47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=). Se al passo 1 i valori non coincidono, il corpo copiato è diverso da quello della slide: è proprio quello che DKIM deve scoprire. Il passo 4 prepara la domanda: chi protegge il Subject? La firma b, che non verifichiamo perché servirebbe la chiave pubblica nel DNS. Chi finisce prima: calcolare anche la versione «simple» (nessuna modifica alle righe, solo le righe vuote finali tolte) e confrontare.</aside>
+</section>
+
+<section class="slide lab" data-rif="8">
+  <p class="lab-tag">Al computer <span class="time">· 30 minuti</span></p>
+  <p class="liv" data-l="3">Avanzato · Laboratorio</p>
+  <h2>SPF e DMARC su record inventati</h2>
+  <div class="cols-2" style="grid-template-columns:1.3fr 1fr">
+    <pre class="code" style="font-size:15.5px;line-height:1.38;padding:12px 16px;align-self:start"><span class="c"># controllo.py · SPF e DMARC su record DNS inventati</span>
+<span class="k">import</span> ipaddress
+
+DNS = {
+    <span class="s">"scuola.example"</span>: <span class="s">"v=spf1 ip4:192.0.2.0/24 -all"</span>,
+    <span class="s">"_dmarc.scuola.example"</span>: <span class="s">"v=DMARC1; p=reject"</span>,
+    <span class="s">"offerte-flash.example"</span>: <span class="s">"v=spf1 ip4:203.0.113.0/24 ~all"</span>,
+}
+
+<span class="k">def</span> spf(dominio, ip):
+    record = DNS.get(dominio, <span class="s">""</span>)
+    <span class="k">if not</span> record.startswith(<span class="s">"v=spf1"</span>):
+        <span class="k">return</span> <span class="s">"none"</span>
+    <span class="k">for</span> parte <span class="k">in</span> record.split()[1:]:
+        <span class="k">if</span> parte.startswith(<span class="s">"ip4:"</span>):
+            <span class="k">if</span> ipaddress.ip_address(ip) <span class="k">in</span> ipaddress.ip_network(parte[4:]):
+                <span class="k">return</span> <span class="s">"pass"</span>
+    <span class="k">return</span> <span class="s">"fail"</span> <span class="k">if</span> record.endswith(<span class="s">"-all"</span>) <span class="k">else</span> <span class="s">"softfail"</span>
+
+<span class="k">def</span> dmarc(dom_from, dom_busta, ip, dom_dkim=None):
+    <span class="k">if</span> spf(dom_busta, ip) == <span class="s">"pass"</span> <span class="k">and</span> dom_busta == dom_from:
+        <span class="k">return</span> <span class="s">"pass"</span>
+    <span class="k">if</span> dom_dkim == dom_from:
+        <span class="k">return</span> <span class="s">"pass"</span>
+    politica = DNS.get(<span class="s">"_dmarc."</span> + dom_from, <span class="s">"p=none"</span>)
+    <span class="k">return</span> <span class="s">"fail, politica "</span> + politica.split(<span class="s">"p="</span>)[1].split(<span class="s">";"</span>)[0]
+
+print(spf(<span class="s">"scuola.example"</span>, <span class="s">"192.0.2.25"</span>),
+      dmarc(<span class="s">"scuola.example"</span>, <span class="s">"scuola.example"</span>, <span class="s">"192.0.2.25"</span>))
+print(spf(<span class="s">"offerte-flash.example"</span>, <span class="s">"203.0.113.9"</span>),
+      dmarc(<span class="s">"scuola.example"</span>, <span class="s">"offerte-flash.example"</span>, <span class="s">"203.0.113.9"</span>))</pre>
+    <div class="stack">
+      <ol class="steps small">
+        <li>Esegui: la prima riga è la segreteria vera, la seconda quella falsa.</li>
+        <li>Alla seconda chiamata di dmarc aggiungi dom_dkim="scuola.example".</li>
+        <li>Prova spf("offerte-flash.example", "198.51.100.5") e spf("scuola.example", "203.0.113.9").</li>
+        <li>Cambia la politica della scuola in p=none e riesegui il punto 1.</li>
+      </ol>
+      <div class="check"><b>Controllo:</b> 1: «pass pass» e «pass fail, politica reject». 2: pass, perché DKIM è allineato. 3: softfail e fail. 4: «fail, politica none»: la falsa segreteria arriverebbe in casella.</div>
+    </div>
+  </div>
+  <aside class="notes">Provato offline con Python 3.13: nessuna interrogazione DNS vera, il dizionario DNS sostituisce i record. Semplificazioni da dire alla classe: lo script conosce solo ip4 e -all/~all (non include, mx, a), e usa l'allineamento stretto (domini identici); quello predefinito, relaxed, accetta anche i sottodomini dello stesso dominio. Il passo 2 sostituisce la verifica della firma DKIM, che qui diamo per riuscita. Chi finisce prima: aggiungere invii-massivi.example con «v=spf1 ip4:203.0.113.64/26 -all» e rifare l'esercizio 12; poi gestire p=quarantine.</aside>
+</section>
+
+<section class="slide lab" data-rif="15">
+  <p class="lab-tag">Compito di realtà <span class="time">· in coppia, 2 settimane</span></p>
+  <p class="liv" data-l="4">Avanzato · Compito di realtà</p>
+  <h2>Lo sportello antiphishing della polisportiva</h2>
+  <p class="small">La polisportiva inventata polisportiva.example riceve mail sospette e non ha mai configurato la posta. Preparate uno strumento che analizza le mail e un piano per il dominio. Solo mail e domini inventati, nessun invio.</p>
+  <div class="g" style="--c:3">
+    <div class="card soft">
+      <p class="tag">1 · Pratica: fate</p>
+      <p class="small">analizza.py legge un .eml e stampa: percorso dal basso, From, Return-Path e Reply-To con i loro domini, Authentication-Results, i domini dei link nel testo e un verdetto «da controllare» con i motivi. Provatelo su 6 mail scritte da voi: 3 legittime e 3 di phishing.</p>
+      <p class="tiny"><b>Rubrica (4 punti):</b> lettura corretta 1 · controlli sui domini 1 · verdetto motivato 1 · prove ripetibili 1</p>
+    </div>
+    <div class="card soft">
+      <p class="tag">2 · Scritto: documentate</p>
+      <p class="small">Due pagine per il direttivo: i record SPF, DKIM e DMARC da pubblicare, il passaggio da p=none a p=reject con le date, la regola per i bonifici, cinque segnali di phishing per i soci.</p>
+      <p class="tiny"><b>Rubrica (4 punti):</b> conoscenze 1 · analisi del caso 1 · completezza 1 · argomentazione 1</p>
+    </div>
+    <div class="card soft">
+      <p class="tag">3 · Orale: discutete</p>
+      <p class="small">5 minuti: analizzate dal vivo una mail inventata dal docente. Poi rispondete: «Il presidente chiede un bonifico urgente e la mail passa DMARC: che cosa fate?».</p>
+      <p class="tiny"><b>Rubrica (2 punti):</b> spiega le scelte 1 · ragiona sui limiti dei controlli 1</p>
+    </div>
+  </div>
+  <aside class="notes">Si parte da leggi.py; i domini dei link si estraggono con re.findall(r"https?://([^/\s]+)", corpo). Le 6 mail di prova si scrivono a mano come file .eml, con domini .example e indirizzi di documentazione; nessuna mail vera, né propria né di altri. Risposta attesa all'orale: DMARC dice solo che la mail viene da quel dominio, che potrebbe essere un sosia o un account rubato; si conferma per telefono a un numero già noto, e nessun bonifico urgente parte senza doppio controllo. Lo scritto segue i quattro indicatori della seconda prova dell'Esame di Stato. Livelli: base (6), intermedio (7-8), avanzato (9-10).</aside>
+</section>
+
+<section class="slide" data-rif="15">
+  <p class="liv" data-l="1">Base · Biglietto d'uscita</p>
+  <h2>Trascina le parole prima di uscire</h2>
+  <div class="puzzle-trascina" data-id="tpsi5-email-uscita" data-extra="alto|cifratura|Reply-To">
+    <p>Tra i server la posta viaggia con il protocollo <span class="slot" data-risposta="SMTP"></span>.</p>
+    <p>Il server che riceve la posta di un dominio è nel record <span class="slot" data-risposta="MX"></span>.</p>
+    <p>SPF controlla il dominio della <span class="slot" data-risposta="busta"></span>.</p>
+    <p>DKIM aggiunge alla mail una <span class="slot" data-risposta="firma"></span>.</p>
+    <p>DMARC controlla l'allineamento con il <span class="slot" data-risposta="From"></span>.</p>
+    <p>Le righe Received si leggono dal <span class="slot" data-risposta="basso"></span>.</p>
+  </div>
+  <div class="timer" data-min="3"></div>
+  <aside class="notes">Tre minuti. Distrattori: alto (il verso sbagliato degli header), cifratura (DKIM firma, non cifra), Reply-To (non lo controlla nessuno dei tre).</aside>
+</section>
+
+<script src="percorso.js"></script>
+</body>
+</html>

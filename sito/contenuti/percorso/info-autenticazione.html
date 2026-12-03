@@ -1,0 +1,441 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Autenticazione e firma digitale · Novaula</title>
+<link rel="stylesheet" href="percorso.css">
+</head>
+<body data-accent="viola" data-esercizi="info-autenticazione-esercizi.html">
+
+<section class="slide cover">
+  <p class="kicker">Informatica · Reti e sicurezza · Lezione 32</p>
+  <h1>Autenticazione e firma digitale</h1>
+  <div class="g" style="--c:2;gap:40px;max-width:1500px">
+    <p class="lead">Come fa un sito a sapere che sei proprio tu, senza conservare la tua password? E come si firma un contratto senza penna? Le due chiavi della lezione scorsa servono anche a questo.</p>
+    <div class="card" style="background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.12);color:var(--night-ink)">
+      <p class="tag" style="color:var(--hl)">Alla fine della lezione saprai</p>
+      <ul class="points small">
+        <li>distinguere identificazione, autenticazione e autorizzazione</li>
+        <li>riconoscere i tre fattori e una vera verifica in due passaggi</li>
+        <li>spiegare perché un sito salva l'impronta e non la password</li>
+        <li>descrivere come si firma e si verifica un documento digitale</li>
+        <li>dire a che cosa servono certificato, marca temporale e PEC</li>
+      </ul>
+    </div>
+  </div>
+  <aside class="notes">Durata: 3 ore più gli esercizi a parte (i laboratori chiedono altre 2 ore). Copre due lezioni del programma classico: «L'autenticazione dell'utente» (fattori, hash, codici a tempo, SPID e CIE) e «Firma elettronica e certificati digitali» (firma digitale, eIDAS, certificato, marca temporale, PEC). Divisione consigliata: ora 1 slide 2-7 (autenticazione e impronte); ora 2 slide 8-12 (codici a tempo, SPID, firma); ora 3 slide 13-18 (certificato, eIDAS, marca temporale e PEC, futuro, errori). Il calcolo dei tempi di forza bruta è già nella lezione 31 e non si ripete. Laboratori: Python (IDLE o OnlineGDB), PowerShell di Windows, LibreOffice; nessuna password vera, nessun account.</aside>
+</section>
+
+<section class="slide">
+  <div class="head"><p class="kicker">Da dove ripartiamo</p><h2>Abbiamo visto come si nasconde un messaggio: oggi vediamo come si dimostra chi sei e chi ha scritto</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1.1fr 1fr">
+    <table class="data compact">
+      <tr><th>Già visto</th><th>Oggi serve per</th></tr>
+      <tr><td>Password lunghe e uniche (lezione 31)</td><td>capire perché i siti salvano l'impronta</td></tr>
+      <tr><td>Chiave pubblica e chiave privata (lezione 31)</td><td>firmare e verificare un documento</td></tr>
+      <tr><td>Il certificato del lucchetto HTTPS (lezione 31)</td><td>capire chi garantisce una chiave pubblica</td></tr>
+      <tr><td>Funzioni, while e resto % in Python (lezioni 26-28)</td><td>il login con l'impronta e la firma giocattolo</td></tr>
+    </table>
+    <div class="col">
+      <div class="def" data-label="Autenticità">Sapere con certezza chi ha scritto un messaggio o chi sta usando un account. Nella lezione 31 era la quarta proprietà della sicurezza.</div>
+      <div class="callout small">Oggi due domande: <b>come dimostro di essere io</b> quando entro in un account, e <b>come dimostro di aver scritto io</b> un documento.</div>
+    </div>
+  </div>
+  <aside class="notes">Domanda guida: se qualcuno ruba il database di un sito, che cosa trova? La risposta giusta (impronte, non password) arriva alla slide 5. Ricordare la regola della lezione 31: per mandare un segreto a Marco si usa la sua chiave pubblica. Oggi la stessa coppia di chiavi viene usata al contrario, per firmare.</aside>
+</section>
+
+<section class="slide" data-es="2">
+  <div class="head"><p class="kicker">Tre parole diverse</p><h2>Prima dici chi sei, poi lo dimostri, poi il sistema decide che cosa puoi fare</h2></div>
+  <div class="flow" style="gap:30px;font-size:23px">
+    <div class="card soft"><b>1 · Identificazione</b><span>dichiari chi sei: il nome utente m.bianchi</span></div>
+    <div class="card fill"><b>2 · Autenticazione</b><span>lo dimostri: password, codice, impronta del dito</span></div>
+    <div class="card"><b>3 · Autorizzazione</b><span>il sistema decide che cosa puoi fare: leggere i voti sì, cambiarli no</span></div>
+  </div>
+  <div class="g" style="--c:2">
+    <div class="esempio">
+      <p class="es-tit">Al cinema</p>
+      <ol>
+        <li>Dici il tuo nome alla cassa: identificazione.</li>
+        <li>Mostri la carta d'identità per dimostrare la tua età: autenticazione.</li>
+        <li>Il biglietto ti fa entrare in sala 3, non in sala 5: autorizzazione.</li>
+      </ol>
+      <p class="es-ris">tre passi diversi, spesso fatti in pochi secondi</p>
+    </div>
+    <div class="callout">Nel registro elettronico tu e il docente vi <b>autenticate</b> allo stesso modo, ma siete <b>autorizzati</b> a fare cose diverse.</div>
+  </div>
+  <aside class="notes">Errore più comune: confondere autenticazione e autorizzazione. Altri esempi da far trovare: il Wi-Fi della scuola (nome e password; poi alcuni siti sono bloccati), la console di casa con il profilo dei genitori. Il nome utente da solo non dimostra nulla: è pubblico. Esercizio 2.</aside>
+</section>
+
+<section class="slide" data-es="3, 4, 14">
+  <div class="head"><p class="kicker">I fattori di autenticazione</p><h2>Per dimostrare chi sei hai tre strade: qualcosa che sai, che hai, che sei</h2></div>
+  <div class="g" style="--c:3">
+    <div class="card"><p class="tag">Qualcosa che sai</p><p>Password, frase segreta, PIN.</p><p class="small">Si può dimenticare, o farsi rubare con un inganno.</p></div>
+    <div class="card"><p class="tag">Qualcosa che hai</p><p>Il telefono con l'app, la carta d'identità elettronica, una chiavetta di sicurezza.</p><p class="small">Si può perdere, ma serve averla in mano.</p></div>
+    <div class="card"><p class="tag">Qualcosa che sei</p><p>Impronta digitale, volto, voce.</p><p class="small">Comoda, ma non si può cambiare come una password.</p></div>
+  </div>
+  <div class="g" style="--c:2">
+    <div class="def" data-label="Autenticazione a più fattori">Usare insieme due o più fattori di <b>tipo diverso</b>: password (sai) e codice dall'app del telefono (hai). Chi ruba la password non basta a entrare.</div>
+    <div class="callout"><b>Password più domanda di sicurezza non sono due fattori</b>: sono due cose che sai, e il nome del cane si scopre spesso sui social.</div>
+  </div>
+  <aside class="notes">In inglese MFA (multi-factor authentication) o 2FA quando i fattori sono due. Lo sblocco con l'impronta del telefono di solito non manda l'impronta al sito: sblocca una chiave salvata nel dispositivo. Consiglio da dare: attivare la verifica in due passaggi sugli account importanti (email, giochi, social), con l'aiuto di un genitore. Esercizi 3 e 4.</aside>
+</section>
+
+<section class="slide" data-es="5, 19">
+  <div class="head"><p class="kicker">Sotto il cofano</p><h2>Un sito fatto bene non conserva la tua password, ma la sua impronta</h2></div>
+  <div class="flow" style="gap:30px;font-size:23px">
+    <div class="card soft"><b>Password</b><span>ciao</span></div>
+    <div class="card fill"><b>Funzione di hash</b><span>SHA-256: un calcolo a senso unico</span></div>
+    <div class="card"><b>Impronta</b><span class="mono">b133a0c0e9bee3be…</span></div>
+  </div>
+  <div class="g" style="--c:2;grid-template-columns:1fr 1.1fr">
+    <ul class="points small">
+      <li>Dalla stessa password esce <b>sempre la stessa</b> impronta.</li>
+      <li>Basta cambiare una lettera e l'impronta cambia del tutto: <span class="mono">Ciao → 25c73520…</span></li>
+      <li>Dall'impronta <b>non si torna indietro</b> alla password: non esiste una chiave.</li>
+      <li>Quando entri, il sito calcola l'impronta di ciò che scrivi e la confronta con quella salvata.</li>
+    </ul>
+    <div class="esempio">
+      <p class="es-tit">1961-1962, la prima password e il primo furto</p>
+      <ol>
+        <li>Al MIT Fernando Corbató crea CTSS, un computer usato a turno da molti utenti, e introduce la password.</li>
+        <li>Nel 1962 un ricercatore vuole più ore di calcolo e fa stampare il file con tutte le password.</li>
+        <li>Erano salvate in chiaro: le legge tutte.</li>
+      </ol>
+      <p class="es-ris">mai conservare le password in chiaro</p>
+    </div>
+  </div>
+  <aside class="notes">Verificate con python3 (hashlib): SHA-256 di «ciao» inizia con b133a0c0e9bee3be, di «Ciao» con 25c73520e69f4bf2. Hash non è cifratura: la cifratura si inverte con la chiave, l'hash no. I siti seri aggiungono un «sale» (salt), un valore casuale diverso per ogni utente, e usano funzioni di hash lente apposta. Indizio pratico: se «Password dimenticata» ti rimanda la vecchia password, il sito la conserva in modo reversibile. Il ricercatore era Allan Scherr; Corbató ricevette il premio Turing nel 1990. Esercizi 5 e 6.</aside>
+</section>
+
+<section class="slide" data-es="6, 16">
+  <div class="head"><p class="kicker">L'impronta in Python</p><h2>Con il modulo hashlib Python calcola l'impronta SHA-256 di qualsiasi testo</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1.2fr 1fr">
+    <div class="col">
+      <pre class="code" style="font-size:23px;padding:16px 20px"><span class="k">import</span> hashlib
+
+<span class="k">def</span> impronta(testo):
+    h = hashlib.sha256(testo.encode())
+    <span class="k">return</span> h.hexdigest()
+
+<span class="k">for</span> parola <span class="k">in</span> [<span class="s">"ciao"</span>, <span class="s">"Ciao"</span>, <span class="s">"password"</span>]:
+    imp = impronta(parola)
+    print(parola, imp[:<span class="s">16</span>], len(imp))</pre>
+      <pre class="code" style="font-size:23px;padding:14px 20px">ciao b133a0c0e9bee3be 64
+Ciao 25c73520e69f4bf2 64
+password 5e884898da280471 64</pre>
+    </div>
+    <div class="col">
+      <ul class="points small">
+        <li><code>import hashlib</code> carica il modulo che sa calcolare le impronte.</li>
+        <li><code>encode()</code> trasforma il testo in byte, cioè in bit.</li>
+        <li><code>hexdigest()</code> scrive l'impronta in esadecimale.</li>
+        <li><code>imp[:16]</code> stampa solo i primi 16 caratteri.</li>
+      </ul>
+      <div class="formula">64 cifre esadecimali × 4 bit = 256 bit</div>
+      <div class="callout small">L'impronta di «password» si trova in moltissime pagine: le password comuni sono già schedate. Per questo serve il sale.</div>
+    </div>
+  </div>
+  <aside class="notes">Verificato con python3: stampa le tre righe a fianco. Ogni cifra esadecimale vale 4 bit (0-F, 16 valori): 64 × 4 = 256, il numero nel nome SHA-256. Le impronte hanno sempre 64 caratteri, che la password sia di 3 lettere o un libro intero. imp[:16] è lo slicing sulle stringhe, come sulle liste. Laboratorio 16.</aside>
+</section>
+
+<section class="slide" data-es="17">
+  <div class="head"><p class="kicker">Il login con l'impronta</p><h2>Al login si confrontano due impronte, e dopo tre errori l'account si blocca</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1.25fr 1fr">
+    <pre class="code" style="font-size:21px;padding:16px 20px"><span class="k">import</span> hashlib
+
+<span class="k">def</span> impronta(testo):
+    <span class="k">return</span> hashlib.sha256(testo.encode()).hexdigest()
+
+<span class="c"># il sito salva solo l'impronta, mai la password</span>
+salvata = impronta(<span class="s">"falco-ombrello-gelato"</span>)
+
+tentativi = <span class="s">0</span>
+<span class="k">while</span> tentativi &lt; <span class="s">3</span>:
+    pw = input(<span class="s">"Password: "</span>)
+    <span class="k">if</span> impronta(pw) == salvata:
+        print(<span class="s">"Accesso consentito"</span>)
+        <span class="k">break</span>
+    tentativi += <span class="s">1</span>
+    print(<span class="s">"Sbagliata. Tentativi rimasti:"</span>, <span class="s">3</span> - tentativi)
+<span class="k">if</span> tentativi == <span class="s">3</span>:
+    print(<span class="s">"Account bloccato"</span>)</pre>
+    <div class="col">
+      <pre class="code" style="font-size:21px;padding:14px 18px">Password: Falco-ombrello-gelato
+Sbagliata. Tentativi rimasti: 2
+Password: falco-ombrello-gelato
+Accesso consentito</pre>
+      <ul class="points small">
+        <li>Nel programma c'è solo l'impronta: chi lo legge non trova la password.</li>
+        <li>Una maiuscola diversa dà un'impronta diversa: accesso negato.</li>
+        <li>Il blocco dopo 3 tentativi ferma chi prova a indovinare online.</li>
+      </ul>
+    </div>
+  </div>
+  <aside class="notes">Verificato con python3 con tre prove: sbagliata poi giusta; tre sbagliate (stampa «Account bloccato»); maiuscola poi giusta. La passphrase falco-ombrello-gelato è inventata per l'esempio: non usarla davvero. È il while con contatore della lezione 27, con break all'uscita. Il programma è un esercizio: un sito vero aggiunge il sale e conserva le impronte in un database. Laboratorio 17.</aside>
+</section>
+
+<section class="slide" data-es="7">
+  <div class="head"><p class="kicker">I codici a tempo</p><h2>L'app e il server calcolano lo stesso codice perché hanno la stessa chiave e lo stesso orologio</h2></div>
+  <div class="flow" style="gap:30px;font-size:22px">
+    <div class="card soft"><b>Una volta sola</b><span>il sito ti mostra un codice QR con una chiave segreta</span></div>
+    <div class="card"><b>Ogni 30 secondi</b><span>app e server calcolano: chiave + ora attuale</span></div>
+    <div class="card fill"><b>Codice di 6 cifre</b><span>uguale sui due lati, anche senza internet sul telefono</span></div>
+  </div>
+  <div class="g" style="--c:2;grid-template-columns:1.25fr 1fr">
+    <pre class="code" style="font-size:19px;padding:14px 18px"><span class="k">import</span> hashlib, time
+
+CHIAVE = <span class="s">"PROVA-1D-2026"</span>    <span class="c"># segreta, uguale sui due PC</span>
+
+<span class="k">def</span> codice(chiave, finestra):
+    testo = chiave + str(finestra)
+    h = hashlib.sha256(testo.encode()).hexdigest()
+    <span class="k">return</span> int(h, <span class="s">16</span>) % <span class="s">1000000</span>
+
+finestra = int(time.time()) // <span class="s">30</span>
+print(<span class="s">"Codice:"</span>, str(codice(CHIAVE, finestra)).zfill(<span class="s">6</span>))</pre>
+    <div class="col">
+      <div class="callout">Il codice per <b>SMS</b> è comodo ma meno sicuro: il numero di telefono si può dirottare. Meglio l'app.</div>
+      <div class="callout hl">Un codice non si detta a nessuno: né all'amico, né a chi al telefono dice di essere la banca o l'assistenza.</div>
+    </div>
+  </div>
+  <aside class="notes">Il programma è una versione semplificata, fatta per capire l'idea; lo standard vero si chiama TOTP (RFC 6238, 2011) e usa HMAC invece di un hash semplice. time.time() conta i secondi dal 1° gennaio 1970 in tempo universale: due PC con l'orologio giusto ottengono la stessa finestra di 30 secondi anche in fusi orari diversi. Verificato con python3: stampa un codice di 6 cifre, diverso ogni 30 secondi. Laboratorio 17 (in coppia, due PC).</aside>
+</section>
+
+<section class="slide">
+  <div class="head"><p class="kicker">SPID e CIE</p><h2>Con SPID e CIE i cittadini italiani entrano nei servizi pubblici usando più fattori</h2></div>
+  <div class="g" style="--c:2">
+    <div class="card">
+      <p class="tag">SPID · Sistema Pubblico di Identità Digitale</p>
+      <table class="data">
+        <tr><th>Livello</th><th>Che cosa serve</th></tr>
+        <tr><td>1</td><td>nome utente e password</td></tr>
+        <tr><td>2</td><td>password più un codice o una conferma sull'app</td></tr>
+        <tr><td>3</td><td>in più un dispositivo fisico, come una smart card</td></tr>
+      </table>
+      <p>Lo rilasciano diversi gestori privati, dopo aver controllato l'identità.</p>
+    </div>
+    <div class="card">
+      <p class="tag">CIE · Carta d'Identità Elettronica</p>
+      <p>Ha un chip con un certificato. Per entrare servono la <b>carta</b> (che hai) e il suo <b>PIN</b> (che sai): l'app CieID la legge avvicinandola al telefono.</p>
+      <div class="esempio">
+        <p class="es-tit">Un servizio chiede il livello 2</p>
+        <ol>
+          <li>Scrivi nome utente e password.</li>
+          <li>Confermi con l'app sul telefono.</li>
+        </ol>
+        <p class="es-ris">due fattori di tipo diverso: sai e hai</p>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">SPID e CIE servono per esempio per l'iscrizione a scuola, il fascicolo sanitario, il registro elettronico di alcune scuole. Per i minorenni lo SPID si richiede con i genitori: non entrare nei dettagli di età e procedure, che cambiano. La lettura della CIE dal telefono usa l'NFC, la stessa tecnologia del pagamento contactless. Esercizio 4.</aside>
+</section>
+
+<section class="slide">
+  <div class="head"><p class="kicker">Perché si firma</p><h2>Una firma deve dire chi ha firmato, che il testo non è cambiato e che non si può negare</h2></div>
+  <div class="g" style="--c:3">
+    <div class="card"><p class="tag">1 · Autenticità</p><p>Sappiamo chi ha firmato.</p></div>
+    <div class="card"><p class="tag">2 · Integrità</p><p>Il documento non è cambiato dopo la firma.</p></div>
+    <div class="card"><p class="tag">3 · Non ripudio</p><p>Chi ha firmato non può dire «non sono stato io».</p></div>
+  </div>
+  <div class="g" style="--c:2">
+    <div class="esempio">
+      <p class="es-tit">Incollo in un PDF la foto della mia firma: ho firmato?</p>
+      <ol>
+        <li>Chiunque può copiare quell'immagine e incollarla altrove.</li>
+        <li>Il testo del PDF si può cambiare dopo, e la foto resta uguale.</li>
+      </ol>
+      <p class="es-ris">no: non garantisce né autenticità né integrità</p>
+    </div>
+    <div class="callout">Serve qualcosa che leghi la firma al <b>contenuto esatto</b> del file e a una chiave che ha <b>solo chi firma</b>: l'impronta e la chiave privata.</div>
+  </div>
+  <aside class="notes">La firma a penna su carta garantisce bene autenticità e non ripudio (c'è la perizia calligrafica), meno l'integrità. Su un file copiare è gratis: serve un'altra idea. Esercizio 8.</aside>
+</section>
+
+<section class="slide" data-es="8, 9, 15, 19">
+  <div class="head"><p class="kicker">Come funziona la firma digitale</p><h2>Firmare vuol dire cifrare l'impronta del documento con la propria chiave privata</h2></div>
+  <div class="flow" style="gap:30px;font-size:21px">
+    <div class="card soft"><b>Marco · documento</b><span>contratto.pdf</span></div>
+    <div class="card"><b>Impronta</b><span>SHA-256 del file</span></div>
+    <div class="card fill"><b>Firma</b><span>impronta cifrata con la chiave privata di Marco</span></div>
+  </div>
+  <div class="flow" style="gap:30px;font-size:21px">
+    <div class="card soft"><b>Anna riceve</b><span>documento, firma e certificato di Marco</span></div>
+    <div class="card"><b>Apre la firma</b><span>con la chiave pubblica di Marco</span></div>
+    <div class="card fill"><b>Confronta</b><span>con l'impronta che ricalcola lei: uguali, firma valida</span></div>
+  </div>
+  <table class="data compact">
+    <tr><th>Per…</th><th>chi lo fa usa</th><th>chi riceve usa</th></tr>
+    <tr><td>mandare un segreto (lezione 31)</td><td>la chiave pubblica del destinatario</td><td>la propria chiave privata</td></tr>
+    <tr><td>firmare</td><td>la propria chiave privata</td><td>la chiave pubblica di chi ha firmato</td></tr>
+  </table>
+  <aside class="notes">Basta cambiare una virgola e l'impronta ricalcolata non coincide più: firma non valida (integrità). Solo Marco ha la chiave privata: non può negare (non ripudio). Descrizione semplificata, valida per RSA; altri algoritmi di firma funzionano in modo diverso ma con la stessa idea. La tabella va lasciata alla lavagna: è l'errore più frequente in verifica. Esercizi 8, 9 e 14.</aside>
+</section>
+
+<section class="slide" data-es="12, 13, 18">
+  <div class="head"><p class="kicker">Una firma giocattolo</p><h2>Con numeri piccoli e il resto della divisione si vede come si firma e si verifica</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1.2fr 1fr">
+    <div class="col">
+      <pre class="code" style="font-size:21px;padding:16px 20px">N = <span class="s">33</span>           <span class="c"># numero pubblico: 3 x 11</span>
+PUBBLICA = <span class="s">3</span>     <span class="c"># la conoscono tutti</span>
+PRIVATA = <span class="s">7</span>      <span class="c"># la conosce solo Marco</span>
+
+<span class="k">def</span> firma(impronta):
+    <span class="k">return</span> pow(impronta, PRIVATA, N)
+
+<span class="k">def</span> verifica(impronta, f):
+    <span class="k">return</span> pow(f, PUBBLICA, N) == impronta
+
+f = firma(<span class="s">9</span>)
+print(<span class="s">"firma:"</span>, f)
+print(<span class="s">"vera:"</span>, verifica(<span class="s">9</span>, f))
+print(<span class="s">"falsa:"</span>, verifica(<span class="s">5</span>, f))</pre>
+      <pre class="code" style="font-size:21px;padding:12px 20px">firma: 15
+vera: True
+falsa: False</pre>
+    </div>
+    <div class="col">
+      <div class="esempio">
+        <p class="es-tit">Marco firma l'impronta 9</p>
+        <ol>
+          <li>Firma: 9 alla 7 = 4&nbsp;782&nbsp;969, resto della divisione per 33 = 15.</li>
+          <li>Anna verifica: 15 alla 3 = 3375, resto per 33 = 9.</li>
+          <li>Esce l'impronta di partenza: la firma è valida.</li>
+        </ol>
+        <p class="es-ris">un falsario che cambia l'impronta in 5 non passa</p>
+      </div>
+      <p class="small"><code>pow(a, b, n)</code> calcola a alla b e ne prende il resto per n.</p>
+    </div>
+  </div>
+  <aside class="notes">È l'algoritmo RSA (1977) con numeri minuscoli: n = 3 × 11 = 33; le chiavi 3 e 7 funzionano perché 3 × 7 = 21 dà resto 1 diviso per (3 − 1) × (11 − 1) = 20. Non spiegare il perché in prima: basta vedere che funziona. Verificati con python3: pow(9, 7, 33) = 15, pow(15, 3, 33) = 9, pow(4, 7, 33) = 16, pow(16, 3, 33) = 4. Con numeri così piccoli la chiave privata si indovina subito: quelle vere hanno centinaia di cifre. Esercizi 12, 13 e laboratorio 18.</aside>
+</section>
+
+<section class="slide">
+  <div class="head"><p class="kicker">Il certificato digitale</p><h2>Il certificato è la carta d'identità di una chiave pubblica, firmata da un'autorità</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1.15fr 1fr">
+    <table class="data">
+      <tr><th>Campo</th><th>Che cosa dice</th></tr>
+      <tr><td><b>Titolare</b></td><td>a chi appartiene la chiave</td></tr>
+      <tr><td><b>Chiave pubblica</b></td><td>la chiave per verificare le firme</td></tr>
+      <tr><td><b>Emesso da</b></td><td>l'autorità di certificazione (CA)</td></tr>
+      <tr><td><b>Validità</b></td><td>da quando a quando vale</td></tr>
+      <tr><td><b>Firma della CA</b></td><td>prova che nessuno l'ha falsificato</td></tr>
+    </table>
+    <div class="col">
+      <div class="def" data-label="Autorità di certificazione">Un ente di fiducia che controlla l'identità di una persona o di un sito e firma il suo certificato. In Italia l'elenco dei prestatori qualificati è pubblicato da AgID.</div>
+      <div class="callout">Senza certificato un truffatore potrebbe dire «questa è la chiave pubblica di Marco» e dare la sua. Il certificato del lucchetto HTTPS è dello stesso tipo.</div>
+    </div>
+  </div>
+  <aside class="notes">AgID è l'Agenzia per l'Italia Digitale. Lo standard dei certificati è X.509. Una CA può revocare un certificato prima della scadenza, per esempio se la smart card viene rubata. Catena di fiducia: il certificato del sito è firmato da una CA, il cui certificato è firmato da una CA radice già presente nel browser o nel sistema operativo. Nella lezione 31 (laboratorio 18) gli studenti hanno già aperto il certificato di un sito. Esercizio 10.</aside>
+</section>
+
+<section class="slide" data-es="10, 14">
+  <div class="head"><p class="kicker">Le regole europee</p><h2>Per il regolamento europeo eIDAS non tutte le firme elettroniche valgono uguale</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1.35fr 1fr">
+    <table class="data">
+      <tr><th>Firma</th><th>Esempio</th><th>Valore</th></tr>
+      <tr><td><b>Semplice</b></td><td>un clic su «Accetto», il nome in fondo a un modulo</td><td>lo valuta il giudice caso per caso</td></tr>
+      <tr><td><b>Avanzata</b></td><td>la firma con la penna su un tablet allo sportello</td><td>legata in modo univoco a chi firma e al documento</td></tr>
+      <tr><td><b>Qualificata</b></td><td>smart card, chiavetta USB o firma remota di un prestatore qualificato</td><td>equivale alla firma a penna in tutta l'UE</td></tr>
+    </table>
+    <div class="col">
+      <div class="card soft"><p class="tag">Dove sta la chiave privata</p><p class="small">In un <b>chip</b> (smart card o chiavetta) che si sblocca con il PIN, oppure in un server protetto: la <b>firma remota</b>, con PIN e codice sul telefono. La chiave non esce mai dal chip.</p></div>
+      <div class="callout small">In Italia la <b>firma digitale</b> è una firma qualificata basata su chiave pubblica e privata, prevista dal Codice dell'Amministrazione Digitale.</div>
+    </div>
+  </div>
+  <aside class="notes">eIDAS = electronic IDentification, Authentication and trust Services: Regolamento UE 910/2014, applicato dal 2016 in tutti gli Stati membri, aggiornato dal Regolamento UE 2024/1183 (eIDAS 2), che chiede a ogni Stato di offrire un portafoglio di identità digitale (in Italia IT-Wallet nell'app IO). Il Codice dell'Amministrazione Digitale (CAD) è il D.Lgs. 82/2005. I file firmati sono .p7m (il file originale «imbustato») oppure PDF firmati, che si aprono normalmente. Esercizio 10.</aside>
+</section>
+
+<section class="slide" data-es="11, 19">
+  <div class="head"><p class="kicker">Marca temporale e PEC</p><h2>La marca temporale prova quando, la PEC prova che un messaggio è partito ed è arrivato</h2></div>
+  <div class="g" style="--c:2">
+    <div class="col">
+      <div class="def" data-label="Marca temporale">Un ente terzo di fiducia firma l'impronta del documento insieme a data e ora. Prova che il documento esisteva così in quel momento.</div>
+      <div class="esempio">
+        <p class="es-tit">Il certificato di Marco scade nel 2028</p>
+        <ol>
+          <li>Marco firma un contratto nel 2026 e aggiunge la marca temporale.</li>
+          <li>Nel 2030 il certificato è scaduto.</li>
+          <li>La marca prova che nel 2026 il certificato era valido.</li>
+        </ol>
+        <p class="es-ris">la firma resta verificabile anche anni dopo</p>
+      </div>
+    </div>
+    <div class="col">
+      <div class="flow" style="gap:24px;font-size:20px">
+        <div class="card soft"><b>Invio</b><span>da una casella PEC</span></div>
+        <div class="card"><b>Accettazione</b><span>il gestore conferma la partenza</span></div>
+        <div class="card fill"><b>Consegna</b><span>è nella casella del destinatario</span></div>
+      </div>
+      <div class="callout">La PEC (Posta Elettronica Certificata) vale come una <b>raccomandata con ricevuta di ritorno</b>, ma solo tra due caselle PEC. Prova la consegna, non la lettura.</div>
+    </div>
+  </div>
+  <aside class="notes">Alla marca temporale si manda solo l'impronta, non il documento: il contenuto resta riservato. La PEC è regolata dal DPR 68/2005; le ricevute sono firmate digitalmente dai gestori. Imprese e professionisti devono avere una PEC; i cittadini possono indicare un domicilio digitale per ricevere le comunicazioni della pubblica amministrazione. Tranello: una PEC mandata a una casella normale parte, ma manca la ricevuta di consegna e quindi il valore legale. Esercizio 11.</aside>
+</section>
+
+<section class="slide">
+  <div class="head"><p class="kicker">Il futuro è già iniziato</p><h2>Con le passkey al sito arriva solo una chiave pubblica: un sito falso non ha niente da rubare</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1fr 1.1fr">
+    <div class="col">
+      <p class="cit">«Non c'è dubbio che, col tempo, le persone si affideranno sempre meno alle password.» <span>Bill Gates, RSA Conference, San Francisco, 2004 (traduzione)</span></p>
+      <p class="nota-ai">Alcune fotocamere e alcuni generatori di immagini con l'AI aggiungono una firma digitale (standard C2PA) che racconta come è nata l'immagine: se la ritocchi, la firma non torna più.</p>
+    </div>
+    <div class="col">
+      <div class="card"><p class="tag">Passkey</p><p>Il telefono crea una coppia di chiavi per ogni sito. La <b>privata</b> resta nel telefono e si sblocca con impronta o PIN; al sito va solo la <b>pubblica</b>.</p></div>
+      <div class="card soft"><p class="tag">Perché è più sicura</p><p>Al login il telefono firma una domanda del sito con la chiave privata. Non c'è una password da riusare, da indovinare o da scrivere su un sito falso.</p></div>
+    </div>
+  </div>
+  <aside class="notes">Originale della citazione: «There is no doubt that over time, people are going to rely less and less on passwords», riportata da CNET e altre testate nel febbraio 2004. Le passkey sono uno standard della FIDO Alliance, supportato da Apple, Google e Microsoft dal 2022. È la firma digitale della slide 11 usata per il login. C2PA = Coalition for Content Provenance and Authenticity; la firma si può anche togliere, quindi la sua assenza non prova che un'immagine sia falsa.</aside>
+</section>
+
+<section class="slide">
+  <div class="head"><p class="kicker">Attenzione</p><h2>Gli errori più comuni nelle verifiche su autenticazione e firma</h2></div>
+  <div class="errori">
+    <div class="no">Autenticazione e autorizzazione sono la stessa cosa.</div>
+    <div class="si">Autenticazione: dimostri chi sei. Autorizzazione: che cosa puoi fare.</div>
+    <div class="no">Password più domanda di sicurezza sono due fattori.</div>
+    <div class="si">Sono due cose che sai: serve un fattore di tipo diverso.</div>
+    <div class="no">Il sito conserva la password cifrata.</div>
+    <div class="si">Conserva l'impronta (hash), che non si inverte.</div>
+    <div class="no">Marco firma con la chiave pubblica di Anna.</div>
+    <div class="si">Firma con la sua chiave privata; Anna verifica con la pubblica di Marco.</div>
+    <div class="no">La foto della firma in un PDF è una firma digitale.</div>
+    <div class="si">Si copia e non protegge il testo: serve impronta + chiave privata.</div>
+    <div class="no">Una PEC a una casella normale vale come raccomandata.</div>
+    <div class="si">Vale solo tra due caselle PEC.</div>
+  </div>
+  <aside class="notes">Ripasso prima della verifica: coprire la colonna destra e far correggere. Il quarto errore viene dall'abitudine della lezione 31 (segreto con la chiave pubblica del destinatario).</aside>
+</section>
+
+<section class="slide dark" data-es="20">
+  <div class="head"><p class="kicker">Riepilogo</p><h2>Che cosa portiamo a casa</h2></div>
+  <div class="g" style="--c:2">
+    <div class="col">
+      <ul class="points">
+        <li>Identificazione, autenticazione, autorizzazione</li>
+        <li>Tre fattori: sai, hai, sei; più fattori di tipo diverso</li>
+        <li>I siti salvano l'impronta (hash), non la password</li>
+        <li>Codici a tempo: stessa chiave + stessa ora = stesso codice</li>
+        <li>Firma = impronta cifrata con la chiave privata</li>
+        <li>Certificato: lega una chiave pubblica a una persona</li>
+        <li>eIDAS: firma semplice, avanzata, qualificata; marca temporale e PEC</li>
+      </ul>
+      <div class="callout hl small"><b>In verifica:</b> riconosci i fattori, spiega perché si salva l'impronta, descrivi firma e verifica con le chiavi giuste.</div>
+    </div>
+    <dl class="glossario">
+      <dt>Autenticazione</dt><dd>dimostrare chi sei</dd>
+      <dt>Autorizzazione</dt><dd>che cosa puoi fare</dd>
+      <dt>Hash</dt><dd>impronta a senso unico</dd>
+      <dt>OTP</dt><dd>codice che vale una volta</dd>
+      <dt>Firma digitale</dt><dd>impronta + chiave privata</dd>
+      <dt>Certificato</dt><dd>carta d'identità di una chiave</dd>
+      <dt>Marca temporale</dt><dd>data e ora certe</dd>
+      <dt>PEC</dt><dd>raccomandata via email</dd>
+    </dl>
+  </div>
+  <aside class="notes">Prossima lezione: diritto d'autore e privacy. Gli esercizi sono nel file a parte: ripasso, categorie, quiz, l'impronta, l'ordine dei passi, la firma giocattolo, un programma da correggere, il lucchetto, domande da verifica, tre laboratori (impronte in Python e PowerShell, login e codice a tempo, firma giocattolo) e un compito di realtà (il notaio digitale della classe).</aside>
+</section>
+
+<script src="percorso.js"></script>
+</body>
+</html>

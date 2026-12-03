@@ -1,0 +1,435 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gli interrupt · Novaula</title>
+<link rel="stylesheet" href="percorso.css">
+</head>
+<body data-accent="verde" data-esercizi="tpsi-interrupt-esercizi.html">
+
+<section class="slide cover">
+  <p class="kicker">TPSI · Il sistema operativo · Lezione 4</p>
+  <h1>Gli interrupt</h1>
+  <div class="g" style="--c:2;gap:40px;max-width:1500px">
+    <p class="lead">Premi un tasto e la CPU, che stava facendo tutt'altro, si ferma per qualche microsecondo, ti ascolta e torna al lavoro senza perdere il filo. È un <b>interrupt</b>: il meccanismo che sveglia i processi in attesa, che permette allo scheduler di riprendersi la CPU allo scadere del quanto e che fa entrare i programmi nel kernel. Oggi lo seguiamo passo per passo.</p>
+    <div class="card" style="background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.12);color:var(--night-ink)">
+      <p class="tag" style="color:var(--hl)">Alla fine della lezione saprai</p>
+      <ul class="points small">
+        <li>confrontare polling e interrupt, con il loro costo</li>
+        <li>distinguere interrupt hardware, eccezioni e chiamate di sistema</li>
+        <li>descrivere i passi della gestione, con il vettore delle interruzioni</li>
+        <li>collegare il timer al Round Robin e calcolarne il periodo</li>
+        <li>spiegare priorità, mascheramento e NMI</li>
+        <li>osservare gli interrupt veri in Windows e in Linux</li>
+      </ul>
+    </div>
+  </div>
+  <aside class="notes">Durata: 3 ore di teoria più 2 di laboratorio, oltre agli esercizi a parte. Copre la lezione del programma classico «La gestione degli interrupt» (deck gestione-interrupt). Quarta lezione dell'unità, dopo «Processi e scheduling»: chiude i conti aperti nelle lezioni precedenti (chiamata di sistema, quanto di tempo, processo che passa da attesa a pronto). Divisione consigliata: ora 1 slide 2-6 (polling, tipi, il percorso del segnale); ora 2 slide 7-10 (passi della gestione, esempio con Java, timer, eccezioni); ora 3 slide 11-15 (priorità, routine brevi, il mouse da gioco, errori, riepilogo). Laboratori: esercizi 17 e 18, in sola lettura (Linux in un emulatore nel browser; Gestione dispositivi e Gestione attività su Windows). Prossima lezione del percorso: «La memoria: fisica, virtuale, a partizioni».</aside>
+</section>
+
+<section class="slide" data-es="1">
+  <div class="head"><p class="kicker">Da dove ripartiamo</p><h2>Sappiamo che lo scheduler toglie la CPU allo scadere del quanto e che il dato arrivato sveglia un processo: oggi vediamo il meccanismo</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+    <div class="col">
+      <div class="card soft">
+        <p class="tag">Che cosa sappiamo già</p>
+        <ul class="points small">
+          <li>Un programma entra nel kernel con una <b>chiamata di sistema</b>, e la CPU passa in kernel mode.</li>
+          <li>Nel <b>Round Robin</b> il processo perde la CPU allo scadere del quanto.</li>
+          <li>Un processo in <b>attesa</b> torna <b>pronto</b> quando l'evento arriva.</li>
+          <li>Nel <b>cambio di contesto</b> il kernel salva registri e program counter nel PCB.</li>
+        </ul>
+      </div>
+      <div class="card bad">
+        <p class="tag">Che cosa non sappiamo ancora</p>
+        <p class="small">Chi avvisa il kernel che il quanto è scaduto, se la CPU sta eseguendo il programma di qualcun altro? Come fa il kernel a sapere che il disco ha finito, o che hai premuto un tasto?</p>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card">
+        <p class="tag">Che cosa vediamo oggi</p>
+        <table class="data compact">
+          <tr><th>Domanda</th><th>Slide</th></tr>
+          <tr><td>Chiedere di continuo o farsi avvisare?</td><td class="mono">3-4</td></tr>
+          <tr><td>Chi può interrompere la CPU?</td><td class="mono">5-6</td></tr>
+          <tr><td>Che cosa succede dopo il segnale?</td><td class="mono">7-8</td></tr>
+          <tr><td>Come torna la CPU allo scheduler?</td><td class="mono">9</td></tr>
+          <tr><td>E se sbaglia il programma stesso?</td><td class="mono">10</td></tr>
+          <tr><td>E se arrivano tanti interrupt insieme?</td><td class="mono">11-13</td></tr>
+        </table>
+      </div>
+      <div class="callout"><b>Il filo della lezione:</b> un tasto premuto mentre un programma Java aspetta con <code>nextLine()</code>. Lo seguiamo dalla tastiera fino al ritorno del metodo.</div>
+    </div>
+  </div>
+  <aside class="notes">Collegamenti: lezione 1 (chiamate di sistema, kernel mode, istruzioni privilegiate), lezione 2 (time sharing con il timer), lezione 3 (stati, cambio di contesto, Round Robin). L'esercizio 1 ripassa la lezione 3.</aside>
+</section>
+
+<section class="slide" data-es="2, 19">
+  <div class="head"><p class="kicker">Due strategie</p><h2>Con il polling la CPU chiede di continuo «c'è qualcosa?»; con l'interrupt è il dispositivo ad avvisarla quando serve</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+    <div class="col">
+      <div class="def" data-label="Polling"><b>Controllo periodico</b>: la CPU interroga il dispositivo a intervalli regolari per sapere se ha qualcosa di nuovo.</div>
+      <div class="def" data-label="Interrupt"><b>Un segnale</b> che interrompe la CPU per farle eseguire una routine del kernel, quando succede un evento.</div>
+      <table class="data compact">
+        <tr><th></th><th>Polling</th><th>Interrupt</th></tr>
+        <tr><td>Chi prende l'iniziativa</td><td>la CPU</td><td>il dispositivo</td></tr>
+        <tr><td>Con eventi rari</td><td>tanti controlli inutili</td><td>lavoro solo quando serve</td></tr>
+        <tr><td>Con eventi continui</td><td>costo fisso, prevedibile</td><td>un'interruzione dopo l'altra</td></tr>
+      </table>
+    </div>
+    <div class="col">
+      <div class="card">
+        <p class="tag">Aspetti un pacco «in giornata»</p>
+        <p class="small"><b>Polling</b>: vai ad aprire la porta ogni 10 minuti per vedere se c'è il corriere. <b>Interrupt</b>: fai altro, e quando suona il campanello vai ad aprire.</p>
+      </div>
+      <div class="card">
+        <p class="tag">Sul telefono</p>
+        <p class="small">Aprire l'app ogni minuto per vedere se è arrivato un messaggio è polling. La <b>notifica</b> che arriva da sola è l'idea dell'interrupt.</p>
+      </div>
+      <div class="callout small">Il campanello conviene se il corriere passa una volta. Se ogni minuto arriva un pacco, tanto vale stare alla porta: anche i computer usano tutte e due le strategie.</div>
+    </div>
+  </div>
+  <aside class="notes">Il termine «interrupt» si usa anche in italiano; i libri parlano anche di «interruzioni». La notifica del telefono è un'analogia: dietro c'è un servizio che tiene aperta una connessione, ma per chi usa il telefono l'effetto è quello di un avviso che arriva da solo. Il polling non è sempre sbagliato: lo vediamo con i numeri nella slide 4. Esercizio 2; il compito di realtà (esercizio 19) confronta le due strategie in una pagina web.</aside>
+</section>
+
+<section class="slide" data-es="13">
+  <div class="head"><p class="kicker">Esempio svolto</p><h2>Per la tastiera vince l'interrupt, per una rete sotto carico vince il polling: decidono i numeri</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+    <div class="esempio">
+      <p class="es-tit">La tastiera: 5 tasti al secondo</p>
+      <ol>
+        <li><b>Polling a 1000 Hz</b>: 1000 controlli al secondo, 5 trovano un tasto. Inutili: 995, cioè il <b>99,5%</b>.</li>
+        <li>Se ogni controllo costa 1 µs: 1000 × 1 µs = 1 ms al secondo, lo <b>0,1%</b> della CPU, per niente.</li>
+        <li><b>Polling a 5 Hz</b>, per sprecare meno? Un tasto premuto subito dopo un controllo aspetta fino a 1 ÷ 5 = <b>200 ms</b>: si nota.</li>
+        <li><b>Interrupt</b>: 5 interruzioni al secondo, ognuna appena premi.</li>
+      </ol>
+      <p class="es-ris">Eventi rari e irregolari: interrupt</p>
+    </div>
+    <div class="esempio">
+      <p class="es-tit">La scheda di rete: 1 milione di pacchetti al secondo</p>
+      <ol>
+        <li>Un interrupt per pacchetto, ognuno da 2 µs: 1&nbsp;000&nbsp;000 × 2 µs = <b>2 s di lavoro ogni secondo</b>.</li>
+        <li>È il <b>200%</b> di un core: la CPU non farebbe altro e non basterebbe.</li>
+        <li>Soluzione di Linux: al primo pacchetto arriva un interrupt, poi il driver <b>spegne</b> gli interrupt e legge i pacchetti a blocchi, in polling.</li>
+        <li>Quando il traffico cala, riaccende gli interrupt.</li>
+      </ol>
+      <p class="es-ris">Eventi continui: polling, ma solo finché servono</p>
+    </div>
+  </div>
+  <aside class="notes">I costi di 1 µs per controllo e 2 µs per interrupt sono ordini di grandezza ragionevoli, scelti per fare i conti; contano le proporzioni. Il meccanismo di Linux per la rete si chiama NAPI ed è in uso dai primi anni Duemila. Altro caso di polling sensato: un videogioco legge lo stato dei tasti a ogni fotogramma, perché deve comunque ridisegnare lo schermo 60 volte al secondo. Esercizio 13 (carico degli interrupt); il compito di realtà misura lo stesso confronto in una pagina web.</aside>
+</section>
+
+<section class="slide" data-es="3, 4">
+  <div class="head"><p class="kicker">I tipi</p><h2>A interrompere la CPU possono essere un dispositivo, la CPU stessa per un errore, o il programma che chiede un servizio</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr)">
+    <table class="data compact">
+      <tr><th>Tipo</th><th>Chi lo genera</th><th>Quando arriva</th><th>Esempi</th></tr>
+      <tr><td><b>Interrupt hardware</b></td><td>un dispositivo esterno alla CPU</td><td><b>asincrono</b>: in qualunque momento</td><td>tasto, mouse, pacchetto di rete, disco che ha finito, timer</td></tr>
+      <tr><td><b>Eccezione</b></td><td>la CPU, mentre esegue un'istruzione</td><td><b>sincrona</b>: sempre alla stessa istruzione</td><td>divisione intera per zero, memoria vietata, istruzione privilegiata in user mode</td></tr>
+      <tr><td><b>Chiamata di sistema</b></td><td>il programma, con un'istruzione apposita</td><td><b>sincrona</b>: quando il programma la esegue</td><td>apri un file, leggi la tastiera, crea un processo</td></tr>
+    </table>
+    <div class="col">
+      <div class="callout small">Eccezioni e chiamate di sistema si dicono anche <b>interrupt software</b>: nascono da un'istruzione, non da un dispositivo.</div>
+      <div class="card">
+        <p class="tag">Che cosa hanno in comune</p>
+        <p class="small">In tutti e tre i casi la CPU <b>salva lo stato</b>, passa in <b>kernel mode</b> e salta a una routine scelta dal kernel. È l'unica porta d'ingresso controllata nel kernel.</p>
+      </div>
+      <div class="card soft"><p class="tag">Asincrono o sincrono?</p><p class="small">Se riesegui lo stesso programma con gli stessi dati, l'eccezione arriva sempre allo stesso punto; il tasto no.</p></div>
+    </div>
+  </div>
+  <aside class="notes">Collegamento con la lezione 1: l'istruzione privilegiata eseguita in user mode (HLT) genera un'eccezione, e la chiamata di sistema è l'ingresso «su invito» nel kernel. Sui processori x86 Linux usava per le chiamate di sistema l'istruzione int 0x80, cioè un vero interrupt software numero 128; oggi si usa l'istruzione dedicata syscall, più veloce, ma il principio è lo stesso. Esercizi 3 (abbina evento e tipo) e 4 (sincrono o asincrono).</aside>
+</section>
+
+<section class="slide" data-es="6">
+  <div class="head"><p class="kicker">Il percorso del segnale</p><h2>Ogni dispositivo avvisa il controller degli interrupt, che passa alla CPU un numero: il numero dice quale routine eseguire</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr)">
+    <svg viewBox="0 0 900 450" style="width:100%;max-width:900px;background:#fff;border:2px solid var(--line);border-radius:16px" role="img" aria-label="Tastiera, scheda di rete, disco e timer mandano una richiesta al controller degli interrupt, che passa alla CPU il numero del vettore">
+      <defs><marker id="tpsi-interrupt-fr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="#374151"/></marker></defs>
+      <g font-family="Verdana, Arial, sans-serif">
+        <g font-size="23" font-weight="700" fill="#0b5d8f" text-anchor="middle">
+          <rect x="15" y="22" width="235" height="76" rx="12" fill="#dcefff" stroke="#0b5d8f" stroke-width="2.5"/><text x="132" y="68">Tastiera</text>
+          <rect x="15" y="127" width="235" height="76" rx="12" fill="#dcefff" stroke="#0b5d8f" stroke-width="2.5"/><text x="132" y="173">Scheda di rete</text>
+          <rect x="15" y="232" width="235" height="76" rx="12" fill="#dcefff" stroke="#0b5d8f" stroke-width="2.5"/><text x="132" y="278">Disco</text>
+          <rect x="15" y="337" width="235" height="76" rx="12" fill="#fff4e0" stroke="#9a5b00" stroke-width="2.5"/><text x="132" y="383" fill="#9a5b00">Timer</text>
+        </g>
+        <rect x="330" y="135" width="260" height="170" rx="14" fill="#eef0f2" stroke="#374151" stroke-width="2.5"/>
+        <text x="460" y="195" text-anchor="middle" font-size="23" font-weight="700" fill="#374151">Controller</text>
+        <text x="460" y="228" text-anchor="middle" font-size="23" font-weight="700" fill="#374151">degli interrupt</text>
+        <text x="460" y="266" text-anchor="middle" font-size="19" fill="#4b5563">sceglie per priorità</text>
+        <rect x="690" y="130" width="200" height="180" rx="14" fill="#11845f" stroke="#0b5e43" stroke-width="3"/>
+        <text x="790" y="186" text-anchor="middle" font-size="32" font-weight="700" fill="#fff">CPU</text>
+        <text x="790" y="226" text-anchor="middle" font-size="20" fill="#fff">salta alla</text>
+        <text x="790" y="254" text-anchor="middle" font-size="20" fill="#fff">routine</text>
+        <text x="790" y="282" text-anchor="middle" font-size="20" fill="#fff">del vettore n</text>
+        <g stroke="#374151" stroke-width="2.5" fill="none" marker-end="url(#tpsi-interrupt-fr)">
+          <path d="M252 60 L 328 180"/>
+          <path d="M252 165 L 328 205"/>
+          <path d="M252 270 L 328 235"/>
+          <path d="M252 375 L 328 262"/>
+          <path d="M592 220 L 688 220"/>
+        </g>
+        <text x="300" y="92" font-size="20" fill="#374151">IRQ</text>
+        <text x="640" y="204" text-anchor="middle" font-size="18" fill="#374151">numero n</text>
+      </g>
+    </svg>
+    <div class="col">
+      <div class="def" data-label="IRQ"><b>Interrupt request</b>: la richiesta di interrupt che un dispositivo manda al controller.</div>
+      <table class="data compact">
+        <tr><th>Vettore (x86)</th><th>Che cosa segnala</th></tr>
+        <tr><td class="mono">0</td><td>divisione intera per zero</td></tr>
+        <tr><td class="mono">6</td><td>istruzione non valida</td></tr>
+        <tr><td class="mono">13</td><td>violazione di protezione</td></tr>
+        <tr><td class="mono">14</td><td>page fault: pagina non in RAM</td></tr>
+        <tr><td class="mono">32-255</td><td>dispositivi, timer, usi del sistema</td></tr>
+      </table>
+    </div>
+  </div>
+  <aside class="notes">Sui PC il controller è l'APIC (Advanced Programmable Interrupt Controller): un pezzo in ogni core e uno per gli ingressi. Molti dispositivi PCI Express non usano più una linea fisica, ma scrivono un messaggio in un indirizzo di memoria speciale (MSI, Message Signaled Interrupts): in Gestione dispositivi compaiono con numeri molto alti o negativi. Su x86 la tabella ha 256 voci; le prime 32 sono riservate alle eccezioni del processore. Il numero 14, page fault, lo ritroveremo nella lezione sulla memoria virtuale. Esercizio 6.</aside>
+</section>
+
+<section class="slide" data-es="5">
+  <div class="head"><p class="kicker">La gestione</p><h2>La CPU finisce l'istruzione in corso, salva lo stato, esegue la routine indicata dal vettore e poi riprende</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+    <div class="card">
+      <p class="tag">In sei passi</p>
+      <ol class="small" style="margin:0;padding-left:30px;display:flex;flex-direction:column;gap:10px;font-size:26px">
+        <li>Il dispositivo invia una richiesta di interrupt (<b>IRQ</b>).</li>
+        <li>La CPU <b>termina l'istruzione</b> in corso: non si ferma a metà.</li>
+        <li><b>Salva</b> program counter e registri, passa in <b>kernel mode</b>.</li>
+        <li>Con il numero, cerca la routine nel <b>vettore delle interruzioni</b>.</li>
+        <li>Esegue la <b>routine di servizio</b> (ISR).</li>
+        <li><b>Ripristina</b> lo stato e torna in user mode: il programma riprende.</li>
+      </ol>
+    </div>
+    <div class="col">
+      <div class="def" data-label="Vettore delle interruzioni"><b>Una tabella in memoria</b>: per ogni numero di interrupt, l'indirizzo della routine che lo gestisce. Come l'indice di una rubrica.</div>
+      <div class="def" data-label="ISR"><b>Interrupt Service Routine</b>: la routine di servizio, codice del kernel o di un driver che risponde a quell'interrupt.</div>
+      <div class="callout small"><b>Al passo 6 non è detto</b> che riprenda lo stesso processo: se l'interrupt era il timer, o ha svegliato un processo più importante, lo scheduler può fare un <b>cambio di contesto</b>.</div>
+    </div>
+  </div>
+  <aside class="notes">Riprendere l'analogia di Tanenbaum della lezione 3: il cuoco interrotto dal figlio punto da un'ape segna a che punto della ricetta era (salvataggio dello stato), prende il manuale di pronto soccorso (la routine di servizio, trovata con l'indice: il vettore), poi torna alla torta dal punto segnato (ripristino). Il vettore lo prepara il kernel all'avvio, e un programma in user mode non lo può modificare: altrimenti chiunque potrebbe far eseguire il proprio codice in kernel mode. Tutta la sequenza dura pochi microsecondi. Esercizio 5.</aside>
+</section>
+
+<section class="slide" data-es="7">
+  <div class="head"><p class="kicker">Esempio svolto</p><h2>Dal tasto premuto al ritorno di nextLine(): due interrupt, un processo che dorme e uno scheduler che lo sveglia</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr)">
+    <div class="esempio">
+      <p class="es-tit">Il programma Java aspetta una riga</p>
+      <ol>
+        <li><code>sc.nextLine()</code>: la JVM chiede al kernel di leggere dalla tastiera, con una <b>chiamata di sistema</b>.</li>
+        <li>Nel buffer non c'è ancora niente: il processo passa in <b>attesa</b>, e lo scheduler dà la CPU a un altro.</li>
+        <li>Premi «c»: la tastiera manda un <b>interrupt hardware</b>. La CPU finisce l'istruzione dell'altro processo e salva il suo stato.</li>
+        <li>La <b>routine</b> della tastiera legge il codice del tasto e lo mette nel buffer; poi l'altro processo riprende.</li>
+        <li>Premi Invio: un altro interrupt, e ora la riga è completa. Il kernel rimette Java tra i <b>pronti</b>.</li>
+        <li>Quando lo scheduler sceglie Java, la chiamata ritorna e <code>nextLine()</code> restituisce «c».</li>
+      </ol>
+      <p class="es-ris">L'interrupt non dà la CPU al processo: lo rende pronto</p>
+    </div>
+    <div class="col">
+      <table class="data compact">
+        <tr><th>Passo</th><th>Processo Java</th><th>Modalità della CPU</th></tr>
+        <tr><td class="mono">1</td><td>esecuzione</td><td>user → kernel</td></tr>
+        <tr><td class="mono">2</td><td>attesa</td><td>kernel, poi un altro processo</td></tr>
+        <tr><td class="mono">3-4</td><td>attesa</td><td>kernel per la routine, poi user</td></tr>
+        <tr><td class="mono">5</td><td>pronto</td><td>kernel</td></tr>
+        <tr><td class="mono">6</td><td>esecuzione</td><td>kernel → user</td></tr>
+      </table>
+      <div class="callout small">Mentre scrivi una riga di 20 caratteri, il processo Java resta in attesa per secondi: la CPU, intanto, lavora per tutti gli altri.</div>
+    </div>
+  </div>
+  <aside class="notes">È il filo della lezione e mette insieme le tre lezioni precedenti: chiamata di sistema (lezione 1), stati del processo (lezione 3), interrupt (oggi). Semplificazione onesta: in un terminale il kernel tiene la riga in un buffer e la consegna al programma solo quando arriva Invio (modalità «a righe»); per questo il processo non si sveglia a ogni tasto. Sui PC moderni la tastiera USB non manda direttamente l'interrupt: è il controller USB a interrogarla e poi a interrompere la CPU (lo vediamo nella slide 13). Esercizio 7: lo stesso percorso da completare.</aside>
+</section>
+
+<section class="slide" data-es="8, 9, 17">
+  <div class="head"><p class="kicker">Il timer</p><h2>Il timer interrompe la CPU a intervalli fissi: è la sveglia che riporta il controllo allo scheduler e rende possibile il Round Robin</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+    <div class="col">
+      <div class="formula" style="font-size:30px"><small>periodo del timer</small>periodo = 1 ÷ frequenza</div>
+      <table class="data compact">
+        <tr><th>Frequenza</th><th>Un interrupt ogni</th><th>Dove</th></tr>
+        <tr><td class="mono">1000 Hz</td><td class="mono">1 ms</td><td>Linux, alcune configurazioni</td></tr>
+        <tr><td class="mono">250 Hz</td><td class="mono">4 ms</td><td>Linux, molte distribuzioni</td></tr>
+        <tr><td class="mono">100 Hz</td><td class="mono">10 ms</td><td>Linux, server e sistemi vecchi</td></tr>
+        <tr><td class="mono">64 Hz</td><td class="mono">15,625 ms</td><td>Windows, valore predefinito</td></tr>
+      </table>
+      <div class="callout small">Un quanto di 20 ms con un timer a 250 Hz dura 20 ÷ 4 = <b>5 interrupt</b> del timer.</div>
+    </div>
+    <div class="col">
+      <div class="card bad">
+        <p class="tag">Senza timer</p>
+        <p class="small">Un processo che non chiede mai I/O, per esempio un ciclo infinito, terrebbe la CPU <b>per sempre</b>: il kernel non avrebbe modo di riprendersela. Così funzionavano Windows 3.1 e il Mac OS classico: un programma bloccato bloccava tutto il computer.</p>
+      </div>
+      <div class="card">
+        <p class="tag">Con il timer</p>
+        <p class="small">A ogni interrupt del timer la routine aggiorna l'orologio, conta il tempo usato dal processo e, se il quanto è finito, chiama lo scheduler: <b>prelazione</b>.</p>
+      </div>
+      <div class="card soft"><p class="tag">Per risparmiare batteria</p><p class="small">I sistemi moderni sospendono il timer quando la CPU non ha niente da fare, e lo programmano solo per il prossimo evento utile.</p></div>
+    </div>
+  </div>
+  <aside class="notes">1 ÷ 64 = 0,015625 s = 15,625 ms: è il periodo predefinito dell'orologio di sistema di Windows; i programmi possono chiedere una risoluzione più fine, per esempio per l'audio o i giochi. Linux si compila con una frequenza scelta tra 100, 250, 300 e 1000 Hz. Il sistema che sospende il timer a CPU ferma si dice «tickless». Lo scheduling in cui sono i programmi a cedere la CPU di loro volontà si chiama cooperativo, ed era quello di Windows 3.1 e del Mac OS fino alla versione 9. Il laboratorio dell'esercizio 17 misura la frequenza del timer di un Linux nel browser. Esercizi 8 e 9.</aside>
+</section>
+
+<section class="slide" data-es="10, 11">
+  <div class="head"><p class="kicker">Le eccezioni</p><h2>Un'eccezione la genera la CPU durante un'istruzione: a volte è un errore del programma, a volte è lavoro normale del kernel</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+    <div class="col">
+      <div class="card bad">
+        <p class="tag">Un errore: divisione intera per zero</p>
+        <pre class="code" style="font-size:22px;padding:12px 18px"><span class="k">int</span> a = <span class="s">10</span>, b = <span class="s">0</span>;
+<span class="k">int</span> c = a / b;     <span class="c">// ArithmeticException</span>
+<span class="k">double</span> d = <span class="s">10.0</span> / <span class="s">0</span>; <span class="c">// Infinity, nessun errore</span></pre>
+        <p class="small">Tra interi la CPU genera un'eccezione e il kernel, di solito, chiude il processo; la JVM la trasforma in <code>ArithmeticException</code>. In virgola mobile lo standard IEEE 754 dà infinito.</p>
+      </div>
+      <div class="card bad"><p class="tag">Un errore: memoria vietata</p><p class="small">Il programma legge un indirizzo che non è suo: violazione di protezione, il kernel chiude il processo. In kernel mode lo stesso errore ferma il computer (il caso CrowdStrike).</p></div>
+    </div>
+    <div class="col">
+      <div class="card">
+        <p class="tag">Lavoro normale: il page fault</p>
+        <p class="small">Il programma usa una parte della sua memoria che in quel momento è sul disco. La CPU genera un'eccezione, il kernel <b>carica la pagina</b> in RAM e fa ripetere l'istruzione. Il programma non se ne accorge.</p>
+      </div>
+      <table class="data compact">
+        <tr><th>Eccezione</th><th>Che cosa fa il kernel</th></tr>
+        <tr><td>divisione intera per zero</td><td>chiude il processo, o lo avvisa</td></tr>
+        <tr><td>istruzione privilegiata in user mode</td><td>chiude il processo</td></tr>
+        <tr><td>memoria vietata</td><td>chiude il processo</td></tr>
+        <tr><td>page fault</td><td>carica la pagina e riprende</td></tr>
+      </table>
+    </div>
+  </div>
+  <aside class="notes">Il compilatore Java si accorge della divisione per zero solo se il divisore è una costante; se arriva da un input, l'errore si vede solo in esecuzione. Su x86 la divisione intera per zero è l'eccezione numero 0 (divide error); la violazione di protezione è la 13, il page fault la 14. In Windows i page fault si contano in Gestione attività, scheda Dettagli, colonna «Errori di pagina»: sono migliaia anche per programmi che funzionano benissimo, perché quasi tutti sono normali. I debugger dei programmi nativi usano un'eccezione apposita (breakpoint, numero 3) per fermare il programma su una riga: collegamento con la lezione sul debugger. Esercizi 10 e 11.</aside>
+</section>
+
+<section class="slide" data-es="12">
+  <div class="head"><p class="kicker">Più interrupt insieme</p><h2>Quando arrivano più interrupt, passa prima il più importante; il kernel può rimandare quelli che si possono rimandare, ma non tutti</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+    <div class="col">
+      <table class="data compact">
+        <tr><th>Meccanismo</th><th>Che cosa vuol dire</th></tr>
+        <tr><td><b>Priorità</b></td><td>ogni interrupt ha un livello: un guasto conta più di un tasto</td></tr>
+        <tr><td><b>Annidamento</b></td><td>un interrupt più importante può interrompere la routine di uno meno importante</td></tr>
+        <tr><td><b>Mascheramento</b></td><td>il kernel spegne per un istante gli interrupt mascherabili, nei pezzi di codice delicati</td></tr>
+        <tr><td><b>NMI</b></td><td>interrupt non mascherabile: guasti gravi, come un errore della memoria; non si può ignorare</td></tr>
+      </table>
+      <div class="callout small">Spegnere gli interrupt è un'<b>istruzione privilegiata</b>: in user mode non si può, altrimenti un programma potrebbe tenersi la CPU per sempre.</div>
+    </div>
+    <div class="col">
+      <div class="card">
+        <p class="tag">20 luglio 1969: l'allarme 1202 dell'Apollo 11</p>
+        <p class="small">Durante la discesa sulla Luna il computer di bordo riceve più lavoro di quanto possa svolgere: il radar per il rientro in orbita, lasciato acceso, gli ruba tempo. Il software, costruito sulle <b>priorità</b>, riparte tenendo solo i compiti necessari all'atterraggio.</p>
+      </div>
+      <p class="cit">«Sono sovraccarico di compiti, più di quanti dovrei svolgere ora, e terrò solo quelli più importanti.» <span>Margaret Hamilton, spiegando l'allarme, Datamation, 1971</span></p>
+    </div>
+  </div>
+  <aside class="notes">La frase è nella lettera di Margaret Hamilton «Computer Got Loaded», pubblicata su Datamation nel marzo 1971: l'allarme significava per l'astronauta «I'm overloaded with more tasks than I should be doing at this time and I'm going to keep only the more important tasks»; traduzione nostra. Hamilton dirigeva al MIT lo sviluppo del software di bordo dell'Apollo. Il radar di rendezvous, in una configurazione degli interruttori prevista dalla procedura, rubava cicli alla CPU (cycle stealing); il controllo missione rispose che si poteva proseguire, e Armstrong e Aldrin atterrarono. Più che un problema di interrupt in senso stretto è un esempio di sovraccarico gestito con le priorità: va raccontato così. Nel 2016 Hamilton ha ricevuto la Medaglia presidenziale della libertà. Esercizio 12.</aside>
+</section>
+
+<section class="slide" data-es="13, 18">
+  <div class="head"><p class="kicker">Routine brevi</p><h2>Una routine di servizio deve durare pochissimo: fa solo l'indispensabile e rimanda il resto a dopo, con gli interrupt di nuovo attivi</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+    <div class="col">
+      <div class="g" style="--c:2">
+        <div class="card"><p class="tag">Subito, nella routine</p><p class="small">Prende il dato dal dispositivo, lo mette in un buffer, avvisa che c'è lavoro da fare. Pochi microsecondi.</p></div>
+        <div class="card soft"><p class="tag">Dopo, rimandato</p><p class="small">Elabora il dato, sveglia il processo che lo aspetta. In Windows si chiama <b>DPC</b>, in Linux <b>bottom half</b>.</p></div>
+      </div>
+      <div class="formula" style="font-size:28px"><small>quota di CPU spesa negli interrupt</small>interrupt al secondo × durata della routine</div>
+      <div class="callout small">2000 interrupt al secondo × 50 µs = 100&nbsp;000 µs = 0,1 s ogni secondo: il <b>10%</b> della CPU solo per rispondere.</div>
+    </div>
+    <div class="col">
+      <div class="card">
+        <p class="tag">Vederlo su Windows</p>
+        <p class="small">In <b>Gestione attività</b>, scheda Processi, c'è la riga <b>Interrupt di sistema</b>. Non è un vero processo: è il tempo che la CPU passa nelle routine e nelle DPC. A PC fermo di solito resta <b>sotto l'1%</b>.</p>
+      </div>
+      <div class="card bad">
+        <p class="tag">Un caso di diagnosi vera</p>
+        <p class="small">Interrupt di sistema fisso al 10% con il PC fermo: quasi sempre un <b>driver</b> o un dispositivo difettoso che genera interrupt di continuo. Si cerca aggiornando o scollegando un dispositivo alla volta.</p>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">La divisione in due parti tiene breve il tempo con gli interrupt spenti: mentre la routine gira, gli altri eventi (anche più importanti, se non c'è annidamento) aspettano. In Linux il lavoro rimandato prende forme diverse (softirq, tasklet, workqueue): basta il nome generale «bottom half». La diagnosi del driver difettoso è un'attività da tecnico: a scuola si osserva soltanto, non si scollega né si aggiorna nulla. Esercizio 13; il laboratorio dell'esercizio 18 osserva Interrupt di sistema.</aside>
+</section>
+
+<section class="slide" data-es="14">
+  <div class="head"><p class="kicker">Esempio svolto · caso nuovo</p><h2>Il mouse da gioco «a 1000 Hz»: la CPU non lo interroga, lo fa il controller USB, che poi la interrompe</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr)">
+    <div class="esempio">
+      <p class="es-tit">Quanto ritardo aggiunge il mouse?</p>
+      <ol>
+        <li>Il <b>controller USB</b> interroga il mouse a intervalli fissi: è polling, ma lo fa l'hardware, non la CPU.</li>
+        <li>A <b>125 Hz</b> un movimento può aspettare fino a 1 ÷ 125 = <b>8 ms</b> prima di essere letto.</li>
+        <li>A <b>1000 Hz</b>: fino a 1 ms. Alcuni mouse arrivano a <b>8000 Hz</b>: 0,125 ms.</li>
+        <li>Quando ha un dato nuovo, il controller manda un <b>interrupt</b> alla CPU: al massimo 1000 al secondo.</li>
+        <li>Costo: 1000 × 2 µs = 2 ms ogni secondo, lo <b>0,2%</b> di un core.</li>
+      </ol>
+      <p class="es-ris">Il polling lo fa un circuito che non ha altro da fare; la CPU riceve solo interrupt</p>
+    </div>
+    <div class="col">
+      <table class="data compact">
+        <tr><th>Che cosa</th><th>Frequenza</th><th>Intervallo</th></tr>
+        <tr><td>mouse da ufficio</td><td class="mono">125 Hz</td><td class="mono">8 ms</td></tr>
+        <tr><td>mouse da gioco</td><td class="mono">1000 Hz</td><td class="mono">1 ms</td></tr>
+        <tr><td>monitor da gioco</td><td class="mono">144 Hz</td><td class="mono">6,94 ms</td></tr>
+        <tr><td>monitor normale</td><td class="mono">60 Hz</td><td class="mono">16,7 ms</td></tr>
+      </table>
+      <div class="callout small">Con un monitor a 60 Hz l'immagine cambia ogni 16,7 ms: passare da 1 ms a 0,125 ms di mouse è un guadagno che quasi nessuno può vedere.</div>
+      <p class="nota-ai">«Ehi, assistente»: il telefono non tiene acceso il processore principale per ascoltarti. Un piccolo circuito a bassissimo consumo riconosce solo la parola di attivazione e, quando la sente, sveglia il resto con un interrupt.</p>
+    </div>
+  </div>
+  <aside class="notes">Caso vicino agli studenti: la «frequenza di polling» (polling rate) è scritta sulle scatole dei mouse da gioco. Nell'USB il dispositivo non può parlare per primo: è sempre il controller dell'host a chiedere, a intervalli fissati dal dispositivo. Il conto del costo usa 2 µs per interrupt, un ordine di grandezza ragionevole; i sistemi raggruppano spesso più eventi in un solo interrupt. 1 ÷ 144 = 0,00694 s. Assistente vocale: il riconoscimento della parola di attivazione gira su un processore dedicato sempre acceso che consuma pochissimo; solo dopo si attivano il processore principale e il riconoscimento completo. Esercizio 14.</aside>
+</section>
+
+<section class="slide" data-es="15">
+  <div class="head"><p class="kicker">Attenzione</p><h2>Gli errori più comuni sugli interrupt</h2></div>
+  <div class="errori">
+    <div class="no">«L'interrupt lo genera sempre un dispositivo.»</div>
+    <div class="si">Anche la CPU (eccezioni) e i programmi (chiamate di sistema).</div>
+    <div class="no">«La CPU si ferma a metà istruzione.»</div>
+    <div class="si">Finisce l'istruzione in corso, poi salva lo stato.</div>
+    <div class="no">«Dopo l'interrupt riprende sempre lo stesso processo.»</div>
+    <div class="si">Se era il timer, lo scheduler può sceglierne un altro.</div>
+    <div class="no">«L'interrupt manda subito in esecuzione chi aspettava.»</div>
+    <div class="si">Lo rende pronto; decide lo scheduler.</div>
+    <div class="no">«Il polling è sempre sbagliato.»</div>
+    <div class="si">Con eventi continui costa meno degli interrupt.</div>
+    <div class="no">«Divisione per zero: il risultato è infinito.»</div>
+    <div class="si">Solo in virgola mobile; tra interi è un'eccezione.</div>
+    <div class="no">«Page fault = errore del programma.»</div>
+    <div class="si">Di solito il kernel carica la pagina e si riparte.</div>
+    <div class="no">«Timer a 250 Hz: un interrupt ogni 250 ms.»</div>
+    <div class="si">Periodo = 1 ÷ 250 = 0,004 s = 4 ms.</div>
+  </div>
+  <aside class="notes">Ripasso prima della verifica: coprire la colonna destra e far correggere a voce. L'esercizio 15 «Trova l'errore» ne riprende alcuni in un paragrafo scritto da uno studente.</aside>
+</section>
+
+<section class="slide dark" data-es="16, 20">
+  <div class="head"><p class="kicker">Riepilogo</p><h2>Che cosa portiamo a casa</h2></div>
+  <div class="g" style="--c:2">
+    <ul class="points">
+      <li><b>Polling</b>: la CPU chiede; <b>interrupt</b>: il dispositivo avvisa</li>
+      <li>Tre tipi: hardware (asincroni), <b>eccezioni</b> e chiamate di sistema (sincroni)</li>
+      <li>Finisci l'istruzione, salva, <b>vettore</b>, routine, ripristina</li>
+      <li>Il <b>timer</b> riporta la CPU allo scheduler: periodo = 1 ÷ frequenza</li>
+      <li>Priorità, annidamento, <b>mascheramento</b>, NMI</li>
+      <li>Routine brevi; il resto si rimanda (DPC, bottom half)</li>
+      <li>Un interrupt sveglia un processo: lo rende <b>pronto</b></li>
+    </ul>
+    <div class="col">
+      <div class="callout hl small"><b>In verifica:</b> confrontare polling e interrupt con un calcolo di costo; classificare eventi in hardware, eccezioni e chiamate di sistema; descrivere i passi della gestione; calcolare il periodo del timer e quanti tick dura un quanto; spiegare mascheramento e NMI; seguire un tasto fino al programma che lo aspetta.</div>
+      <dl class="glossario">
+        <dt>Interrupt</dt><dd>segnale che fa eseguire una routine del kernel</dd>
+        <dt>Polling</dt><dd>controllo periodico di un dispositivo</dd>
+        <dt>IRQ</dt><dd>richiesta di interrupt di un dispositivo</dd>
+        <dt>ISR</dt><dd>routine di servizio dell'interrupt</dd>
+        <dt>Vettore delle interruzioni</dt><dd>tabella numero → routine</dd>
+        <dt>Eccezione</dt><dd>interrupt generato dalla CPU</dd>
+        <dt>Mascheramento</dt><dd>spegnere per un istante gli interrupt</dd>
+        <dt>NMI</dt><dd>interrupt che non si può spegnere</dd>
+      </dl>
+    </div>
+  </div>
+  <aside class="notes">Prossima lezione del percorso: «La memoria: fisica, virtuale, a partizioni», dove il page fault (eccezione 14) diventa il protagonista. Gli esercizi sono nel file a parte: costi del polling, tipi di interrupt, passi della gestione, il percorso del tasto da completare, calcoli sul timer e sul carico, il mouse da gioco, un paragrafo da correggere, domande da verifica, due laboratori in sola lettura e un compito di realtà: una pagina web che confronta polling ed eventi.</aside>
+</section>
+
+<script src="percorso.js"></script>
+</body>
+</html>

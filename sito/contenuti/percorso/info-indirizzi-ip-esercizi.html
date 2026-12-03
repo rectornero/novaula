@@ -1,0 +1,390 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Esercizi · Come si usano le reti: indirizzi IP · Novaula</title>
+<link rel="stylesheet" href="percorso.css">
+</head>
+<body data-accent="viola" data-lezione="info-indirizzi-ip.html">
+
+<section class="slide dark">
+  <div class="head"><p class="kicker">Esercizi · Come si usano le reti: indirizzi IP</p><h2>Prima ripassa, poi allenati, poi mettiti alla prova</h2></div>
+  <p class="small" style="color:var(--night-muted)">Livelli: <b style="color:#7fe0b0">Base</b> ricordare e riconoscere · <b style="color:#9cbcff">Intermedio</b> applicare a un caso · <b style="color:#ffb98a">Avanzato</b> costruire da soli. I laboratori usano solo ipconfig e ping, che leggono e non cambiano nulla, e Python (IDLE o OnlineGDB).</p>
+  <ol class="indice-es" data-auto></ol>
+  <aside class="notes">Ordine consigliato: 1 a inizio lezione; 2-3 e 8-10 dopo le slide 3-8 (l'indirizzo e la mask); 4-7 dopo le slide 9-11; 11-13 dopo le slide 14-15; 14-15 come ripasso e prova scritta breve; 16-18 in laboratorio; 19 come compito di realtà; 20 a fine lezione. Gli esercizi 1-12, 14 e 20 si correggono da soli con «Controlla» o «Rivela». Tutti gli indirizzi, le reti e i programmi sono stati verificati con python3 (libreria ipaddress).</aside>
+</section>
+
+<section class="slide">
+  <p class="liv" data-l="1">Base · Ripasso delle lezioni precedenti</p>
+  <h2>Tre domande veloci su reti e logica</h2>
+  <div class="g" style="--c:3">
+    <div class="poll" data-id="info-indirizzi-ip-rip1" data-tipo="quiz" data-risposta="C">
+      <p class="q" style="font-size:26px">Quale dispositivo collega reti diverse?</p>
+      <ol><li>Lo switch</li><li>L'access point</li><li>Il router</li><li>La scheda di rete</li></ol>
+      <p class="why">Il router collega reti diverse e sceglie la strada; lo switch collega i dispositivi della stessa LAN.</p>
+    </div>
+    <div class="poll" data-id="info-indirizzi-ip-rip2" data-tipo="quiz" data-risposta="B">
+      <p class="q" style="font-size:26px">Quanti bit ha un indirizzo MAC?</p>
+      <ol><li>32</li><li>48</li><li>8</li><li>128</li></ol>
+      <p class="why">12 cifre esadecimali da 4 bit: 48 bit, cioè 6 byte.</p>
+    </div>
+    <div class="poll" data-id="info-indirizzi-ip-rip3" data-tipo="quiz" data-risposta="A">
+      <p class="q" style="font-size:26px">Quanto fa 1 AND 0?</p>
+      <ol><li>0</li><li>1</li><li>10</li><li>Dipende</li></ol>
+      <p class="why">AND dà 1 solo se tutti e due i bit sono 1.</p>
+    </div>
+  </div>
+  <aside class="notes">Ripasso distanziato sulle lezioni 29 (router, MAC) e 5 (AND), che oggi servono entrambe.</aside>
+</section>
+
+<section class="slide" data-rif="3, 4">
+  <p class="liv" data-l="1">Base · Quiz a trabocchetto</p>
+  <h2>Quale di questi è un indirizzo IPv4 valido?</h2>
+  <div class="poll" data-id="info-indirizzi-ip-valido" data-tipo="quiz" data-risposta="C">
+    <ol>
+      <li>192.168.1.256</li>
+      <li>172.16.300.4</li>
+      <li>10.20.30.40</li>
+      <li>192.168.1</li>
+    </ol>
+    <p class="why">Ogni ottetto va da 0 a 255: 256 e 300 non stanno in 8 bit. La D ha solo tre numeri invece di quattro.</p>
+  </div>
+  <aside class="notes">Risposta C. La A è il tranello: sembra quasi giusta perché 192.168.1.x è familiare. Verificato con ipaddress: solo 10.20.30.40 è accettato.</aside>
+</section>
+
+<section class="slide" data-rif="5">
+  <p class="liv" data-l="1">Base · Completa</p>
+  <h2>Il PC ha indirizzo 192.168.1.10 e subnet mask 255.255.255.0: completa</h2>
+  <div class="puzzle-completa">
+    <p>La parte di rete è <span class="blank" data-risposta="192.168.1"></span>.</p>
+    <p>La parte host è <span class="blank" data-risposta="10"></span>.</p>
+    <p>La mask si scrive anche /<span class="blank" data-risposta="24"></span>.</p>
+    <p>Per la parte host restano <span class="blank" data-risposta="8"></span> bit.</p>
+    <p>Se il gateway è il primo host, il suo indirizzo è 192.168.1.<span class="blank" data-risposta="1"></span>.</p>
+  </div>
+  <aside class="notes">Soluzioni: 192.168.1, 10, 24, 8, 1. Domanda a voce: un altro PC della stessa LAN che indirizzo può avere? Qualsiasi 192.168.1.x con x da 2 a 254, diverso da 10 e dagli altri dispositivi.</aside>
+</section>
+
+<section class="slide" data-rif="9">
+  <p class="liv" data-l="1">Base · Quiz</p>
+  <h2>Di che classe è l'indirizzo 172.20.5.1?</h2>
+  <div class="poll" data-id="info-indirizzi-ip-classe" data-tipo="quiz" data-risposta="B">
+    <ol><li>Classe A</li><li>Classe B</li><li>Classe C</li><li>Classe D</li></ol>
+    <p class="why">Il primo numero, 172, sta tra 128 e 191: classe B. È anche un indirizzo privato, perché sta tra 172.16 e 172.31.</p>
+  </div>
+  <aside class="notes">Risposta B. Chi sceglie C ricorda «192.168» e pensa che tutti i privati siano classe C.</aside>
+</section>
+
+<section class="slide" data-rif="9, 10">
+  <p class="liv" data-l="1">Base · Abbina</p>
+  <h2>Abbina ogni indirizzo alla sua carta d'identità</h2>
+  <dl class="puzzle-abbina" data-id="info-indirizzi-ip-carte">
+    <dt>127.0.0.1</dt><dd>Il tuo stesso computer (localhost)</dd>
+    <dt>192.168.1.1</dt><dd>Privato di classe C: spesso il router di casa</dd>
+    <dt>10.0.0.5</dt><dd>Privato di classe A: una grande rete aziendale</dd>
+    <dt>8.8.8.8</dt><dd>Pubblico: un servizio DNS su internet</dd>
+    <dt>224.0.0.1</dt><dd>Classe D: multicast, un pacchetto a un gruppo</dd>
+  </dl>
+  <aside class="notes">8.8.8.8 è il servizio DNS pubblico di Google. 224.0.0.1 è l'indirizzo multicast «tutti gli host della rete locale». Verificati con ipaddress (is_loopback, is_private, is_multicast).</aside>
+</section>
+
+<section class="slide" data-rif="10">
+  <p class="liv" data-l="1">Base · Dividi in categorie</p>
+  <h2>Privato o pubblico? Metti ogni indirizzo nella sua categoria</h2>
+  <div class="puzzle-categorie" data-id="info-indirizzi-ip-privati" style="--cols:2">
+    <div class="cat"><h4>Privato</h4><ul><li>10.1.2.3</li><li>192.168.0.20</li><li>172.16.5.4</li><li>172.31.255.1</li></ul></div>
+    <div class="cat"><h4>Pubblico</h4><ul><li>8.8.8.8</li><li>172.32.0.1</li><li>192.169.1.1</li><li>1.1.1.1</li></ul></div>
+  </div>
+  <aside class="notes">Verificati con ipaddress di python3. I tranelli sono 172.32.0.1 (i privati arrivano a 172.31) e 192.169.1.1 (privati solo 192.168). 1.1.1.1 è un servizio DNS pubblico.</aside>
+</section>
+
+<section class="slide" data-rif="7, 11">
+  <p class="liv" data-l="1">Base · Metti in ordine</p>
+  <h2>Scrivi www.scuola.example nel browser: metti in ordine che cosa succede</h2>
+  <ol class="puzzle-ordina" data-id="info-indirizzi-ip-viaggio">
+    <li>Scrivi il nome del sito nel browser</li>
+    <li>Il PC chiede l'indirizzo al server DNS</li>
+    <li>Il DNS risponde con l'indirizzo IP del sito</li>
+    <li>Il PC fa l'AND con la mask: il sito non è nella sua rete</li>
+    <li>Il pacchetto va al gateway, cioè al router</li>
+    <li>Il router con il NAT mette il suo indirizzo pubblico al posto di quello privato</li>
+    <li>Il server riceve la richiesta e risponde</li>
+  </ol>
+  <aside class="notes">Il nome è inventato (example è riservato agli esempi). Errore tipico: mettere il gateway prima del DNS. Prima serve il numero, poi si decide la strada.</aside>
+</section>
+
+<section class="slide" data-rif="6">
+  <p class="liv" data-l="2">Intermedio · Esempio da completare</p>
+  <h2>Trova l'indirizzo di rete con l'AND</h2>
+  <div class="g" style="--c:2;grid-template-columns:0.9fr 1.2fr">
+    <div class="esempio">
+      <p class="es-tit">Già svolto: 192.168.1.10, mask 255.255.255.0</p>
+      <ol>
+        <li>Dove la mask ha 255, il numero passa: 192, 168, 1.</li>
+        <li>Dove ha 0, diventa 0.</li>
+      </ol>
+      <p class="es-ris">rete 192.168.1.0</p>
+    </div>
+    <div class="puzzle-completa">
+      <p>192.168.1.200 con mask 255.255.255.0: rete <span class="blank" data-risposta="192.168.1.0"></span>.</p>
+      <p>Allora 192.168.1.200 è nella stessa rete di 192.168.1.10? <span class="blank" data-risposta="sì|si"></span></p>
+      <p>192.168.2.7 con mask 255.255.255.0: rete <span class="blank" data-risposta="192.168.2.0"></span>.</p>
+      <p>Per raggiungere 192.168.2.7, il PC 192.168.1.10 manda il pacchetto al <span class="blank" data-risposta="gateway|router"></span>.</p>
+      <p>10.0.5.9 con mask 255.255.0.0: rete <span class="blank" data-risposta="10.0.0.0"></span>.</p>
+    </div>
+  </div>
+  <aside class="notes">Verificati con python3 (ipaddress.ip_interface): 192.168.1.0/24, 192.168.2.0/24, 10.0.0.0/16. L'ultima riga è la più difficile: con mask /16 passano solo i primi due numeri.</aside>
+</section>
+
+<section class="slide" data-rif="7">
+  <p class="liv" data-l="2">Intermedio · Quiz a trabocchetto</p>
+  <h2>Il PC 192.168.1.10/24 stampa sulla stampante 192.168.1.77, ma il router è spento. Che cosa succede?</h2>
+  <div class="poll" data-id="info-indirizzi-ip-stampa" data-tipo="quiz" data-risposta="A">
+    <ol>
+      <li>Stampa: sono nella stessa rete, consegna lo switch</li>
+      <li>Non stampa: ogni pacchetto passa dal router</li>
+      <li>Stampa solo se la stampante ha un indirizzo pubblico</li>
+      <li>Non stampa: senza router non ci sono indirizzi</li>
+    </ol>
+    <p class="why">192.168.1.10 e 192.168.1.77 hanno la stessa rete, 192.168.1.0: il pacchetto va diretto, e lo switch lo consegna. Il router serve solo per uscire dalla rete.</p>
+  </div>
+  <aside class="notes">Risposta A. La D ha un fondo di verità: se gli indirizzi li dà il DHCP del router, un PC acceso dopo lo spegnimento potrebbe non riceverne uno. Ma i due dispositivi hanno già il loro indirizzo.</aside>
+</section>
+
+<section class="slide" data-rif="8">
+  <p class="liv" data-l="2">Intermedio · Quiz</p>
+  <h2>A casa il tuo telefono ha 192.168.1.23. Entri nel Wi-Fi della scuola: che indirizzo avrà?</h2>
+  <div class="poll" data-id="info-indirizzi-ip-dhcp" data-tipo="quiz" data-risposta="B">
+    <ol>
+      <li>Sempre 192.168.1.23: l'indirizzo è del telefono</li>
+      <li>Un altro, assegnato dal DHCP della rete della scuola</li>
+      <li>Nessuno: a scuola si usa solo il MAC</li>
+      <li>L'indirizzo pubblico del router di casa</li>
+    </ol>
+    <p class="why">L'indirizzo IP lo dà la rete in cui entri: a scuola il DHCP assegna un indirizzo libero della rete della scuola, con la sua mask e il suo gateway.</p>
+  </div>
+  <aside class="notes">Risposta B. La A confonde IP e MAC: è il MAC che resta (salvo il MAC casuale dei telefoni). Collegare al laboratorio 16.</aside>
+</section>
+
+<section class="slide" data-rif="14">
+  <p class="liv" data-l="2">Intermedio · Completa</p>
+  <h2>Quanti host ci stanno? Usa host = 2 elevato a (32 − n), meno 2</h2>
+  <div class="g" style="--c:2;grid-template-columns:0.9fr 1.2fr">
+    <div class="esempio">
+      <p class="es-tit">Già svolto: /24</p>
+      <ol>
+        <li>32 − 24 = 8 bit per gli host.</li>
+        <li>2<sup>8</sup> = 256 indirizzi.</li>
+      </ol>
+      <p class="es-ris">256 − 2 = 254 host</p>
+    </div>
+    <div class="puzzle-completa">
+      <p>Con /25 gli host sono <span class="blank" data-risposta="126"></span>.</p>
+      <p>Con /26 i bit per gli host sono <span class="blank" data-risposta="6"></span>.</p>
+      <p>Con /26 gli host sono <span class="blank" data-risposta="62"></span>.</p>
+      <p>Con /27 gli host sono <span class="blank" data-risposta="30"></span>.</p>
+      <p>Con /28 gli host sono <span class="blank" data-risposta="14"></span>.</p>
+    </div>
+  </div>
+  <aside class="notes">Verificati con python3: 126, 6, 62, 30, 14. Errore tipico: dimenticare il −2 (128, 64, 32, 16).</aside>
+</section>
+
+<section class="slide" data-rif="15">
+  <p class="liv" data-l="2">Intermedio · Completa</p>
+  <h2>La rete 192.168.10.0/24 divisa in quattro /26: completa la tabella</h2>
+  <div class="g" style="--c:2;grid-template-columns:1.1fr 1fr">
+    <table class="data compact">
+      <tr><th>Lab</th><th>Rete</th><th>Primo</th><th>Ultimo</th><th>Broadcast</th></tr>
+      <tr><td>1</td><td class="mono">.0</td><td class="mono">.1</td><td class="mono">.62</td><td class="mono">.63</td></tr>
+      <tr><td>2</td><td class="mono">.64</td><td class="mono">.65</td><td class="mono">.126</td><td class="mono">.127</td></tr>
+      <tr><td>3</td><td class="mono">.128</td><td class="mono">?</td><td class="mono">.190</td><td class="mono">?</td></tr>
+      <tr><td>4</td><td class="mono">?</td><td class="mono">.193</td><td class="mono">?</td><td class="mono">.255</td></tr>
+    </table>
+    <div class="puzzle-completa">
+      <p>Lab 3, primo host: .<span class="blank" data-risposta="129"></span></p>
+      <p>Lab 3, broadcast: .<span class="blank" data-risposta="191"></span></p>
+      <p>Lab 4, rete: .<span class="blank" data-risposta="192"></span></p>
+      <p>Lab 4, ultimo host: .<span class="blank" data-risposta="254"></span></p>
+      <p>Il PC 192.168.10.100 è nel lab <span class="blank" data-risposta="2"></span>.</p>
+    </div>
+  </div>
+  <aside class="notes">Verificati con python3 (sottoreti.py e quale_lab.py): 129, 191, 192, 254; 192.168.10.100 sta in 192.168.10.64/26, il lab 2.</aside>
+</section>
+
+<section class="slide" data-rif="6, 15">
+  <p class="liv" data-l="2">Intermedio · Trova l'errore</p>
+  <h2>Questo piano di indirizzi per il lab 2 (192.168.10.64/26) ha tre errori: trovali</h2>
+  <div class="g" style="--c:2;grid-template-columns:1fr 1.1fr">
+    <table class="data compact">
+      <tr><th>Dispositivo</th><th>Indirizzo</th></tr>
+      <tr><td>Gateway (router)</td><td class="mono">192.168.10.65</td></tr>
+      <tr><td>PC docente</td><td class="mono">192.168.10.66</td></tr>
+      <tr><td>PC 1</td><td class="mono">192.168.10.64</td></tr>
+      <tr><td>PC 2</td><td class="mono">192.168.10.70</td></tr>
+      <tr><td>PC 3</td><td class="mono">192.168.10.70</td></tr>
+      <tr><td>Access point</td><td class="mono">192.168.10.100</td></tr>
+      <tr><td>Stampante</td><td class="mono">192.168.10.127</td></tr>
+    </table>
+    <div class="col">
+      <p class="small">Mask 255.255.255.192. Per ogni errore scrivi che cosa non va e un indirizzo corretto.</p>
+      <details class="soluzione"><summary>Soluzione</summary>1. PC 1 ha .64, l'indirizzo della rete: non si assegna. Per esempio .67. 2. PC 2 e PC 3 hanno lo stesso indirizzo, .70: conflitto. PC 3 per esempio .71. 3. La stampante ha .127, il broadcast: non si assegna. Per esempio .126.</details>
+    </div>
+  </div>
+  <aside class="notes">Verificato con python3: 192.168.10.64 è il network_address, 192.168.10.127 il broadcast_address della rete 192.168.10.64/26; .65, .66, .70, .100 sono host validi. Qualsiasi correzione libera tra .67 e .126 va bene.</aside>
+</section>
+
+<section class="slide" data-rif="4, 14, 15">
+  <p class="liv" data-l="2">Intermedio · Completa</p>
+  <h2>Il lucchetto: ogni domanda dà una cifra della combinazione</h2>
+  <div class="g" style="--c:2;grid-template-columns:1.5fr 1fr">
+    <div class="col">
+      <p class="small"><b>1ª e 2ª cifra:</b> quanti host ha una sottorete /26</p>
+      <p class="small"><b>3ª cifra:</b> quanti ottetti ha un indirizzo IPv4</p>
+      <p class="small"><b>4ª cifra:</b> quante sottoreti /26 si ricavano da una rete /24</p>
+    </div>
+    <div class="puzzle-completa">
+      <p>1ª cifra: <span class="blank" data-risposta="6"></span></p>
+      <p>2ª cifra: <span class="blank" data-risposta="2"></span></p>
+      <p>3ª cifra: <span class="blank" data-risposta="4"></span></p>
+      <p>4ª cifra: <span class="blank" data-risposta="4"></span></p>
+    </div>
+  </div>
+  <aside class="notes">Combinazione 6244: /26 = 62 host, 4 ottetti, 4 sottoreti /26 in una /24. Errore tipico: 64 invece di 62.</aside>
+</section>
+
+<section class="slide" data-rif="18">
+  <p class="liv" data-l="2">Intermedio · Domande da verifica</p>
+  <h2>Rispondi in 2-3 righe, poi confronta con la soluzione</h2>
+  <div class="g" style="--c:2">
+    <div class="col">
+      <p class="small"><b>1.</b> Perché serve l'indirizzo IP se la scheda ha già il MAC?</p>
+      <details class="soluzione"><summary>Soluzione</summary>Il MAC identifica la scheda ma non dice dove si trova; l'IP dipende dalla rete e permette ai router di trovare la strada.</details>
+      <p class="small"><b>2.</b> Che cosa indica la subnet mask?</p>
+      <details class="soluzione"><summary>Soluzione</summary>Quali bit dell'indirizzo sono la parte di rete (gli 1) e quali la parte host (gli 0).</details>
+      <p class="small"><b>3.</b> Che cos'è il gateway predefinito?</p>
+      <details class="soluzione"><summary>Soluzione</summary>L'indirizzo del router della LAN, a cui il PC manda i pacchetti diretti fuori dalla sua rete.</details>
+    </div>
+    <div class="col">
+      <p class="small"><b>4.</b> Che differenza c'è tra indirizzo privato e pubblico?</p>
+      <details class="soluzione"><summary>Soluzione</summary>Il privato vale solo dentro una LAN e si ripete in tante reti; il pubblico è unico su internet. Il NAT del router li collega.</details>
+      <p class="small"><b>5.</b> A che cosa serve il DNS?</p>
+      <details class="soluzione"><summary>Soluzione</summary>Traduce i nomi dei siti, che ricordiamo, negli indirizzi IP, che servono ai router.</details>
+      <p class="small"><b>6.</b> Perché una rete /24 ha 254 host e non 256?</p>
+      <details class="soluzione"><summary>Soluzione</summary>Perché l'indirizzo con l'host tutto a 0 è il nome della rete e quello tutto a 1 è il broadcast: non si assegnano.</details>
+    </div>
+  </div>
+  <aside class="notes">Come prova scritta: 15 minuti, 6 domande da 1,5 punti più 1 punto per la chiarezza.</aside>
+</section>
+
+<section class="slide lab" data-rif="8">
+  <p class="lab-tag">Al computer <span class="time">· 20 minuti</span></p>
+  <p class="liv" data-l="3">Avanzato · Laboratorio</p>
+  <h2>Il tuo indirizzo nel laboratorio</h2>
+  <div class="cols-2">
+    <ol class="steps small">
+      <li>Apri il Prompt dei comandi e scrivi <code>ipconfig</code>.</li>
+      <li>Annota <b>Indirizzo IPv4</b>, <b>Subnet mask</b> e <b>Gateway predefinito</b>.</li>
+      <li>Con la mask separa la parte di rete e la parte host, e scrivi l'indirizzo di rete.</li>
+      <li>Confronta con due compagni: siete nella stessa rete? Gli host sono diversi?</li>
+      <li>Scrivi tutto in Writer: <b>indirizzi-lab.odt</b>.</li>
+    </ol>
+    <div class="stack">
+      <div class="check"><b>Controllo:</b> con mask 255.255.255.0 i primi tre numeri sono uguali per te, per i compagni e per il gateway; cambia solo l'ultimo. Due PC con lo stesso indirizzo nella stessa rete non ci sono.</div>
+      <div class="card soft"><p class="tag">Sfida</p><p class="small">Scrivi in binario il tuo indirizzo e la mask, e fai l'AND bit a bit dell'ultimo ottetto.</p></div>
+    </div>
+  </div>
+  <aside class="notes">ipconfig legge soltanto: non servono diritti di amministratore. La rete della scuola potrebbe avere un'altra mask (per esempio 255.255.0.0): verificarlo prima, e in quel caso sono uguali i primi due numeri. Non cambiare indirizzi o impostazioni. Se compare anche un indirizzo IPv6, è normale: IPv4 e IPv6 convivono.</aside>
+</section>
+
+<section class="slide lab" data-rif="11, 12">
+  <p class="lab-tag">Al computer <span class="time">· 20 minuti</span></p>
+  <p class="liv" data-l="3">Avanzato · Laboratorio</p>
+  <h2>ping: chi risponde, e in quanto tempo?</h2>
+  <div class="cols-2">
+    <ol class="steps small">
+      <li>Nel Prompt dei comandi scrivi <code>ping 127.0.0.1</code> e annota il tempo.</li>
+      <li>Scrivi <code>ping</code> seguito dall'indirizzo del <b>gateway</b> trovato con ipconfig.</li>
+      <li>Scrivi <code>ping</code> seguito dal <b>nome</b> dell'host che indica il docente: nella prima riga leggi l'indirizzo che ha trovato il DNS.</li>
+      <li>Per ogni prova annota durata, TTL e pacchetti persi.</li>
+      <li>Fai una tabella in Writer o in Calc: <b>ping.odt</b> o <b>ping.ods</b>.</li>
+    </ol>
+    <div class="stack">
+      <div class="check"><b>Controllo:</b> 127.0.0.1 risponde in meno di 1 ms: è il tuo PC. Il gateway risponde in pochi millisecondi. Per il nome, la prima riga mostra un indirizzo IP: il DNS ha lavorato.</div>
+      <div class="card soft"><p class="tag">Sfida</p><p class="small">Se un ping dà «Richiesta scaduta» o 100% persi, scrivi tre possibili motivi.</p></div>
+    </div>
+  </div>
+  <aside class="notes">Il ping va solo verso 127.0.0.1, il gateway e un host scelto dal docente (per esempio il server o il sito della scuola), non verso host a caso. Il firewall della scuola può bloccare i ping verso l'esterno: anche questo è un risultato. Sfida: dispositivo spento, irraggiungibile, firewall che non risponde ai ping, nome scritto male. Le etichette sono quelle della versione italiana di Windows.</aside>
+</section>
+
+<section class="slide lab" data-rif="16">
+  <p class="lab-tag">Al computer <span class="time">· 25 minuti</span></p>
+  <p class="liv" data-l="3">Avanzato · Laboratorio</p>
+  <h2>Il calcolatore di sottoreti in Python</h2>
+  <div class="cols-2">
+    <ol class="steps small">
+      <li>Apri IDLE, oppure onlinegdb.com con <b>Python 3</b> (non serve accedere).</li>
+      <li>Scrivi il programma sottoreti.py della slide 16 ed eseguilo.</li>
+      <li>Confronta l'uscita con la tabella della slide 15.</li>
+      <li>Cambia new_prefix in 25, poi in 27: quante sottoreti escono?</li>
+      <li>Salva come <b>sottoreti_cognome.py</b>.</li>
+    </ol>
+    <div class="stack">
+      <div class="check"><b>Controllo:</b> con 26 escono 4 sottoreti, la terza da .129 a .190 con broadcast .191. Con 25 ne escono 2 (.0 e .128), con 27 ne escono 8: la prima va da .1 a .30, broadcast .31.</div>
+      <div class="card soft"><p class="tag">Sfida</p><p class="small">Scrivi un programma che chiede un indirizzo e dice in quale laboratorio sta: 192.168.10.100 → Laboratorio 2. Se è fuori dalla rete, lo dice.</p></div>
+    </div>
+  </div>
+  <aside class="notes">Verificati con python3. Sfida, soluzione di riferimento (quale_lab.py): import ipaddress; rete = ip_network("192.168.10.0/24"); pc = ip_address(input(...)); se pc not in rete stampa «Fuori dalla rete della scuola»; poi un for su rete.subnets(new_prefix=26) con un contatore numero e if pc in sotto. Prove: .100 → Laboratorio 2; .200 → Laboratorio 4; .63 → Laboratorio 1; 192.168.11.5 → fuori. Un indirizzo scritto male (192.168.10.300) fa fermare il programma con ValueError.</aside>
+</section>
+
+<section class="slide lab" data-rif="15, 16">
+  <p class="lab-tag">Compito di realtà <span class="time">· in coppia, 2 ore</span></p>
+  <p class="liv" data-l="4">Avanzato · Compito di realtà</p>
+  <h2>Il piano di indirizzamento della scuola</h2>
+  <div class="g" style="--c:2;grid-template-columns:1.1fr 1fr">
+    <div class="col">
+      <p class="small">La scuola ha la rete 192.168.20.0/24 e vuole quattro reti separate: Laboratorio A (28 PC), Laboratorio B (28 PC), Segreteria (12 PC) e Wi-Fi ospiti. In ogni rete il gateway è il primo host e la stampante l'ultimo.</p>
+      <ol class="steps small">
+        <li><b>Fate (pratica)</b>: la tabella con rete, primo host, ultimo host, broadcast, gateway e stampante di ogni rete, controllata con un programma Python.</li>
+        <li><b>Scrivete (scritta)</b>: in Writer, perché /26 basta, perché conviene separare le reti e che cosa farebbe il NAT.</li>
+        <li><b>Discutete (orale)</b>: spiegate come un PC della Segreteria decide se un pacchetto va al gateway.</li>
+      </ol>
+    </div>
+    <div class="col">
+      <table class="data compact">
+        <tr><th>Pratica · tabella e programma</th><th>Punti</th></tr>
+        <tr><td>Reti, host e broadcast giusti</td><td class="mono">2</td></tr>
+        <tr><td>Programma che conferma la tabella</td><td class="mono">2</td></tr>
+      </table>
+      <table class="data compact">
+        <tr><th>Scritta · relazione</th><th>Punti</th></tr>
+        <tr><td>Scelte motivate con i calcoli</td><td class="mono">2</td></tr>
+        <tr><td>Documento chiaro</td><td class="mono">1</td></tr>
+      </table>
+      <table class="data compact">
+        <tr><th>Orale · spiegazione</th><th>Punti</th></tr>
+        <tr><td>Spiega AND, rete e gateway</td><td class="mono">2</td></tr>
+        <tr><td>Usa i termini giusti</td><td class="mono">1</td></tr>
+      </table>
+    </div>
+  </div>
+  <aside class="notes">Tre valutazioni separate: pratica (4 punti), scritta (3), orale (3), in decimi. Soluzione verificata con python3: A 192.168.20.0/26, host .1-.62, broadcast .63 (gateway .1, stampante .62); B 192.168.20.64/26, .65-.126, .127 (gateway .65, stampante .126); Segreteria 192.168.20.128/26, .129-.190, .191; Wi-Fi ospiti 192.168.20.192/26, .193-.254, .255. /26 basta perché 62 host superano 28 + gateway + stampante; /27 (30 host) basterebbe per la Segreteria ma non per i laboratori con 28 PC più gateway e stampante. Livelli: base (6) tabella delle reti; intermedio (7-8) tabella completa e programma; avanzato (9-10) motivazioni con i calcoli e spiegazione dell'AND. Numeri di PC inventati.</aside>
+</section>
+
+<section class="slide" data-rif="18">
+  <p class="liv" data-l="1">Base · Biglietto d'uscita</p>
+  <h2>Trascina le parole prima di uscire</h2>
+  <div class="puzzle-trascina" data-id="info-indirizzi-ip-uscita" data-extra="256|MAC">
+    <p>Un indirizzo IPv4 è lungo <span class="slot" data-risposta="32"></span> bit.</p>
+    <p>Il servizio che traduce i nomi dei siti in indirizzi IP è il <span class="slot" data-risposta="DNS"></span>.</p>
+    <p>Il router della LAN, porta d'uscita verso le altre reti, è il <span class="slot" data-risposta="gateway"></span>.</p>
+    <p>192.168.5.20 è un indirizzo <span class="slot" data-risposta="privato"></span>.</p>
+    <p>Una rete /24 ha <span class="slot" data-risposta="254"></span> host.</p>
+  </div>
+  <div class="timer" data-min="3"></div>
+  <aside class="notes">Tre minuti. Distrattori: 256 (si dimentica il −2) e MAC (l'indirizzo fisico, non quello che traduce il DNS).</aside>
+</section>
+
+<script src="percorso.js"></script>
+</body>
+</html>

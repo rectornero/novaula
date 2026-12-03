@@ -1,0 +1,380 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Anatomia di un'e-mail · Novaula</title>
+<link rel="stylesheet" href="percorso.css">
+</head>
+<body data-accent="rosa" data-esercizi="tpsi5-email-esercizi.html">
+
+<section class="slide cover">
+  <p class="kicker">TPSI · Cybersecurity avanzata · Lezione 6 di 8</p>
+  <h1>Anatomia<br>di un'e-mail</h1>
+  <div class="g" style="--c:2;gap:40px;max-width:1560px">
+    <p class="lead">Una mail può dire di venire dalla segreteria della scuola e partire da tutt'altra parte: il protocollo della posta, nato nel 1982, non controlla il mittente. Oggi apriamo una mail come fa un tecnico: leggiamo gli header, seguiamo il percorso tra i server e vediamo che cosa provano SPF, DKIM e DMARC, e che cosa non possono provare.</p>
+    <div class="card" style="background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.12);color:var(--night-ink)">
+      <p class="tag" style="color:var(--hl)">Alla fine della lezione saprai</p>
+      <ul class="points small">
+        <li>descrivere il viaggio di una mail tra client e server, con protocolli e porte</li>
+        <li>distinguere la busta (MAIL FROM) dalla lettera (From)</li>
+        <li>leggere gli header di una mail e ricostruirne il percorso</li>
+        <li>spiegare SPF, DKIM e DMARC e leggere i loro record nel DNS</li>
+        <li>controllare con Python l'impronta DKIM e l'allineamento DMARC su mail inventate</li>
+        <li>riconoscere un phishing anche quando tutti i controlli dicono «pass»</li>
+      </ul>
+    </div>
+  </div>
+  <aside class="notes">Durata: 3 ore più gli esercizi a parte. Corrisponde a Cybersecurity avanzata 6 del programma classico. Divisione consigliata: ora 1 slide 2-5 (viaggio della mail, busta e lettera, header) con il laboratorio 16; ora 2 slide 6-10 (SPF, DKIM, DMARC e i due esempi) con i laboratori 17 e 18; ora 3 slide 11-15 (segnali di phishing, protezione del viaggio, casi reali, errori). REGOLA DEI LABORATORI: solo mail inventate, salvate come file .eml; domini riservati .example e indirizzi IP di documentazione (192.0.2.x, 198.51.100.x, 203.0.113.x); nessuna mail vera di altre persone, nessun invio, nessuna interrogazione DNS verso l'esterno. Script provati offline con Python 3.13. Lezione precedente: «Cybersecurity avanzata 5: OAuth, JWT e passkey». Dopo questa lezione: «Cybersecurity avanzata 7: Wireshark, leggere il traffico».</aside>
+</section>
+
+<section class="slide" data-es="1">
+  <div class="head"><p class="kicker">Da dove ripartiamo</p><h2>Sapete già firmare dati e proteggere un login; oggi lo applichiamo al servizio più vecchio e più attaccato di Internet</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1.2fr 1fr">
+    <div class="col">
+      <table class="data compact">
+        <tr><th>Già visto</th><th>Dove</th><th>Oggi</th></tr>
+        <tr><td>La firma digitale: hash firmato con la chiave privata</td><td>Crittografia</td><td>DKIM firma ogni mail</td></tr>
+        <tr><td>Il DNS traduce nomi in indirizzi</td><td>Sistemi e reti</td><td>il DNS pubblica anche le regole della posta</td></tr>
+        <tr><td>TLS cifra la connessione e prova chi è il server</td><td>TLS e certificati</td><td>la mail cifrata in viaggio tra server</td></tr>
+        <tr><td>Il phishing ruba password</td><td>Password, hash e salt</td><td>come si riconosce la mail che lo porta</td></tr>
+      </table>
+      <p class="small">Secondo i rapporti annuali sugli incidenti, gran parte degli attacchi alle aziende comincia con una mail: <b>un link, un allegato o una richiesta di pagamento</b>.</p>
+    </div>
+    <div class="col">
+      <div class="card soft"><p class="tag">Il problema in una riga</p><p class="small">Chi spedisce una mail scrive da solo il mittente, come sul retro di una busta di carta. Il server che la riceve, all'inizio, non aveva modo di controllarlo.</p></div>
+      <div class="card soft"><p class="tag">Il caso guida: la posta della scuola</p><p class="small">Il dominio inventato scuola.example riceve due mail sospette. Le apriamo, leggiamo gli header e le controlliamo con tre piccoli script.</p></div>
+    </div>
+  </div>
+  <aside class="notes">Il dato sugli attacchi che cominciano da una mail si trova, con numeri diversi ogni anno, nel Verizon Data Breach Investigations Report e nei rapporti del CERT nazionale (ACN, CSIRT Italia): citarlo con l'anno, senza fissarsi su una percentuale. Il collegamento con la lezione sulla crittografia è il cuore della slide 7: DKIM è una firma digitale applicata a una mail. Esercizio 1.</aside>
+</section>
+
+<section class="slide" data-es="2, 3">
+  <div class="head"><p class="kicker">Il viaggio di una mail</p><h2>Una mail passa dal tuo client al server del tuo dominio, poi al server del destinatario, che la tiene finché lui non la legge</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1.15fr 1fr">
+    <div class="col">
+      <ol class="steps small">
+        <li><b>Invio:</b> il client di posta (l'app sul telefono, Thunderbird) consegna la mail al server del suo dominio, sulla porta 587 o 465, con login.</li>
+        <li><b>Ricerca:</b> il server chiede al DNS il record <b>MX</b> del dominio del destinatario.</li>
+        <li><b>Consegna:</b> si collega a quel server sulla porta 25 e consegna la mail con SMTP.</li>
+        <li><b>Lettura:</b> il destinatario la legge con IMAP o POP3, o dalla webmail in HTTPS.</li>
+      </ol>
+      <div class="def" data-label="SMTP">Simple Mail Transfer Protocol: il protocollo con cui la posta si spedisce, dal client al server e da server a server.</div>
+    </div>
+    <div class="col">
+      <table class="data compact">
+        <tr><th>Protocollo</th><th>Porta</th><th>A che cosa serve</th></tr>
+        <tr><td><b>SMTP</b></td><td class="mono">25</td><td>da server a server</td></tr>
+        <tr><td><b>SMTP invio</b></td><td class="mono">587, 465</td><td>dal client al suo server, con login</td></tr>
+        <tr><td><b>IMAP</b></td><td class="mono">993</td><td>legge la posta, che resta sul server</td></tr>
+        <tr><td><b>POP3</b></td><td class="mono">995</td><td>scarica la posta sul dispositivo</td></tr>
+      </table>
+      <div class="def" data-label="Record MX">Record del DNS che indica quale server riceve la posta di un dominio. Esempio: <code>scuola.example. MX 10 mx.scuola.example.</code></div>
+    </div>
+  </div>
+  <aside class="notes">SMTP nasce con la RFC 821 (agosto 1982); la versione attuale è la RFC 5321, il formato della mail la RFC 5322. Porte: 587 con STARTTLS (il canale diventa cifrato dopo il primo saluto), 465 con TLS dall'inizio; la RFC 8314 (2018) consiglia TLS dall'inizio (465, 993, 995). Le porte in chiaro 143 (IMAP) e 110 (POP3) non si usano più fuori da una rete di prova. Il numero nel record MX è la priorità: il valore più basso si prova per primo. Nelle reti domestiche e scolastiche la porta 25 in uscita è spesso bloccata dal provider, proprio contro lo spam dei PC infetti. Esercizi 2 e 3.</aside>
+</section>
+
+<section class="slide" data-es="4">
+  <div class="head"><p class="kicker">Busta e lettera</p><h2>SMTP trasporta una busta con il mittente per i server e una lettera con il mittente per le persone, e non controlla nessuno dei due</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1fr 1.05fr">
+    <pre class="code" style="font-size:18px;line-height:1.42;padding:12px 16px;align-self:start"><span class="c">S: 220 mx.scuola.example ESMTP</span>
+C: EHLO mail.offerte-flash.example
+<span class="c">S: 250 mx.scuola.example</span>
+C: MAIL FROM:<span class="s">&lt;promo@offerte-flash.example&gt;</span>
+<span class="c">S: 250 OK</span>
+C: RCPT TO:&lt;studente@scuola.example&gt;
+<span class="c">S: 250 OK</span>
+C: DATA
+<span class="c">S: 354 Scrivi, termina con un punto</span>
+C: From: "Segreteria" <span class="s">&lt;segreteria@scuola.example&gt;</span>
+C: Subject: Aggiorna la password entro oggi
+C: .
+<span class="c">S: 250 OK</span></pre>
+    <div class="col">
+      <table class="data compact">
+        <tr><th></th><th>La busta</th><th>La lettera</th></tr>
+        <tr><td><b>Campi</b></td><td class="mono">MAIL FROM, RCPT TO</td><td class="mono">From, To, Subject, Date</td></tr>
+        <tr><td><b>Chi la legge</b></td><td>i server</td><td>la persona, nel client</td></tr>
+        <tr><td><b>Dopo la consegna</b></td><td>diventa Return-Path</td><td>resta com'è</td></tr>
+        <tr><td><b>Chi la controlla</b></td><td>SPF</td><td>DMARC</td></tr>
+      </table>
+      <div class="def" data-label="Spoofing del mittente">Mettere nel From l'indirizzo di qualcun altro. SMTP lo permette: il server scrive quello che il mittente dichiara.</div>
+    </div>
+  </div>
+  <aside class="notes">Dialogo SMTP semplificato e inventato (S = server, C = client); domini riservati .example. Le due righe in verde sono i due mittenti diversi: la busta dice offerte-flash.example, la lettera dice scuola.example. Il server risponde 250 OK a tutto: è il comportamento previsto dal protocollo del 1982, pensato per una rete di università che si conoscevano. Questo è anche l'esempio della slide 10, dove vediamo come DMARC lo ferma. Come la posta di carta: la busta serve al postino, la lettera dentro può avere un'intestazione qualsiasi. Esercizio 4.</aside>
+</section>
+
+<section class="slide" data-es="5, 16">
+  <div class="head"><p class="kicker">Leggere gli header</p><h2>Gli header si leggono dal basso: ogni server aggiunge in cima una riga Received con chi gli ha passato la mail e quando</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1.45fr 1fr">
+    <pre class="code" style="font-size:18px;line-height:1.45;padding:12px 16px;align-self:start;white-space:pre-wrap"><span class="c">3</span> Received: from mx.scuola.example (mx.scuola.example [192.0.2.25])
+   by imap.scuola.example; Thu, 3 Dec 2026 10:15:09 +0100
+<span class="c">2</span> Received: from mail.torneo-premi.example (... [203.0.113.45])
+   by mx.scuola.example with ESMTPS; Thu, 3 Dec 2026 10:15:07 +0100
+<span class="c">1</span> Received: from [10.0.0.7] (unknown [<span class="s">198.51.100.77</span>])
+   by mail.torneo-premi.example with ESMTPSA; Thu, 3 Dec 2026 09:15:05 +0000
+  Authentication-Results: mx.scuola.example; <span class="s">spf=pass</span> ...;
+   <span class="s">dkim=pass</span> header.d=torneo-premi.example; <span class="s">dmarc=pass</span> ...
+  Return-Path: &lt;premi@torneo-premi.example&gt;
+  From: "Torneo E-sport 5G" &lt;premi@torneo-premi.example&gt;
+  Subject: Hai vinto! Riscatta il premio entro oggi</pre>
+    <div class="col">
+      <ol class="steps small">
+        <li><b>Riga 1:</b> la mail parte da 198.51.100.77, con login (la «A» di ESMTPSA).</li>
+        <li><b>Riga 2-3:</b> passa al server della scuola, cifrata (la «S»), e alla casella.</li>
+        <li><b>Gli orari:</b> 09:15 +0000 sono le 10:15 italiane: il viaggio dura 4 secondi.</li>
+        <li><b>Authentication-Results</b> lo scrive il server della scuola: è la riga di cui fidarsi.</li>
+      </ol>
+      <p class="small"><b>Dove si trovano:</b> Gmail, «Mostra originale»; Thunderbird, Ctrl+U.</p>
+    </div>
+  </div>
+  <aside class="notes">Mail inventata (file posta1.eml del laboratorio 16), con la riga accorciata «...» per stare nella slide; i numeri 1-3 non sono nell'originale. Attenzione: le righe Received più in basso le può scrivere chiunque, anche chi spedisce; sono affidabili solo quelle aggiunte dai server che conosci (qui quelli della scuola). 10.0.0.7 è l'indirizzo privato del PC del mittente nella sua rete; 198.51.100.77 quello pubblico. In Outlook gli header si trovano nelle proprietà del messaggio («Visualizza origine messaggio» o «Proprietà», secondo la versione). Il docente può mostrare dal suo PC gli header di una newsletter ricevuta da lui; gli studenti lavorano solo sui file inventati. Esercizi 5 e 16.</aside>
+</section>
+
+<section class="slide" data-es="6">
+  <div class="head"><p class="kicker">SPF</p><h2>Con SPF un dominio pubblica nel DNS l'elenco dei server che possono spedire posta con il suo nome sulla busta</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1.1fr 1fr">
+    <div class="col">
+      <pre class="code" style="font-size:19px;line-height:1.45;padding:14px 18px;white-space:pre-wrap">scuola.example.  TXT
+  "<span class="k">v=spf1</span> <span class="s">ip4:192.0.2.0/24</span> <span class="s">include:_spf.posta-esempio.example</span> <span class="k">-all</span>"</pre>
+      <table class="data compact">
+        <tr><th>Parte</th><th>Significato</th></tr>
+        <tr><td class="mono">v=spf1</td><td>questo record TXT è un SPF</td></tr>
+        <tr><td class="mono">ip4:192.0.2.0/24</td><td>possono spedire gli indirizzi di questa rete</td></tr>
+        <tr><td class="mono">include:…</td><td>e i server autorizzati da un altro dominio, per esempio il fornitore di posta</td></tr>
+        <tr><td class="mono">-all</td><td>tutti gli altri no: risultato <b>fail</b></td></tr>
+        <tr><td class="mono">~all</td><td>tutti gli altri «forse no»: risultato <b>softfail</b></td></tr>
+      </table>
+    </div>
+    <div class="col">
+      <div class="def" data-label="SPF">Sender Policy Framework: il server che riceve confronta l'indirizzo IP di chi gli parla con l'elenco pubblicato dal dominio della busta.</div>
+      <p class="small"><b>Che cosa controlla:</b> il dominio di MAIL FROM, non il From che vedi. Uno spammer può avere un SPF perfetto per il suo dominio.</p>
+      <p class="small"><b>Dove si rompe:</b> nell'inoltro automatico. Se il server di un amico inoltra la tua mail, il suo IP non è nel tuo elenco.</p>
+    </div>
+  </div>
+  <aside class="notes">SPF è la RFC 7208 (2014). Risultati possibili: pass, fail, softfail, neutral (?all), none (nessun record), permerror (record sbagliato), temperror (DNS non raggiungibile). Un SPF non può fare più di 10 interrogazioni DNS (include, mx, a, redirect...): oltre, il risultato è permerror, e succede spesso a chi aggiunge un include per ogni servizio. Un dominio che non spedisce mai posta dovrebbe pubblicare «v=spf1 -all», così nessuno lo usa sulla busta. Il record di un dominio si legge con nslookup -type=TXT dominio o dig TXT dominio, ma in laboratorio si lavora sui record inventati del laboratorio 18. Esercizio 6.</aside>
+</section>
+
+<section class="slide" data-es="7, 17">
+  <div class="head"><p class="kicker">DKIM</p><h2>Con DKIM il server che spedisce firma la mail, e chi la riceve verifica la firma con una chiave pubblica letta nel DNS</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1.25fr 1fr">
+    <div class="col">
+      <pre class="code" style="font-size:17px;line-height:1.42;padding:12px 16px;white-space:pre-wrap">DKIM-Signature: v=1; a=rsa-sha256; c=relaxed/relaxed;
+ <span class="s">d=torneo-premi.example</span>; <span class="s">s=s2026</span>; h=from:to:subject:date;
+ <span class="k">bh=</span>LmlIBA8vqyXBS9obLVNRjAUQAIfA5ggc/d24HCmPsKk=;
+ <span class="k">b=</span>kR7sQ…</pre>
+      <table class="data compact">
+        <tr><th>Campo</th><th>Significato</th></tr>
+        <tr><td class="mono">d, s</td><td>dominio e selettore: la chiave pubblica è in <code>s2026._domainkey.torneo-premi.example</code></td></tr>
+        <tr><td class="mono">h</td><td>gli header firmati</td></tr>
+        <tr><td class="mono">bh</td><td>l'hash SHA-256 del corpo, in base64</td></tr>
+        <tr><td class="mono">b</td><td>la firma, fatta con la chiave privata, su header e bh</td></tr>
+      </table>
+    </div>
+    <div class="col">
+      <div class="def" data-label="DKIM">DomainKeys Identified Mail: una firma digitale aggiunta dal server che spedisce, che prova quale dominio ha spedito la mail e che nessuno l'ha cambiata.</div>
+      <table class="data compact">
+        <tr><th>Corpo</th><th>bh</th></tr>
+        <tr><td>«Hai vinto il premio…»</td><td class="mono">LmlIBA8v…</td></tr>
+        <tr><td>«Hai vinto il prem<b>iO</b>…»</td><td class="mono">E9y/RXmS…</td></tr>
+      </table>
+      <p class="small"><b>Una lettera cambiata</b> e l'hash è tutto diverso: la firma non torna più. DKIM sopravvive all'inoltro, se il testo resta uguale.</p>
+    </div>
+  </div>
+  <aside class="notes">DKIM è la RFC 6376 (2011). I due valori di bh sono calcolati davvero sul corpo della mail inventata del laboratorio 17 (canonicalizzazione relaxed); il calcolo è stato controllato prima sull'esempio della RFC 6376. La firma b è accorciata e inventata: per verificarla servirebbe la chiave pubblica nel DNS, che in laboratorio non interroghiamo. «relaxed» vuol dire che piccoli cambiamenti di spazi non rompono la firma. DKIM non cifra niente: la mail resta leggibile. Le mailing list che aggiungono un piè di pagina cambiano il corpo e rompono DKIM; per questo esiste ARC (RFC 8617), che registra i controlli fatti prima dell'inoltro. Collegamento: è lo stesso schema del JWT firmato della lezione 5, con la chiave pubblica nel DNS invece che in un JWKS. Esercizi 7 e 17.</aside>
+</section>
+
+<section class="slide" data-es="8, 9, 18">
+  <div class="head"><p class="kicker">DMARC</p><h2>DMARC collega i controlli al From che vedi, e dice al server che riceve che cosa fare con le mail che non passano</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1fr 1.05fr">
+    <div class="col">
+      <pre class="code" style="font-size:18px;line-height:1.45;padding:14px 18px;white-space:pre-wrap">_dmarc.scuola.example.  TXT
+  "<span class="k">v=DMARC1</span>; <span class="s">p=reject</span>; rua=mailto:dmarc@scuola.example"</pre>
+      <div class="def" data-label="Allineamento">DMARC passa se SPF o DKIM passano e il loro dominio coincide con il dominio del From. Un SPF valido per un altro dominio non basta.</div>
+      <table class="data compact">
+        <tr><th>Politica</th><th>Le mail che non passano…</th></tr>
+        <tr><td class="mono">p=none</td><td>arrivano: il dominio riceve solo i rapporti</td></tr>
+        <tr><td class="mono">p=quarantine</td><td>finiscono nello spam</td></tr>
+        <tr><td class="mono">p=reject</td><td>vengono rifiutate</td></tr>
+      </table>
+    </div>
+    <div class="col">
+      <div class="def" data-label="DMARC">Domain-based Message Authentication, Reporting and Conformance: la regola del dominio, pubblicata nel DNS, che lega SPF e DKIM al mittente visibile.</div>
+      <p class="small"><b>rua:</b> l'indirizzo a cui i grandi provider mandano ogni giorno un rapporto: quante mail con il tuo nome hanno visto, da quali server, quante passate.</p>
+      <div class="callout hl small"><b>Da febbraio 2024</b> Gmail e Yahoo chiedono a chi spedisce più di 5 000 mail al giorno SPF, DKIM e DMARC allineati, e la disiscrizione con un clic.</div>
+      <p class="small"><b>Il percorso giusto:</b> si parte con p=none, si leggono i rapporti, si sistemano i servizi che spediscono, poi quarantine e reject.</p>
+    </div>
+  </div>
+  <aside class="notes">DMARC è la RFC 7489 (2015); è in preparazione una revisione all'IETF (DMARCbis): controllare se è stata pubblicata. Allineamento: per impostazione è «relaxed», cioè basta lo stesso dominio organizzativo (mail.scuola.example va bene per scuola.example); con aspf=s e adkim=s diventa «stretto». Lo script del laboratorio 18 usa per semplicità solo l'allineamento stretto. Le regole di Gmail e Yahoo sono state annunciate a ottobre 2023 e applicate da febbraio 2024; per tutti i mittenti chiedono almeno SPF o DKIM, per quelli grandi anche DMARC (almeno p=none) e un tasso di segnalazioni come spam basso; verificare gli aggiornamenti prima della lezione. Esercizi 8, 9 e 18.</aside>
+</section>
+
+<section class="slide" data-es="13">
+  <div class="head"><p class="kicker">Esempio svolto · Il premio del torneo</p><h2>Una mail può passare SPF, DKIM e DMARC ed essere phishing lo stesso, se arriva da un dominio sosia</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1.1fr 1fr">
+    <div class="esempio">
+      <p class="es-tit">«Hai vinto! Riscatta il premio entro oggi»</p>
+      <ol>
+        <li><b>Il mittente:</b> premi@torneo-premi.example. Il torneo di e-sport della 5G lo organizza la scuola: perché non scuola.example?</li>
+        <li><b>Il percorso:</b> partita da un PC con login sul server di torneo-premi.example. Tutto coerente.</li>
+        <li><b>I controlli:</b> spf, dkim e dmarc pass, ma per torneo-premi.example.</li>
+        <li><b>Il contenuto:</b> urgenza («entro oggi»), un link in http, un premio mai annunciato.</li>
+        <li><b>Il controllo con un altro canale:</b> sul sito della scuola e nel gruppo della classe nessuno ne parla.</li>
+      </ol>
+      <p class="es-ris">«pass» vuol dire «spedita davvero da torneo-premi.example», non «onesta»: si segnala e non si clicca</p>
+    </div>
+    <div class="col">
+      <table class="data compact">
+        <tr><th>dmarc=pass prova…</th><th>…e non prova</th></tr>
+        <tr><td>che la mail viene dal dominio nel From</td><td>che quel dominio sia di chi dice di essere</td></tr>
+        <tr><td>che nessuno l'ha cambiata in viaggio</td><td>che il link porti a un sito onesto</td></tr>
+        <tr><td>che il dominio ha regole serie</td><td>che chi l'ha registrato sia affidabile</td></tr>
+      </table>
+      <p class="small"><b>Registrare un dominio sosia</b> costa pochi euro, e configurare SPF, DKIM e DMARC è gratis. Per questo i truffatori li hanno.</p>
+      <p class="small"><b>Come con il lucchetto di HTTPS:</b> dice con chi parli, non se ti puoi fidare.</p>
+    </div>
+  </div>
+  <aside class="notes">Mail e dominio inventati (posta1.eml dei laboratori 16 e 17); .example è riservato e non si può registrare. Il caso è vicino agli studenti: tornei, skin, premi nei giochi online. Domini sosia reali tipici: lettere scambiate (scuo1a), trattini (scuola-premi), domini di primo livello diversi (.com invece di .it), caratteri di altri alfabeti (punycode, che inizia con xn--). Molti client mostrano un avviso «mittente esterno» per le mail che arrivano da fuori dal dominio della scuola: è un segnale utile. Esercizio 13.</aside>
+</section>
+
+<section class="slide" data-es="12">
+  <div class="head"><p class="kicker">Esempio svolto · La falsa segreteria</p><h2>Una mail con il From della scuola spedita da un altro server passa SPF per il suo dominio, ma DMARC la ferma</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1.1fr 1fr">
+    <div class="esempio">
+      <p class="es-tit">Il dialogo SMTP della slide 4, controllato</p>
+      <ol>
+        <li><b>I dati:</b> busta promo@offerte-flash.example, From segreteria@scuola.example, IP 203.0.113.9.</li>
+        <li><b>SPF:</b> offerte-flash.example autorizza 203.0.113.0/24, quindi <b>pass</b>, ma per il dominio della busta.</li>
+        <li><b>DKIM:</b> nessuna firma di scuola.example: <b>none</b>.</li>
+        <li><b>DMARC:</b> il From è scuola.example; SPF è di un altro dominio e DKIM manca: <b>fail</b>.</li>
+        <li><b>La politica</b> di scuola.example è p=reject: il server rifiuta la mail.</li>
+      </ol>
+      <p class="es-ris">Con p=reject la falsa segreteria non arriva; con p=none sarebbe arrivata in casella</p>
+    </div>
+    <div class="col">
+      <pre class="code" style="font-size:19px;line-height:1.42;padding:12px 16px;white-space:pre-wrap">Authentication-Results: mx.scuola.example;
+ spf=pass smtp.mailfrom=offerte-flash.example;
+ dkim=none;
+ <span class="s">dmarc=fail (p=reject)</span> header.from=scuola.example</pre>
+      <pre class="code" style="font-size:19px;line-height:1.42;padding:12px 16px">$ python controllo.py
+pass pass
+pass <span class="s">fail, politica reject</span></pre>
+      <p class="small"><b>Seconda riga:</b> SPF passa, DMARC fallisce. È proprio la differenza tra busta e lettera.</p>
+    </div>
+  </div>
+  <aside class="notes">Caso inventato. L'Authentication-Results è scritto a mano nello stile di quelli reali (ogni provider lo scrive in modo un po' diverso); l'output è quello vero dello script controllo.py del laboratorio 18, provato offline: la prima riga è una mail legittima della scuola spedita da 192.0.2.25, la seconda la falsa segreteria. Lo spoofing esatto del dominio, che era facilissimo prima di DMARC, oggi funziona solo contro i domini senza DMARC o con p=none: per questo i truffatori passano ai domini sosia (slide 9) o ad account veri rubati. Domanda da fare alla classe come esercizio: il dominio della vostra scuola ha DMARC? Lo controlla il docente dal suo PC con nslookup -type=TXT _dmarc.dominio. Esercizio 12.</aside>
+</section>
+
+<section class="slide" data-es="10">
+  <div class="head"><p class="kicker">Oltre gli header</p><h2>Un phishing si riconosce da mittente, link e richiesta, e la regola è verificare con un altro canale prima di fare qualsiasi cosa</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1.25fr 1fr">
+    <table class="data compact">
+      <tr><th>Segnale</th><th>Come si vede</th></tr>
+      <tr><td><b>Nome e indirizzo</b></td><td>«Segreteria» davanti a un indirizzo che non è della scuola</td></tr>
+      <tr><td><b>Dominio sosia</b></td><td>scuo1a.example, scuola-premi.example, un nome che inizia con xn--</td></tr>
+      <tr><td><b>Link</b></td><td>il testo dice un sito, il link porta a un altro: si guarda passandoci sopra o con la pressione lunga</td></tr>
+      <tr><td><b>Fretta e paura</b></td><td>«entro oggi», «account bloccato», «ultimo avviso»</td></tr>
+      <tr><td><b>Allegati</b></td><td>.html, .zip, .iso, documenti che chiedono di attivare le macro</td></tr>
+      <tr><td><b>Codice QR</b></td><td>un QR da inquadrare con il telefono, fuori dai controlli del PC</td></tr>
+      <tr><td><b>Rispondi a</b></td><td>Reply-To diverso dal From: la risposta va altrove</td></tr>
+    </table>
+    <div class="col">
+      <ol class="steps small">
+        <li>Non cliccare e non rispondere.</li>
+        <li>Verifica con un altro canale: il sito scritto a mano, un numero che conosci già.</li>
+        <li>Segnala con il pulsante del client o al tecnico della scuola.</li>
+        <li>Se hai già scritto la password: cambiala subito e avvisa.</li>
+      </ol>
+      <p class="nota-ai">Gli strumenti di AI scrivono mail truffa in italiano perfetto: gli errori di ortografia non sono più un segnale affidabile. Contano mittente, link e richiesta.</p>
+    </div>
+  </div>
+  <aside class="notes">Il phishing con codice QR si chiama anche «quishing». Gli allegati .html aprono una pagina di login falsa in locale, senza passare dal filtro dei link; .iso e .zip servivano a evitare i blocchi sugli eseguibili. «Segnala» conta anche per gli altri: il tecnico può bloccare la mail per tutta la scuola. Collegamento con la lezione 5: una passkey non parte su un dominio sosia, quindi anche chi clicca non consegna niente. Esercizio 10.</aside>
+</section>
+
+<section class="slide" data-es="11">
+  <div class="head"><p class="kicker">Proteggere il viaggio</p><h2>Tra server la posta è quasi sempre cifrata, ma i server la leggono; solo la cifratura end-to-end la nasconde anche a loro</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1.3fr 1fr">
+    <table class="data compact">
+      <tr><th>Strumento</th><th>Che cosa fa</th><th>Limite</th></tr>
+      <tr><td><b>STARTTLS</b></td><td>cifra la connessione tra due server, se entrambi lo supportano</td><td>chi sta in mezzo può togliere l'offerta e lasciare la mail in chiaro</td></tr>
+      <tr><td><b>MTA-STS</b></td><td>il dominio pubblica: «da me solo con TLS e certificato valido»</td><td>va configurato da chi riceve</td></tr>
+      <tr><td><b>S/MIME, PGP</b></td><td>firma e cifra da persona a persona: i server vedono solo testo cifrato</td><td>servono chiavi o certificati per ogni persona</td></tr>
+      <tr><td><b>PEC</b></td><td>ricevute di accettazione e di consegna con valore legale</td><td>prova invio e consegna, non che il testo sia vero</td></tr>
+    </table>
+    <div class="col">
+      <div class="def" data-label="Cifratura end-to-end">Solo mittente e destinatario hanno le chiavi: nessun server lungo il percorso può leggere il messaggio.</div>
+      <p class="small"><b>La posta di tutti i giorni</b> (Gmail, Outlook, la mail della scuola) è cifrata in viaggio ma non end-to-end: il provider può leggere le mail, per esempio per filtrare lo spam.</p>
+      <p class="small"><b>La PEC</b> in Italia vale come una raccomandata con ricevuta di ritorno.</p>
+    </div>
+  </div>
+  <aside class="notes">STARTTLS per SMTP: RFC 3207. MTA-STS: RFC 8461 (2018), con il rapporto TLS-RPT (RFC 8460). Il togliere STARTTLS è lo stesso schema dello SSL stripping della lezione 4. PEC: DPR 68/2005; le PEC si scambiano tra gestori accreditati e in Italia sono in corso il passaggio e l'integrazione con il servizio europeo di recapito qualificato (REM): verificare lo stato al momento della lezione. Le app di messaggistica come Signal e WhatsApp usano la cifratura end-to-end per impostazione; la posta no, per motivi storici e di compatibilità. Esercizio 11.</aside>
+</section>
+
+<section class="slide">
+  <div class="head"><p class="kicker">Due casi reali</p><h2>Le truffe via mail più costose non usano virus: usano una richiesta credibile e una procedura di pagamento senza controlli</h2></div>
+  <div class="g" style="--c:2">
+    <div class="card soft">
+      <p class="tag">FACC, 2016 · la truffa del CEO</p>
+      <p class="small">Un'azienda austriaca di componenti per aerei riceve mail che sembrano del suo amministratore delegato: un'acquisizione segreta, bonifici urgenti, «non parlarne con nessuno». L'ufficio contabilità paga.</p>
+      <p class="small"><b>Conseguenze:</b> circa 50 milioni di euro persi; i vertici dell'azienda vengono licenziati.</p>
+    </div>
+    <div class="card soft">
+      <p class="tag">Facebook e Google, 2013-2015 · il falso fornitore</p>
+      <p class="small">Un truffatore registra una società con lo stesso nome di un vero fornitore di hardware e manda per anni fatture false, da indirizzi simili a quelli veri.</p>
+      <p class="small"><b>Conseguenze:</b> oltre 100 milioni di dollari pagati; nel 2019 il truffatore viene condannato a cinque anni di carcere.</p>
+    </div>
+  </div>
+  <div class="callout small"><b>La difesa è anche organizzativa:</b> un IBAN nuovo o un pagamento urgente si confermano sempre per telefono, a un numero già noto. Nessun controllo tecnico ferma una mail ben scritta da un dominio sosia.</div>
+  <aside class="notes">Si chiamano BEC (Business Email Compromise). FACC: la frode fu resa pubblica nel gennaio 2016; l'azienda riferì una perdita di circa 50 milioni di euro e licenziò l'amministratore delegato e la direttrice finanziaria nei mesi successivi. Facebook e Google: tra il 2013 e il 2015 un cittadino lituano si finse il fornitore taiwanese Quanta Computer; le aziende pagarono circa 120 milioni di dollari in totale, in parte recuperati; condanna negli Stati Uniti nel dicembre 2019. Secondo i rapporti annuali dell'FBI (IC3) le perdite dichiarate per BEC sono di alcuni miliardi di dollari l'anno: citare il rapporto più recente. Cifre da ricontrollare prima della lezione.</aside>
+</section>
+
+<section class="slide" data-es="14">
+  <div class="head"><p class="kicker">Attenzione</p><h2>Gli errori più comuni sulla posta elettronica</h2></div>
+  <div class="errori">
+    <div class="no">Se il mittente dice «Segreteria», viene dalla segreteria</div>
+    <div class="si">Il nome lo scrive chi spedisce: si guarda l'indirizzo, e senza DMARC anche quello si falsifica.</div>
+    <div class="no">SPF controlla l'indirizzo che vedo nel From</div>
+    <div class="si">Controlla la busta (MAIL FROM); il legame con il From lo fa DMARC.</div>
+    <div class="no">DKIM cifra la mail</div>
+    <div class="si">La firma: chi sta in mezzo la legge, ma non la può cambiare.</div>
+    <div class="no">dmarc=pass vuol dire che la mail è sicura</div>
+    <div class="si">Vuol dire che viene da quel dominio: anche un dominio sosia passa.</div>
+    <div class="no">Le righe Received si leggono dall'alto</div>
+    <div class="si">Dal basso: ogni server aggiunge la sua in cima, e quelle in basso possono essere false.</div>
+    <div class="no">Con p=none il dominio è protetto</div>
+    <div class="si">p=none raccoglie solo i rapporti: proteggono quarantine e reject.</div>
+  </div>
+  <aside class="notes">Altri errori frequenti: credere che la PEC garantisca la verità del contenuto; pensare che la posta della scuola sia end-to-end; mettere un include nel record SPF per ogni servizio fino a superare i 10 lookup; pubblicare due record SPF diversi per lo stesso dominio (è un errore: il risultato è permerror); passare a p=reject senza aver letto i rapporti, e perdere le mail del registro elettronico o della newsletter. Esercizio 14.</aside>
+</section>
+
+<section class="slide dark" data-es="15, 19, 20">
+  <div class="head"><p class="kicker">Riepilogo</p><h2>Che cosa portiamo a casa</h2></div>
+  <div class="g" style="--c:2">
+    <div class="col">
+      <ul class="points">
+        <li>Client, server del mittente (587), MX, server del destinatario (25), IMAP</li>
+        <li>Busta (MAIL FROM) per i server, lettera (From) per le persone</li>
+        <li>Header: Received dal basso, Authentication-Results del tuo server</li>
+        <li>SPF: quali server; DKIM: firma; DMARC: allineamento e politica</li>
+        <li>«pass» dice chi ha spedito, non se è onesto</li>
+        <li>Dubbio? Altro canale, poi segnala</li>
+      </ul>
+      <div class="callout hl small"><b>In verifica:</b> descrivi il viaggio di una mail, distingui busta e lettera, ricostruisci il percorso dagli header, leggi un record SPF e DMARC, spieghi un Authentication-Results, analizzi un caso di phishing.</div>
+    </div>
+    <dl class="glossario">
+      <dt>SMTP</dt><dd>protocollo che spedisce la posta</dd>
+      <dt>MX</dt><dd>record del server che riceve</dd>
+      <dt>Busta</dt><dd>MAIL FROM e RCPT TO, per i server</dd>
+      <dt>SPF</dt><dd>server autorizzati per un dominio</dd>
+      <dt>DKIM</dt><dd>firma del dominio sulla mail</dd>
+      <dt>DMARC</dt><dd>allineamento con il From e politica</dd>
+      <dt>Dominio sosia</dt><dd>nome simile a quello vero</dd>
+      <dt>BEC</dt><dd>truffa via mail con richiesta di pagamento</dd>
+    </dl>
+  </div>
+  <aside class="notes">Gli esercizi sono nel file a parte: quiz su busta, Received, DKIM, allineamento, link, PEC; puzzle sul viaggio della mail, porte, record SPF, SPF/DKIM/DMARC; un Authentication-Results da completare, il caso del dominio sosia, una configurazione con sei errori, domande da verifica; tre laboratori in Python su mail inventate (lettura degli header, impronta DKIM del corpo, SPF e DMARC su record inventati) e il compito di realtà, il rapporto sulla posta di un'associazione inventata. Prossima lezione: «Cybersecurity avanzata 7: Wireshark, leggere il traffico».</aside>
+</section>
+
+<script src="percorso.js"></script>
+</body>
+</html>
