@@ -5,11 +5,11 @@ Every change to the app gets a new version here, newest first, and the same numb
 Versions follow MAJOR.MINOR.PATCH: MAJOR when the way students or the teacher use the app changes,
 MINOR for new features, PATCH for fixes. Each entry names any SQL in `aggiornamenti/` it needs.
 
-## 3.7.0 (3 Dec 2026): Nuovo percorso, waves 4, 5 and 6 (36 more lessons)
+## 3.7.0 (3 Dec 2026): Nuovo percorso, waves 4 to 7 (48 more lessons)
 Needs `aggiornamenti/2026-12-03e-nuovo-percorso.sql`, applied only AFTER the release that publishes these decks
-(backup first). It is the wave-3 SQL (`2026-12-03d`) plus the 36 new decks (78 in all), additive and idempotent; of
+(backup first). It is the wave-3 SQL (`2026-12-03d`) plus the 48 new decks (90 in all), additive and idempotent; of
 the `2026-12-03x` files, apply only the one with the highest letter.
-- 36 new lessons, each with its separate exercise set and both PDFs, checked with `controlla.js` and slide by slide:
+- 48 new lessons, each with its separate exercise set and both PDFs, checked with `controlla.js` and slide by slide:
   - 1D/1E: Algoritmi e linguaggi, Flow chart e Flowgorithm, Selezione e iterazione con Flowgorithm
   - 3E: Il box model e i layout CSS, Immagini vettoriali e in movimento, Il suono digitale
   - 5F: Il progetto e il project management, Il ciclo di vita e l'avvio del progetto, Officina 3 · WBS, OBS e RACI
@@ -22,8 +22,14 @@ the `2026-12-03x` files, apply only the one with the highest letter.
   - 3E: La gestione dei progetti, Il posizionamento in CSS, Flexbox e Grid
   - 5F: Officina 4 · Reticolo CPM e Gantt, Valore, costi e preventivi, Rischi, monitoraggio e controllo
   - 5G: Selezione e ricerca di prodotti, Valutare prodotti e fornitori, Learning by project: casa domotica e AB-Green
+  - 1D/1E: I cicli in C, Funzioni e parametri in C, I vettori: ricerca e ordinamento
+  - 3E: Il sito responsive, Progetto: la casa intelligente, Il sistema operativo: ruolo, kernel, shell e modalità
+  - 5F: Officina 5 · Preventivo, pareggio e rischi, Comunicazione, relazione tecnica e chiusura, Il business plan
+  - 5G: Principi di sicurezza e cybersecurity aziendale, Attaccanti e difensori, Network e Web App Security, Capture the Flag
+- Cybersecurity labs are defensive and legal: CyberChef, MITRE ATT&CK, OverTheWire Bandit and OWASP Juice Shop run
+  only on 127.0.0.1, with the rules of art. 615-ter c.p. stated before any practice.
 - C code in the 1st-year lessons was compiled and run with gcc; CPM, PERT, costs, break-even, earned value and TCO
-  figures were recomputed.
+  figures (plus business plan, cash flow and CSS sizes) were recomputed.
 - One wording fix in the notes of Il Gantt e ProjectLibre: 30 €/h is the selling rate (cost, overheads and margin).
 - Kotlin console code in the 5G lessons was compiled and run; Android code was compiled against the Android 15
   platform classes (the teacher notes say to try it in Android Studio first).

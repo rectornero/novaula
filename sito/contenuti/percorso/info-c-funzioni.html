@@ -1,0 +1,495 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Funzioni e parametri in C · Novaula</title>
+<link rel="stylesheet" href="percorso.css">
+</head>
+<body data-accent="viola" data-esercizi="info-c-funzioni-esercizi.html">
+
+<section class="slide cover">
+  <p class="kicker">Informatica · Programmare in C · Lezione 24</p>
+  <h1>Funzioni e parametri in C</h1>
+  <div class="g" style="--c:2;gap:40px;max-width:1500px">
+    <p class="lead">Un problema grande si divide in problemi piccoli, e ogni pezzo diventa una funzione con un nome. Impariamo a scriverle, a chiamarle, e a capire che cosa ricevono davvero: una copia dei dati o l'originale.</p>
+    <div class="card" style="background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.12);color:var(--night-ink)">
+      <p class="tag" style="color:var(--hl)">Alla fine della lezione saprai</p>
+      <ul class="points small">
+        <li>scomporre un problema dall'alto verso il basso</li>
+        <li>distinguere funzione e procedura (void)</li>
+        <li>scrivere una funzione con parametri, return e prototipo, e chiamarla</li>
+        <li>distinguere variabili locali e globali</li>
+        <li>spiegare il passaggio per valore e per indirizzo, e la &amp; di scanf</li>
+      </ul>
+    </div>
+  </div>
+  <aside class="notes">Durata: 3 ore più gli esercizi a parte (i laboratori chiedono altre 2 ore). Copre due lezioni del programma classico: «Funzioni e procedure» (top-down, funzione e procedura, intestazione, return, prototipo, librerie, le funzioni in C++, il programma Pagella) e «Il passaggio dei parametri» (locali e globali, passaggio per valore, indirizzi e puntatori con &amp; e *, passaggio per indirizzo in C, riferimenti in C++). Divisione consigliata: ora 1 slide 2-8 (top-down, funzione o procedura, anatomia, prototipo, chiamata, Pagella); ora 2 slide 9-13 (librerie, C++, locali e globali, per valore, lo scambio che non funziona); ora 3 slide 14-18 (puntatori, per indirizzo, riferimenti, errori, riepilogo). I puntatori vanno introdotti con calma: l'obiettivo è capire lo scambio e la &amp; di scanf, non l'aritmetica dei puntatori. Strumenti: OnlineGDB senza account, oppure Code::Blocks o Dev-C++ se già installati; non installare nulla e non cambiare impostazioni di sistema o di rete. Ogni frammento è stato compilato ed eseguito con gcc 13 (g++ per il C++) con -Wall. Prossima lezione: i vettori, la ricerca e l'ordinamento.</aside>
+</section>
+
+<section class="slide">
+  <div class="head"><p class="kicker">Da dove ripartiamo</p><h2>Le funzioni le usiamo da settimane: printf, scanf e rand sono pezzi di programma scritti da altri, con un nome</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1.2fr 1fr">
+    <table class="data compact">
+      <tr><th>Già usata</th><th>Riceve</th><th>Fa o restituisce</th></tr>
+      <tr><td><code>printf("%d", n)</code></td><td>un testo e dei valori</td><td>scrive sullo schermo</td></tr>
+      <tr><td><code>scanf("%d", &amp;n)</code></td><td>un formato e un indirizzo</td><td>legge dalla tastiera</td></tr>
+      <tr><td><code>rand()</code></td><td>niente</td><td>restituisce un numero</td></tr>
+      <tr><td>Calc: <code>=MEDIA(B2:B8)</code></td><td>un intervallo</td><td>restituisce la media</td></tr>
+      <tr><td><code>int main()</code></td><td>niente</td><td>è il programma, restituisce 0</td></tr>
+    </table>
+    <div class="col">
+      <div class="card soft">
+        <p class="tag">Dalle lezioni 9, 21 e 23</p>
+        <ul class="points small">
+          <li>In Calc una funzione riceve dati e dà un risultato.</li>
+          <li>main è il punto da cui parte il programma.</li>
+          <li>Il programma della tabellina e quello del gioco erano già lunghi.</li>
+        </ul>
+      </div>
+      <div class="callout small">Oggi scriviamo funzioni nostre: un nome per ogni pezzo, da usare tutte le volte che serve.</div>
+    </div>
+  </div>
+  <aside class="notes">Partire da ciò che conoscono: le funzioni di Calc (lezione 9) ricevono argomenti tra parentesi e restituiscono un valore; printf, scanf e rand (lezioni 21 e 23) sono funzioni di libreria. Anche main è una funzione: per questo ha le parentesi e return 0. In Scratch esisteva «Crea un blocco» nella categoria I miei blocchi: è la stessa idea.</aside>
+</section>
+
+<section class="slide">
+  <div class="head"><p class="kicker">La scomposizione</p><h2>Top-down: si parte dal problema intero e lo si divide in sottoproblemi, finché ognuno è facile da risolvere</h2></div>
+  <div class="card"><svg viewBox="0 0 900 250" width="100%" style="max-width:900px;display:block;margin:0 auto;font-family:var(--body)" role="img" aria-label="Scomposizione top-down del programma Pagella"><rect x="300" y="10" width="300" height="64" rx="8" style="fill:var(--accent-soft);stroke:var(--accent)" stroke-width="3"/><text x="450" y="42" font-size="22" text-anchor="middle" dominant-baseline="central" style="fill:var(--ink)" font-weight="800">Programma Pagella</text><path d="M450,74 V110 H150 V150" style="fill:none;stroke:var(--ink)" stroke-width="2.5"/><rect x="20" y="150" width="260" height="64" rx="8" style="fill:var(--card);stroke:var(--ink)" stroke-width="2.5"/><text x="150" y="182" font-size="20" text-anchor="middle" dominant-baseline="central" style="fill:var(--ink)" font-weight="700">leggi i tre voti</text><text x="150" y="236" font-size="17" text-anchor="middle" dominant-baseline="central" style="fill:var(--accent)" font-weight="700">main</text><path d="M450,74 V110 H450 V150" style="fill:none;stroke:var(--ink)" stroke-width="2.5"/><rect x="320" y="150" width="260" height="64" rx="8" style="fill:var(--card);stroke:var(--ink)" stroke-width="2.5"/><text x="450" y="182" font-size="20" text-anchor="middle" dominant-baseline="central" style="fill:var(--ink)" font-weight="700">calcola la media</text><text x="450" y="236" font-size="17" text-anchor="middle" dominant-baseline="central" style="fill:var(--accent)" font-weight="700">funzione media</text><path d="M450,74 V110 H750 V150" style="fill:none;stroke:var(--ink)" stroke-width="2.5"/><rect x="620" y="150" width="260" height="64" rx="8" style="fill:var(--card);stroke:var(--ink)" stroke-width="2.5"/><text x="750" y="182" font-size="20" text-anchor="middle" dominant-baseline="central" style="fill:var(--ink)" font-weight="700">stampa il giudizio</text><text x="750" y="236" font-size="17" text-anchor="middle" dominant-baseline="central" style="fill:var(--accent)" font-weight="700">procedura giudizio</text></svg></div>
+  <div class="g" style="--c:3">
+    <div class="def" data-label="Sottoprogramma">Un pezzo di programma con un nome, che risolve un sottoproblema. In C si chiama funzione.</div>
+    <div class="card soft"><p class="tag">Perché conviene</p><p class="small">Si scrive una volta e si usa tante volte; ogni pezzo si prova da solo; il main si legge come lo schema.</p></div>
+    <div class="card soft"><p class="tag">Nella vita</p><p class="small">Organizzare la gita: trasporto, biglietti, autorizzazioni. Ognuno è più facile del problema intero.</p></div>
+  </div>
+  <aside class="notes">Cartesio, nel Discorso sul metodo (1637), consigliava di dividere ogni difficoltà in tante parti quante servono per risolverla meglio (seconda regola, qui parafrasata). Il programma Pagella dello schema lo scriviamo davvero nella slide 8: media diventa una funzione, giudizio una procedura, la lettura resta nel main.</aside>
+</section>
+
+<section class="slide" data-es="3, 4, 17">
+  <div class="head"><p class="kicker">Funzione o procedura</p><h2>Una funzione calcola e restituisce un valore; una procedura fa delle azioni e non restituisce niente</h2></div>
+  <div class="g" style="--c:2">
+    <div class="col">
+      <div class="def" data-label="Funzione">Riceve dei dati, calcola e <b>restituisce</b> un valore con return. Come =MEDIA in Calc.</div>
+      <pre class="code" style="font-size:23px;padding:14px 20px"><span class="k">int</span> quadrato(<span class="k">int</span> n) {
+    <span class="k">return</span> n * n;
+}</pre>
+    </div>
+    <div class="col">
+      <div class="def" data-label="Procedura">Esegue delle azioni, per esempio stampa. In C è una funzione di tipo <b>void</b>, «vuoto».</div>
+      <pre class="code" style="font-size:23px;padding:14px 20px"><span class="k">void</span> linea(<span class="k">int</span> n) {
+    <span class="k">for</span> (<span class="k">int</span> i = <span class="s">0</span>; i &lt; n; i++) printf(<span class="s">"*"</span>);
+    printf(<span class="s">"\n"</span>);
+}</pre>
+    </div>
+  </div>
+  <table class="data compact">
+    <tr><th>Sottoprogramma</th><th>Che cosa fa</th><th>Tipo</th></tr>
+    <tr><td>calcola l'area di un rettangolo</td><td>restituisce un numero</td><td>funzione</td></tr>
+    <tr><td>stampa il menu del gioco</td><td>scrive sullo schermo</td><td>procedura (void)</td></tr>
+    <tr><td>dice se un numero è pari</td><td>restituisce 1 o 0</td><td>funzione</td></tr>
+  </table>
+  <aside class="notes">In C tecnicamente sono tutte funzioni: la procedura è una funzione con tipo di ritorno void. Il libro usa entrambi i nomi. La terza riga è la più discussa: «dire se è pari» sembra stampare, ma una funzione ben fatta restituisce il valore e lascia a main la decisione di che cosa stampare. linea(10) stampa dieci asterischi e va a capo (verificato con gcc). Esercizi 3 (categorie) e 4 (quiz), laboratorio 17.</aside>
+</section>
+
+<section class="slide" data-es="2, 12, 13">
+  <div class="head"><p class="kicker">Com'è fatta una funzione</p><h2>L'intestazione dice il tipo del risultato, il nome e i parametri; il corpo calcola; return restituisce il risultato</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1.1fr 1fr">
+    <div class="col">
+      <pre class="code" style="font-size:25px;padding:16px 22px"><span class="hl">int</span> <span class="hl">quadrato</span>(<span class="hl">int n</span>) {   <span class="c">// intestazione</span>
+    <span class="k">int</span> q = n * n;      <span class="c">// corpo</span>
+    <span class="k">return</span> q;           <span class="c">// risultato</span>
+}
+
+<span class="k">int</span> r = quadrato(<span class="s">5</span>);   <span class="c">// chiamata: r vale 25</span></pre>
+      <p class="small">Si legge: «quadrato è una funzione che riceve un intero n e restituisce un intero».</p>
+    </div>
+    <table class="data compact">
+      <tr><th>Pezzo</th><th>Nell'esempio</th></tr>
+      <tr><td><b>Tipo di ritorno</b></td><td><code>int</code>, il tipo del risultato</td></tr>
+      <tr><td><b>Nome</b></td><td><code>quadrato</code>, scelto da te</td></tr>
+      <tr><td><b>Parametri</b></td><td><code>int n</code>, i dati in ingresso</td></tr>
+      <tr><td><b>Corpo</b></td><td>le istruzioni tra graffe</td></tr>
+      <tr><td><b>return</b></td><td>restituisce il valore ed esce subito</td></tr>
+      <tr><td><b>Argomento</b></td><td>il 5 della chiamata, copiato in n</td></tr>
+    </table>
+  </div>
+  <aside class="notes">Nella chiamata quadrato(5) il 5 è l'argomento (parametro attuale); n è il parametro formale. Il valore viene copiato in n: lo vediamo bene nella slide 12. Una funzione può avere più parametri, separati da virgole, ognuno con il suo tipo: float media(float a, float b, float c). Esercizi 2 (abbina), 12 (esempio da completare) e 13 (trova l'errore).</aside>
+</section>
+
+<section class="slide">
+  <div class="head"><p class="kicker">Un programma con una funzione</p><h2>Il prototipo in alto promette al compilatore che la funzione esiste; la definizione può stare dopo il main</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1.15fr 1fr">
+    <pre class="code" style="font-size:22px;padding:14px 20px"><span class="k">#include</span> &lt;stdio.h&gt;
+
+<span class="hl">int quadrato(int n);</span>   <span class="c">// prototipo</span>
+
+<span class="k">int</span> main() {
+    <span class="k">int</span> x;
+    printf(<span class="s">"Numero: "</span>);
+    scanf(<span class="s">"%d"</span>, &amp;x);
+    printf(<span class="s">"Quadrato: %d\n"</span>, quadrato(x));
+    <span class="k">return</span> <span class="s">0</span>;
+}
+
+<span class="k">int</span> quadrato(<span class="k">int</span> n) {  <span class="c">// definizione</span>
+    <span class="k">return</span> n * n;
+}</pre>
+    <div class="col">
+      <div class="card soft"><p class="tag">Console</p><p class="mono" style="font-size:23px;margin:4px 0;white-space:pre">Numero: <b style="color:var(--accent)">7</b>
+Quadrato: 49</p></div>
+      <div class="def" data-label="Prototipo">L'intestazione con il punto e virgola: nome, parametri e tipo, senza corpo.</div>
+      <div class="callout small">Il compilatore legge dall'alto in basso. Senza prototipo la funzione va scritta prima del main.</div>
+    </div>
+  </div>
+  <aside class="notes">Verificato con gcc: con 7 stampa Quadrato: 49. Senza prototipo e con la definizione in fondo, gcc 13 compila con l'avviso «implicit declaration of function 'quadrato'»; i compilatori più recenti (gcc 14) lo trattano come errore. Nei prossimi esempi, per brevità, le funzioni sono scritte prima del main.</aside>
+</section>
+
+<section class="slide" data-es="5, 6, 7, 14">
+  <div class="head"><p class="kicker">La chiamata</p><h2>Quando il main chiama una funzione si ferma, la funzione lavora, e return riporta il risultato al punto della chiamata</h2></div>
+  <div class="g" style="--c:2">
+    <div class="esempio">
+      <p class="es-tit">Una chiamata passo per passo</p>
+      <ol>
+        <li>Il main, con x che vale 7, arriva alla riga con quadrato(x).</li>
+        <li>Il valore di x, 7, viene copiato nel parametro n.</li>
+        <li>Si esegue il corpo: n * n fa 49.</li>
+        <li>return restituisce 49 e chiude la funzione.</li>
+        <li>Il main riprende da dove era e stampa 49.</li>
+      </ol>
+      <p class="es-ris">la funzione è un piccolo programma che il main usa</p>
+    </div>
+    <div class="col">
+      <pre class="code" style="font-size:22px;padding:14px 20px"><span class="k">int</span> massimo(<span class="k">int</span> a, <span class="k">int</span> b) {
+    <span class="k">if</span> (a &gt; b) <span class="k">return</span> a;
+    <span class="k">return</span> b;
+    printf(<span class="s">"fine"</span>);    <span class="c">// mai eseguita</span>
+}</pre>
+      <div class="esempio">
+        <p class="es-tit">Due return, ma ne vale uno solo</p>
+        <ol>
+          <li>Con massimo(4, 9): 4 &gt; 9 è falso, il primo return si salta.</li>
+          <li>return b restituisce 9 ed esce subito.</li>
+        </ol>
+        <p class="es-ris">stampa 9, senza fine: dopo return non si esegue niente</p>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">Verificato con gcc: printf("%d", massimo(4, 9)) stampa 9. Misconcezione classica: pensare che return «salvi» il valore e poi la funzione continui. Il codice dopo un return sempre eseguito si chiama irraggiungibile. Esercizi 5 (ordina), 6 e 7 (quiz), 14 (lucchetto).</aside>
+</section>
+
+<section class="slide" data-es="21">
+  <div class="head"><p class="kicker">Un esempio completo</p><h2>Il programma Pagella: il main legge i voti, la funzione media calcola, la procedura giudizio stampa</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1.2fr 1fr">
+    <pre class="code" style="font-size:20px;padding:12px 18px"><span class="k">float</span> media(<span class="k">float</span> a, <span class="k">float</span> b, <span class="k">float</span> c) {
+    <span class="k">return</span> (a + b + c) / <span class="s">3</span>;
+}
+<span class="k">void</span> giudizio(<span class="k">float</span> m) {
+    <span class="k">if</span> (m &gt;= <span class="s">6</span>) {
+        printf(<span class="s">"Sufficiente\n"</span>);
+    } <span class="k">else</span> {
+        printf(<span class="s">"Da recuperare\n"</span>);
+    }
+}
+<span class="k">int</span> main() {
+    <span class="k">float</span> v1, v2, v3, m;
+    printf(<span class="s">"Tre voti: "</span>);
+    scanf(<span class="s">"%f %f %f"</span>, &amp;v1, &amp;v2, &amp;v3);
+    m = <span class="hl">media(v1, v2, v3)</span>;
+    printf(<span class="s">"Media: %.2f\n"</span>, m);
+    <span class="hl">giudizio(m)</span>;
+    <span class="k">return</span> <span class="s">0</span>;
+}</pre>
+    <div class="col">
+      <div class="card soft"><p class="tag">Console con 5, 6.5 e 7</p><p class="mono" style="font-size:22px;margin:4px 0;white-space:pre">Tre voti: <b style="color:var(--accent)">5 6.5 7</b>
+Media: 6.17
+Sufficiente</p></div>
+      <div class="card soft"><p class="tag">Console con 5, 5.5 e 6</p><p class="mono" style="font-size:22px;margin:4px 0;white-space:pre">Tre voti: <b style="color:var(--accent)">5 5.5 6</b>
+Media: 5.50
+Da recuperare</p></div>
+      <div class="callout small">Il main si legge come lo schema top-down della slide 3.</div>
+    </div>
+  </div>
+  <aside class="notes">Uscite verificate con gcc. Nella console i decimali si scrivono con il punto (6.5). Qui /3 basta perché a + b + c è già float; con tre int servirebbe / 3.0 (lezione 21). Il giudizio della lezione 22 diventa una procedura riutilizzabile. Compito di realtà 21.</aside>
+</section>
+
+<section class="slide" data-es="8">
+  <div class="head"><p class="kicker">Le librerie</p><h2>Una libreria è una raccolta di funzioni già pronte: basta il #include giusto per usarle</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1.1fr 1fr">
+    <table class="data compact">
+      <tr><th>Funzione</th><th>Libreria</th><th>Che cosa fa</th></tr>
+      <tr><td><code>sqrt(x)</code></td><td>math.h</td><td>radice quadrata: sqrt(25) = 5</td></tr>
+      <tr><td><code>pow(b, e)</code></td><td>math.h</td><td>potenza: pow(2, 10) = 1024</td></tr>
+      <tr><td><code>abs(n)</code></td><td>stdlib.h</td><td>valore assoluto: abs(-7) = 7</td></tr>
+      <tr><td><code>rand()</code></td><td>stdlib.h</td><td>un intero pseudo-casuale</td></tr>
+      <tr><td><code>printf(…)</code></td><td>stdio.h</td><td>scrive sullo schermo</td></tr>
+    </table>
+    <div class="col">
+      <div class="esempio">
+        <p class="es-tit">L'ipotenusa con Pitagora</p>
+        <ol>
+          <li><code>#include &lt;math.h&gt;</code></li>
+          <li><code>printf("%.2f", sqrt(a * a + b * b));</code></li>
+          <li>Con i cateti 3 e 4: sqrt(9 + 16) = sqrt(25).</li>
+        </ol>
+        <p class="es-ris">Ipotenusa: 5.00 (con 6 e 8: 10.00)</p>
+      </div>
+      <p class="nota-ai">Anche un assistente AI chiama funzioni scritte da programmatori: per «che tempo fa a Bari?» sceglie una funzione meteo, decide i parametri, e usa il risultato per rispondere. Si chiama function calling.</p>
+    </div>
+  </div>
+  <aside class="notes">Verificato con gcc: 3 e 4 danno 5.00, 6 e 8 danno 10.00; pow(2, 10) stampato con %.0f dà 1024; abs(-7) dà 7. Su Linux, compilando da riga di comando, le funzioni di math.h richiedono l'opzione -lm (senza, gcc dà «undefined reference to 'sqrt'»); con Code::Blocks o Dev-C++ su Windows non serve. Il function calling: il modello linguistico non conosce il meteo, ma sa chiedere al programma di eseguire una funzione con i parametri giusti; l'esempio di Bari è illustrativo. Esercizio 8 (abbina).</aside>
+</section>
+
+<section class="slide" data-es="18">
+  <div class="head"><p class="kicker">Le funzioni in C++</p><h2>In C++ le funzioni si scrivono nello stesso modo: cambiano solo la libreria e la stampa</h2></div>
+  <div class="g" style="--c:2">
+    <div class="col">
+      <p class="tag">C</p>
+      <pre class="code" style="font-size:22px;padding:14px 20px"><span class="k">#include</span> &lt;stdio.h&gt;
+<span class="hl">int massimo(int a, int b) {</span>
+<span class="hl">    if (a &gt; b) return a;</span>
+<span class="hl">    return b;</span>
+<span class="hl">}</span>
+<span class="k">int</span> main() {
+    printf(<span class="s">"%d\n"</span>, massimo(<span class="s">4</span>, <span class="s">9</span>));
+}</pre>
+    </div>
+    <div class="col">
+      <p class="tag">C++</p>
+      <pre class="code" style="font-size:22px;padding:14px 20px"><span class="k">#include</span> &lt;iostream&gt;
+<span class="k">using namespace</span> std;
+<span class="hl">int massimo(int a, int b) {</span>
+<span class="hl">    if (a &gt; b) return a;</span>
+<span class="hl">    return b;</span>
+<span class="hl">}</span>
+<span class="k">int</span> main() {
+    cout &lt;&lt; massimo(<span class="s">4</span>, <span class="s">9</span>) &lt;&lt; endl;
+}</pre>
+    </div>
+  </div>
+  <div class="esempio">
+    <p class="es-tit">Il massimo di tre numeri, senza altri if</p>
+    <ol>
+      <li><code>massimo(massimo(a, b), c)</code>: prima si calcola la chiamata interna.</li>
+      <li>Con 4, 9, 2: massimo(4, 9) = 9, poi massimo(9, 2) = 9.</li>
+    </ol>
+    <p class="es-ris">9; con -5, -2, -8 il massimo è -2</p>
+  </div>
+  <aside class="notes">Entrambi stampano 9 (verificati con gcc e g++; nel codice completo main termina con return 0). Il caso con i negativi smaschera chi parte da un massimo uguale a 0. Perché massimo ha due return? Perché il primo eseguito chiude la funzione. Laboratorio 18.</aside>
+</section>
+
+<section class="slide" data-es="9">
+  <div class="head"><p class="kicker">Locali e globali</p><h2>Una variabile locale vive solo dentro la sua funzione; una globale, dichiarata fuori, la vedono tutte</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1fr 1.1fr">
+    <div class="col">
+      <pre class="code" style="font-size:23px;padding:14px 20px"><span class="k">int</span> punti = <span class="s">0</span>;      <span class="c">// globale</span>
+<span class="k">void</span> bonus() {
+    punti = punti + <span class="s">10</span>;
+}
+<span class="k">int</span> main() {
+    bonus();
+    bonus();
+    printf(<span class="s">"Punti: %d\n"</span>, punti);
+}</pre>
+      <div class="card soft"><p class="tag">Console</p><p class="mono" style="font-size:23px;margin:4px 0">Punti: 20</p></div>
+    </div>
+    <div class="col">
+      <div class="def" data-label="Locale">Dichiarata dentro una funzione: nasce quando la funzione parte, sparisce quando finisce. Le altre non la vedono.</div>
+      <div class="def" data-label="Globale">Dichiarata fuori da tutte le funzioni: la condividono tutte. Comoda, ma chiunque la può cambiare.</div>
+      <div class="callout small">Meglio passare i dati come parametri: si vede subito chi riceve che cosa.</div>
+    </div>
+  </div>
+  <aside class="notes">Verificato con gcc: stampa Punti: 20. In un programma di migliaia di righe non si sa più chi ha modificato una globale: per questo si preferiscono i parametri. Tranello dell'esercizio 9: se dentro una funzione si scrive int x = 99; si crea una nuova x locale che copre quella globale; la globale non cambia (gcc avvisa solo «unused variable 'x'»). Esercizio 9.</aside>
+</section>
+
+<section class="slide">
+  <div class="head"><p class="kicker">Il passaggio per valore</p><h2>Per valore la funzione riceve una copia del dato: può cambiarla, ma l'originale resta com'era</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1.1fr 1fr">
+    <div class="col">
+      <pre class="code" style="font-size:23px;padding:14px 20px"><span class="k">void</span> raddoppia(<span class="k">int</span> n) {
+    n = n * <span class="s">2</span>;
+    printf(<span class="s">"dentro: %d\n"</span>, n);
+}
+<span class="k">int</span> main() {
+    <span class="k">int</span> voto = <span class="s">4</span>;
+    raddoppia(voto);
+    printf(<span class="s">"fuori: %d\n"</span>, voto);
+}</pre>
+      <div class="card soft"><p class="tag">Console</p><p class="mono" style="font-size:23px;margin:4px 0;white-space:pre">dentro: 8
+fuori: 4</p></div>
+    </div>
+    <div class="col">
+      <div class="esempio">
+        <p class="es-tit">Che cosa succede</p>
+        <ol>
+          <li>Il 4 di voto viene copiato in n.</li>
+          <li>La funzione raddoppia n: 8.</li>
+          <li>La funzione finisce e n sparisce.</li>
+          <li>voto non è mai stato toccato: vale 4.</li>
+        </ol>
+        <p class="es-ris">come mandare un allegato: l'altro modifica la sua copia</p>
+      </div>
+      <div class="callout small">Per riavere il risultato si usa return: <code>int raddoppia(int n) { return n * 2; }</code> e <code>voto = raddoppia(voto);</code> dà 8.</div>
+    </div>
+  </div>
+  <aside class="notes">Verificato con gcc: dentro: 8, fuori: 4; con la versione con return il main stampa 8. In C il passaggio per valore è il modo normale: tutti i parametri visti finora erano passati per valore. Metafora da tenere per tutta l'ora: allegato (copia) contro link condiviso (originale).</aside>
+</section>
+
+<section class="slide" data-es="10, 14">
+  <div class="head"><p class="kicker">Un problema</p><h2>Lo scambio dentro una funzione non funziona: la funzione scambia le sue copie, non le variabili del main</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1fr 1.1fr">
+    <pre class="code" style="font-size:23px;padding:14px 20px"><span class="k">void</span> scambia(<span class="k">int</span> a, <span class="k">int</span> b) {
+    <span class="k">int</span> t = a;
+    a = b;
+    b = t;
+}
+<span class="k">int</span> main() {
+    <span class="k">int</span> x = <span class="s">1</span>, y = <span class="s">2</span>;
+    scambia(x, y);
+    printf(<span class="s">"%d %d\n"</span>, x, y);
+}</pre>
+    <div class="esempio">
+      <p class="es-tit">Traccia</p>
+      <table class="data compact">
+        <tr><th>Momento</th><th>x</th><th>y</th><th>a</th><th>b</th></tr>
+        <tr><td>chiamata</td><td>1</td><td>2</td><td>1</td><td>2</td></tr>
+        <tr><td>dopo lo scambio</td><td>1</td><td>2</td><td class="hl">2</td><td class="hl">1</td></tr>
+        <tr><td>di nuovo nel main</td><td>1</td><td>2</td><td>–</td><td>–</td></tr>
+      </table>
+      <p class="es-ris">stampa 1 2: il codice dello scambio è giusto, ma lavora sulle copie</p>
+    </div>
+  </div>
+  <div class="callout small">return restituisce un solo valore: per cambiare due variabili del main serve un'altra strada, l'indirizzo.</div>
+  <aside class="notes">Verificato con gcc: stampa 1 2. È la misconcezione più diffusa sulle funzioni. Lo scambio con la variabile d'appoggio t è quello delle lezioni 15 e 21. Lasciare la domanda aperta: come facciamo a scambiare davvero x e y? Esercizio 10 (quiz) e lucchetto 14.</aside>
+</section>
+
+<section class="slide" data-es="11">
+  <div class="head"><p class="kicker">Indirizzi e puntatori</p><h2>Ogni variabile abita a un indirizzo della memoria; un puntatore è una variabile che contiene un indirizzo</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:0.9fr 1.1fr">
+    <div class="card"><svg viewBox="0 0 520 324" width="100%" style="max-width:520px;display:block;margin:0 auto;font-family:var(--body)" role="img" aria-label="La memoria come una via con i numeri civici: il puntatore p contiene l'indirizzo di a"><text x="110" y="24" font-size="17" text-anchor="middle" dominant-baseline="central" style="fill:var(--muted)" font-weight="700">indirizzo</text><text x="270" y="24" font-size="17" text-anchor="middle" dominant-baseline="central" style="fill:var(--muted)" font-weight="700">valore</text><text x="430" y="24" font-size="17" text-anchor="middle" dominant-baseline="central" style="fill:var(--muted)" font-weight="700">nome</text><rect x="200" y="46" width="140" height="58" style="fill:var(--card);stroke:var(--ink)" stroke-width="2.5"/><text x="270" y="75" font-size="26" text-anchor="middle" dominant-baseline="central" style="fill:var(--ink)" font-weight="800">4</text><text x="110" y="75" font-size="22" text-anchor="middle" dominant-baseline="central" style="fill:var(--muted)" font-weight="700">1000</text><text x="430" y="75" font-size="24" text-anchor="middle" dominant-baseline="central" style="fill:var(--accent)" font-weight="800">voto</text><rect x="200" y="112" width="140" height="58" style="fill:var(--accent-soft);stroke:var(--ink)" stroke-width="2.5"/><text x="270" y="141" font-size="26" text-anchor="middle" dominant-baseline="central" style="fill:var(--ink)" font-weight="800">7</text><text x="110" y="141" font-size="22" text-anchor="middle" dominant-baseline="central" style="fill:var(--muted)" font-weight="700">1004</text><text x="430" y="141" font-size="24" text-anchor="middle" dominant-baseline="central" style="fill:var(--accent)" font-weight="800">a</text><rect x="200" y="178" width="140" height="58" style="fill:var(--accent-soft);stroke:var(--ink)" stroke-width="2.5"/><text x="270" y="207" font-size="26" text-anchor="middle" dominant-baseline="central" style="fill:var(--ink)" font-weight="800">1004</text><text x="110" y="207" font-size="22" text-anchor="middle" dominant-baseline="central" style="fill:var(--muted)" font-weight="700">1008</text><text x="430" y="207" font-size="24" text-anchor="middle" dominant-baseline="central" style="fill:var(--accent)" font-weight="800">p</text><rect x="200" y="244" width="140" height="58" style="fill:var(--card);stroke:var(--ink)" stroke-width="2.5"/><text x="270" y="273" font-size="26" text-anchor="middle" dominant-baseline="central" style="fill:var(--ink)" font-weight="800">2</text><text x="110" y="273" font-size="22" text-anchor="middle" dominant-baseline="central" style="fill:var(--muted)" font-weight="700">1012</text><text x="430" y="273" font-size="24" text-anchor="middle" dominant-baseline="central" style="fill:var(--accent)" font-weight="800">b</text><path d="M340,207 C385,207 385,141 348,141" style="fill:none;stroke:var(--accent)" stroke-width="3"/><polygon points="341,141 353,134 353,148" style="fill:var(--accent)"/></svg></div>
+    <div class="col">
+      <pre class="code" style="font-size:22px;padding:14px 20px"><span class="k">int</span> a = <span class="s">7</span>;
+<span class="k">int</span> *p = &amp;a;        <span class="c">// p punta ad a</span>
+printf(<span class="s">"%d\n"</span>, *p);   <span class="c">// stampa 7</span>
+*p = <span class="s">3</span>;              <span class="c">// cambia a!</span>
+printf(<span class="s">"%d\n"</span>, a);    <span class="c">// stampa 3</span></pre>
+      <table class="data compact">
+        <tr><th>Scrivi</th><th>Si legge</th></tr>
+        <tr><td><code>&amp;a</code></td><td>l'indirizzo di a: dove abita</td></tr>
+        <tr><td><code>int *p</code></td><td>p è un puntatore a un intero</td></tr>
+        <tr><td><code>*p</code></td><td>il valore all'indirizzo che p contiene</td></tr>
+      </table>
+      <p class="cit">«Lo chiamo il mio errore da un miliardo di dollari: l'invenzione del riferimento nullo, nel 1965.» <span>Tony Hoare, conferenza QCon, Londra, 2009 (traduzione)</span></p>
+    </div>
+  </div>
+  <aside class="notes">Gli indirizzi 1000, 1004… sono inventati per semplicità: un int occupa di solito 4 byte, per questo crescono di 4. Quelli veri sono numeri grandi in esadecimale (printf("%p", &amp;a)): collegamento con la lezione 4. Verificato con gcc: stampa 7 e poi 3. Doppia vita dell'asterisco: nella dichiarazione (int *p) dice «è un puntatore», nelle istruzioni (*p = 3) vuol dire «vai all'indirizzo». Hoare, originale: «I call it my billion-dollar mistake. It was the invention of the null reference in 1965.» (QCon London 2009; traduzione nostra): un puntatore NULL non punta a niente, e usarlo fa andare in crash il programma. Esercizio 11.</aside>
+</section>
+
+<section class="slide" data-es="19">
+  <div class="head"><p class="kicker">Il passaggio per indirizzo</p><h2>Se la funzione riceve gli indirizzi, lavora sugli originali: ora lo scambio funziona</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1.05fr 1fr">
+    <pre class="code" style="font-size:23px;padding:14px 20px"><span class="k">void</span> scambia(<span class="hl">int *a</span>, <span class="hl">int *b</span>) {
+    <span class="k">int</span> t = *a;
+    *a = *b;
+    *b = t;
+}
+<span class="k">int</span> main() {
+    <span class="k">int</span> x = <span class="s">1</span>, y = <span class="s">2</span>;
+    scambia(<span class="hl">&amp;x</span>, <span class="hl">&amp;y</span>);
+    printf(<span class="s">"%d %d\n"</span>, x, y);   <span class="c">// 2 1</span>
+}</pre>
+    <div class="col">
+      <div class="esempio">
+        <p class="es-tit">Tre differenze con la versione che non funzionava</p>
+        <ol>
+          <li>Nei parametri: <code>int *a</code>, un puntatore.</li>
+          <li>Nel corpo: <code>*a</code>, il valore all'indirizzo.</li>
+          <li>Nella chiamata: <code>&amp;x</code>, l'indirizzo di x.</li>
+        </ol>
+        <p class="es-ris">stampa 2 1: come condividere il link del file originale</p>
+      </div>
+      <div class="callout hl small">Ecco perché si scrive <code>scanf("%d", &amp;x)</code>: scanf deve sapere dove mettere il numero letto.</div>
+    </div>
+  </div>
+  <aside class="notes">Verificato con gcc: stampa 2 1. Il collegamento con scanf (lezione 21) di solito fa scattare la comprensione: la &amp; ora ha un senso. Nel laboratorio 19 ordina2(int *a, int *b) chiama scambia(a, b) senza &amp;: a e b sono già indirizzi. Laboratorio 19.</aside>
+</section>
+
+<section class="slide" data-es="15, 20">
+  <div class="head"><p class="kicker">I riferimenti in C++</p><h2>In C++ basta una &amp; nel parametro: int &amp;a è un altro nome per la stessa variabile, senza asterischi</h2></div>
+  <div class="g" style="--c:2">
+    <div class="col">
+      <pre class="code" style="font-size:22px;padding:14px 20px"><span class="k">void</span> scambia(<span class="hl">int &amp;a</span>, <span class="hl">int &amp;b</span>) {
+    <span class="k">int</span> t = a;
+    a = b;
+    b = t;
+}
+<span class="c">// nel main</span>
+scambia(x, y);   <span class="c">// niente &amp; qui: stampa 2 1</span></pre>
+      <div class="def" data-label="Riferimento">Il parametro int &amp;a non è una copia: è la variabile del main con un altro nome.</div>
+    </div>
+    <div class="esempio">
+      <p class="es-tit">Il salvadanaio</p>
+      <pre class="code" style="font-size:20px;padding:12px 18px"><span class="k">void</span> deposita(<span class="k">float</span> &amp;saldo, <span class="k">float</span> importo) {
+    saldo = saldo + importo;
+}</pre>
+      <ol>
+        <li>Saldo 0, deposita 20, preleva 5: saldo 15.</li>
+        <li>Preleva 50: non basta, Saldo insufficiente.</li>
+        <li>Senza la &amp; in deposita il saldo resta 0.</li>
+      </ol>
+      <p class="es-ris">Saldo: 15</p>
+    </div>
+  </div>
+  <aside class="notes">Verificati con g++: lo scambio con i riferimenti stampa 2 1; il salvadanaio stampa una volta Saldo insufficiente e poi Saldo: 15. Togliendo la &amp; da deposita il saldo resta 0 e anche il prelievo di 5 dà Saldo insufficiente: ottimo per vedere la differenza. Attenzione: la &amp; nel parametro (int &amp;a) vuol dire riferimento; la &amp; davanti a una variabile in un'istruzione (&amp;x) vuol dire indirizzo di. Esercizio 15 e laboratorio 20.</aside>
+</section>
+
+<section class="slide">
+  <div class="head"><p class="kicker">Attenzione</p><h2>Gli errori più comuni con funzioni e parametri</h2></div>
+  <div class="errori">
+    <div class="no">Una funzione int senza return.</div>
+    <div class="si">Ogni funzione non void restituisce un valore con return.</div>
+    <div class="no">Istruzioni dopo return, sperando che si eseguano.</div>
+    <div class="si">return esce subito: ciò che segue non si esegue.</div>
+    <div class="no">Chiamare media(6, 7) se i parametri sono tre.</div>
+    <div class="si">Gli argomenti sono tanti quanti i parametri, nello stesso ordine.</div>
+    <div class="no">Usare la funzione prima di dichiararla.</div>
+    <div class="si">Prototipo in alto, oppure definizione prima del main.</div>
+    <div class="no">Aspettarsi che x cambi dopo scambia(x, y) per valore.</div>
+    <div class="si">Per valore la funzione lavora su una copia: servono gli indirizzi.</div>
+    <div class="no">scambia(x, y) con parametri int *a.</div>
+    <div class="si">Con i puntatori si chiama scambia(&amp;x, &amp;y).</div>
+  </div>
+  <aside class="notes">Ripasso prima della verifica: coprire la colonna destra e far correggere. Verificato con gcc: senza return compare l'avviso «control reaches end of non-void function»; con un argomento in meno l'errore «too few arguments to function». L'esercizio 13 «Trova l'errore» contiene tre di questi errori.</aside>
+</section>
+
+<section class="slide dark" data-es="16, 22">
+  <div class="head"><p class="kicker">Riepilogo</p><h2>Che cosa portiamo a casa</h2></div>
+  <div class="g" style="--c:2">
+    <div class="col">
+      <ul class="points">
+        <li>Top-down: problema grande, sottoproblemi piccoli</li>
+        <li>Funzione: restituisce un valore con return; procedura: void</li>
+        <li>Intestazione: tipo, nome, parametri; prototipo prima del main</li>
+        <li>return esce subito dalla funzione</li>
+        <li>Locali dentro la funzione, globali condivise</li>
+        <li>Per valore: una copia; per indirizzo: l'originale</li>
+        <li>&amp;x è l'indirizzo, *p il valore puntato; in C++ int &amp;a</li>
+      </ul>
+      <div class="callout hl small"><b>In verifica:</b> leggi un programma con funzioni, scrivi che cosa stampa e spiega che cosa cambia tra valore e indirizzo.</div>
+    </div>
+    <dl class="glossario">
+      <dt>Funzione</dt><dd>sottoprogramma che restituisce un valore</dd>
+      <dt>Procedura</dt><dd>funzione void, fa azioni</dd>
+      <dt>Parametro</dt><dd>dato in ingresso, nell'intestazione</dd>
+      <dt>Argomento</dt><dd>valore passato nella chiamata</dd>
+      <dt>Prototipo</dt><dd>intestazione con il ; prima del main</dd>
+      <dt>Libreria</dt><dd>raccolta di funzioni pronte</dd>
+      <dt>Locale</dt><dd>vive solo dentro la sua funzione</dd>
+      <dt>Puntatore</dt><dd>variabile che contiene un indirizzo</dd>
+      <dt>Riferimento</dt><dd>in C++, un altro nome per una variabile</dd>
+    </dl>
+  </div>
+  <aside class="notes">Prossima lezione: i vettori, tante variabili sotto un solo nome, con la ricerca e l'ordinamento; scopriremo che il nome di un vettore è proprio un indirizzo. Gli esercizi sono nel file a parte: ripasso, quiz, puzzle, una tabella di conversione da completare, un programma da correggere, il lucchetto, domande da verifica, quattro laboratori su OnlineGDB senza account e un compito di realtà (la cassa del cinema).</aside>
+</section>
+
+<script src="percorso.js"></script>
+</body>
+</html>

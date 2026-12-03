@@ -1,0 +1,522 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Il sistema operativo: ruolo, kernel, shell e modalità · Novaula</title>
+<link rel="stylesheet" href="percorso.css">
+</head>
+<body data-accent="verde" data-esercizi="tpsi-sistema-operativo-esercizi.html">
+
+<section class="slide cover">
+  <p class="kicker">TPSI · Il sistema operativo · Lezione 1</p>
+  <h1>Ruolo, kernel,<br>shell e modalità</h1>
+  <div class="g" style="--c:2;gap:40px;max-width:1500px">
+    <p class="lead">Ogni programma che usi, dal browser al tuo codice Java, chiede continuamente favori al <b>sistema operativo</b>: un file, un po' di memoria, un turno di CPU. Oggi apriamo il sistema: il <b>kernel</b> che comanda l'hardware, la <b>shell</b> con cui gli parliamo, e le due <b>modalità</b> della CPU che impediscono a un programma di fare danni agli altri.</p>
+    <div class="card" style="background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.12);color:var(--night-ink)">
+      <p class="tag" style="color:var(--hl)">Alla fine della lezione saprai</p>
+      <ul class="points small">
+        <li>spiegare il sistema operativo come macchina estesa e come gestore di risorse</li>
+        <li>collegare ogni risorsa alla parte del sistema che la gestisce</li>
+        <li>distinguere kernel monolitico, microkernel e ibrido, con esempi veri</li>
+        <li>usare la shell a riga di comando, con reindirizzamenti e pipe</li>
+        <li>spiegare user mode, kernel mode e ring, e che cosa succede in un crash</li>
+        <li>seguire una chiamata di sistema da una riga di Java fino al disco</li>
+      </ul>
+    </div>
+  </div>
+  <aside class="notes">Durata: 4 ore di teoria più 2 di laboratorio, oltre agli esercizi a parte. Copre le lezioni del programma classico «Il ruolo del sistema operativo», «Due componenti fondamentali: il kernel e la shell» e «Il modello a ring con user mode e kernel mode» (deck ruolo-sistema-operativo, kernel-e-shell e user-mode-kernel-mode). È la prima lezione dell'unità sul sistema operativo: il livello è di terza, più profondo della lezione di prima (che ha visto i compiti del sistema, il desktop e i file). Divisione consigliata: ora 1 slide 2-5 (ruolo, astrazioni, risorse); ora 2 slide 6-10 (kernel, tipi di kernel, shell, riga di comando, esempio con PowerShell); ora 3 slide 11-14 (modalità, ring, chiamate di sistema, esempio Java); ora 4 slide 15-17 (crash, errori, riepilogo). Laboratori: esercizi 17 e 18, con soli comandi che leggono o che lavorano nella propria cartella. Strumenti: Prompt dei comandi, Windows PowerShell, Gestione attività, Monitoraggio affidabilità, senza diritti di amministratore. Prossima lezione del percorso: «Tipi di sistemi operativi e prestazioni».</aside>
+</section>
+
+<section class="slide" data-es="1">
+  <div class="head"><p class="kicker">Da dove ripartiamo</p><h2>Sappiamo che il sistema operativo sta tra i programmi e l'hardware: oggi vediamo come lo fa, e con quali poteri</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+    <div class="col">
+      <div class="card soft">
+        <p class="tag">Che cosa sappiamo già</p>
+        <ul class="points small">
+          <li>Il software è fatto a <b>strati</b>: firmware, driver, sistema operativo, utility, applicativi.</li>
+          <li>Il computer ha <b>CPU</b>, <b>RAM</b> volatile, memoria di massa e periferiche.</li>
+          <li>Un programma Java diventa <b>bytecode</b> e gira dentro la JVM.</li>
+          <li>Nel 2024 un aggiornamento difettoso di <b>CrowdStrike</b> ha bloccato milioni di PC Windows.</li>
+        </ul>
+      </div>
+      <div class="card bad">
+        <p class="tag">Che cosa non sappiamo ancora</p>
+        <p class="small">Chi tocca davvero il disco quando Java scrive un file? Perché se un gioco va in crash si chiude solo il gioco, mentre quell'aggiornamento ha fermato tutto il computer?</p>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card">
+        <p class="tag">Che cosa vediamo oggi</p>
+        <table class="data compact">
+          <tr><th>Domanda</th><th>Slide</th></tr>
+          <tr><td>A che cosa serve un sistema operativo?</td><td class="mono">3-5</td></tr>
+          <tr><td>Che cosa sono kernel e shell?</td><td class="mono">6-7</td></tr>
+          <tr><td>Come si dà un ordine con la tastiera?</td><td class="mono">8-10</td></tr>
+          <tr><td>Come si protegge il sistema dai programmi?</td><td class="mono">11-12</td></tr>
+          <tr><td>Come chiede un favore un programma?</td><td class="mono">13-14</td></tr>
+          <tr><td>Che cosa succede in un crash?</td><td class="mono">15</td></tr>
+        </table>
+      </div>
+      <div class="callout"><b>Il filo della lezione:</b> una riga di Java che scrive «ciao» in un file. Alla fine sapremo chi fa che cosa, in quale modalità e con quali permessi.</div>
+    </div>
+  </div>
+  <aside class="notes">Collegamenti: lezione sul software (gli strati, il caso CrowdStrike visto come manutenzione), lezione sui sistemi di elaborazione (CPU, RAM, memoria di massa), laboratorio sul debugger (Java, variabili, bytecode). La domanda sul crash è il motore della lezione: la risposta arriva alla slide 15, dopo le modalità della CPU. L'esercizio 1 ripassa tre punti delle lezioni precedenti.</aside>
+</section>
+
+<section class="slide" data-es="4">
+  <div class="head"><p class="kicker">Il ruolo</p><h2>Il sistema operativo si guarda da due lati: per i programmi è una macchina più facile, per l'hardware è chi divide le risorse</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+    <div class="col">
+      <div class="def" data-label="Sistema operativo"><b>L'insieme di programmi</b> che gestisce l'hardware del computer e offre servizi agli altri programmi e a chi lo usa.</div>
+      <div class="card">
+        <p class="tag">Visto dall'alto: una macchina estesa</p>
+        <p class="small">Il programma non vede settori del disco, indirizzi fisici e registri delle periferiche: vede <b>file</b>, <b>processi</b>, <b>finestre</b>. Il sistema nasconde i dettagli e offre una macchina più semplice di quella vera, uguale su hardware diversi.</p>
+      </div>
+      <div class="card">
+        <p class="tag">Visto dal basso: un gestore di risorse</p>
+        <p class="small">Cento programmi vogliono una CPU, una RAM, un disco. Il sistema decide <b>chi</b> usa <b>che cosa</b>, <b>quando</b> e per <b>quanto</b>, in modo giusto e sicuro, e tiene il conto.</p>
+      </div>
+    </div>
+    <div class="col">
+      <div style="background:#fff;border:2px solid var(--line);border-radius:16px;padding:16px 20px;font-family:Verdana,Arial,sans-serif;font-size:18px;color:#1d2b25;display:flex;flex-direction:column;gap:8px">
+        <div style="display:flex;gap:8px"><span style="flex:1;background:#0b5d8f;color:#fff;border-radius:6px;padding:8px;text-align:center">Chrome</span><span style="flex:1;background:#0b5d8f;color:#fff;border-radius:6px;padding:8px;text-align:center">Calc</span><span style="flex:1;background:#0b5d8f;color:#fff;border-radius:6px;padding:8px;text-align:center">Java</span></div>
+        <div style="display:flex;justify-content:space-between;font-weight:700"><span style="color:#0b5d8f">↓ «apri un file»</span><span style="color:#11845f">↑ «ecco il file»</span></div>
+        <div style="background:#11845f;color:#fff;border-radius:6px;padding:12px;text-align:center;font-weight:700">Sistema operativo</div>
+        <div style="display:flex;justify-content:space-between;font-weight:700"><span style="color:#d9822b">↓ «leggi i blocchi 812-814»</span><span style="color:#8a96a3">↑ byte</span></div>
+        <div style="display:flex;gap:8px"><span style="flex:1;background:#172033;color:#fff;border-radius:6px;padding:8px;text-align:center">CPU</span><span style="flex:1;background:#172033;color:#fff;border-radius:6px;padding:8px;text-align:center">RAM</span><span style="flex:1;background:#172033;color:#fff;border-radius:6px;padding:8px;text-align:center">disco</span><span style="flex:1;background:#172033;color:#fff;border-radius:6px;padding:8px;text-align:center">rete</span></div>
+      </div>
+      <div class="card soft"><p class="tag">Un paragone</p><p class="small">In un albergo l'ospite chiede «una camera per due notti» (macchina estesa): non sceglie la chiave né l'impianto dell'acqua. La reception divide camere, colazioni e parcheggio tra tutti gli ospiti (gestore di risorse).</p></div>
+      <div class="callout small">Le due viste descrivono lo stesso sistema: una guarda i servizi offerti, l'altra il lavoro di gestione.</div>
+    </div>
+  </div>
+  <aside class="notes">Le due viste sono quelle classiche dei manuali di sistemi operativi (Tanenbaum le chiama «macchina estesa» e «gestore delle risorse»). Un po' di storia per la discussione: negli anni Cinquanta un operatore umano caricava un lavoro alla volta; uno dei primi sistemi operativi, GM-NAA I/O (1956, per l'IBM 704), automatizzò proprio il passaggio da un lavoro all'altro. Il quiz dell'esercizio 4 chiede quale compito non è del sistema operativo: un buon modo per fissare i confini.</aside>
+</section>
+
+<section class="slide" data-es="3">
+  <div class="head"><p class="kicker">Le astrazioni</p><h2>Un file è un'astrazione: il programma vede una sequenza di byte, il disco ha blocchi di dimensione fissa</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+    <div class="col">
+      <div class="def" data-label="Astrazione"><b>Una versione semplificata</b> di qualcosa di complicato, che mostra solo ciò che serve e nasconde il resto.</div>
+      <table class="data compact">
+        <tr><th>Il programma vede…</th><th>…l'hardware ha</th></tr>
+        <tr><td>un <b>file</b> con un nome</td><td>blocchi numerati sul disco</td></tr>
+        <tr><td>un <b>processo</b> che gira da solo</td><td>una CPU a turni brevissimi tra tanti</td></tr>
+        <tr><td>tanta <b>memoria</b> tutta sua</td><td>una RAM condivisa, più il disco</td></tr>
+        <tr><td>una <b>stampante</b></td><td>un controller con i suoi registri</td></tr>
+      </table>
+      <div class="card soft"><p class="tag">Perché conviene</p><p class="small">Lo stesso programma funziona su un disco a stato solido, su una chiavetta o su un disco di rete: cambia il driver, non il programma.</p></div>
+    </div>
+    <div class="col">
+      <div class="card">
+        <p class="tag">Il conto dei blocchi</p>
+        <p class="small">Su un disco con blocchi da <b>4096 byte</b> un file occupa sempre un numero intero di blocchi. Un file di 10&nbsp;000 byte ne usa 3: 10&nbsp;000 / 4096 = 2,44, arrotondato per eccesso.</p>
+      </div>
+      <div class="formula" style="font-size:30px"><small>spazio su disco = blocchi interi × dimensione del blocco</small>⌈10&nbsp;000 / 4096⌉ × 4096 = 12&nbsp;288 byte</div>
+      <table class="data compact">
+        <tr><th>Dimensione del file</th><th>Blocchi</th><th>Dimensioni su disco</th></tr>
+        <tr><td class="mono">1 byte</td><td class="mono">1</td><td class="mono">4096</td></tr>
+        <tr><td class="mono">4096 byte</td><td class="mono">1</td><td class="mono">4096</td></tr>
+        <tr><td class="mono">4097 byte</td><td class="mono">2</td><td class="mono">8192</td></tr>
+        <tr><td class="mono">10 000 byte</td><td class="mono">3</td><td class="mono">12 288</td></tr>
+      </table>
+      <p class="small">In Windows lo vedi in Proprietà: «Dimensioni» e «Dimensioni su disco».</p>
+    </div>
+  </div>
+  <aside class="notes">Il blocco (in Windows «cluster», «unità di allocazione») da 4096 byte è il valore predefinito di NTFS per i dischi di uso comune; altri file system e dischi possono avere valori diversi. Il dettaglio di come il file system sceglie i blocchi è nella lezione sul file system. In LibreOffice Calc il conto si fa con =ARROTONDA.PER.ECC(B2/4096;0)*4096. File molto piccoli in NTFS possono stare dentro la tabella dei file e mostrare 0 byte su disco: se in laboratorio capita, è un'ottima occasione per dire che le astrazioni hanno eccezioni. Esercizio 3: un calcolo di blocchi.</aside>
+</section>
+
+<section class="slide" data-es="2">
+  <div class="head"><p class="kicker">Le risorse</p><h2>Per ogni risorsa il sistema operativo ha una parte che decide chi la usa, quando e per quanto</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1.3fr) minmax(0,.7fr)">
+    <div class="col">
+      <table class="data compact">
+        <tr><th>Risorsa</th><th>Chi la gestisce</th><th>Che cosa decide</th><th>Lezione</th></tr>
+        <tr><td><b>CPU</b></td><td>lo <b>scheduler</b></td><td>quale processo gira adesso, e per quanto</td><td>processi e scheduling</td></tr>
+        <tr><td><b>RAM</b></td><td>il <b>gestore della memoria</b></td><td>quanta memoria a ogni processo, e dove</td><td>la memoria</td></tr>
+        <tr><td><b>disco</b></td><td>il <b>file system</b></td><td>in quali blocchi va un file, chi può leggerlo</td><td>il file system</td></tr>
+        <tr><td><b>periferiche</b></td><td>i <b>driver</b> e il gestore dell'I/O</td><td>chi usa la stampante, in che ordine</td><td>periferiche</td></tr>
+        <tr><td><b>dati e utenti</b></td><td>la <b>protezione</b></td><td>chi può fare che cosa: utenti, permessi</td><td>sicurezza</td></tr>
+        <tr><td><b>chi usa il PC</b></td><td>l'<b>interfaccia</b>, la shell</td><td>come si danno gli ordini</td><td>oggi</td></tr>
+      </table>
+      <div class="callout small">Ogni riga è una lezione di questa unità: oggi vediamo il quadro, poi entriamo in ogni pezzo.</div>
+    </div>
+    <div class="col">
+      <div class="card">
+        <p class="tag">Lo vedi in Gestione attività</p>
+        <p class="small">Scheda <b>Prestazioni</b>, CPU: in un PC di laboratorio con 4 core ci sono spesso <b>più di 150 processi</b>. In media una quarantina per core: lo scheduler dà a ognuno turni di pochi millisecondi.</p>
+      </div>
+      <div class="card soft"><p class="tag">Giusto e sicuro</p><p class="small">Gestire non vuol dire solo dividere: un processo non deve poter leggere la memoria di un altro, né tenersi la CPU per sempre.</p></div>
+    </div>
+  </div>
+  <aside class="notes">Far aprire Gestione attività (Ctrl + Maiusc + Esc), scheda Prestazioni, CPU: in basso si leggono processi, thread e handle. Il numero esatto cambia da PC a PC; l'importante è il rapporto tra processi e core. «Quaranta processi per core» non vuol dire che lavorano tutti: la gran parte è in attesa di un evento, e lo scheduler sceglie tra quelli pronti (lezione sui processi). Esercizio 2: abbinare risorse e gestori.</aside>
+</section>
+
+<section class="slide" data-es="5">
+  <div class="head"><p class="kicker">Kernel e shell</p><h2>Il kernel è il nucleo che comanda l'hardware; la shell è il guscio con cui le persone danno ordini al sistema</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+    <div style="background:#fff;border:2px solid var(--line);border-radius:16px;padding:16px 20px;font-family:Verdana,Arial,sans-serif;font-size:22px;color:#1d2b25;display:flex;flex-direction:column;gap:14px;justify-content:center">
+      <div style="display:flex;gap:8px"><span style="flex:1;background:#0b5d8f;color:#fff;border-radius:6px;padding:18px 10px;text-align:center">applicazioni<br><span style="font-size:18px">Chrome, Calc, il tuo Java</span></span><span style="flex:1;background:#d9822b;color:#fff;border-radius:6px;padding:18px 10px;text-align:center">shell<br><span style="font-size:18px">Esplora risorse, cmd, bash</span></span></div>
+      <div style="background:#e8eef3;border-radius:6px;padding:14px;text-align:center">librerie del sistema: le API</div>
+      <div style="border-top:4px dashed #b42318;padding-top:4px;text-align:center;color:#b42318;font-weight:700">confine: le chiamate di sistema</div>
+      <div style="background:#11845f;color:#fff;border-radius:6px;padding:18px 10px;text-align:center"><b>kernel</b><br><span style="font-size:18px">scheduler · memoria · file system · driver</span></div>
+      <div style="background:#172033;color:#fff;border-radius:6px;padding:18px 10px;text-align:center">hardware: CPU, RAM, disco, rete</div>
+    </div>
+    <div class="col">
+      <div class="def" data-label="Kernel"><b>Il nucleo del sistema operativo</b>: sempre in memoria, gestisce CPU, memoria, file e periferiche ed è l'unico che parla direttamente con l'hardware.</div>
+      <div class="def" data-label="Shell"><b>Il programma che riceve gli ordini</b> di chi usa il computer e li trasforma in richieste al sistema. Può essere grafica o a riga di comando.</div>
+      <table class="data compact">
+        <tr><th></th><th>Windows</th><th>Linux</th></tr>
+        <tr><td>kernel</td><td class="mono">ntoskrnl.exe</td><td>il kernel Linux</td></tr>
+        <tr><td>shell grafica</td><td class="mono">explorer.exe</td><td>GNOME, KDE</td></tr>
+        <tr><td>shell testuale</td><td>cmd, PowerShell</td><td>bash, zsh</td></tr>
+      </table>
+    </div>
+  </div>
+  <aside class="notes">I nomi vengono dalla frutta secca: kernel è il gheriglio, shell il guscio. Il termine «shell» lo usò Louis Pouzin negli anni Sessanta, nel progetto Multics, per il programma che interpretava i comandi. Prova alla LIM: chiudere explorer.exe da Gestione attività fa sparire barra delle applicazioni e desktop, ma i programmi aperti continuano a funzionare, perché il kernel e i processi sono ancora lì; si riavvia da File, Esegui nuova attività, explorer. Sul confine delle chiamate di sistema torniamo alla slide 13. Esercizio 5: kernel o shell?</aside>
+</section>
+
+<section class="slide" data-es="6">
+  <div class="head"><p class="kicker">Tipi di kernel</p><h2>Che cosa mettere dentro il kernel? Tutto nel monolitico, il minimo nel microkernel, una via di mezzo nell'ibrido</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr)">
+    <div class="col">
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px;background:#fff;border:2px solid var(--line);border-radius:16px;padding:14px 16px;font-family:Verdana,Arial,sans-serif;font-size:17px;color:#fff;text-align:center">
+        <div><p style="color:#1d2b25;font-weight:700;font-size:18px;margin-bottom:6px">Monolitico</p><div style="background:#0b5d8f;border-radius:6px;padding:8px;margin-bottom:6px">applicazioni</div><div style="border-top:3px dashed #b42318;margin:6px 0"></div><div style="background:#11845f;border-radius:6px;padding:12px 6px">scheduler · memoria<br>file system · driver<br>rete</div></div>
+        <div><p style="color:#1d2b25;font-weight:700;font-size:18px;margin-bottom:6px">Microkernel</p><div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px"><span style="flex:1 1 40%;background:#0b5d8f;border-radius:6px;padding:6px">app</span><span style="flex:1 1 40%;background:#d9822b;border-radius:6px;padding:6px">file system</span><span style="flex:1 1 40%;background:#d9822b;border-radius:6px;padding:6px">driver</span><span style="flex:1 1 40%;background:#d9822b;border-radius:6px;padding:6px">rete</span></div><div style="border-top:3px dashed #b42318;margin:6px 0"></div><div style="background:#11845f;border-radius:6px;padding:12px 6px">scheduler · memoria<br>messaggi</div></div>
+        <div><p style="color:#1d2b25;font-weight:700;font-size:18px;margin-bottom:6px">Ibrido</p><div style="display:flex;gap:4px;margin-bottom:6px"><span style="flex:1;background:#0b5d8f;border-radius:6px;padding:6px">app</span><span style="flex:1;background:#d9822b;border-radius:6px;padding:6px">alcuni servizi</span></div><div style="border-top:3px dashed #b42318;margin:6px 0"></div><div style="background:#11845f;border-radius:6px;padding:12px 6px">scheduler · memoria<br>file system<br>gran parte dei driver</div></div>
+      </div>
+      <p class="small">In verde quello che gira dentro il kernel, sotto la linea rossa; in arancione i servizi spostati fuori, come processi separati.</p>
+      <table class="data compact">
+        <tr><th></th><th>Monolitico</th><th>Microkernel</th><th>Ibrido</th></tr>
+        <tr><td>velocità</td><td>alta: chiamate dirette</td><td>più bassa: tanti messaggi</td><td>alta</td></tr>
+        <tr><td>un driver sbaglia</td><td>può cadere tutto</td><td>si riavvia solo il driver</td><td>spesso cade tutto</td></tr>
+      </table>
+    </div>
+    <div class="col">
+      <table class="data compact">
+        <tr><th>Tipo</th><th>Esempi</th></tr>
+        <tr><td><b>monolitico</b>, con moduli caricabili</td><td>Linux, quindi anche il cuore di Android</td></tr>
+        <tr><td><b>microkernel</b></td><td>Minix 3; QNX, usato in auto e impianti industriali</td></tr>
+        <tr><td><b>ibrido</b></td><td>Windows (dal kernel NT), macOS e iOS (XNU)</td></tr>
+      </table>
+      <div class="card soft"><p class="tag">Un dibattito famoso</p><p class="small">Nel 1992 Andrew Tanenbaum, autore di Minix, scrisse che un kernel monolitico come Linux era un passo indietro. Linus Torvalds rispose difendendo la velocità e la semplicità. Oggi esistono tutti e tre: dipende da che cosa conta di più.</p></div>
+      <div class="callout small">Più codice in kernel mode vuol dire più velocità, ma anche più punti in cui un errore ferma tutto.</div>
+    </div>
+  </div>
+  <aside class="notes">Il dibattito Tanenbaum-Torvalds si svolse nel gruppo di discussione comp.os.minix a fine gennaio 1992, con il messaggio di Tanenbaum intitolato «LINUX is obsolete». Moduli caricabili: in Linux un driver si può aggiungere senza ricompilare il kernel, ma gira comunque in kernel mode. Nel microkernel i servizi parlano tra loro con messaggi, e ogni messaggio costa tempo; in cambio un driver che sbaglia non trascina giù il sistema, ed è per questo che QNX si usa dove un blocco è pericoloso. Una novità recente: dal 2022 (Linux 6.1) nel kernel Linux si possono scrivere parti in Rust, un linguaggio che evita molti errori di memoria. Esercizio 6: dividere gli esempi per tipo.</aside>
+</section>
+
+<section class="slide" data-es="7">
+  <div class="head"><p class="kicker">Due interfacce</p><h2>La shell grafica è facile da imparare; quella a riga di comando è precisa, ripetibile e si può automatizzare</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+    <div class="col">
+      <table class="data compact">
+        <tr><th></th><th>Grafica (GUI)</th><th>Riga di comando (CLI)</th></tr>
+        <tr><td>imparare</td><td><b>facile</b>: vedi le opzioni</td><td>devi conoscere i comandi</td></tr>
+        <tr><td>ripetere 300 volte</td><td>lento, un clic alla volta</td><td><b>una riga</b>, o uno script</td></tr>
+        <tr><td>spiegare a un altro</td><td>«clicca lì, poi là…»</td><td>copi e incolli il comando</td></tr>
+        <tr><td>computer lontani</td><td>serve l'immagine dello schermo</td><td><b>basta il testo</b>: i server</td></tr>
+        <tr><td>errori</td><td>difficile sbagliare di grosso</td><td>un comando sbagliato fa danni subito</td></tr>
+      </table>
+      <div class="card soft"><p class="tag">Un po' di storia</p><p class="small">Le prime interfacce erano solo testo. Il mouse e le finestre arrivano dallo Xerox Alto (1973); poi il Macintosh (1984) e Windows 1.0 (1985) le portano a tutti.</p></div>
+    </div>
+    <div class="col">
+      <table class="data compact">
+        <tr><th>Lavoro</th><th>cmd</th><th>PowerShell</th><th>Linux</th></tr>
+        <tr><td>elenca i file</td><td class="mono">dir</td><td class="mono">Get-ChildItem</td><td class="mono">ls</td></tr>
+        <tr><td>mostra un file</td><td class="mono">type</td><td class="mono">Get-Content</td><td class="mono">cat</td></tr>
+        <tr><td>copia</td><td class="mono">copy</td><td class="mono">Copy-Item</td><td class="mono">cp</td></tr>
+        <tr><td>cancella</td><td class="mono">del</td><td class="mono">Remove-Item</td><td class="mono">rm</td></tr>
+        <tr><td>i processi</td><td class="mono">tasklist</td><td class="mono">Get-Process</td><td class="mono">ps</td></tr>
+        <tr><td>pulisci lo schermo</td><td class="mono">cls</td><td class="mono">Clear-Host</td><td class="mono">clear</td></tr>
+      </table>
+      <div class="callout small">In PowerShell funzionano anche <code>dir</code>, <code>ls</code>, <code>type</code> e <code>cat</code>: sono <b>alias</b>, altri nomi per gli stessi comandi.</div>
+      <div class="card bad"><p class="tag">Attenzione</p><p class="small"><code>del</code> e <code>rm</code> non mettono i file nel Cestino: li cancellano subito.</p></div>
+    </div>
+  </div>
+  <aside class="notes">Esempio concreto per la discussione: rinominare 300 foto della gita aggiungendo la data. Con la GUI una alla volta; con PowerShell una riga sola. Quasi tutti i server di internet sono Linux senza interfaccia grafica e si amministrano da remoto con SSH, cioè con una shell testuale. cd e mkdir hanno lo stesso nome dappertutto. PowerShell è nato nel 2006 ed è diventato open source e multipiattaforma nel 2016; su macOS la shell predefinita è zsh dal 2019. Esercizio 7: abbinare i comandi di cmd e di Linux.</aside>
+</section>
+
+<section class="slide" data-es="8, 17">
+  <div class="head"><p class="kicker">La riga di comando</p><h2>Un comando ha un nome, delle opzioni e degli argomenti; con &gt; si manda l'uscita in un file, con | a un altro comando</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr)">
+    <div class="col">
+      <pre class="code" style="font-size:22px;padding:14px 22px"><span class="c">C:\Users\studente\prova&gt;</span> <span class="hl">dir</span> <span class="k">/s</span> <span class="s">*.java</span>
+<span class="c">           nome   opzione argomento</span>
+
+<span class="c">C:\…\prova&gt;</span> <span class="hl">echo</span> ciao kernel <span class="k">&gt;</span> <span class="s">nota.txt</span>
+<span class="c">C:\…\prova&gt;</span> <span class="hl">echo</span> seconda riga <span class="k">&gt;&gt;</span> <span class="s">nota.txt</span>
+<span class="c">C:\…\prova&gt;</span> <span class="hl">type</span> <span class="s">nota.txt</span>
+ciao kernel
+seconda riga
+
+<span class="c">C:\…\prova&gt;</span> <span class="hl">tasklist</span> <span class="k">|</span> <span class="hl">find</span> <span class="k">/i</span> <span class="s">"explorer"</span>
+explorer.exe     5840 Console   1   98.312 K</pre>
+      <p class="small">Il <b>prompt</b> (<code>C:\…\prova&gt;</code>) dice in quale cartella sei: i comandi lavorano lì, se non scrivi un percorso.</p>
+    </div>
+    <div class="col">
+      <table class="data compact">
+        <tr><th>Simbolo</th><th>Che cosa fa</th></tr>
+        <tr><td class="mono">&gt;</td><td>manda l'uscita in un file, <b>sovrascrivendolo</b></td></tr>
+        <tr><td class="mono">&gt;&gt;</td><td>la <b>aggiunge</b> in fondo al file</td></tr>
+        <tr><td class="mono">|</td><td><b>pipe</b>: l'uscita di un comando diventa l'ingresso del successivo</td></tr>
+      </table>
+      <div class="def" data-label="Pipe"><b>Un collegamento tra due programmi</b>: quello che il primo scrive, il secondo lo legge, senza file in mezzo.</div>
+      <p class="cit">«Fai in modo che ogni programma faccia bene una cosa sola.» <span>Doug McIlroy, prefazione al numero su Unix del Bell System Technical Journal, 1978</span></p>
+      <div class="callout small">Piccoli comandi che fanno una cosa sola, uniti da pipe: <code>tasklist</code> elenca, <code>find</code> filtra.</div>
+    </div>
+  </div>
+  <aside class="notes">L'uscita di tasklist è d'esempio: PID e memoria cambiano ogni volta. Sulla tastiera italiana | si scrive con Maiusc e il tasto \ a sinistra dell'1. La citazione è tradotta da «Make each program do one thing well», il primo punto delle regole della filosofia Unix nella prefazione «UNIX Time-Sharing System: Foreword» (BSTJ, vol. 57, n. 6, 1978). Fu McIlroy a proporre le pipe, aggiunte a Unix nel 1973. In Linux lo stesso spirito: ls /bin | wc -l conta i comandi nella cartella /bin. Esercizio 8 sul reindirizzamento; il laboratorio è l'esercizio 17.</aside>
+</section>
+
+<section class="slide" data-es="19">
+  <div class="head"><p class="kicker">Esempio svolto · caso nuovo</p><h2>Il PC del laboratorio è lento: con una riga di PowerShell troviamo i cinque processi che usano più memoria</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+    <div class="esempio">
+      <p class="es-tit">I cinque processi più pesanti</p>
+      <ol>
+        <li><b>Get-Process</b> elenca tutti i processi; ognuno è un <b>oggetto</b> con proprietà: Name, Id, WS.</li>
+        <li><b>WS</b> (working set) è la RAM fisica che il processo sta usando, in byte.</li>
+        <li><b>| Sort-Object WS -Descending</b> ordina dal più grande al più piccolo.</li>
+        <li><b>| Select-Object -First 5 Name, Id, WS</b> tiene i primi cinque e tre colonne.</li>
+        <li><b>Leggi</b>: 734&nbsp;003&nbsp;200 byte ÷ 1&nbsp;048&nbsp;576 = 700 MiB. Confronta con la colonna Memoria di Gestione attività.</li>
+      </ol>
+      <p class="es-ris">Tre comandi uniti da due pipe, nessun clic</p>
+    </div>
+    <div class="col">
+      <pre class="code" style="font-size:19px;padding:12px 18px"><span class="c">PS C:\Users\studente&gt;</span> <span class="hl">Get-Process</span> <span class="k">|</span>
+  <span class="hl">Sort-Object</span> <span class="s">WS</span> <span class="k">-Descending</span> <span class="k">|</span>
+  <span class="hl">Select-Object</span> <span class="k">-First</span> <span class="s">5 Name, Id, WS</span>
+
+Name        Id         WS
+----        --         --
+chrome    9120  734003200
+Teams     4388  412090368
+MsMpEng   3104  287309824
+explorer  5840  100671488
+code      7712   96468992</pre>
+      <div class="card">
+        <p class="tag">Che cosa abbiamo scoperto</p>
+        <p class="small">Il browser da solo usa 700 MiB. MsMpEng è l'antivirus di Windows, explorer la shell grafica: processi del sistema che non vanno chiusi. La soluzione è chiudere schede, non «uccidere» processi a caso.</p>
+      </div>
+      <div class="callout small">cmd e Linux passano <b>testo</b> nella pipe; PowerShell passa <b>oggetti</b>: per questo si ordina per WS senza tagliare colonne.</div>
+    </div>
+  </div>
+  <aside class="notes">I numeri dell'uscita sono d'esempio, verosimili per un PC con un browser aperto: in laboratorio ognuno ottiene i suoi. 1 MiB = 1024 × 1024 = 1 048 576 byte: collegamento con la lezione sui numeri binari (MB e MiB). (Get-Process).Count dà il numero totale dei processi. Il comando non cambia niente nel sistema: legge e basta, e non serve l'amministratore. È la base del compito di realtà dell'esercizio 19, il rapporto di diagnosi del PC.</aside>
+</section>
+
+<section class="slide" data-es="11, 12">
+  <div class="head"><p class="kicker">Due modalità</p><h2>La CPU lavora in due modalità: in user mode un programma tocca solo ciò che è suo, in kernel mode si può tutto</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr)">
+    <div class="col">
+      <table class="data compact">
+        <tr><th></th><th>User mode</th><th>Kernel mode</th></tr>
+        <tr><td>chi ci gira</td><td>applicazioni, shell, servizi</td><td>kernel e gran parte dei driver</td></tr>
+        <tr><td>memoria</td><td>solo la <b>propria</b></td><td><b>tutta</b></td></tr>
+        <tr><td>istruzioni privilegiate</td><td><b>vietate</b>: eccezione</td><td>permesse</td></tr>
+        <tr><td>se sbaglia</td><td>si chiude <b>quel programma</b></td><td>si ferma <b>tutto il sistema</b></td></tr>
+      </table>
+      <div class="def" data-label="Istruzione privilegiata"><b>Un'istruzione della CPU</b> che può danneggiare tutto il sistema, e che quindi funziona solo in kernel mode: fermare la CPU, spegnere gli interrupt, cambiare le tabelle della memoria, parlare con le periferiche.</div>
+    </div>
+    <div class="col">
+      <div class="card bad">
+        <p class="tag">Senza protezione</p>
+        <p class="small">In MS-DOS, negli anni Ottanta, ogni programma poteva scrivere in qualsiasi punto della memoria e parlare direttamente con il disco. Un errore in un gioco poteva bloccare il PC, che andava riavviato.</p>
+      </div>
+      <div class="card">
+        <p class="tag">Se un programma ci prova</p>
+        <p class="small">Un programma in user mode esegue un'istruzione privilegiata, o legge memoria non sua: la CPU si rifiuta e genera un'<b>eccezione</b>. Il kernel prende il controllo e chiude quel programma. Gli altri non se ne accorgono.</p>
+      </div>
+      <div class="callout hl small"><b>Non confondere:</b> «amministratore» è un tipo di utente. Kernel mode è uno stato della CPU. Anche un programma avviato da un amministratore gira in user mode.</div>
+    </div>
+  </div>
+  <aside class="notes">La protezione non si può fare solo con il software: serve un aiuto della CPU, che sa sempre in quale modalità sta eseguendo (su x86 è il livello di privilegio corrente). Esempi di istruzioni privilegiate x86: HLT (ferma la CPU), CLI (disattiva gli interrupt), la scrittura del registro CR3 che sceglie la tabella della memoria, e in pratica le istruzioni di I/O verso le porte. Su Windows il messaggio di un programma chiuso per accesso vietato alla memoria è la famosa «violazione di accesso». La distinzione amministratore/kernel mode è l'errore più comune in verifica: un amministratore può installare un driver, e il driver girerà in kernel mode, ma i programmi che l'amministratore avvia restano in user mode. Esercizi 11 e 12.</aside>
+</section>
+
+<section class="slide" data-es="13">
+  <div class="head"><p class="kicker">Il modello a ring</p><h2>Il processore x86 ha quattro anelli di privilegio, ma Windows, Linux e macOS ne usano solo due</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr)">
+    <div class="col">
+      <svg viewBox="0 0 400 400" style="width:100%;max-width:560px;background:#fff;border:2px solid var(--line);border-radius:16px" role="img" aria-label="Quattro anelli concentrici: ring 0 al centro, ring 3 all'esterno">
+        <circle cx="200" cy="200" r="185" fill="#dcefff" stroke="#0b5d8f" stroke-width="3"/>
+        <circle cx="200" cy="200" r="140" fill="#eef0f2" stroke="#8a96a3" stroke-width="2" stroke-dasharray="8 6"/>
+        <circle cx="200" cy="200" r="98" fill="#e3e6e9" stroke="#8a96a3" stroke-width="2" stroke-dasharray="8 6"/>
+        <circle cx="200" cy="200" r="56" fill="#11845f" stroke="#0b5e43" stroke-width="3"/>
+        <text x="200" y="196" text-anchor="middle" font-family="Verdana, Arial, sans-serif" font-size="20" font-weight="700" fill="#fff">ring 0</text>
+        <text x="200" y="220" text-anchor="middle" font-family="Verdana, Arial, sans-serif" font-size="15" fill="#fff">kernel</text>
+        <text x="200" y="130" text-anchor="middle" font-family="Verdana, Arial, sans-serif" font-size="16" fill="#4b5563">ring 1</text>
+        <text x="200" y="88" text-anchor="middle" font-family="Verdana, Arial, sans-serif" font-size="16" fill="#4b5563">ring 2</text>
+        <text x="200" y="45" text-anchor="middle" font-family="Verdana, Arial, sans-serif" font-size="20" font-weight="700" fill="#0b5d8f">ring 3</text>
+        <text x="200" y="370" text-anchor="middle" font-family="Verdana, Arial, sans-serif" font-size="16" fill="#0b5d8f">applicazioni</text>
+        <text x="200" y="312" text-anchor="middle" font-family="Verdana, Arial, sans-serif" font-size="14" fill="#4b5563">1 e 2: quasi mai usati</text>
+      </svg>
+    </div>
+    <div class="col">
+      <div class="card">
+        <p class="tag">Gli anelli</p>
+        <ul class="points small">
+          <li>Dal 1982, con l'80286, i processori Intel hanno <b>4 livelli di privilegio</b>: ring 0 il più potente, ring 3 il più limitato.</li>
+          <li>Windows, Linux e macOS usano <b>ring 0</b> per il kernel e <b>ring 3</b> per tutto il resto: è la coppia kernel mode e user mode.</li>
+          <li>Due livelli bastano, e funzionano anche su ARM e RISC-V, che hanno livelli con altri nomi.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <p class="tag">Anche la memoria è divisa</p>
+        <p class="small">Su un PC a 64 bit ogni processo vede indirizzi da <code>0</code> a <code>0x7FFF_FFFF_FFFF</code> per sé: sono 2<sup>47</sup> byte = <b>128 TiB</b>. La metà alta degli indirizzi è del kernel: è nella mappa di ogni processo, ma in user mode non si può toccare.</p>
+      </div>
+      <div class="callout small">Il conto: 0x7FFF_FFFF_FFFF + 1 = 0x8000_0000_0000 = 2<sup>47</sup>; 2<sup>47</sup> / 2<sup>40</sup> = 2<sup>7</sup> = 128 TiB.</div>
+    </div>
+  </div>
+  <aside class="notes">L'idea degli anelli viene da Multics, che negli anni Settanta arrivò a 8 anelli; da Multics, per reazione alla sua complessità, nacque Unix. Sui telefoni ARM gli stessi concetti si chiamano livelli di eccezione: EL0 per le app, EL1 per il kernel. Con la virtualizzazione si aggiunge un livello sotto il ring 0 per l'hypervisor, che a volte si chiama informalmente «ring −1». Sulla divisione della memoria: 128 TiB per processo sono indirizzi possibili, non RAM vera (la memoria virtuale è in una lezione successiva). Collegamento con la lezione sull'esadecimale: ogni cifra esadecimale vale 4 bit, 0x7FFF_FFFF_FFFF ha 12 cifre, cioè 48 bit, con il primo a 0. Esercizio 13.</aside>
+</section>
+
+<section class="slide" data-es="9, 10">
+  <div class="head"><p class="kicker">Le chiamate di sistema</p><h2>Un programma non tocca mai l'hardware: chiede al kernel con una chiamata di sistema, e il kernel controlla prima di fare</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+    <div class="col">
+      <div class="def" data-label="Chiamata di sistema (system call)"><b>La richiesta di un servizio al kernel</b>: l'unico modo in cui un programma in user mode può fare qualcosa che solo il kernel può fare.</div>
+      <div class="card">
+        <p class="tag">I sei passi</p>
+        <ol class="points small">
+          <li>Il programma, in user mode, prepara la richiesta: quale servizio, con quali dati.</li>
+          <li>Esegue un'istruzione speciale (su x86-64 si chiama <code>syscall</code>).</li>
+          <li>La CPU passa in <b>kernel mode</b> e salta a un indirizzo fissato dal kernel all'avvio.</li>
+          <li>Il kernel <b>controlla</b>: il servizio esiste? il programma ha il permesso? i dati sono nella sua memoria?</li>
+          <li>Il kernel fa il lavoro, usando file system e driver.</li>
+          <li>La CPU torna in <b>user mode</b> con il risultato, o con un codice d'errore.</li>
+        </ol>
+      </div>
+    </div>
+    <div class="col">
+      <table class="data compact">
+        <tr><th>Il programma vuole…</th><th>Chiamata (Linux)</th><th>API di Windows</th></tr>
+        <tr><td>aprire un file</td><td class="mono">open</td><td class="mono">CreateFile</td></tr>
+        <tr><td>leggere, scrivere</td><td class="mono">read, write</td><td class="mono">ReadFile, WriteFile</td></tr>
+        <tr><td>avviare un programma</td><td class="mono">fork, execve</td><td class="mono">CreateProcess</td></tr>
+        <tr><td>più memoria</td><td class="mono">mmap</td><td class="mono">VirtualAlloc</td></tr>
+        <tr><td>finire</td><td class="mono">exit</td><td class="mono">ExitProcess</td></tr>
+      </table>
+      <div class="card soft"><p class="tag">Perché l'indirizzo lo fissa il kernel</p><p class="small">Se il programma potesse scegliere dove saltare, entrerebbe in kernel mode con codice suo. Così invece entra sempre dalla stessa porta, e alla porta c'è il controllo.</p></div>
+      <div class="callout small">In kernel mode si entra anche con gli <b>interrupt</b> (un tasto, il timer) e con le <b>eccezioni</b>: lezione sugli interrupt.</div>
+    </div>
+  </div>
+  <aside class="notes">In Windows le funzioni della tabella (CreateFile, WriteFile…) sono l'API documentata: chiamano funzioni di ntdll.dll (per esempio NtWriteFile), che eseguono la vera chiamata di sistema. In Linux i programmi di solito passano dalla libreria C, che fa la chiamata. Il quiz «chi tocca davvero il disco?» (esercizio 10) ha come risposta il kernel, tramite file system e driver: né Java, né la JVM, né la shell. Esercizio 9: mettere in ordine i passi di un comando.</aside>
+</section>
+
+<section class="slide" data-es="14">
+  <div class="head"><p class="kicker">Esempio svolto</p><h2>Una riga di Java scrive «ciao» in un file: seguiamola fino al disco, attraverso due cambi di modalità</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr)">
+    <div class="esempio">
+      <p class="es-tit">Da Java al disco</p>
+      <ol>
+        <li><b>Java</b>: <code>w.write("ciao")</code> su un FileWriter aperto su nota.txt. Siamo in user mode, dentro la JVM.</li>
+        <li><b>JVM e librerie</b>: la JVM chiama l'API del sistema, WriteFile su Windows o write su Linux.</li>
+        <li><b>Chiamata di sistema</b>: l'istruzione syscall porta la CPU in kernel mode, all'ingresso fissato dal kernel. <b>Primo cambio.</b></li>
+        <li><b>Controlli</b>: il file è aperto in scrittura da questo processo? I 4 byte sono nella sua memoria?</li>
+        <li><b>Lavoro</b>: il file system decide in quale blocco vanno i byte; il driver parla con il controller del disco.</li>
+        <li><b>Ritorno</b>: la CPU torna in user mode con il numero di byte scritti, o con un errore che Java trasforma in IOException. <b>Secondo cambio.</b></li>
+      </ol>
+      <p class="es-ris">Il disco lo tocca solo il kernel</p>
+    </div>
+    <div style="background:#fff;border:2px solid var(--line);border-radius:16px;padding:16px 18px;font-family:Verdana,Arial,sans-serif;font-size:20px;color:#1d2b25;display:flex;flex-direction:column;gap:8px;align-self:start">
+      <div style="background:#0b5d8f;color:#fff;border-radius:6px;padding:13px 8px;text-align:center">programma Java · <span class="mono" style="color:#fff">write("ciao")</span></div>
+      <div style="text-align:center;color:#8a96a3">↓</div>
+      <div style="background:#3a7fb0;color:#fff;border-radius:6px;padding:13px 8px;text-align:center">JVM → API: WriteFile / write</div>
+      <div style="text-align:center;color:#8a96a3">↓ syscall</div>
+      <div style="border-top:4px dashed #b42318;text-align:center;color:#b42318;font-weight:700;padding-top:4px">user mode ↑ · kernel mode ↓</div>
+      <div style="background:#11845f;color:#fff;border-radius:6px;padding:13px 8px;text-align:center">kernel: controlla i permessi</div>
+      <div style="text-align:center;color:#8a96a3">↓</div>
+      <div style="background:#0e6b4d;color:#fff;border-radius:6px;padding:13px 8px;text-align:center">file system → driver</div>
+      <div style="text-align:center;color:#8a96a3">↓</div>
+      <div style="background:#172033;color:#fff;border-radius:6px;padding:13px 8px;text-align:center">controller e disco</div>
+      <p style="margin-top:6px;font-size:18px">La risposta fa la strada al contrario.</p>
+    </div>
+  </div>
+  <aside class="notes">Spesso i byte non vanno subito sul disco: il kernel li tiene in una memoria di appoggio (cache) e li scrive poco dopo, tutti insieme; per questo «rimuovere in sicurezza» una chiavetta è importante. Anche FileWriter tiene i caratteri in un buffer suo e fa la chiamata di sistema solo con flush() o close(): un programma Java che non chiude il file può lasciarlo vuoto. Su Linux si possono vedere le chiamate di sistema di un programma con lo strumento strace. L'esercizio 14 completa lo stesso percorso con le parole mancanti.</aside>
+</section>
+
+<section class="slide" data-es="18">
+  <div class="head"><p class="kicker">Quando qualcosa va storto</p><h2>Se sbaglia un programma si chiude solo lui; se sbaglia il codice in kernel mode si ferma tutto il computer</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+    <div class="col">
+      <table class="data compact">
+        <tr><th>Chi sbaglia</th><th>Che cosa vedi</th><th>Che cosa succede</th></tr>
+        <tr><td>un'applicazione, in user mode</td><td>«Il programma ha smesso di funzionare»</td><td>il kernel chiude il processo, il resto va avanti</td></tr>
+        <tr><td>il kernel o un driver, in kernel mode</td><td>Windows: schermata di errore e riavvio; Linux: <b>kernel panic</b></td><td>il kernel si ferma apposta: continuare potrebbe rovinare i dati</td></tr>
+      </table>
+      <div class="card bad">
+        <p class="tag">19 luglio 2024: CrowdStrike</p>
+        <p class="small">Il programma di sicurezza CrowdStrike Falcon ha un <b>driver che gira in kernel mode</b>, per vedere tutto il sistema. Un suo file di configurazione difettoso gli fa leggere memoria non valida: in kernel mode non c'è nessuno sopra a fermarlo, e circa <b>8,5 milioni</b> di PC Windows si bloccano, con aeroporti, banche e ospedali fermi.</p>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card">
+        <p class="tag">Vederlo dal vivo, senza toccare niente</p>
+        <ul class="points small">
+          <li><b>Gestione attività</b>, Prestazioni, CPU: clic destro sul grafico, «Mostra tempi del kernel». La zona più scura è il tempo in kernel mode.</li>
+          <li><b>Monitoraggio affidabilità</b> (Win + R, <code>perfmon /rel</code>): la storia dei crash di questo PC, programma per programma.</li>
+        </ul>
+      </div>
+      <div class="callout hl small"><b>La lezione di CrowdStrike:</b> ogni riga di codice in kernel mode è una riga che può fermare tutto. Per questo si cerca di tenere nel kernel solo ciò che serve davvero.</div>
+      <p class="nota-ai">Un assistente AI che esegue comandi nel terminale lavora con i tuoi permessi. Gli strumenti seri lo fanno girare in una sandbox e chiedono conferma prima di cancellare o installare.</p>
+    </div>
+  </div>
+  <aside class="notes">Il dato di 8,5 milioni di dispositivi è la stima pubblicata da Microsoft il 20 luglio 2024; il file difettoso era un aggiornamento dei contenuti per il rilevamento delle minacce, distribuito a tutti insieme. Molti PC andavano sistemati a mano, avviando in modalità provvisoria e cancellando il file. Dopo l'incidente Microsoft ha annunciato di voler permettere ai prodotti di sicurezza di lavorare fuori dal kernel. La schermata di errore di Windows per anni è stata blu (la «schermata blu»); nelle versioni recenti di Windows 11 l'aspetto è cambiato, ma il meccanismo è lo stesso. Collegamento: nella lezione sul software CrowdStrike era un esempio di manutenzione e di rilascio; qui vediamo perché un errore così ha fermato tutto. Il laboratorio dell'esercizio 18 usa Gestione attività, Monitoraggio affidabilità e PowerShell, senza cambiare impostazioni.</aside>
+</section>
+
+<section class="slide" data-es="15">
+  <div class="head"><p class="kicker">Attenzione</p><h2>Gli errori più comuni su kernel, shell e modalità</h2></div>
+  <div class="errori">
+    <div class="no">«Il kernel è il programma con le finestre.»</div>
+    <div class="si">Le finestre sono la shell grafica; il kernel non si vede.</div>
+    <div class="no">«Java scrive direttamente sul disco.»</div>
+    <div class="si">Chiede al kernel con una chiamata di sistema.</div>
+    <div class="no">«Kernel mode vuol dire amministratore.»</div>
+    <div class="si">Admin è un utente; kernel mode è uno stato della CPU.</div>
+    <div class="no">«Il microkernel è piccolo, quindi più veloce.»</div>
+    <div class="si">È più robusto, ma i messaggi costano: spesso più lento.</div>
+    <div class="no">«Windows usa tutti e quattro i ring.»</div>
+    <div class="si">Solo ring 0 per il kernel e ring 3 per le applicazioni.</div>
+    <div class="no">«Se un'app va in crash, si blocca il computer.»</div>
+    <div class="si">In user mode si chiude solo lei; il sistema va avanti.</div>
+    <div class="no">«La shell è solo la finestra nera.»</div>
+    <div class="si">Anche Esplora risorse è una shell: grafica.</div>
+    <div class="no"><code>echo … &gt; nota.txt</code> per aggiungere una riga.</div>
+    <div class="si"><code>&gt;</code> sovrascrive, <code>&gt;&gt;</code> aggiunge in fondo.</div>
+  </div>
+  <aside class="notes">Ripasso prima della verifica: coprire la colonna destra e far correggere a voce. L'esercizio 15 «Trova l'errore» riprende alcuni di questi casi in un paragrafo scritto da uno studente.</aside>
+</section>
+
+<section class="slide dark" data-es="16, 20">
+  <div class="head"><p class="kicker">Riepilogo</p><h2>Che cosa portiamo a casa</h2></div>
+  <div class="g" style="--c:2">
+    <ul class="points">
+      <li>Il sistema operativo è una <b>macchina estesa</b> e un <b>gestore di risorse</b></li>
+      <li>Astrazioni: file, processi, memoria; un file occupa <b>blocchi interi</b></li>
+      <li><b>Kernel</b> monolitico, microkernel, ibrido: che cosa gira in kernel mode</li>
+      <li>La <b>shell</b>, grafica o testuale; &gt;, &gt;&gt; e la <b>pipe</b></li>
+      <li><b>User mode</b> e <b>kernel mode</b>: ring 3 e ring 0</li>
+      <li>Ogni accesso all'hardware passa da una <b>chiamata di sistema</b></li>
+      <li>Crash in user mode: un programma; in kernel mode: tutto</li>
+    </ul>
+    <div class="col">
+      <div class="callout hl small"><b>In verifica:</b> spiegare le due viste del sistema operativo; abbinare risorse e gestori; calcolare lo spazio su disco di un file; confrontare i tipi di kernel; spiegare i passi di una chiamata di sistema; distinguere amministratore e kernel mode.</div>
+      <dl class="glossario">
+        <dt>Kernel</dt><dd>il nucleo che comanda l'hardware</dd>
+        <dt>Shell</dt><dd>l'interfaccia per dare ordini al sistema</dd>
+        <dt>Astrazione</dt><dd>versione semplice che nasconde i dettagli</dd>
+        <dt>Chiamata di sistema</dt><dd>richiesta di un servizio al kernel</dd>
+        <dt>User mode</dt><dd>modalità limitata delle applicazioni</dd>
+        <dt>Kernel mode</dt><dd>modalità con tutti i permessi</dd>
+        <dt>Ring</dt><dd>livello di privilegio della CPU</dd>
+        <dt>Pipe</dt><dd>l'uscita di un comando all'ingresso di un altro</dd>
+      </dl>
+    </div>
+  </div>
+  <aside class="notes">Prossima lezione del percorso: «Tipi di sistemi operativi e prestazioni», con le famiglie di sistemi (batch, time sharing, real time, mobili) e i sistemi in commercio. Gli esercizi sono nel file a parte: quiz su ruolo, risorse e modalità, un calcolo di blocchi, abbinamenti di comandi, un esempio da completare sulla chiamata di sistema, un paragrafo da correggere, domande da verifica, due laboratori (la shell; vedere il kernel al lavoro) e un compito di realtà: il rapporto di diagnosi del PC.</aside>
+</section>
+
+<script src="percorso.js"></script>
+</body>
+</html>

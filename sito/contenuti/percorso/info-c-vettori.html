@@ -1,0 +1,481 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>I vettori: ricerca e ordinamento · Novaula</title>
+<link rel="stylesheet" href="percorso.css">
+</head>
+<body data-accent="viola" data-esercizi="info-c-vettori-esercizi.html">
+
+<section class="slide cover">
+  <p class="kicker">Informatica · Programmare in C · Lezione 25</p>
+  <h1>I vettori: ricerca e ordinamento</h1>
+  <div class="g" style="--c:2;gap:40px;max-width:1500px">
+    <p class="lead">Trenta voti in trenta variabili? No: un vettore tiene tanti dati dello stesso tipo sotto un solo nome, e un ciclo li scorre tutti. Poi impariamo i due lavori più comuni sui dati: cercare e mettere in ordine.</p>
+    <div class="card" style="background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.12);color:var(--night-ink)">
+      <p class="tag" style="color:var(--hl)">Alla fine della lezione saprai</p>
+      <ul class="points small">
+        <li>dichiarare un vettore e usare gli indici da 0 a N − 1</li>
+        <li>scorrere un vettore con il for: somma, media e massimo</li>
+        <li>passare un vettore a una funzione</li>
+        <li>cercare un valore, contarlo e sostituirlo, e dire quando conviene dimezzare</li>
+        <li>ordinare per selezione e per inserzione, seguendo ogni passata</li>
+      </ul>
+    </div>
+  </div>
+  <aside class="notes">Durata: 4 ore più gli esercizi a parte (i laboratori chiedono altre 2 ore). Copre tre lezioni del programma classico: «Gli array: i vettori» (dato strutturato, indici, for, media e massimo, limiti, vettori e funzioni), «La ricerca in un vettore» (sequenziale, -1, conteggio, sostituzione, caso peggiore, assaggio di dicotomica) e «Ordinare un vettore» (selezione, inserzione, decrescente, confronto tra i due). Divisione consigliata: ora 1 slide 2-8 (il vettore, for, somma e massimo, limiti, funzioni); ora 2 slide 9-11 (ricerca, conteggio, dicotomica); ora 3 slide 12-15 (selezione e inserzione); ora 4 slide 16-18 più esercizi. Strumenti: OnlineGDB senza account, oppure Code::Blocks o Dev-C++ se già installati; non installare nulla e non cambiare impostazioni di sistema o di rete. Ogni frammento è stato compilato ed eseguito con gcc 13 (g++ per il C++) con -Wall; le tracce di ricerca e ordinamento sono state stampate dal programma passata per passata. Prossima lezione: Python, primi passi e selezione.</aside>
+</section>
+
+<section class="slide">
+  <div class="head"><p class="kicker">Da dove ripartiamo</p><h2>Con una variabile per ogni dato un ciclo non serve a niente: servono tanti dati sotto un solo nome</h2></div>
+  <div class="g" style="--c:2">
+    <div class="col">
+      <p class="tag">Senza vettore</p>
+      <pre class="code" style="font-size:23px;padding:14px 20px"><span class="k">int</span> voto1, voto2, voto3,
+    voto4, voto5, voto6;
+<span class="c">// e per 30 voti?</span></pre>
+      <p class="small">Un ciclo non può scorrere variabili con nomi diversi.</p>
+    </div>
+    <div class="col">
+      <p class="tag">Con un vettore</p>
+      <pre class="code" style="font-size:23px;padding:14px 20px"><span class="k">int</span> voti[<span class="s">30</span>];
+<span class="c">// voti[0] … voti[29]</span>
+<span class="k">for</span> (i = <span class="s">0</span>; i &lt; <span class="s">30</span>; i++) …</pre>
+      <p class="small">Un solo nome e un numero, l'indice, per scegliere la cella.</p>
+    </div>
+  </div>
+  <div class="g" style="--c:2">
+    <div class="card soft">
+      <p class="tag">Dalle lezioni 23 e 24</p>
+      <ul class="points small">
+        <li>for (i = 0; i &lt; 10; i++) fa 10 giri, da 0 a 9.</li>
+        <li>Una funzione riceve parametri; con l'indirizzo lavora sull'originale.</li>
+      </ul>
+    </div>
+    <div class="def" data-label="Dato strutturato">Raggruppa più valori sotto un nome. Il <b>vettore</b> (array) è il più semplice: valori dello stesso tipo, uno dopo l'altro.</div>
+  </div>
+  <aside class="notes">Distinguere dato semplice (un int, un float, un char) e dato strutturato. Il libro chiama il vettore anche array monodimensionale: una sola fila. Le tabelle a due dimensioni (matrici) arrivano in seconda. La forma i = 0; i &lt; N della lezione 23 è proprio quella dei vettori.</aside>
+</section>
+
+<section class="slide" data-es="3">
+  <div class="head"><p class="kicker">Il vettore</p><h2>Un vettore è una fila di celle numerate da 0: con N celle l'indice va da 0 a N − 1</h2></div>
+  <div class="card"><svg viewBox="0 0 596 136" width="100%" style="max-width:900px;display:block;margin:0 auto;font-family:var(--body)" role="img" aria-label="Il vettore voti con le sue celle e gli indici"><rect x="10" y="10" width="96" height="76" style="fill:var(--accent-soft);stroke:var(--ink)" stroke-width="2.5"/><text x="58.0" y="48.0" font-size="30" text-anchor="middle" dominant-baseline="central" style="fill:var(--ink)" font-weight="800">7</text><text x="58.0" y="112" font-size="17" text-anchor="middle" dominant-baseline="central" style="fill:var(--muted)" font-weight="700">voti[0]</text><rect x="106" y="10" width="96" height="76" style="fill:var(--card);stroke:var(--ink)" stroke-width="2.5"/><text x="154.0" y="48.0" font-size="30" text-anchor="middle" dominant-baseline="central" style="fill:var(--ink)" font-weight="800">5</text><text x="154.0" y="112" font-size="17" text-anchor="middle" dominant-baseline="central" style="fill:var(--muted)" font-weight="700">voti[1]</text><rect x="202" y="10" width="96" height="76" style="fill:var(--card);stroke:var(--ink)" stroke-width="2.5"/><text x="250.0" y="48.0" font-size="30" text-anchor="middle" dominant-baseline="central" style="fill:var(--ink)" font-weight="800">8</text><text x="250.0" y="112" font-size="17" text-anchor="middle" dominant-baseline="central" style="fill:var(--muted)" font-weight="700">voti[2]</text><rect x="298" y="10" width="96" height="76" style="fill:var(--card);stroke:var(--ink)" stroke-width="2.5"/><text x="346.0" y="48.0" font-size="30" text-anchor="middle" dominant-baseline="central" style="fill:var(--ink)" font-weight="800">6</text><text x="346.0" y="112" font-size="17" text-anchor="middle" dominant-baseline="central" style="fill:var(--muted)" font-weight="700">voti[3]</text><rect x="394" y="10" width="96" height="76" style="fill:var(--card);stroke:var(--ink)" stroke-width="2.5"/><text x="442.0" y="48.0" font-size="30" text-anchor="middle" dominant-baseline="central" style="fill:var(--ink)" font-weight="800">9</text><text x="442.0" y="112" font-size="17" text-anchor="middle" dominant-baseline="central" style="fill:var(--muted)" font-weight="700">voti[4]</text><rect x="490" y="10" width="96" height="76" style="fill:var(--accent-soft);stroke:var(--ink)" stroke-width="2.5"/><text x="538.0" y="48.0" font-size="30" text-anchor="middle" dominant-baseline="central" style="fill:var(--ink)" font-weight="800">4</text><text x="538.0" y="112" font-size="17" text-anchor="middle" dominant-baseline="central" style="fill:var(--muted)" font-weight="700">voti[5]</text></svg></div>
+  <div class="g" style="--c:3">
+    <div class="def" data-label="Indice">Il numero della cella, tra parentesi quadre: voti[2] vale 8.</div>
+    <div class="card soft"><p class="tag">Il primo e l'ultimo</p><p class="small">voti[0] vale 7 ed è il primo; voti[5] vale 4 ed è l'ultimo. La cella voti[6] non esiste.</p></div>
+    <div class="callout small">Le persone contano da 1, il C da 0: la terza cella ha indice 2.</div>
+  </div>
+  <aside class="notes">Far leggere le celle ad alta voce: «voti di zero vale sette». Domanda di controllo: quanto vale voti[3]? (6). Indice e contenuto sono cose diverse: voti[4] è la cella con indice 4, che contiene 9. Esercizio 3 (quiz).</aside>
+</section>
+
+<section class="slide" data-es="2">
+  <div class="head"><p class="kicker">Dichiarare e usare</p><h2>Si dichiara con il tipo, il nome e il numero di celle; ogni cella si usa come una variabile normale</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1.1fr 1fr">
+    <div class="col">
+      <pre class="code" style="font-size:23px;padding:14px 20px"><span class="k">#define</span> N <span class="s">6</span>
+<span class="k">int</span> voti[N] = {<span class="s">7</span>, <span class="s">5</span>, <span class="s">8</span>, <span class="s">6</span>, <span class="s">9</span>, <span class="s">4</span>};
+voti[<span class="s">1</span>] = <span class="s">6</span>;              <span class="c">// cambia la seconda cella</span>
+printf(<span class="s">"%d\n"</span>, voti[<span class="s">0</span>]);   <span class="c">// stampa 7</span>
+scanf(<span class="s">"%d"</span>, &amp;voti[<span class="s">2</span>]);    <span class="c">// legge nella terza</span></pre>
+      <div class="callout small">Con #define N 6 la dimensione si cambia in un punto solo. In C++ è tutto uguale; si legge con cin &gt;&gt; voti[i].</div>
+    </div>
+    <table class="data compact">
+      <tr><th>Scrivi</th><th>Significa</th></tr>
+      <tr><td><code>int v[N];</code></td><td>un vettore di N interi</td></tr>
+      <tr><td><code>v[0]</code></td><td>il primo elemento</td></tr>
+      <tr><td><code>v[N-1]</code></td><td>l'ultimo elemento</td></tr>
+      <tr><td><code>v[i]</code></td><td>la cella di indice i</td></tr>
+      <tr><td><code>v[i+1]</code></td><td>la cella subito dopo v[i]</td></tr>
+      <tr><td><code>v[i] = 0;</code></td><td>azzera la cella di indice i</td></tr>
+    </table>
+  </div>
+  <aside class="notes">Tutte le celle di un vettore hanno lo stesso tipo. Senza valori iniziali le celle contengono numeri casuali, come le variabili non inizializzate (lezione 23). Il #define non ha il punto e virgola: è una direttiva come #include. Esistono anche i vector del C++, ma a scuola usiamo l'array classico, uguale nei due linguaggi. Esercizio 2 (abbina).</aside>
+</section>
+
+<section class="slide" data-es="17">
+  <div class="head"><p class="kicker">Il for e i vettori</p><h2>Il for è fatto apposta per i vettori: i va da 0 a N − 1 e visita una cella per giro</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1.15fr 1fr">
+    <pre class="code" style="font-size:22px;padding:14px 20px"><span class="k">#define</span> N <span class="s">5</span>
+<span class="k">int</span> v[N], i;
+<span class="k">for</span> (i = <span class="s">0</span>; i &lt; N; i++) {
+    printf(<span class="s">"Valore %d: "</span>, i + <span class="s">1</span>);
+    scanf(<span class="s">"%d"</span>, &amp;v[i]);
+}
+<span class="k">for</span> (i = N - <span class="s">1</span>; i &gt;= <span class="s">0</span>; i--) {
+    printf(<span class="s">"%d "</span>, v[i]);
+}</pre>
+    <div class="col">
+      <div class="esempio">
+        <p class="es-tit">Si scrivono 12, 15, 9, 20, 14</p>
+        <ol>
+          <li>Caricamento: i da 0 a 4, la condizione è i &lt; N.</li>
+          <li>Stampa al contrario: passo negativo, da N − 1 a 0.</li>
+        </ol>
+        <p class="es-ris">stampa 14 20 9 15 12</p>
+      </div>
+      <div class="callout small">All'utente si mostra «Valore 1», cioè i + 1: le persone contano da 1.</div>
+    </div>
+  </div>
+  <aside class="notes">Verificato con gcc: con 12 15 9 20 14 stampa 14 20 9 15 12. Il passo negativo è quello della lezione 23. Laboratorio 17.</aside>
+</section>
+
+<section class="slide" data-es="4, 17">
+  <div class="head"><p class="kicker">Somma, media e massimo</p><h2>Con un solo for si accumula la somma e si cerca il massimo, partendo dalla prima cella</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1.15fr 1fr">
+    <pre class="code" style="font-size:22px;padding:14px 20px"><span class="k">int</span> t[N] = {<span class="s">12</span>, <span class="s">15</span>, <span class="s">9</span>, <span class="s">20</span>, <span class="s">14</span>};
+<span class="k">int</span> i, somma = <span class="s">0</span>, max = <span class="hl">t[0]</span>;
+<span class="k">for</span> (i = <span class="s">0</span>; i &lt; N; i++) {
+    somma = somma + t[i];
+    <span class="k">if</span> (t[i] &gt; max) {
+        max = t[i];
+    }
+}
+printf(<span class="s">"Media: %.1f\n"</span>, somma / <span class="s">5.0</span>);</pre>
+    <div class="col">
+      <div class="card soft"><p class="tag">Console</p><p class="mono" style="font-size:22px;margin:4px 0;white-space:pre">Somma: 70
+Media: 14.0
+Massimo: 20</p></div>
+      <div class="esempio">
+        <p class="es-tit">Perché max parte da t[0] e non da 0</p>
+        <ol>
+          <li>Temperature d'inverno: -3, -8, -1, -9, -4.</li>
+          <li>Partendo da 0 nessuna supera 0: il massimo resterebbe 0.</li>
+        </ol>
+        <p class="es-ris">partendo da t[0] il massimo giusto è -1</p>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">Verificato con gcc: somma 70, media 14.0, massimo 20; con i negativi, partendo da 0 si ottiene 0, partendo da t[0] si ottiene -1. Serve 5.0: con 12 15 9 20 15 la media vera è 14.2, la divisione tra interi darebbe 14. Esercizio 4 (ordina) e laboratorio 17.</aside>
+</section>
+
+<section class="slide" data-es="5">
+  <div class="head"><p class="kicker">Fuori dai limiti</p><h2>Il C non controlla gli indici: scrivere in v[5] in un vettore di 5 celle rovina altra memoria, senza errori</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1fr 1.1fr">
+    <div class="col">
+      <pre class="code" style="font-size:24px;padding:16px 22px"><span class="k">int</span> v[<span class="s">5</span>], i;
+<span class="k">for</span> (i = <span class="s">1</span>; i <span class="hl">&lt;=</span> <span class="s">5</span>; i++) {
+    v[i] = i * <span class="s">10</span>;
+}</pre>
+      <div class="callout small">Corretto: <code>for (i = 0; i &lt; 5; i++)</code>. Con N celle: parti da 0, condizione i &lt; N.</div>
+    </div>
+    <div class="esempio">
+      <p class="es-tit">Due errori in una riga</p>
+      <ol>
+        <li>Si parte da 1: la cella v[0] resta vuota.</li>
+        <li>Con i = 5 si scrive in v[5], che non esiste.</li>
+        <li>Il programma compila e spesso sembra funzionare; a volte si blocca.</li>
+        <li>gcc lo segnala solo con le ottimizzazioni attive: <code>array subscript 5 is above array bounds</code>.</li>
+      </ol>
+      <p class="es-ris">è l'errore di uno della lezione 23, ma con i vettori fa danni</p>
+    </div>
+  </div>
+  <aside class="notes">Verificato con gcc 13: con -Wall da solo compila senza avvisi; con -Wall -O2 compaiono «iteration 4 invokes undefined behavior» e «array subscript 5 is above array bounds of 'int[5]'». Scrivere fuori da un vettore è anche un problema di sicurezza: molti attacchi informatici sfruttano proprio questo errore (buffer overflow). Esercizio 5 (quiz).</aside>
+</section>
+
+<section class="slide" data-es="17">
+  <div class="head"><p class="kicker">Vettori e funzioni</p><h2>A una funzione si passano il vettore e il numero di celle; il vettore non viene copiato: la funzione lavora sull'originale</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1.15fr 1fr">
+    <pre class="code" style="font-size:21px;padding:14px 20px"><span class="k">float</span> media(<span class="k">int</span> v[], <span class="k">int</span> n) {
+    <span class="k">int</span> i, s = <span class="s">0</span>;
+    <span class="k">for</span> (i = <span class="s">0</span>; i &lt; n; i++) {
+        s = s + v[i];
+    }
+    <span class="k">return</span> (<span class="k">float</span>) s / n;
+}
+<span class="k">void</span> azzera(<span class="k">int</span> v[], <span class="k">int</span> n) {
+    <span class="k">int</span> i;
+    <span class="k">for</span> (i = <span class="s">0</span>; i &lt; n; i++) {
+        v[i] = <span class="s">0</span>;
+    }
+}</pre>
+    <div class="col">
+      <div class="esempio">
+        <p class="es-tit">Con voti = {7, 5, 8, 6, 9, 4}</p>
+        <ol>
+          <li><code>media(voti, 6)</code> restituisce 39 / 6 = 6.50.</li>
+          <li><code>azzera(voti, 6)</code> è void, eppure dopo tutte le celle valgono 0.</li>
+        </ol>
+        <p class="es-ris">il nome del vettore è l'indirizzo della prima cella</p>
+      </div>
+      <div class="callout small">La funzione non sa quanto è lungo il vettore: per questo si passa anche n.</div>
+    </div>
+  </div>
+  <aside class="notes">Verificato con gcc: media(voti, 6) stampa 6.50, e dopo azzera tutte le celle valgono 0. Collegamento con la lezione 24: per i vettori il passaggio è sempre per indirizzo, senza scrivere &amp;. (float) s converte la somma in decimale prima della divisione.</aside>
+</section>
+
+<section class="slide" data-es="6, 18">
+  <div class="head"><p class="kicker">La ricerca sequenziale</p><h2>Per cercare un valore si guarda una cella alla volta: ci si ferma appena lo si trova, altrimenti si arriva in fondo</h2></div>
+  <div class="card"><svg viewBox="0 0 596 170" width="100%" style="max-width:820px;display:block;margin:0 auto;font-family:var(--body)" role="img" aria-label="Il vettore v con le sue celle e gli indici"><rect x="10" y="10" width="96" height="76" style="fill:var(--accent-soft);stroke:var(--ink)" stroke-width="2.5"/><text x="58.0" y="48.0" font-size="30" text-anchor="middle" dominant-baseline="central" style="fill:var(--ink)" font-weight="800">4</text><text x="58.0" y="112" font-size="17" text-anchor="middle" dominant-baseline="central" style="fill:var(--muted)" font-weight="700">v[0]</text><text x="58.0" y="144" font-size="16" text-anchor="middle" dominant-baseline="central" style="fill:var(--accent)" font-weight="700">1º</text><rect x="106" y="10" width="96" height="76" style="fill:var(--accent-soft);stroke:var(--ink)" stroke-width="2.5"/><text x="154.0" y="48.0" font-size="30" text-anchor="middle" dominant-baseline="central" style="fill:var(--ink)" font-weight="800">7</text><text x="154.0" y="112" font-size="17" text-anchor="middle" dominant-baseline="central" style="fill:var(--muted)" font-weight="700">v[1]</text><text x="154.0" y="144" font-size="16" text-anchor="middle" dominant-baseline="central" style="fill:var(--accent)" font-weight="700">2º</text><rect x="202" y="10" width="96" height="76" style="fill:var(--accent-soft);stroke:var(--ink)" stroke-width="2.5"/><text x="250.0" y="48.0" font-size="30" text-anchor="middle" dominant-baseline="central" style="fill:var(--ink)" font-weight="800">1</text><text x="250.0" y="112" font-size="17" text-anchor="middle" dominant-baseline="central" style="fill:var(--muted)" font-weight="700">v[2]</text><text x="250.0" y="144" font-size="16" text-anchor="middle" dominant-baseline="central" style="fill:var(--accent)" font-weight="700">3º</text><rect x="298" y="10" width="96" height="76" style="fill:var(--hl);stroke:var(--ink)" stroke-width="2.5"/><text x="346.0" y="48.0" font-size="30" text-anchor="middle" dominant-baseline="central" style="fill:var(--ink)" font-weight="800">9</text><text x="346.0" y="112" font-size="17" text-anchor="middle" dominant-baseline="central" style="fill:var(--muted)" font-weight="700">v[3]</text><text x="346.0" y="144" font-size="16" text-anchor="middle" dominant-baseline="central" style="fill:var(--accent)" font-weight="700">4º</text><rect x="394" y="10" width="96" height="76" style="fill:var(--card);stroke:var(--ink)" stroke-width="2.5"/><text x="442.0" y="48.0" font-size="30" text-anchor="middle" dominant-baseline="central" style="fill:var(--ink)" font-weight="800">3</text><text x="442.0" y="112" font-size="17" text-anchor="middle" dominant-baseline="central" style="fill:var(--muted)" font-weight="700">v[4]</text><text x="442.0" y="144" font-size="16" text-anchor="middle" dominant-baseline="central" style="fill:var(--accent)" font-weight="700"></text><rect x="490" y="10" width="96" height="76" style="fill:var(--card);stroke:var(--ink)" stroke-width="2.5"/><text x="538.0" y="48.0" font-size="30" text-anchor="middle" dominant-baseline="central" style="fill:var(--ink)" font-weight="800">8</text><text x="538.0" y="112" font-size="17" text-anchor="middle" dominant-baseline="central" style="fill:var(--muted)" font-weight="700">v[5]</text><text x="538.0" y="144" font-size="16" text-anchor="middle" dominant-baseline="central" style="fill:var(--accent)" font-weight="700"></text></svg></div>
+  <div class="g" style="--c:2;grid-template-columns:1.1fr 1fr">
+    <pre class="code" style="font-size:22px;padding:14px 20px"><span class="k">int</span> cerca(<span class="k">int</span> v[], <span class="k">int</span> n, <span class="k">int</span> x) {
+    <span class="k">for</span> (<span class="k">int</span> i = <span class="s">0</span>; i &lt; n; i++) {
+        <span class="k">if</span> (v[i] == x) {
+            <span class="k">return</span> i;     <span class="c">// trovato</span>
+        }
+    }
+    <span class="k">return</span> <span class="s">-1</span>;          <span class="c">// non c'è</span>
+}</pre>
+    <div class="col">
+      <div class="esempio">
+        <p class="es-tit">Cerchiamo il 9 e il 5</p>
+        <ol>
+          <li>Il 9: al quarto confronto v[3] == 9, restituisce 3.</li>
+          <li>Il 5: 6 confronti, poi restituisce -1.</li>
+        </ol>
+        <p class="es-ris">-1 vuol dire «non c'è»: nessuna cella ha indice -1</p>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">Verificato con gcc su {4, 7, 1, 9, 3, 8}: il 9 dà 3 con 4 confronti, il 5 dà -1 con 6 confronti. Se il valore compare due volte, la ricerca trova la prima posizione, perché si ferma. Il caso peggiore è n confronti (il valore è in fondo o non c'è); in media, se c'è, circa la metà. Si può scrivere anche con un while e una variabile trovato: while (i &lt; N &amp;&amp; !trovato). Esercizio 6 e laboratorio 18.</aside>
+</section>
+
+<section class="slide" data-es="7, 9">
+  <div class="head"><p class="kicker">Contare e sostituire</p><h2>Per contare o sostituire non ci si ferma al primo: bisogna scorrere tutto il vettore</h2></div>
+  <div class="g" style="--c:2">
+    <div class="col">
+      <pre class="code" style="font-size:21px;padding:14px 20px"><span class="k">int</span> conta(<span class="k">int</span> v[], <span class="k">int</span> n, <span class="k">int</span> x) {
+    <span class="k">int</span> i, c = <span class="s">0</span>;
+    <span class="k">for</span> (i = <span class="s">0</span>; i &lt; n; i++) {
+        <span class="k">if</span> (v[i] == x) {
+            c++;
+        }
+    }
+    <span class="k">return</span> c;
+}</pre>
+      <p class="small">Con {2, 5, 2, 8}, <code>conta(v, 4, 2)</code> restituisce 2.</p>
+    </div>
+    <div class="col">
+      <pre class="code" style="font-size:21px;padding:14px 20px"><span class="k">void</span> sostituisci(<span class="k">int</span> v[], <span class="k">int</span> n,
+                 <span class="k">int</span> vecchio, <span class="k">int</span> nuovo) {
+    <span class="k">int</span> i;
+    <span class="k">for</span> (i = <span class="s">0</span>; i &lt; n; i++) {
+        <span class="k">if</span> (v[i] == vecchio) {
+            v[i] = nuovo;
+        }
+    }
+}</pre>
+      <p class="small">{3, 0, 5, 0, 0, 2} con sostituisci(a, 6, 0, 1) diventa {3, 1, 5, 1, 1, 2}.</p>
+    </div>
+  </div>
+  <div class="callout small">«Non c'è» si può dire solo dopo aver guardato tutte le celle: il return -1 va dopo il ciclo, mai in un else dentro il ciclo.</div>
+  <aside class="notes">Verificati con gcc. È il contatore delle lezioni 16 e 23 applicato a un vettore; sostituisci è il «Trova e sostituisci» di Writer applicato ai numeri, e funziona anche se è void perché il vettore passa per indirizzo. Il bug dell'else: con return -1 nell'else, cerca su {4, 7, 1, 9} restituisce -1 dopo un solo confronto anche se il 9 c'è (verificato con gcc). Esercizi 7 (quiz) e 9 (abbina).</aside>
+</section>
+
+<section class="slide" data-es="8">
+  <div class="head"><p class="kicker">Cercare dimezzando</p><h2>Se i dati sono in ordine si può guardare a metà e scartare ogni volta metà dei valori: la ricerca dicotomica</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1fr 1.1fr">
+    <table class="data compact">
+      <tr><th>Elementi</th><th>Sequenziale, caso peggiore</th><th>Dicotomica, dati ordinati</th></tr>
+      <tr><td>100</td><td>100 confronti</td><td class="hl">7</td></tr>
+      <tr><td>1&nbsp;000</td><td>1&nbsp;000</td><td class="hl">10</td></tr>
+      <tr><td>1&nbsp;000&nbsp;000</td><td>1&nbsp;000&nbsp;000</td><td class="hl">20</td></tr>
+    </table>
+    <div class="esempio">
+      <p class="es-tit">Il computer indovina il 63, tra 1 e 100</p>
+      <ol>
+        <li>Prova 50: troppo basso, restano 51-100.</li>
+        <li>Prova 75: troppo alto, restano 51-74.</li>
+        <li>Poi 62, 68, 65 e infine 63.</li>
+      </ol>
+      <p class="es-ris">6 tentativi; non ne servono mai più di 7</p>
+    </div>
+  </div>
+  <div class="callout small">Funziona solo su dati ordinati, come una rubrica o un dizionario: per questo si ordina.</div>
+  <aside class="notes">I numeri della dicotomica sono le potenze di 2: 2^7 = 128 ≥ 100, 2^10 = 1024 ≥ 1000, 2^20 = 1&nbsp;048&nbsp;576 ≥ 1&nbsp;000&nbsp;000. La sequenza 50, 75, 62, 68, 65, 63 è stata verificata con gcc (prova = (basso + alto) / 2), come il massimo di 7 tentativi su tutti i numeri da 1 a 100. È il gioco «indovina il numero» della lezione 23 visto dalla parte del computer. Esercizio 8 (quiz).</aside>
+</section>
+
+<section class="slide" data-es="10, 11, 15">
+  <div class="head"><p class="kicker">L'ordinamento per selezione</p><h2>Selezione: si cerca il minimo tra le celle ancora da sistemare e lo si scambia con la prima di esse</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1.2fr 1fr">
+    <table class="data compact">
+      <tr><th>Passata</th><th>Che cosa succede</th><th>Vettore dopo</th></tr>
+      <tr><td>inizio</td><td></td><td class="mono">5 3 8 1 4</td></tr>
+      <tr><td>1</td><td>il minimo è 1: scambio con il 5</td><td class="mono">1 3 8 5 4</td></tr>
+      <tr><td>2</td><td>il minimo del resto è 3: è già a posto</td><td class="mono">1 3 8 5 4</td></tr>
+      <tr><td>3</td><td>il minimo del resto è 4: scambio con l'8</td><td class="mono">1 3 4 5 8</td></tr>
+      <tr><td>4</td><td>il minimo del resto è 5: è già a posto</td><td class="mono">1 3 4 5 8</td></tr>
+    </table>
+    <div class="col">
+      <div class="card soft">
+        <p class="tag">Perché ordinare</p>
+        <ul class="points small">
+          <li><b>Crescente</b>: prezzi, date, tempi di gara.</li>
+          <li><b>Decrescente</b>: classifiche, punteggi.</li>
+          <li>Su dati ordinati si cerca dimezzando.</li>
+        </ul>
+      </div>
+      <div class="callout small">Con 5 elementi bastano 4 passate: l'ultimo rimasto è per forza il più grande.</div>
+    </div>
+  </div>
+  <aside class="notes">Traccia stampata con gcc dopo ogni passata: 1 3 8 5 4, 1 3 8 5 4, 1 3 4 5 8, 1 3 4 5 8. Simulazione dal vivo: 5 studenti in fila con un foglio numerato; un arbitro cerca il più piccolo tra quelli non ancora sistemati e lo scambia con il primo della parte non sistemata. Con n elementi: n − 1 passate. Esercizi 10, 11 e 15.</aside>
+</section>
+
+<section class="slide" data-es="14, 19, 21">
+  <div class="head"><p class="kicker">La selezione in C</p><h2>Due cicli e uno scambio: il ciclo esterno sceglie la posizione, quello interno trova l'indice del minimo</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1.15fr 1fr">
+    <pre class="code" style="font-size:22px;padding:14px 20px"><span class="k">void</span> selezione(<span class="k">int</span> v[], <span class="k">int</span> n) {
+    <span class="k">int</span> i, j, imin, t;
+    <span class="k">for</span> (i = <span class="s">0</span>; i &lt; n - <span class="s">1</span>; i++) {
+        imin = i;
+        <span class="k">for</span> (j = i + <span class="s">1</span>; j &lt; n; j++) {
+            <span class="k">if</span> (v[j] &lt; v[imin]) {
+                imin = j;
+            }
+        }
+        t = v[i];
+        v[i] = v[imin];
+        v[imin] = t;
+    }
+}</pre>
+    <table class="data compact">
+      <tr><th>Pezzo</th><th>Compito</th></tr>
+      <tr><td>ciclo esterno, i</td><td>la posizione da sistemare</td></tr>
+      <tr><td>ciclo interno, j</td><td>cerca il minimo da i + 1 in poi</td></tr>
+      <tr><td>imin</td><td>l'indice del minimo, non il valore</td></tr>
+      <tr><td>t</td><td>la variabile d'appoggio dello scambio</td></tr>
+      <tr><td>v[j] &gt; v[imax]</td><td>cercando il massimo: ordine decrescente</td></tr>
+    </table>
+  </div>
+  <aside class="notes">Verificato con gcc su {5, 3, 8, 1, 4}: 1 3 4 5 8; su {2, 9, 4, 7, 1}: 1 2 4 7 9. Il ciclo interno è la ricerca del massimo della slide 6 al contrario, ma conserva l'indice per sapere quale cella scambiare. Lo scambio è quello delle lezioni 15, 21 e 24. Per la classifica decrescente basta cercare il massimo (compito di realtà 21). Esercizio 14 (trova l'errore) e laboratorio 19.</aside>
+</section>
+
+<section class="slide" data-es="12, 13">
+  <div class="head"><p class="kicker">L'ordinamento per inserzione</p><h2>Inserzione: come con le carte in mano, si prende un elemento alla volta e lo si infila al posto giusto tra quelli già ordinati</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1.2fr 1fr">
+    <table class="data compact">
+      <tr><th>Passo</th><th>Da inserire</th><th>Vettore dopo</th></tr>
+      <tr><td>inizio</td><td>il 5 da solo è già ordinato</td><td class="mono">5 3 8 1 4</td></tr>
+      <tr><td>1</td><td>3: il 5 si sposta a destra</td><td class="mono">3 5 8 1 4</td></tr>
+      <tr><td>2</td><td>8: è già più grande di tutti</td><td class="mono">3 5 8 1 4</td></tr>
+      <tr><td>3</td><td>1: si spostano 8, 5 e 3</td><td class="mono">1 3 5 8 4</td></tr>
+      <tr><td>4</td><td>4: si spostano 8 e 5</td><td class="mono">1 3 4 5 8</td></tr>
+    </table>
+    <div class="col">
+      <div class="def" data-label="Parte ordinata">A sinistra c'è sempre una parte ordinata, che cresce di un elemento a ogni passo.</div>
+      <div class="callout small">Differenza con la selezione: qui gli elementi della parte ordinata possono ancora spostarsi.</div>
+    </div>
+  </div>
+  <div class="esempio">
+    <p class="es-tit">Il passo 3 da vicino: si inserisce l'1</p>
+    <ol>
+      <li>Si mette da parte l'1: la sua cella resta libera.</li>
+      <li>8, 5 e 3 sono più grandi di 1: uno alla volta si spostano di una cella a destra.</li>
+      <li>Non c'è più niente a sinistra: l'1 entra nella prima cella.</li>
+    </ol>
+    <p class="es-ris">3 5 8 1 4 diventa 1 3 5 8 4</p>
+  </div>
+  <aside class="notes">Traccia stampata con gcc dopo ogni inserimento: 3 5 8 1 4, 3 5 8 1 4, 1 3 5 8 4, 1 3 4 5 8. Simulazione con le carte: tenere in mano solo quelle già sistemate e prenderne una nuova dal tavolo alla volta. Esercizi 12 (quiz) e 13 (esempio da completare).</aside>
+</section>
+
+<section class="slide" data-es="20">
+  <div class="head"><p class="kicker">L'inserzione in C</p><h2>Si mette da parte l'elemento, si spostano a destra quelli più grandi, poi lo si inserisce nel posto liberato</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1.15fr 1fr">
+    <pre class="code" style="font-size:22px;padding:14px 20px"><span class="k">void</span> inserzione(<span class="k">int</span> v[], <span class="k">int</span> n) {
+    <span class="k">int</span> i, j, x;
+    <span class="k">for</span> (i = <span class="s">1</span>; i &lt; n; i++) {
+        x = v[i];             <span class="c">// la carta</span>
+        j = i - <span class="s">1</span>;
+        <span class="k">while</span> (j &gt;= <span class="s">0</span> &amp;&amp; v[j] &gt; x) {
+            v[j + <span class="s">1</span>] = v[j];   <span class="c">// a destra</span>
+            j--;
+        }
+        v[j + <span class="s">1</span>] = x;         <span class="c">// inserisco</span>
+    }
+}</pre>
+    <div class="col">
+      <table class="data compact">
+        <tr><th>Pezzo</th><th>Compito</th></tr>
+        <tr><td>i = 1</td><td>si parte da 1: il primo elemento è già «ordinato»</td></tr>
+        <tr><td>x</td><td>tiene da parte l'elemento, così il suo posto si può occupare</td></tr>
+        <tr><td>while</td><td>si ferma all'inizio del vettore o su un valore non più grande di x</td></tr>
+        <tr><td style="white-space:nowrap">v[j] &lt; x</td><td>al posto di &gt;: ordine decrescente</td></tr>
+      </table>
+      <div class="callout small">Nel while prima <code>j &gt;= 0</code>, poi <code>v[j] &gt; x</code>: con &amp;&amp; il C si ferma alla prima condizione falsa e non legge mai v[-1].</div>
+    </div>
+  </div>
+  <aside class="notes">Verificato con gcc e g++ (le altezze del laboratorio 20 in ordine crescente e decrescente). Qui il while della lezione 23 è indispensabile: non si sa prima quanti elementi spostare. Laboratorio 20.</aside>
+</section>
+
+<section class="slide" data-es="15">
+  <div class="head"><p class="kicker">Selezione o inserzione?</p><h2>La selezione fa sempre gli stessi confronti; l'inserzione è velocissima se i dati sono già quasi in ordine</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1.1fr 1fr">
+    <div class="col">
+      <table class="data compact">
+        <tr><th>10 numeri</th><th>Selezione</th><th>Inserzione</th></tr>
+        <tr><td>già ordinati</td><td>45 confronti</td><td class="hl">9</td></tr>
+        <tr><td>ordinati al contrario</td><td>45</td><td>45</td></tr>
+      </table>
+      <ul class="points small">
+        <li>Selezione: n(n − 1) / 2 confronti sempre, al massimo n − 1 scambi.</li>
+        <li>Inserzione: su dati già ordinati solo n − 1 confronti.</li>
+      </ul>
+      <p class="cit">«Un algoritmo bisogna vederlo per crederci.» <span>Donald Knuth, The Art of Computer Programming, vol. 1, 1968 (traduzione)</span></p>
+    </div>
+    <div class="col">
+      <div class="esempio">
+        <p class="es-tit">Quanti confronti con 6 squadre?</p>
+        <ol>
+          <li>Selezione: 6 × 5 / 2 = 15, in qualunque ordine.</li>
+          <li>Inserzione su 6 punteggi già ordinati: 5.</li>
+        </ol>
+        <p class="es-ris">con migliaia di dati la differenza si sente</p>
+      </div>
+      <p class="nota-ai">Nel 2023 il sistema di AI AlphaDev di Google DeepMind ha trovato un modo più veloce di ordinare sequenze di 3-5 numeri; quel codice è entrato nella libreria standard del C++ di LLVM.</p>
+    </div>
+  </div>
+  <aside class="notes">Tutti i conteggi verificati con gcc contando i confronti: selezione 45 e 45; inserzione 9 e 45; inserzione su 6 e 7 elementi già ordinati 5 e 6. Knuth, originale: «An algorithm must be seen to be believed» (The Art of Computer Programming, vol. 1, sezione 1.1; traduzione nostra): per questo si ordinano a mano i vettori, passata per passata. Esistono algoritmi molto più veloci per tanti dati, come il Quicksort inventato da Tony Hoare: si studiano negli anni successivi. AlphaDev: articolo su Nature, giugno 2023. Lucchetto 15.</aside>
+</section>
+
+<section class="slide">
+  <div class="head"><p class="kicker">Attenzione</p><h2>Gli errori più comuni con vettori, ricerca e ordinamento</h2></div>
+  <div class="errori">
+    <div class="no">for (i = 1; i &lt;= N; i++) su un vettore di N celle.</div>
+    <div class="si">for (i = 0; i &lt; N; i++): indici da 0 a N − 1.</div>
+    <div class="no">Il massimo che parte da 0.</div>
+    <div class="si">max = v[0]: funziona anche con i negativi.</div>
+    <div class="no">return -1 in un else dentro il ciclo di ricerca.</div>
+    <div class="si">return -1 dopo il ciclo, quando si sono guardate tutte le celle.</div>
+    <div class="no">Nella selezione confrontare v[j] con v[i].</div>
+    <div class="si">Confrontare con v[imin], il minimo trovato finora.</div>
+    <div class="no">Scambiare con v[i] = v[imin]; v[imin] = v[i];</div>
+    <div class="si">Serve la variabile d'appoggio: t = v[i]; v[i] = v[imin]; v[imin] = t;</div>
+    <div class="no">Cercare dimezzando su dati non ordinati.</div>
+    <div class="si">La dicotomica funziona solo su dati in ordine.</div>
+  </div>
+  <aside class="notes">Ripasso prima della verifica: coprire la colonna destra e far correggere. L'esercizio 14 «Trova l'errore» ha una selezione con tre di questi errori: verificato con gcc, su {5, 3, 8, 1, 4} stampa 4 1 4 1 4 e un sesto numero casuale.</aside>
+</section>
+
+<section class="slide dark" data-es="16, 22">
+  <div class="head"><p class="kicker">Riepilogo</p><h2>Che cosa portiamo a casa</h2></div>
+  <div class="g" style="--c:2">
+    <div class="col">
+      <ul class="points">
+        <li>Vettore: tanti valori dello stesso tipo, un nome</li>
+        <li>Indici da 0 a N − 1; il C non controlla i limiti</li>
+        <li>for (i = 0; i &lt; N; i++) visita tutte le celle</li>
+        <li>Alle funzioni si passano vettore e n: lavorano sull'originale</li>
+        <li>Ricerca sequenziale: indice o -1; contare e sostituire scorrono tutto</li>
+        <li>Dati ordinati: si cerca dimezzando</li>
+        <li>Selezione: minimo e scambio; inserzione: sposta e inserisci</li>
+      </ul>
+      <div class="callout hl small"><b>In verifica:</b> scrivi il vettore dopo ogni passata, conta i confronti di una ricerca e trova gli errori di indice.</div>
+    </div>
+    <dl class="glossario">
+      <dt>Vettore</dt><dd>dato strutturato: celle dello stesso tipo</dd>
+      <dt>Indice</dt><dd>il numero della cella, da 0</dd>
+      <dt>Ricerca sequenziale</dt><dd>una cella alla volta</dd>
+      <dt>Ricerca dicotomica</dt><dd>dimezza, su dati ordinati</dd>
+      <dt>Caso peggiore</dt><dd>il massimo di confronti necessari</dd>
+      <dt>Passata</dt><dd>un giro del ciclo esterno dell'ordinamento</dd>
+      <dt>Selezione</dt><dd>minimo del resto, poi scambio</dd>
+      <dt>Inserzione</dt><dd>inserisce tra gli elementi già ordinati</dd>
+      <dt>Crescente</dt><dd>dal più piccolo al più grande</dd>
+    </dl>
+  </div>
+  <aside class="notes">Con questa lezione si chiude la parte sul C: preparare la verifica con le tracce di ricerca e ordinamento. Prossima lezione: Python, primi passi e selezione, dove le stesse idee si scrivono in modo più breve. Gli esercizi sono nel file a parte: ripasso, quiz, puzzle, tracce di ricerca e ordinamento, un esempio da completare (l'inserzione), un programma da correggere, il lucchetto, domande da verifica, quattro laboratori su OnlineGDB senza account e un compito di realtà (la classifica del torneo).</aside>
+</section>
+
+<script src="percorso.js"></script>
+</body>
+</html>

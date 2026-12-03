@@ -1,0 +1,408 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Esercizi · I vettori: ricerca e ordinamento · Novaula</title>
+<link rel="stylesheet" href="percorso.css">
+</head>
+<body data-accent="viola" data-lezione="info-c-vettori.html">
+
+<section class="slide dark">
+  <div class="head"><p class="kicker">Esercizi · I vettori: ricerca e ordinamento</p><h2>Prima ripassa, poi allenati, poi mettiti alla prova</h2></div>
+  <p class="small" style="color:var(--night-muted)">Livelli: <b style="color:#7fe0b0">Base</b> ricordare e riconoscere · <b style="color:#9cbcff">Intermedio</b> applicare a un caso · <b style="color:#ffb98a">Avanzato</b> costruire da soli. I laboratori usano OnlineGDB, senza account.</p>
+  <ol class="indice-es" data-auto></ol>
+  <aside class="notes">Ordine consigliato: 1 a inizio lezione; 2-5 dopo le slide 3-7 (il vettore, indici, for, somma e media, limiti); 6-9 dopo le slide 9-11 (ricerca, conteggio, dicotomica); 10-15 dopo le slide 12-16 (selezione e inserzione); 16 come prova scritta breve; 17-20 in laboratorio; 21 come compito di realtà; 22 a fine lezione. Gli esercizi 1-13, 15 e 22 si correggono da soli con «Controlla» o «Rivela». Tutti i programmi, le tracce e i conteggi sono stati verificati con gcc e g++.</aside>
+</section>
+
+<section class="slide">
+  <p class="liv" data-l="1">Base · Ripasso delle lezioni precedenti</p>
+  <h2>Tre domande veloci sulle funzioni</h2>
+  <div class="g" style="--c:3">
+    <div class="poll" data-id="info-c-vettori-rip1" data-tipo="quiz" data-risposta="A">
+      <p class="q" style="font-size:26px">Che cosa restituisce una funzione void?</p>
+      <ol><li>Niente</li><li>Un int</li><li>Zero</li><li>Un float</li></ol>
+      <p class="why">void vuol dire «nessun valore»: la procedura esegue azioni, per esempio stampa.</p>
+    </div>
+    <div class="poll" data-id="info-c-vettori-rip2" data-tipo="quiz" data-risposta="B">
+      <p class="q" style="font-size:26px">x = 1, y = 2; scambia(x, y); per valore. Poi x e y valgono?</p>
+      <ol><li>2 1</li><li>1 2</li><li>2 2</li><li>1 1</li></ol>
+      <p class="why">Per valore la funzione scambia le sue copie: x e y nel main non cambiano.</p>
+    </div>
+    <div class="poll" data-id="info-c-vettori-rip3" data-tipo="quiz" data-risposta="C">
+      <p class="q" style="font-size:26px">In scanf("%d", &amp;x), che cos'è &amp;x?</p>
+      <ol><li>Il valore</li><li>Un errore</li><li>L'indirizzo</li><li>Il tipo</li></ol>
+      <p class="why">&amp;x dice a scanf dove si trova x in memoria, così può scriverci il valore letto.</p>
+    </div>
+  </div>
+  <aside class="notes">Ripasso distanziato sulla lezione 24: procedure, passaggio per valore, indirizzi. Serve oggi: i vettori passano alle funzioni per indirizzo, senza scrivere &amp;. Verificato con gcc: lo scambio per valore stampa 1 2.</aside>
+</section>
+
+<section class="slide" data-rif="4">
+  <p class="liv" data-l="1">Base · Abbina</p>
+  <h2>#define N 6 e int voti[N]: abbina ogni scrittura al suo significato</h2>
+  <dl class="puzzle-abbina" data-id="info-c-vettori-scritture">
+    <dt>int voti[N];</dt><dd>Un vettore di 6 interi</dd>
+    <dt>voti[0]</dt><dd>Il primo voto</dd>
+    <dt>voti[N-1]</dt><dd>L'ultimo voto, con indice 5</dd>
+    <dt>voti[i+1]</dt><dd>La cella subito dopo voti[i]</dd>
+    <dt>voti[i] = 0;</dt><dd>Azzera la cella di indice i</dd>
+    <dt>scanf("%d", &amp;voti[i]);</dt><dd>Legge un voto nella cella di indice i</dd>
+  </dl>
+  <aside class="notes">A coppie, 3 minuti. Il punto critico è voti[N-1]: con 6 celle l'ultimo indice è 5, non 6.</aside>
+</section>
+
+<section class="slide" data-rif="3">
+  <p class="liv" data-l="1">Base · Quiz</p>
+  <h2>Con int v[5]; qual è l'indice dell'ultima cella?</h2>
+  <div class="poll" data-id="info-c-vettori-ultimo" data-tipo="quiz" data-risposta="B">
+    <ol><li>5</li><li>4</li><li>0</li><li>6</li></ol>
+    <p class="why">Gli indici partono da 0: le 5 celle sono v[0], v[1], v[2], v[3] e v[4].</p>
+  </div>
+  <aside class="notes">A è la risposta istintiva e l'errore più comune: v[5] è già fuori dal vettore (slide 7).</aside>
+</section>
+
+<section class="slide" data-rif="6">
+  <p class="liv" data-l="1">Base · Metti in ordine</p>
+  <h2>Metti in ordine le righe che calcolano la media di 5 voti</h2>
+  <ol class="puzzle-ordina" data-id="info-c-vettori-media">
+    <li>int v[5] = {6, 8, 5, 7, 9}; int somma = 0;</li>
+    <li>for (int i = 0; i &lt; 5; i++)</li>
+    <li>somma = somma + v[i];</li>
+    <li>float media = somma / 5.0;</li>
+    <li>printf("Media: %.1f\n", media);</li>
+  </ol>
+  <aside class="notes">Verificato con gcc: stampa Media: 7.0. Domanda di controllo: perché 5.0 e non 5? Con due interi la divisione toglierebbe i decimali.</aside>
+</section>
+
+<section class="slide" data-rif="7">
+  <p class="liv" data-l="1">Base · Quiz</p>
+  <h2>int v[5]; for (i = 1; i &lt;= 5; i++) scanf("%d", &amp;v[i]); deve leggere 5 voti. Che cosa non va?</h2>
+  <div class="poll" data-id="info-c-vettori-limiti" data-tipo="quiz" data-risposta="C">
+    <ol><li>Niente, legge 5 voti</li><li>Manca la &amp; in scanf</li><li>Salta v[0] e scrive in v[5], fuori dal vettore</li><li>Il compilatore si ferma con un errore</li></ol>
+    <p class="why">Il ciclo usa gli indici 1-5 invece di 0-4: v[0] resta vuoto e v[5] è fuori. Il C non controlla e non dà errori.</p>
+  </div>
+  <aside class="notes">D è il tranello: il programma compila e parte, ed è proprio questo il pericolo. La forma giusta è for (i = 0; i &lt; 5; i++).</aside>
+</section>
+
+<section class="slide" data-rif="9">
+  <p class="liv" data-l="2">Intermedio · Completa</p>
+  <h2>v = {5, 2, 8, 2, 6}: segui cerca(v, 5, x) e completa</h2>
+  <div class="g" style="--c:2;grid-template-columns:1fr 1.2fr">
+    <pre class="code" style="font-size:22px;padding:14px 20px"><span class="k">int</span> cerca(<span class="k">int</span> v[], <span class="k">int</span> n, <span class="k">int</span> x) {
+    <span class="k">for</span> (<span class="k">int</span> i = <span class="s">0</span>; i &lt; n; i++) {
+        <span class="k">if</span> (v[i] == x) {
+            <span class="k">return</span> i;
+        }
+    }
+    <span class="k">return</span> <span class="s">-1</span>;
+}</pre>
+    <div class="puzzle-completa">
+      <p>Con x = 8, al primo confronto v[i] vale <span class="blank" data-risposta="5"></span>.</p>
+      <p>Con x = 8 la funzione restituisce <span class="blank" data-risposta="2"></span> dopo <span class="blank" data-risposta="3|tre"></span> confronti.</p>
+      <p>Con x = 7 fa <span class="blank" data-risposta="5|cinque"></span> confronti e restituisce <span class="blank" data-risposta="-1"></span>.</p>
+      <p>Con x = 2 restituisce <span class="blank" data-risposta="1"></span>: la prima posizione.</p>
+    </div>
+  </div>
+  <aside class="notes">Verificato con gcc: 8 → 2 con 3 confronti; 7 → -1 con 5 confronti; 2 → 1 (si ferma al primo 2, non arriva al secondo in posizione 3).</aside>
+</section>
+
+<section class="slide" data-rif="10">
+  <p class="liv" data-l="2">Intermedio · Quiz a trabocchetto</p>
+  <h2>Nel for di cerca qualcuno scrive if (v[i] == x) return i; else return -1; Su {4, 7, 1, 9}, che cosa restituisce cercando il 9?</h2>
+  <div class="poll" data-id="info-c-vettori-else" data-tipo="quiz" data-risposta="D">
+    <ol><li>3</li><li>4</li><li>9</li><li>-1</li></ol>
+    <p class="why">Al primo confronto 4 non è 9: l'else restituisce subito -1 e la funzione finisce. Il «non c'è» si può dire solo dopo il for.</p>
+  </div>
+  <aside class="notes">Verificato con gcc: restituisce -1 dopo un solo confronto, anche se il 9 c'è. A è la risposta di chi legge il codice come dovrebbe essere, non com'è.</aside>
+</section>
+
+<section class="slide" data-rif="11">
+  <p class="liv" data-l="2">Intermedio · Quiz</p>
+  <h2>Un vettore ha 1000 numeri in disordine. Cerchi un numero che non c'è: quanti confronti fa la ricerca sequenziale?</h2>
+  <div class="poll" data-id="info-c-vettori-peggiore" data-tipo="quiz" data-risposta="C">
+    <ol><li>10</li><li>500</li><li>1000</li><li>1</li></ol>
+    <p class="why">Per dire «non c'è» deve guardare tutte le celle: 1000 confronti, il caso peggiore.</p>
+  </div>
+  <aside class="notes">A è il tranello: 10 confronti bastano alla ricerca dicotomica, ma solo se i numeri sono in ordine (2^10 = 1024 ≥ 1000). B è la media quando il numero c'è.</aside>
+</section>
+
+<section class="slide" data-rif="10">
+  <p class="liv" data-l="2">Intermedio · Abbina</p>
+  <h2>Hai i voti di una classe in un vettore: abbina ogni domanda all'algoritmo giusto</h2>
+  <dl class="puzzle-abbina" data-id="info-c-vettori-algoritmi">
+    <dt>C'è almeno un 10?</dt><dd>Ricerca: ci si ferma al primo trovato</dd>
+    <dt>Quanti 10 ci sono?</dt><dd>Conteggio: si scorre tutto il vettore</dd>
+    <dt>Trasforma ogni 4 in 5</dt><dd>Sostituzione: si scorre tutto e si cambia</dd>
+    <dt>Qual è il voto più alto?</dt><dd>Massimo: si parte dalla prima cella</dd>
+    <dt>Metti i voti dal più basso al più alto</dt><dd>Ordinamento: selezione o inserzione</dd>
+  </dl>
+  <aside class="notes">Domanda guida: posso fermarmi alla prima risposta, o devo guardare tutte le celle? Solo la ricerca si ferma.</aside>
+</section>
+
+<section class="slide" data-rif="12">
+  <p class="liv" data-l="2">Intermedio · Completa</p>
+  <h2>Ordina per selezione {6, 2, 9, 1}: completa ogni passata</h2>
+  <div class="g" style="--c:2;grid-template-columns:1fr 1.3fr">
+    <div class="esempio">
+      <p class="es-tit">Già svolto: la prima passata</p>
+      <ol>
+        <li>Tra 6, 2, 9 e 1 il minimo è 1.</li>
+        <li>Si scambia con la prima cella, il 6.</li>
+      </ol>
+      <p class="es-ris">Dopo: 1 2 9 6</p>
+    </div>
+    <div class="puzzle-completa">
+      <p>2ª passata: tra 2, 9 e 6 il minimo è <span class="blank" data-risposta="2"></span>, che resta al suo posto.</p>
+      <p>3ª passata: tra 9 e 6 il minimo è <span class="blank" data-risposta="6"></span> e si scambia con il <span class="blank" data-risposta="9"></span>.</p>
+      <p>Alla fine l'ultima cella contiene <span class="blank" data-risposta="9"></span>.</p>
+      <p>Con 4 numeri le passate sono <span class="blank" data-risposta="3|tre"></span>.</p>
+    </div>
+  </div>
+  <aside class="notes">Traccia stampata con gcc dopo ogni passata: 1 2 9 6, 1 2 9 6, 1 2 6 9. Con n numeri le passate sono n − 1: l'ultimo si sistema da solo.</aside>
+</section>
+
+<section class="slide" data-rif="12">
+  <p class="liv" data-l="2">Intermedio · Quiz</p>
+  <h2>Selezione su {7, 2, 9, 4, 1}: com'è il vettore dopo la prima passata?</h2>
+  <div class="poll" data-id="info-c-vettori-selezione" data-tipo="quiz" data-risposta="C">
+    <ol><li>1 2 4 7 9</li><li>1 7 2 9 4</li><li>1 2 9 4 7</li><li>2 7 9 4 1</li></ol>
+    <p class="why">Il minimo è 1: si scambia con il 7 della prima cella. Le altre celle non si muovono.</p>
+  </div>
+  <aside class="notes">Verificato con gcc: 1 2 9 4 7. B sposta tutti a destra come l'inserzione; A è il vettore già finito; D scambia il 7 con il 2. Le passate successive danno 1 2 9 4 7, 1 2 4 9 7, 1 2 4 7 9.</aside>
+</section>
+
+<section class="slide" data-rif="14">
+  <p class="liv" data-l="2">Intermedio · Quiz</p>
+  <h2>Inserzione su {2, 6, 7, 3, 5}: la parte 2 6 7 è già ordinata. Com'è il vettore dopo aver inserito il 3?</h2>
+  <div class="poll" data-id="info-c-vettori-inserzione" data-tipo="quiz" data-risposta="A">
+    <ol><li>2 3 6 7 5</li><li>3 2 6 7 5</li><li>2 6 3 7 5</li><li>2 3 5 6 7</li></ol>
+    <p class="why">Il 7 e il 6 sono più grandi del 3 e si spostano a destra; il 3 entra dopo il 2. Il 5 aspetta il suo turno.</p>
+  </div>
+  <aside class="notes">Verificato con gcc: 2 3 6 7 5. C sposta solo il 7; D fa anche il passo dopo.</aside>
+</section>
+
+<section class="slide" data-rif="14">
+  <p class="liv" data-l="2">Intermedio · Esempio da completare</p>
+  <h2>Ordina per inserzione {4, 1, 3, 2}: completa i passi</h2>
+  <div class="g" style="--c:2;grid-template-columns:1fr 1.3fr">
+    <div class="esempio">
+      <p class="es-tit">Già svolto: il passo 1</p>
+      <ol>
+        <li>Si prende l'1: il 4 è più grande e si sposta a destra.</li>
+        <li>L'1 entra nella prima cella.</li>
+      </ol>
+      <p class="es-ris">Dopo: 1 4 3 2</p>
+    </div>
+    <div class="puzzle-completa">
+      <p>Passo 2: si prende il <span class="blank" data-risposta="3"></span> e si sposta solo il <span class="blank" data-risposta="4"></span>.</p>
+      <p>Dopo il passo 2: 1 <span class="blank" data-risposta="3"></span> <span class="blank" data-risposta="4"></span> 2</p>
+      <p>Passo 3: si prende il 2 e si spostano <span class="blank" data-risposta="2|due"></span> elementi.</p>
+      <p>Dopo il passo 3: 1 2 <span class="blank" data-risposta="3"></span> 4</p>
+    </div>
+  </div>
+  <aside class="notes">Traccia stampata con gcc dopo ogni inserimento: 1 4 3 2, 1 3 4 2, 1 2 3 4. Al passo 3 si spostano il 4 e il 3.</aside>
+</section>
+
+<section class="slide" data-rif="13">
+  <p class="liv" data-l="2">Intermedio · Trova l'errore</p>
+  <h2>Questa selezione ha tre errori: trovali</h2>
+  <div class="g" style="--c:2;grid-template-columns:1.1fr 1fr">
+    <pre class="code" style="font-size:21px;padding:14px 20px"><span class="k">void</span> selezione(<span class="k">int</span> v[], <span class="k">int</span> n) {
+    <span class="k">int</span> i, j, imin;
+    <span class="k">for</span> (i = <span class="s">0</span>; i &lt; n - <span class="s">1</span>; i++) {
+        imin = i;
+        <span class="k">for</span> (j = i + <span class="s">1</span>; j &lt; n; j++) {
+            <span class="k">if</span> (v[j] &lt; v[i]) {
+                imin = j;
+            }
+        }
+        v[i] = v[imin];
+        v[imin] = v[i];
+    }
+}
+<span class="c">// nel main, con int v[5] = {5, 3, 8, 1, 4}:</span>
+<span class="k">for</span> (i = <span class="s">0</span>; i &lt;= <span class="s">5</span>; i++) printf(<span class="s">"%d "</span>, v[i]);</pre>
+    <div class="col">
+      <p class="small">Dovrebbe stampare 1 3 4 5 8. Invece stampa 4 1 4 1 4 e poi un sesto numero a caso. Il compilatore non dà né errori né avvisi. Per ogni errore scrivi che cosa non va e come lo correggi.</p>
+      <details class="soluzione"><summary>Soluzione</summary>1. Il confronto deve essere v[j] &lt; v[imin]: si confronta con il minimo trovato finora, non con v[i]. 2. Lo scambio senza variabile d'appoggio perde un valore: t = v[i]; v[i] = v[imin]; v[imin] = t; 3. La stampa deve fermarsi a i &lt; 5: v[5] è fuori dal vettore. Corretto stampa 1 3 4 5 8.</details>
+    </div>
+  </div>
+  <aside class="notes">Verificato con gcc -Wall: nessun avviso; stampa 4 1 4 1 4 e un numero che cambia (fuori dal vettore). Correggendo solo lo scambio stampa 4 1 5 3 8: è ancora sbagliato per colpa del confronto. Tutto corretto: 1 3 4 5 8; su {2, 9, 4, 7, 1}: 1 2 4 7 9.</aside>
+</section>
+
+<section class="slide" data-rif="12, 16">
+  <p class="liv" data-l="2">Intermedio · Completa</p>
+  <h2>Il lucchetto: ogni domanda dà una cifra della combinazione</h2>
+  <div class="g" style="--c:2;grid-template-columns:1.5fr 1fr">
+    <div class="col">
+      <p class="small"><b>1ª cifra:</b> quante passate fa la selezione su 5 numeri</p>
+      <p class="small"><b>2ª cifra:</b> l'indice dell'ultima cella di <code>int v[8];</code></p>
+      <p class="small"><b>3ª cifra:</b> il valore di <code>cerca</code> su {4, 7, 1, 9, 3} cercando il 9</p>
+      <p class="small"><b>4ª cifra:</b> i confronti dell'inserzione su 6 numeri già in ordine</p>
+    </div>
+    <div class="puzzle-completa">
+      <p>1ª cifra: <span class="blank" data-risposta="4"></span></p>
+      <p>2ª cifra: <span class="blank" data-risposta="7"></span></p>
+      <p>3ª cifra: <span class="blank" data-risposta="3"></span></p>
+      <p>4ª cifra: <span class="blank" data-risposta="5"></span></p>
+    </div>
+  </div>
+  <aside class="notes">Combinazione 4735, verificata con gcc (anche il conteggio dei confronti). A squadre: chi apre per primo spiega la quarta cifra: ogni elemento si confronta una volta sola con quello a sinistra e resta dov'è.</aside>
+</section>
+
+<section class="slide" data-rif="18">
+  <p class="liv" data-l="2">Intermedio · Domande da verifica</p>
+  <h2>Rispondi in 2-3 righe, poi confronta con la soluzione</h2>
+  <div class="g" style="--c:2">
+    <div class="col">
+      <p class="small"><b>1.</b> Che cos'è un vettore?</p>
+      <details class="soluzione"><summary>Soluzione</summary>Un dato strutturato: una fila di celle dello stesso tipo con un solo nome, ognuna con il suo indice da 0 a N − 1.</details>
+      <p class="small"><b>2.</b> Che cosa succede se si scrive in v[N]?</p>
+      <details class="soluzione"><summary>Soluzione</summary>Si scrive fuori dal vettore: il C non controlla, il programma parte ma può rovinare altre variabili.</details>
+      <p class="small"><b>3.</b> Perché cerca restituisce -1 se non trova il valore?</p>
+      <details class="soluzione"><summary>Soluzione</summary>Perché nessuna cella ha indice -1: chi chiama capisce subito che il valore non c'è.</details>
+    </div>
+    <div class="col">
+      <p class="small"><b>4.</b> Quando si può usare la ricerca dicotomica?</p>
+      <details class="soluzione"><summary>Soluzione</summary>Solo se i dati sono in ordine: si guarda a metà e si scarta ogni volta metà dei valori.</details>
+      <p class="small"><b>5.</b> Come funziona l'ordinamento per selezione?</p>
+      <details class="soluzione"><summary>Soluzione</summary>A ogni passata si cerca il minimo tra le celle non ancora sistemate e lo si scambia con la prima di esse.</details>
+      <p class="small"><b>6.</b> Quando conviene l'inserzione?</p>
+      <details class="soluzione"><summary>Soluzione</summary>Quando i dati sono già quasi in ordine: sposta pochi elementi e fa pochi confronti.</details>
+    </div>
+  </div>
+  <aside class="notes">Come prova scritta: 15 minuti, 6 domande da 1,5 punti più 1 punto per la chiarezza.</aside>
+</section>
+
+<section class="slide lab" data-rif="5, 6, 8">
+  <p class="lab-tag">Al computer <span class="time">· 20 minuti</span></p>
+  <p class="liv" data-l="3">Avanzato · Laboratorio</p>
+  <h2>Le temperature della settimana</h2>
+  <div class="cols-2">
+    <ol class="steps small">
+      <li>Apri onlinegdb.com (non serve accedere) e scegli il linguaggio <b>C</b>.</li>
+      <li>Con <code>#define N 5</code> leggi 5 temperature in <code>int t[N]</code> con un for.</li>
+      <li>Stampale al contrario, dall'ultima alla prima.</li>
+      <li>Calcola e stampa la somma, la media con un decimale e la massima.</li>
+      <li>Salva come <b>temperature_cognome.c</b>.</li>
+    </ol>
+    <div class="stack">
+      <div class="check"><b>Controllo:</b> con 12 15 9 20 14 stampa 14 20 9 15 12, somma 70, media 14.0, massima 20. Con -3 -1 -4 -2 -5 la massima è -1.</div>
+      <div class="card soft"><p class="tag">Sfida</p><p class="small">Sposta la media in una funzione <code>float media(int v[], int n)</code>, come nella slide 8.</p></div>
+    </div>
+  </div>
+  <aside class="notes">Soluzione nelle slide 5 e 6; il massimo parte da t[0], non da 0, altrimenti con tutte temperature negative stamperebbe 0. Verificato con gcc su tutte e due le prove; con 12 15 9 20 15 la media è 14.2. In alternativa a OnlineGDB, Code::Blocks o Dev-C++ se già installati: non installare nulla e non cambiare impostazioni. Per conservare il file senza account: Download in OnlineGDB, oppure copia in un file di testo.</aside>
+</section>
+
+<section class="slide lab" data-rif="9">
+  <p class="lab-tag">Al computer <span class="time">· 15 minuti</span></p>
+  <p class="liv" data-l="3">Avanzato · Laboratorio</p>
+  <h2>Il buttafuori della festa</h2>
+  <div class="cols-2">
+    <ol class="steps small">
+      <li>In C scrivi la funzione <code>cerca</code> della slide 9.</li>
+      <li>Nel main la lista delle tessere: <code>{105, 230, 318, 422, 507, 615, 733, 849}</code>.</li>
+      <li>Leggi un numero di tessera con scanf e chiama cerca.</li>
+      <li>Se c'è stampa Sei in lista, posizione … (contando da 1), altrimenti Non sei in lista.</li>
+      <li>Salva come <b>buttafuori_cognome.c</b>.</li>
+    </ol>
+    <div class="stack">
+      <div class="check"><b>Controllo:</b> 422 → posizione 4; 105 → posizione 1; 849 → posizione 8; 500 → Non sei in lista.</div>
+      <div class="card soft"><p class="tag">Sfida</p><p class="small">Le tessere sono in ordine: quanti confronti farebbe la ricerca dicotomica nel caso peggiore? Scrivilo in un commento.</p></div>
+    </div>
+  </div>
+  <aside class="notes">Soluzione: pos = cerca(lista, N, t); if (pos &gt;= 0) printf("... posizione %d\n", pos + 1); else printf("Non sei in lista\n"); Verificato con gcc su tutte le prove. Il + 1 serve perché le persone contano da 1, il C da 0. Sfida: 8 tessere, al massimo 4 confronti (verificato con gcc su tutti i numeri da 100 a 900); la sequenziale ne fa 8. Numeri di tessera inventati.</aside>
+</section>
+
+<section class="slide lab" data-rif="13">
+  <p class="lab-tag">Al computer <span class="time">· 20 minuti</span></p>
+  <p class="liv" data-l="3">Avanzato · Laboratorio</p>
+  <h2>La selezione, passata per passata</h2>
+  <div class="cols-2">
+    <ol class="steps small">
+      <li>In C scrivi <code>void stampa(int v[], int n)</code>: stampa le celle su una riga.</li>
+      <li>Copia la selezione della slide 13.</li>
+      <li>Alla fine di ogni passata, dentro il ciclo esterno, chiama stampa(v, n).</li>
+      <li>Nel main: <code>int v[5] = {5, 3, 8, 1, 4};</code> e chiama selezione(v, 5).</li>
+      <li>Salva come <b>selezione_cognome.c</b>.</li>
+    </ol>
+    <div class="stack">
+      <div class="check"><b>Controllo:</b> quattro righe: 1 3 8 5 4 / 1 3 8 5 4 / 1 3 4 5 8 / 1 3 4 5 8. Sono le stesse della slide 12.</div>
+      <div class="card soft"><p class="tag">Sfida</p><p class="small">Cerca il massimo invece del minimo: il vettore finale diventa 8 5 4 3 1.</p></div>
+    </div>
+  </div>
+  <aside class="notes">Traccia verificata con gcc. Con la stampa dentro il ciclo si vede che una passata può non cambiare niente (la seconda: il 3 è già al suo posto). Sfida: if (v[j] &gt; v[imax]), la stessa riga del compito di realtà 21; verificato con gcc.</aside>
+</section>
+
+<section class="slide lab" data-rif="15">
+  <p class="lab-tag">Al computer <span class="time">· 20 minuti</span></p>
+  <p class="liv" data-l="3">Avanzato · Laboratorio</p>
+  <h2>In fila per altezza, in C++</h2>
+  <div class="cols-2">
+    <ol class="steps small">
+      <li>Su OnlineGDB scegli <b>C++</b>.</li>
+      <li>Scrivi l'inserzione della slide 15 come <code>void inserzione(int v[], int n)</code>.</li>
+      <li>Nel main le altezze in cm: <code>{170, 155, 182, 160, 175, 149, 168, 190}</code>.</li>
+      <li>Ordina e stampa con cout, dalla più bassa alla più alta.</li>
+      <li>Salva come <b>altezze_cognome.cpp</b>.</li>
+    </ol>
+    <div class="stack">
+      <div class="check"><b>Controllo:</b> 149&nbsp;155&nbsp;160&nbsp;168&nbsp;170&nbsp;175&nbsp;182&nbsp;190.</div>
+      <div class="card soft"><p class="tag">Sfida</p><p class="small">Cambia un solo simbolo per avere la fila dal più alto al più basso: 190&nbsp;182 … 149.</p></div>
+    </div>
+  </div>
+  <aside class="notes">Verificato con g++: crescente 149&nbsp;155&nbsp;160&nbsp;168&nbsp;170&nbsp;175&nbsp;182&nbsp;190; decrescente 190&nbsp;182&nbsp;175&nbsp;170&nbsp;168&nbsp;160&nbsp;155&nbsp;149. Sfida: nel while v[j] &lt; x invece di v[j] &gt; x. Altezze inventate.</aside>
+</section>
+
+<section class="slide lab" data-rif="13">
+  <p class="lab-tag">Compito di realtà <span class="time">· in coppia, 2 ore</span></p>
+  <p class="liv" data-l="4">Avanzato · Compito di realtà</p>
+  <h2>La classifica del torneo</h2>
+  <div class="g" style="--c:2;grid-template-columns:1.1fr 1fr">
+    <div class="col">
+      <p class="small">Il torneo di pallavolo d'istituto ha 6 squadre. Il programma legge i punti di ognuna (un numero negativo si rifiuta e si richiede), stampa la classifica dal primo all'ultimo posto, conta le squadre con almeno 60 punti e dice in che posizione è un punteggio cercato.</p>
+      <ol class="steps small">
+        <li><b>Fate (pratica)</b>: in C le funzioni <code>void classifica(int v[], int n)</code> (selezione decrescente) e <code>int cerca(int v[], int n, int x)</code>.</li>
+        <li><b>Scrivete (scritta)</b>: in Writer la traccia della selezione passata per passata e almeno 3 prove con uscita attesa e uscita vera.</li>
+        <li><b>Discutete (orale)</b>: spiegate perché la classifica cerca il massimo e quanti confronti fa.</li>
+      </ol>
+    </div>
+    <div class="col">
+      <table class="data compact">
+        <tr><th>Pratica · programma</th><th>Punti</th></tr>
+        <tr><td>Lettura con controllo e classifica giusta</td><td class="mono">2</td></tr>
+        <tr><td>Conteggio e ricerca corretti</td><td class="mono">2</td></tr>
+      </table>
+      <table class="data compact">
+        <tr><th>Scritta · traccia e prove</th><th>Punti</th></tr>
+        <tr><td>Traccia delle passate e prove</td><td class="mono">2</td></tr>
+        <tr><td>Documento chiaro</td><td class="mono">1</td></tr>
+      </table>
+      <table class="data compact">
+        <tr><th>Orale · spiegazione</th><th>Punti</th></tr>
+        <tr><td>Spiega selezione e ricerca</td><td class="mono">2</td></tr>
+        <tr><td>Usa i termini giusti</td><td class="mono">1</td></tr>
+      </table>
+    </div>
+  </div>
+  <aside class="notes">Tre valutazioni separate: pratica (4 punti), scritta (3), orale (3), in decimi. Soluzione di riferimento verificata con gcc: lettura con il for e un while che rifiuta i negativi (lezione 23); classifica con la selezione della slide 13 e if (v[j] &gt; v[imax]); stampa 1. 90 punti, 2. … Prove: 45 72 38 90 61 72 → 90, 72, 72, 61, 45, 38; squadre con almeno 60 punti: 4; cercando 61 → posizione 4; cercando 50 → Nessuna squadra con 50 punti; un -5 iniziale viene rifiutato. Con 6 squadre la selezione fa sempre 15 confronti. Livelli: base (6) classifica con i punti già nel codice; intermedio (7-8) con lettura e conteggio; avanzato (9-10) con controllo dell'input, ricerca e la traccia completa. Punteggi inventati.</aside>
+</section>
+
+<section class="slide" data-rif="18">
+  <p class="liv" data-l="1">Base · Biglietto d'uscita</p>
+  <h2>Trascina le parole prima di uscire</h2>
+  <div class="puzzle-trascina" data-id="info-c-vettori-uscita" data-extra="1|selezione">
+    <p>In C il primo indice di un vettore è <span class="slot" data-risposta="0"></span>.</p>
+    <p>Se il valore non c'è, cerca restituisce <span class="slot" data-risposta="-1"></span>.</p>
+    <p>La ricerca dicotomica funziona solo se i dati sono <span class="slot" data-risposta="ordinati"></span>.</p>
+    <p>La selezione cerca il <span class="slot" data-risposta="minimo"></span> e lo scambia con la prima cella da sistemare.</p>
+    <p>L'ordinamento che funziona come le carte in mano si chiama <span class="slot" data-risposta="inserzione"></span>.</p>
+  </div>
+  <div class="timer" data-min="3"></div>
+  <aside class="notes">Tre minuti. Distrattori: 1 (il primo indice per le persone, non per il C) e selezione (cerca il minimo, non infila come con le carte).</aside>
+</section>
+
+<script src="percorso.js"></script>
+</body>
+</html>
