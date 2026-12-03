@@ -1,0 +1,478 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Le immagini raster · Novaula</title>
+<link rel="stylesheet" href="percorso.css">
+</head>
+<body data-accent="verde" data-esercizi="tpsi-raster-esercizi.html">
+
+<section class="slide cover">
+  <p class="kicker">TPSI · Codifica delle informazioni · Lezione 4</p>
+  <h1>Le immagini<br>raster</h1>
+  <div class="g" style="--c:2;gap:40px;max-width:1500px">
+    <p class="lead">Una foto del telefono è una tabella di milioni di numeri. Impariamo a leggerla e a misurarla, a calcolare quanto pesa e a capire che cosa fanno JPEG, PNG e WebP quando la comprimono, fino ai byte che stanno dentro il file.</p>
+    <div class="card" style="background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.12);color:var(--night-ink)">
+      <p class="tag" style="color:var(--hl)">Alla fine della lezione saprai</p>
+      <ul class="points small">
+        <li>definire pixel, risoluzione, densità (ppi) e profondità di colore</li>
+        <li>distinguere RGB e CMYK e scrivere un colore in decimale e in esadecimale</li>
+        <li>calcolare il peso di un'immagine non compressa, in byte, MB e MiB</li>
+        <li>spiegare la compressione senza perdita (RLE, PNG) e con perdita (JPEG)</li>
+        <li>scegliere il formato giusto tra JPEG, PNG, GIF, WebP e AVIF</li>
+        <li>riconoscere un formato dalla firma nei primi byte e trovare i metadati EXIF</li>
+      </ul>
+    </div>
+  </div>
+  <aside class="notes">Durata: 3 ore di teoria più 2 di laboratorio, oltre agli esercizi a parte. Raccoglie due lezioni del programma classico: Le immagini raster; Laboratorio: i file immagine. Divisione consigliata: ora 1 slide 2-6 (pixel, risoluzione, esempio del poster, profondità, RGB e CMYK); ora 2 slide 7-10 (peso, compressione, JPEG, formati); ora 3 slide 11-15 (firma del file, dentro il PNG, metadati, errori, riepilogo); ore 4-5 laboratori (esercizi 17 e 18). Strumenti online senza account, che lavorano nel browser: squoosh.app, photopea.com, hexed.it; controllare prima che il filtro della scuola non li blocchi. Prossima lezione del percorso: diritto d'autore e materiale in rete (di chi sono le immagini che mettiamo nei siti).</aside>
+</section>
+
+<section class="slide" data-es="1">
+  <div class="head"><p class="kicker">Da dove ripartiamo</p><h2>Le lettere sono diventate numeri; ora tocca alle immagini: una griglia di pixel, ognuno un numero</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr)">
+    <div class="col">
+      <div class="card soft">
+        <p class="tag">Che cosa sappiamo già</p>
+        <ul class="points small">
+          <li>Con n bit si scrivono <b>2<sup>n</sup></b> codici diversi.</li>
+          <li>Nel CSS un colore è tre byte: <code>#11845f</code> = rgb(17, 132, 95).</li>
+          <li>Un testo occupa caratteri × byte per carattere: lo stesso conto vale per i pixel.</li>
+        </ul>
+      </div>
+      <div class="def" data-label="Immagine raster">Un'immagine fatta di una <b>griglia di pixel</b> (picture element): ogni pixel è un quadratino di <b>un solo colore</b>, scritto come numero. Si dice anche <b>bitmap</b>.</div>
+      <div class="g" style="--c:2;gap:14px">
+        <div class="card" style="padding:14px 20px"><h3>Raster</h3><p class="small">Foto, scansioni, screenshot. Ingrandendo troppo si vedono i quadratini (<b>pixelato</b>).</p></div>
+        <div class="card" style="padding:14px 20px"><h3>Vettoriale</h3><p class="small">Loghi, icone, caratteri, file SVG: forme descritte con coordinate, nitide a ogni ingrandimento.</p></div>
+      </div>
+    </div>
+    <div class="col">
+      <p class="tag">8 × 8 pixel, 1 bit ciascuno: 1 = scuro, 0 = chiaro</p>
+      <div class="mono" style="display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px;text-align:center;font-size:26px;line-height:62px;background:var(--card);border:2px solid var(--line);border-radius:16px;padding:12px">
+<div style="background:#fff;color:#9aa5b1">0</div>
+<div style="background:#fff;color:#9aa5b1">0</div>
+<div style="background:#1d2b25;color:#fff">1</div>
+<div style="background:#1d2b25;color:#fff">1</div>
+<div style="background:#1d2b25;color:#fff">1</div>
+<div style="background:#1d2b25;color:#fff">1</div>
+<div style="background:#fff;color:#9aa5b1">0</div>
+<div style="background:#fff;color:#9aa5b1">0</div>
+<div style="background:#fff;color:#9aa5b1">0</div>
+<div style="background:#1d2b25;color:#fff">1</div>
+<div style="background:#fff;color:#9aa5b1">0</div>
+<div style="background:#fff;color:#9aa5b1">0</div>
+<div style="background:#fff;color:#9aa5b1">0</div>
+<div style="background:#fff;color:#9aa5b1">0</div>
+<div style="background:#1d2b25;color:#fff">1</div>
+<div style="background:#fff;color:#9aa5b1">0</div>
+<div style="background:#1d2b25;color:#fff">1</div>
+<div style="background:#fff;color:#9aa5b1">0</div>
+<div style="background:#1d2b25;color:#fff">1</div>
+<div style="background:#fff;color:#9aa5b1">0</div>
+<div style="background:#fff;color:#9aa5b1">0</div>
+<div style="background:#1d2b25;color:#fff">1</div>
+<div style="background:#fff;color:#9aa5b1">0</div>
+<div style="background:#1d2b25;color:#fff">1</div>
+<div style="background:#1d2b25;color:#fff">1</div>
+<div style="background:#fff;color:#9aa5b1">0</div>
+<div style="background:#fff;color:#9aa5b1">0</div>
+<div style="background:#fff;color:#9aa5b1">0</div>
+<div style="background:#fff;color:#9aa5b1">0</div>
+<div style="background:#fff;color:#9aa5b1">0</div>
+<div style="background:#fff;color:#9aa5b1">0</div>
+<div style="background:#1d2b25;color:#fff">1</div>
+<div style="background:#1d2b25;color:#fff">1</div>
+<div style="background:#fff;color:#9aa5b1">0</div>
+<div style="background:#1d2b25;color:#fff">1</div>
+<div style="background:#fff;color:#9aa5b1">0</div>
+<div style="background:#fff;color:#9aa5b1">0</div>
+<div style="background:#1d2b25;color:#fff">1</div>
+<div style="background:#fff;color:#9aa5b1">0</div>
+<div style="background:#1d2b25;color:#fff">1</div>
+<div style="background:#1d2b25;color:#fff">1</div>
+<div style="background:#fff;color:#9aa5b1">0</div>
+<div style="background:#fff;color:#9aa5b1">0</div>
+<div style="background:#1d2b25;color:#fff">1</div>
+<div style="background:#1d2b25;color:#fff">1</div>
+<div style="background:#fff;color:#9aa5b1">0</div>
+<div style="background:#fff;color:#9aa5b1">0</div>
+<div style="background:#1d2b25;color:#fff">1</div>
+<div style="background:#fff;color:#9aa5b1">0</div>
+<div style="background:#1d2b25;color:#fff">1</div>
+<div style="background:#fff;color:#9aa5b1">0</div>
+<div style="background:#fff;color:#9aa5b1">0</div>
+<div style="background:#fff;color:#9aa5b1">0</div>
+<div style="background:#fff;color:#9aa5b1">0</div>
+<div style="background:#1d2b25;color:#fff">1</div>
+<div style="background:#fff;color:#9aa5b1">0</div>
+<div style="background:#fff;color:#9aa5b1">0</div>
+<div style="background:#fff;color:#9aa5b1">0</div>
+<div style="background:#1d2b25;color:#fff">1</div>
+<div style="background:#1d2b25;color:#fff">1</div>
+<div style="background:#1d2b25;color:#fff">1</div>
+<div style="background:#1d2b25;color:#fff">1</div>
+<div style="background:#fff;color:#9aa5b1">0</div>
+<div style="background:#fff;color:#9aa5b1">0</div>
+      </div>
+      <p class="small">Il computer non «vede» la faccina: conserva <b>64 bit</b>, cioè <b>8 byte</b>. Il disegno compare solo quando lo schermo accende i pixel.</p>
+    </div>
+  </div>
+  <aside class="notes">Collegamento con la codifica dei caratteri: là ogni carattere era un numero, qui ogni pixel. Far leggere la prima riga della griglia: 00111100 = 3C in esadecimale, un byte. La faccina intera sta in 8 byte, uno per riga. Raster viene dal latino rastrum (rastrello): le righe orizzontali con cui i vecchi televisori disegnavano l'immagine. Il vettoriale non è argomento di questa lezione: basta sapere che esiste e che il formato SVG si scrive anche dentro l'HTML. Domanda con risposta: quanti byte per una griglia 16 × 16 a 1 bit? 256 bit = 32 byte.</aside>
+</section>
+
+<section class="slide" data-es="2, 3">
+  <div class="head"><p class="kicker">Risoluzione</p><h2>La risoluzione dice quanti pixel ci sono in larghezza e in altezza; la densità, quanti in un pollice</h2></div>
+  <div class="g" style="--c:2">
+    <div class="col">
+      <table class="data compact">
+        <tr><th>Formato</th><th>Pixel</th><th>Totale</th></tr>
+        <tr><td>Prima immagine scansionata (1957)</td><td class="mono">176 × 176</td><td class="mono">30 976</td></tr>
+        <tr><td>Full HD</td><td class="mono">1920 × 1080</td><td class="mono">≈ 2,1 MP</td></tr>
+        <tr><td>Schermo di un telefono</td><td class="mono">1080 × 2400</td><td class="mono">≈ 2,6 MP</td></tr>
+        <tr><td>4K UHD</td><td class="mono">3840 × 2160</td><td class="mono">≈ 8,3 MP</td></tr>
+        <tr><td>Foto da telefono</td><td class="mono">4000 × 3000</td><td class="mono">12 MP</td></tr>
+      </table>
+      <p class="small"><b>1 megapixel</b> (MP) = 1 milione di pixel. Più megapixel non vuol dire per forza foto migliori: contano anche sensore, obiettivo ed elaborazione.</p>
+      <div class="callout small"><b>Oggi.</b> Molti sensori da 48 o 50 MP uniscono 4 pixel vicini in uno (<b>pixel binning</b>) e salvano foto da 12 MP, più luminose e con meno rumore.</div>
+    </div>
+    <div class="col">
+      <div class="def" data-label="Densità (ppi)">Quanti pixel stanno in <b>un pollice</b> (2,54 cm) quando l'immagine viene stampata o mostrata: <b>pixel per pollice</b>, ppi. In tipografia si dice spesso dpi.</div>
+      <div class="formula"><small>lato stampato in pollici</small>pixel ÷ ppi</div>
+      <table class="data compact">
+        <tr><th>Uso</th><th>Densità tipica</th></tr>
+        <tr><td>stampa fotografica, da vicino</td><td class="mono">300 ppi</td></tr>
+        <tr><td>poster guardato da lontano</td><td class="mono">150–240 ppi</td></tr>
+        <tr><td>schermo di un telefono recente</td><td class="mono">400–500 ppi</td></tr>
+      </table>
+      <p class="small muted">La stessa foto 4000 × 3000 a 300 ppi è larga 4000 ÷ 300 = 13,3 pollici = <b>circa 34 cm</b>; a 150 ppi il doppio, ma con pixel più visibili.</p>
+    </div>
+  </div>
+  <aside class="notes">Calcoli: 1920 × 1080 = 2 073 600; 1080 × 2400 = 2 592 000; 3840 × 2160 = 8 294 400; 4000 × 3000 = 12 000 000. La scansione del 1957 è di Russell Kirsch, al National Bureau of Standards degli Stati Uniti: la foto del figlio di tre mesi, 176 × 176 pixel; Kirsch in un'intervista del 2010 si rammaricò di aver scelto pixel quadrati. Il pixel binning è tipico dei sensori «Quad Bayer». Errore tipico nei conti di stampa: dimenticare il passaggio da pollici a centimetri (13,3 cm invece di 34). La densità non cambia i pixel del file: cambia solo quanto grandi vengono stampati.</aside>
+</section>
+
+<section class="slide" data-es="13">
+  <div class="head"><p class="kicker">Esempio svolto</p><h2>Prima di stampare si fa il conto: la foto del telefono basta per il poster dell'open day?</h2></div>
+  <div class="g" style="--c:2">
+    <div class="esempio">
+      <p class="es-tit">Un poster A3 (297 × 420 mm) a 300 ppi: quanti pixel servono?</p>
+      <ol>
+        <li><b>Millimetri in pollici:</b> 297 ÷ 25,4 = 11,69 in · 420 ÷ 25,4 = 16,54 in.</li>
+        <li><b>Pollici per ppi:</b> 11,69 × 300 = <b>3508</b> px · 16,54 × 300 = <b>4961</b> px.</li>
+        <li><b>Totale:</b> 3508 × 4961 ≈ <b>17,4 MP</b>.</li>
+        <li><b>La nostra foto</b> ha 4000 px sul lato lungo: 4000 ÷ 16,54 ≈ <b>242 ppi</b>.</li>
+      </ol>
+      <p class="es-ris">Per 300 ppi non basta; a 242 ppi va bene per un poster guardato da un metro</p>
+    </div>
+    <div class="col">
+      <div class="esempio">
+        <p class="es-tit">E l'immagine di copertina del sito della scuola?</p>
+        <ol>
+          <li>Sullo schermo la copertina è larga al massimo <b>1920</b> pixel.</li>
+          <li>La foto da 4000 px si <b>ridimensiona</b> a 1920 × 1440: i pixel diventano 2,8 milioni invece di 12.</li>
+        </ol>
+        <p class="es-ris">Per il web si riducono i pixel: oltre lo schermo sono peso inutile</p>
+      </div>
+      <div class="callout small"><b>Ingrandire non aggiunge dettagli.</b> Portare una foto da 1000 a 4000 pixel la rende solo più grande e sfocata: i pixel nuovi sono inventati copiando i vicini.</div>
+    </div>
+  </div>
+  <aside class="notes">Esempio su un caso nuovo, vicino alla vita della scuola: il poster per l'open day. 1 pollice = 25,4 mm. I conti si possono fare con la calcolatrice; chiedere di scrivere tutti i passaggi con le unità. Riduzione 4000 × 3000 → 1920 × 1440: si mantengono le proporzioni 4:3 (1920 ÷ 4 × 3 = 1440). Ingrandimento: i programmi interpolano (vicino più prossimo, bilineare, bicubica); alcuni strumenti con AI «inventano» dettagli verosimili, ma non sono quelli veri della scena: per una prova o una foto documentale non vanno usati.</aside>
+</section>
+
+<section class="slide" data-es="4, 5">
+  <div class="head"><p class="kicker">Profondità di colore</p><h2>La profondità di colore è il numero di bit per pixel: con n bit ci sono 2<sup>n</sup> colori</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr)">
+    <div class="col">
+      <table class="data compact">
+        <tr><th>Bit per pixel</th><th>Colori</th><th>Dove</th></tr>
+        <tr><td class="mono">1</td><td class="mono">2</td><td>codici QR, fax, la faccina</td></tr>
+        <tr><td class="mono">4</td><td class="mono">16</td><td>vecchi computer e icone</td></tr>
+        <tr><td class="mono">8</td><td class="mono">256</td><td>scala di grigi; GIF con la sua tavolozza</td></tr>
+        <tr><td class="mono">24</td><td class="mono">16 777 216</td><td>foto: 8 bit per R, G e B</td></tr>
+        <tr><td class="mono">32</td><td class="mono">16 777 216 + alfa</td><td>PNG con trasparenza</td></tr>
+      </table>
+      <div style="display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px;font-size:16px;text-align:center" class="mono">
+        <div><div style="height:46px;border-radius:8px;background:#000"></div>0</div>
+        <div><div style="height:46px;border-radius:8px;background:#242424"></div>36</div>
+        <div><div style="height:46px;border-radius:8px;background:#494949"></div>73</div>
+        <div><div style="height:46px;border-radius:8px;background:#6d6d6d"></div>109</div>
+        <div><div style="height:46px;border-radius:8px;background:#929292"></div>146</div>
+        <div><div style="height:46px;border-radius:8px;background:#b6b6b6"></div>182</div>
+        <div><div style="height:46px;border-radius:8px;background:#dbdbdb;border:1px solid var(--line)"></div>219</div>
+        <div><div style="height:46px;border-radius:8px;background:#fff;border:1px solid var(--line)"></div>255</div>
+      </div>
+      <p class="small muted">Otto dei 256 grigi di un'immagine a 8 bit: 0 è nero, 255 è bianco.</p>
+    </div>
+    <div class="col">
+      <div class="formula"><small>colori con n bit per pixel</small>2<sup>n</sup> · 2<sup>24</sup> = 256 × 256 × 256</div>
+      <div class="def" data-label="Tavolozza">Una tabella di al massimo 256 colori scelti per <b>quell'immagine</b>: ogni pixel conserva solo il numero del colore nella tabella (<b>colori indicizzati</b>). Così funziona il GIF.</div>
+      <div class="card soft"><h3>Il canale alfa</h3><p class="small">Gli 8 bit in più del formato a 32 bit non aggiungono colori: dicono quanto il pixel è <b>trasparente</b>, da 0 (invisibile) a 255 (pieno). Servono per un logo da mettere su sfondi diversi.</p></div>
+    </div>
+  </div>
+  <aside class="notes">È la regola già vista con i bit dei caratteri: con n bit si contano 2^n valori. Domanda con risposta: quanti bit per 16 colori? 4. Per 1000 colori? 10 (1024). L'occhio umano distingue alcuni milioni di colori, quindi 24 bit bastano per le foto di tutti i giorni; fotocamere, video HDR e immagini mediche usano 10, 12 o 16 bit per canale. Una radiografia digitale ha spesso più di 256 grigi. La tavolozza spiega perché un GIF di una foto mostra «chiazze» di colore (posterizzazione).</aside>
+</section>
+
+<section class="slide" data-es="6">
+  <div class="head"><p class="kicker">Schermo e stampa</p><h2>Lo schermo somma tre luci (RGB); la stampante sottrae luce con quattro inchiostri (CMYK)</h2></div>
+  <div class="g" style="--c:2">
+    <div class="card">
+      <p class="tag">RGB · sintesi additiva</p>
+      <p class="small">Ogni pixel dello schermo è fatto di tre piccole luci: <b>rosso, verde, blu</b>, da 0 (spenta) a 255 (al massimo). Le luci si <b>sommano</b>: tutte accese danno il bianco, tutte spente il nero.</p>
+      <table class="data compact">
+        <tr><th>Colore</th><th>rgb()</th><th>Esadecimale</th><th></th></tr>
+        <tr><td>giallo</td><td class="mono">255, 255, 0</td><td class="mono">#FFFF00</td><td style="width:60px;background:#ffff00"></td></tr>
+        <tr><td>ciano</td><td class="mono">0, 255, 255</td><td class="mono">#00FFFF</td><td style="background:#00ffff"></td></tr>
+        <tr><td>magenta</td><td class="mono">255, 0, 255</td><td class="mono">#FF00FF</td><td style="background:#ff00ff"></td></tr>
+        <tr><td>grigio medio</td><td class="mono">128, 128, 128</td><td class="mono">#808080</td><td style="background:#808080"></td></tr>
+      </table>
+      <p class="small muted">Schermi, telefoni, proiettori, fotocamere.</p>
+    </div>
+    <div class="card">
+      <p class="tag">CMYK · sintesi sottrattiva</p>
+      <p class="small"><b>Ciano, magenta, giallo e nero</b> (K, «key»). Il foglio bianco riflette la luce; ogni inchiostro ne <b>toglie</b> una parte. Più inchiostro, più scuro.</p>
+      <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;text-align:center;font-size:22px;font-weight:700">
+        <div><div style="height:70px;border-radius:12px;background:#00aeef"></div>C</div>
+        <div><div style="height:70px;border-radius:12px;background:#ec008c"></div>M</div>
+        <div><div style="height:70px;border-radius:12px;background:#fff200;border:1px solid var(--line)"></div>Y</div>
+        <div><div style="height:70px;border-radius:12px;background:#111"></div>K</div>
+      </div>
+      <p class="small"><b>Perché il nero a parte?</b> Ciano, magenta e giallo insieme danno un marrone scuro, costano tre inchiostri e bagnano la carta. Il nero puro fa testi nitidi e costa meno.</p>
+      <p class="small muted">Stampanti, tipografie, volantini.</p>
+    </div>
+  </div>
+  <aside class="notes">Il giallo come rosso + verde sorprende sempre: con le luci si somma, con le tempere no. Ripasso esadecimale: 255 = FF, 128 = 80. Una foto RGB stampata spesso esce più spenta: alcuni colori brillanti dello schermo non si ottengono con gli inchiostri (gamut diverso). Per questo i grafici convertono in CMYK prima di mandare in tipografia, e controllano i colori con una prova di stampa. I colori dei campioni CMYK nella slide sono un'approssimazione su schermo, quindi in RGB.</aside>
+</section>
+
+<section class="slide" data-es="7, 8">
+  <div class="head"><p class="kicker">Il peso</p><h2>Un'immagine non compressa pesa larghezza × altezza × bit per pixel, diviso 8 per avere i byte</h2></div>
+  <div class="g" style="--c:2">
+    <div class="col">
+      <div class="formula"><small>dimensione non compressa in byte</small>L × A × bit ÷ 8</div>
+      <div class="esempio">
+        <p class="es-tit">Una foto 4000 × 3000 a 24 bit</p>
+        <ol>
+          <li><b>Pixel:</b> 4000 × 3000 = 12 000 000.</li>
+          <li><b>Bit:</b> 12 000 000 × 24 = 288 000 000.</li>
+          <li><b>Byte:</b> 288 000 000 ÷ 8 = <b>36 000 000</b> (3 byte per pixel).</li>
+          <li><b>In MB:</b> ÷ 1 000 000 = 36 MB · <b>in MiB:</b> ÷ 1 048 576 ≈ 34,3 MiB.</li>
+        </ol>
+        <p class="es-ris">36 MB senza compressione; il JPEG del telefono ne pesa 3-5</p>
+      </div>
+    </div>
+    <div class="col">
+      <table class="data compact">
+        <tr><th>Sigla</th><th>Vale</th><th>Base</th></tr>
+        <tr><td class="mono">kB · MB · GB</td><td>1000 · 1000² · 1000³ byte</td><td>10, sistema SI</td></tr>
+        <tr><td class="mono">KiB · MiB · GiB</td><td>1024 · 1024² · 1024³ byte</td><td>2, norma IEC</td></tr>
+      </table>
+      <div class="callout hl small"><b>Il disco da 1 TB che «è» 931 GB.</b> Il produttore conta 10<sup>12</sup> byte; Windows divide per 1024³ ma scrive «GB»: 10<sup>12</sup> ÷ 1024³ ≈ 931. Nessuno ha rubato niente.</div>
+      <div class="card soft"><h3>E un video?</h3><p class="small">Full HD a 24 bit, 30 immagini al secondo: 1920 × 1080 × 3 × 30 ≈ <b>187 MB al secondo</b> senza compressione. Per questo video e immagini si comprimono sempre.</p></div>
+    </div>
+  </div>
+  <aside class="notes">Si divide per 8 perché i bit diventano byte: è l'errore più frequente nelle verifiche, insieme a dimenticare la profondità. Il valore di 3-5 MB per un JPEG da 12 MP è indicativo: una foto di un muro bianco pesa meno di una foto di foglie. 36 000 000 ÷ 1 048 576 = 34,33. Le sigle KiB, MiB, GiB sono della norma IEC del 1998; macOS e Linux usano spesso la base 10, Windows la base 2 con le sigle vecchie. In questo corso scriviamo MiB quando dividiamo per 1024. Video: 1920 × 1080 × 3 = 6 220 800 byte per fotogramma, × 30 = 186 624 000 byte al secondo.</aside>
+</section>
+
+<section class="slide" data-es="9, 10">
+  <div class="head"><p class="kicker">Compressione</p><h2>Comprimere è descrivere gli stessi pixel con meno byte: in modo esatto o in modo approssimato</h2></div>
+  <div class="g" style="--c:2">
+    <div class="card">
+      <p class="tag">Senza perdita · lossless</p>
+      <p class="small">Si torna all'immagine <b>identica</b>, bit per bit. Si sfruttano le ripetizioni.</p>
+      <div class="esempio">
+        <p class="es-tit">RLE: conta i pixel uguali di fila</p>
+        <ol>
+          <li>Riga: <span class="mono">BBBBBNNNBBBB</span>, 12 simboli.</li>
+          <li>Cinque B, tre N, quattro B: <span class="mono">5B 3N 4B</span>, 6 simboli.</li>
+          <li>Su una foto: <span class="mono">BNBN</span> → <span class="mono">1B1N1B1N</span>, più lunga!</li>
+        </ol>
+        <p class="es-ris">Ottima per tinte piatte, inutile per le foto</p>
+      </div>
+      <p class="small muted">PNG, GIF, ZIP. Il PNG usa un metodo più furbo (DEFLATE), con la stessa idea.</p>
+    </div>
+    <div class="card">
+      <p class="tag">Con perdita · lossy</p>
+      <p class="small">Si buttano dettagli che l'occhio nota poco: piccole variazioni di colore, sfumature finissime. <b>Non si torna indietro.</b></p>
+      <div class="formula" style="font-size:38px"><small>rapporto di compressione</small>36 MB ÷ 4 MB = 9 : 1</div>
+      <p class="cit">«Il problema fondamentale della comunicazione è riprodurre in un punto, esattamente o in modo approssimato, un messaggio scelto in un altro punto.» <span>Claude Shannon, 1948</span></p>
+      <p class="small muted">JPEG, WebP e AVIF (di solito), MP3, i video in streaming.</p>
+    </div>
+  </div>
+  <aside class="notes">La citazione è una nostra traduzione dalla prima pagina di «A Mathematical Theory of Communication» (Bell System Technical Journal, 1948), lo stesso articolo in cui compare la parola «bit». «Esattamente»: compressione senza perdita; «in modo approssimato»: con perdita. Per quali file l'approssimazione è inaccettabile? Programmi, documenti, archivi: un bit sbagliato li rovina. Far comprimere a voce NNNNNNNNBB → 8N2B. Il rapporto 9:1 è quello della foto da 12 MP (36 MB) salvata in un JPEG da circa 4 MB.</aside>
+</section>
+
+<section class="slide" data-es="11, 17">
+  <div class="head"><p class="kicker">Dentro il JPEG</p><h2>Il JPEG divide la foto in blocchi 8 × 8 e scarta i dettagli fini: la qualità decide quanti</h2></div>
+  <div class="g" style="--c:3">
+    <div class="card"><p class="num">1</p><h3>Luce e colore</h3><p class="small">Separa la <b>luminosità</b> dal colore. L'occhio nota poco i dettagli di colore: li conserva a risoluzione ridotta.</p></div>
+    <div class="card"><p class="num">2</p><h3>Blocchi 8 × 8</h3><p class="small">Divide l'immagine in blocchi da 64 pixel e descrive ognuno come somma di «onde», dalle più larghe alle più fini.</p></div>
+    <div class="card fill"><p class="num" style="color:#fff">3</p><h3>Il taglio</h3><p class="small">Arrotonda o scarta le onde più fini. La <b>qualità</b> (da 1 a 100) decide quanto tagliare.</p></div>
+  </div>
+  <div class="g" style="--c:2">
+    <table class="data compact">
+      <tr><th>Qualità</th><th>Peso indicativo (foto 12 MP)</th><th>Che cosa si vede</th></tr>
+      <tr><td class="mono">90</td><td class="mono">5–6 MB</td><td>uguale all'originale</td></tr>
+      <tr><td class="mono">75</td><td class="mono">2–3 MB</td><td>differenze invisibili a occhio</td></tr>
+      <tr><td class="mono">30</td><td class="mono">≈ 1 MB</td><td>aloni sui bordi netti</td></tr>
+      <tr><td class="mono">5</td><td class="mono">&lt; 0,5 MB</td><td>quadretti 8 × 8 ben visibili</td></tr>
+    </table>
+    <div class="col">
+      <div class="callout small"><b>Ogni salvataggio toglie ancora.</b> Aprire un JPEG, modificarlo e risalvarlo più volte peggiora la qualità a ogni giro. Si lavora sull'originale e si esporta in JPEG solo alla fine.</div>
+      <div class="callout hl small"><b>Testo e loghi in JPEG</b> mostrano aloni intorno alle lettere: il taglio delle onde fini rovina proprio i bordi netti.</div>
+    </div>
+  </div>
+  <aside class="notes">Il passo 2 è la trasformata discreta del coseno (DCT): alla 3E non serve il nome matematico, basta l'idea di «onde più o meno fini». I pesi della tabella sono indicativi e cambiano molto con la scena: lo si misura nel laboratorio con Squoosh. I formati più recenti nascono dai codec video: AVIF usa la compressione dei fotogrammi di AV1, il codec di molti video in streaming; HEIC, usato dagli iPhone, viene dal codec HEVC. Le stesse idee (luce separata dal colore, blocchi, taglio dei dettagli) valgono per i video.</aside>
+</section>
+
+<section class="slide" data-es="12, 19">
+  <div class="head"><p class="kicker">I formati</p><h2>Ogni formato ha un punto forte: si sceglie in base all'immagine e a dove andrà</h2></div>
+  <table class="data compact">
+    <tr><th>Formato</th><th>Anno</th><th>Compressione</th><th>Colori</th><th>Trasparenza</th><th>Animazione</th><th>Ideale per</th></tr>
+    <tr><td><b>GIF</b></td><td class="mono">1987</td><td>senza perdita</td><td>max 256</td><td>sì, 1 colore</td><td>sì</td><td>piccole animazioni semplici</td></tr>
+    <tr><td><b>JPEG</b></td><td class="mono">1992</td><td>con perdita</td><td>24 bit</td><td>no</td><td>no</td><td>foto</td></tr>
+    <tr><td><b>PNG</b></td><td class="mono">1996</td><td>senza perdita</td><td>fino a 48 bit</td><td>sì, canale alfa</td><td>no*</td><td>screenshot, loghi, grafici</td></tr>
+    <tr><td><b>WebP</b></td><td class="mono">2010</td><td>con o senza</td><td>24 bit</td><td>sì, canale alfa</td><td>sì</td><td>foto e grafica per il web</td></tr>
+    <tr><td><b>AVIF</b></td><td class="mono">2019</td><td>con o senza</td><td>fino a 36 bit</td><td>sì, canale alfa</td><td>sì</td><td>foto per il web, file molto piccoli</td></tr>
+  </table>
+  <div class="g" style="--c:3">
+    <div class="card soft"><h3>PNG non è «sempre meglio»</h3><p class="small">Su una foto il PNG non può buttare niente e i pixel vicini sono quasi tutti diversi: pesa spesso <b>5-10 volte</b> il JPEG.</p></div>
+    <div class="card soft"><h3>Sul web oggi</h3><p class="small">WebP e AVIF pesano meno del JPEG a parità di qualità e funzionano in tutti i browser recenti.</p></div>
+    <div class="card soft"><h3>Il GIF delle chat</h3><p class="small">Molte «GIF» dei social sono in realtà brevi video MP4: più leggeri e con tutti i colori.</p></div>
+  </div>
+  <p class="small muted">* Esiste APNG, un PNG animato supportato dai browser moderni. Il PNG nacque come alternativa libera al GIF, il cui metodo di compressione era coperto da un brevetto.</p>
+  <aside class="notes">JPEG prende il nome dal Joint Photographic Experts Group; WebP è stato presentato da Google nel 2010; AVIF è dell'Alliance for Open Media (specifica 1.0 del 2019). Il brevetto era quello sull'algoritmo LZW (Unisys), scaduto nei primi anni Duemila. PNG a 48 bit = 16 bit per canale, per la fotografia professionale. Regola pratica per i siti della classe: foto in WebP o JPEG ridimensionate, loghi e schermate in PNG (o SVG per i loghi vettoriali).</aside>
+</section>
+
+<section class="slide" data-es="18">
+  <div class="head"><p class="kicker">La firma del file</p><h2>I primi byte di un file dicono il formato vero: l'estensione è solo un'etichetta nel nome</h2></div>
+  <div class="g" style="--c:2">
+    <div class="col">
+      <table class="data compact">
+        <tr><th>Formato</th><th>Primi byte (esadecimale)</th><th>In ASCII</th></tr>
+        <tr><td><b>PNG</b></td><td class="mono">89 50 4E 47 0D 0A 1A 0A</td><td class="mono">.PNG....</td></tr>
+        <tr><td><b>JPEG</b></td><td class="mono">FF D8 FF</td><td class="mono">ÿØÿ</td></tr>
+        <tr><td><b>GIF</b></td><td class="mono">47 49 46 38 39 61</td><td class="mono">GIF89a</td></tr>
+        <tr><td><b>WebP</b></td><td class="mono">52 49 46 46 … 57 45 42 50</td><td class="mono">RIFF…WEBP</td></tr>
+      </table>
+      <div class="def" data-label="Magic number">La <b>firma</b> nei primi byte di un file, fissata dal formato. I programmi la leggono per capire che cosa stanno aprendo.</div>
+    </div>
+    <div class="col">
+      <div class="esempio">
+        <p class="es-tit">sprite.png rinominato sprite.jpg</p>
+        <ol>
+          <li>Il nome cambia, i byte no: il file inizia ancora con <span class="mono">89 50 4E 47</span>.</li>
+          <li>Il browser legge la firma e lo mostra lo stesso: è un PNG travestito.</li>
+          <li>Per convertire davvero serve un programma che <b>riscrive i pixel</b> nel nuovo formato (Esporta come).</li>
+        </ol>
+        <p class="es-ris">Rinominare non converte e non comprime</p>
+      </div>
+      <div class="callout small"><b>Sicurezza.</b> Un file <span class="mono">fattura.pdf.exe</span> con le estensioni nascoste sembra un PDF. Mostrate sempre le estensioni in Esplora file; i filtri seri controllano la firma.</div>
+    </div>
+  </div>
+  <aside class="notes">Ripasso ASCII dalla lezione sui caratteri: 50 4E 47 = P N G; 47 49 46 = G I F. Il PNG inizia con 89, un byte fuori da ASCII, apposta: se un programma tratta il file come testo e lo rovina, la firma non torna più. 0D 0A sono un a capo Windows, 1A il vecchio carattere di fine file. Il JPEG finisce con FF D9. In ASCII il JPEG si legge ÿØÿ solo con la tabella Latin-1: altro collegamento con la codifica. Il travestimento si prova nel laboratorio con HexEd.it.</aside>
+</section>
+
+<section class="slide" data-es="14">
+  <div class="head"><p class="kicker">Dentro il PNG</p><h2>Un PNG è una sequenza di blocchi: la firma, poi l'intestazione con larghezza e altezza, poi i pixel compressi</h2></div>
+  <div class="g" style="grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr)">
+    <div class="col">
+      <ol class="steps small">
+        <li><b>Firma</b>: <span class="mono">89 50 4E 47 0D 0A 1A 0A</span></li>
+        <li><b>IHDR</b>: larghezza, altezza, bit per canale, tipo di colore</li>
+        <li><b>PLTE</b>: la tavolozza (solo con colori indicizzati)</li>
+        <li><b>IDAT</b>: i pixel compressi, anche in più blocchi</li>
+        <li><b>IEND</b>: fine del file</li>
+      </ol>
+      <p class="small">Ogni blocco ha: lunghezza (4 byte), tipo (4 lettere ASCII), dati, codice di controllo (4 byte). Tra IHDR e IDAT possono esserci blocchi con i <b>metadati</b>.</p>
+    </div>
+    <div class="col">
+      <div class="esempio">
+        <p class="es-tit">Leggi la misura: i primi 24 byte di un PNG</p>
+        <p class="mono" style="font-size:23px;background:var(--card);border-radius:10px;padding:8px 14px">89 50 4E 47 0D 0A 1A 0A 00 00 00 0D <b>49 48 44 52</b> <span style="background:var(--hl)">00 00 00 20</span> <span style="background:var(--hl)">00 00 00 18</span></p>
+        <ol>
+          <li>La firma dice: <b>PNG</b>. Poi 00 00 00 0D = 13, la lunghezza del blocco.</li>
+          <li><span class="mono">49 48 44 52</span> in ASCII è <b>IHDR</b>.</li>
+          <li>Larghezza: <span class="mono">00 00 00 20</span> = 2 × 16 = <b>32</b> px. Altezza: <span class="mono">00 00 00 18</span> = <b>24</b> px.</li>
+        </ol>
+        <p class="es-ris">Un PNG di 32 × 24 pixel</p>
+      </div>
+      <div class="callout small"><b>L'ordine dei byte conta.</b> Il PNG scrive il byte più importante per primo (<b>big-endian</b>); il GIF il contrario (<b>little-endian</b>): <span class="mono">2C 01</span> si legge 01 2C = 256 + 44 = <b>300</b>.</div>
+    </div>
+  </div>
+  <aside class="notes">Logica dell'ordine dei blocchi: prima bisogna sapere quanto è grande l'immagine e come sono codificati i colori, poi arrivano i dati. Dopo larghezza e altezza, IHDR ha 1 byte di profondità (08 = 8 bit per canale) e 1 di tipo di colore (02 = RGB, 06 = RGB con alfa). Il controllo di 4 byte è un CRC, un numero calcolato dai dati che permette di accorgersi se il file si è rovinato. Little-endian: chi legge 2C01 come nel PNG ottiene 11 265. Molti processori (Intel, ARM nell'uso comune) memorizzano i numeri in little-endian; i protocolli di rete e il PNG in big-endian.</aside>
+</section>
+
+<section class="slide" data-es="18">
+  <div class="head"><p class="kicker">I metadati</p><h2>Dentro una foto c'è più della foto: i metadati EXIF possono dire quando e dove è stata scattata</h2></div>
+  <div class="g" style="--c:2">
+    <div class="col">
+      <table class="data compact">
+        <tr><th>Metadato EXIF</th><th>Esempio</th></tr>
+        <tr><td>modello del dispositivo</td><td>marca e modello del telefono</td></tr>
+        <tr><td>data e ora</td><td>2026:05:14 16:32:08</td></tr>
+        <tr><td>esposizione</td><td>1/120 s, f/1.8, ISO 100</td></tr>
+        <tr><td>coordinate GPS</td><td>latitudine e longitudine, al metro</td></tr>
+        <tr><td>orientamento</td><td>foto scattata in verticale</td></tr>
+      </table>
+      <div class="callout hl small"><b>Privacy.</b> Una foto pubblicata con le coordinate GPS può rivelare dove abiti. Molti social cancellano gli EXIF al caricamento, ma non tutte le app e non l'invio «come documento».</div>
+    </div>
+    <div class="col">
+      <div class="card soft"><h3>Come si vedono e come si tolgono</h3><p class="small">Windows: tasto destro › Proprietà › Dettagli, e in fondo «Rimuovi proprietà e informazioni personali». Nelle impostazioni della fotocamera del telefono si può spegnere il salvataggio della posizione.</p></div>
+      <div class="card soft"><h3>Content Credentials (C2PA)</h3><p class="small">Uno standard che aggiunge al file un'«etichetta» firmata: chi l'ha creato, con quale strumento, quali modifiche, anche con l'AI. Ma i metadati si perdono facilmente: basta uno screenshot. La loro <b>assenza non prova niente</b>.</p></div>
+      <p class="nota-ai">Per un'AI che riconosce immagini una foto è una tabella di numeri: molti modelli la riducono a 224 × 224 pixel, cioè 224 × 224 × 3 = 150 528 numeri da 0 a 255.</p>
+    </div>
+  </div>
+  <aside class="notes">EXIF = Exchangeable Image File Format; nei JPEG sta in un blocco all'inizio del file, subito dopo FF D8. La data nell'EXIF si scrive con i due punti anche tra anno, mese e giorno. C2PA = Coalition for Content Provenance and Authenticity, fondata nel 2021 da aziende tra cui Adobe, Microsoft, Intel e BBC; diversi generatori di immagini e alcune fotocamere aggiungono già queste credenziali. La riduzione a 224 × 224 è la dimensione d'ingresso classica delle reti addestrate su ImageNet: ci torniamo nella lezione su intelligenza artificiale e computer vision. Il tema privacy torna nella lezione sul diritto d'autore (persone nelle foto).</aside>
+</section>
+
+<section class="slide" data-es="15">
+  <div class="head"><p class="kicker">Attenzione</p><h2>Gli errori più comuni nelle verifiche e nei laboratori sulle immagini</h2></div>
+  <div class="errori">
+    <div class="no">Peso = 4000 × 3000 × 24 = 288 000 000 byte.</div>
+    <div class="si">Quelli sono bit: si divide per 8. 36 000 000 byte.</div>
+    <div class="no">«1 KB sono sempre 1024 byte.»</div>
+    <div class="si">kB = 1000 byte (SI); 1024 byte è 1 KiB. Indica sempre quale usi.</div>
+    <div class="no">Stampa a 300 ppi: 4000 ÷ 300 = 13,3 cm.</div>
+    <div class="si">Sono pollici: 13,3 × 2,54 ≈ 34 cm.</div>
+    <div class="no">«Con 24 bit per pixel ci sono 24 colori» oppure «16 milioni di bit».</div>
+    <div class="si">2<sup>24</sup> = 16 777 216 colori; ogni pixel occupa 24 bit = 3 byte.</div>
+    <div class="no">«Il PNG è sempre migliore e più leggero del JPEG.»</div>
+    <div class="si">Per le foto il JPEG pesa molto meno; il PNG vince su testo, loghi e grafici.</div>
+    <div class="no">Rinominare <span class="mono">foto.png</span> in <span class="mono">foto.jpg</span> per comprimerla.</div>
+    <div class="si">Il nome non cambia i byte: si converte con «Esporta come».</div>
+    <div class="no">Stampare in tipografia una grafica in RGB «tanto i colori sono quelli».</div>
+    <div class="si">La stampa usa CMYK: alcuni colori dello schermo non si ottengono, si converte e si controlla.</div>
+  </div>
+  <aside class="notes">Ripasso prima della verifica: coprire la colonna di destra e far correggere a voce, con il perché. Nei calcoli chiedere sempre le unità di misura a ogni passaggio: è il modo più semplice per non confondere bit e byte, pollici e centimetri.</aside>
+</section>
+
+<section class="slide dark" data-es="16, 20">
+  <div class="head"><p class="kicker">Riepilogo</p><h2>Che cosa portiamo a casa</h2></div>
+  <div class="g" style="--c:2">
+    <ul class="points">
+      <li>Immagine <b>raster</b> = griglia di pixel, ognuno un numero</li>
+      <li><b>Risoluzione</b> = larghezza × altezza; in stampa conta la densità (ppi)</li>
+      <li>n bit per pixel → <b>2<sup>n</sup></b> colori; 24 bit = RGB, 32 = RGB + alfa</li>
+      <li><b>RGB</b> somma luci (schermo), <b>CMYK</b> sottrae luce (stampa)</li>
+      <li>Peso = <b>L × A × bit ÷ 8</b>; kB = 1000, KiB = 1024</li>
+      <li>Senza perdita (RLE, PNG, GIF) e con perdita (JPEG, WebP, AVIF)</li>
+      <li>La <b>firma</b> nei primi byte dice il formato; gli <b>EXIF</b> dicono molto di te</li>
+    </ul>
+    <div class="col">
+      <div class="callout hl small"><b>In verifica:</b> quasi sempre il calcolo del peso con il passaggio in MB e MiB, il numero di colori dai bit (o il contrario), la scelta motivata del formato per tre o quattro casi e una domanda su perdita e non perdita.</div>
+      <dl class="glossario">
+        <dt>Pixel</dt><dd>il quadratino di un solo colore</dd>
+        <dt>Risoluzione</dt><dd>pixel in larghezza × altezza</dd>
+        <dt>ppi</dt><dd>pixel per pollice, densità di stampa</dd>
+        <dt>Profondità</dt><dd>bit per pixel</dd>
+        <dt>Canale alfa</dt><dd>trasparenza del pixel</dd>
+        <dt>Lossless / lossy</dt><dd>senza / con perdita di dettagli</dd>
+        <dt>Magic number</dt><dd>la firma nei primi byte del file</dd>
+        <dt>EXIF</dt><dd>metadati di una foto: data, modello, GPS</dd>
+      </dl>
+    </div>
+  </div>
+  <aside class="notes">Prossima lezione del percorso: diritto d'autore e materiale in rete, cioè di chi sono le immagini che mettiamo nei siti e come si danno i crediti. Gli esercizi sono nel file a parte: quiz, calcoli da completare, domande da verifica, due laboratori (Calc e Squoosh; HexEd.it ed EXIF) e un compito di realtà sulle immagini di una pagina web.</aside>
+</section>
+
+<script src="percorso.js"></script>
+</body>
+</html>

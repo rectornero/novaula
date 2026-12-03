@@ -5,6 +5,20 @@ Every change to the app gets a new version here, newest first, and the same numb
 Versions follow MAJOR.MINOR.PATCH: MAJOR when the way students or the teacher use the app changes,
 MINOR for new features, PATCH for fixes. Each entry names any SQL in `aggiornamenti/` it needs.
 
+## 3.5.0 (3 Dec 2026): Nuovo percorso, wave 2 (12 more lessons)
+Needs `aggiornamenti/2026-12-03b-nuovo-percorso.sql`, applied only AFTER the release that publishes these decks
+(backup first). It is the wave-1 SQL (`2026-12-03-nuovo-percorso.sql`) plus the 12 new decks, additive and
+idempotent, so it works whether or not the 12-02 or 12-03 files were applied; if this release ships before 12-03 is
+applied, apply only 12-03b.
+- 12 new lessons, each with its separate exercise set and both PDFs, checked with `controlla.js` and slide by slide:
+  - 1D/1E: Documenti e moduli con Word e Writer, Presentazioni con PowerPoint e Impress, Il foglio di calcolo
+  - 3E: Le immagini raster, Diritto d'autore e materiale in rete, Intelligenza artificiale e computer vision
+  - 5F: Le analisi di mercato, Officina 2 · Mercato e SWOT, I processi aziendali
+  - 5G: Web service SOAP e WSDL in Java, Web service REST in Java, Usare e testare un servizio REST
+- Small fixes to wave-1 decks: the 5F unit «L'impresa e il mercato» now has 4 lessons, so the covers of L'impresa,
+  Il prodotto, le startup e le PMI and Economia e mercato say «di 4». PDFs regenerated.
+- No classic deck, topic or homework changes.
+
 ## 3.4.0 (3 Dec 2026): Nuovo percorso, wave 1 of the parallel writers (12 new lessons)
 Needs `aggiornamenti/2026-12-03-nuovo-percorso.sql`, applied only AFTER the release that publishes these decks
 (backup first). It is the same additive, idempotent SQL as `2026-12-02-nuovo-percorso.sql` plus the new decks, so it

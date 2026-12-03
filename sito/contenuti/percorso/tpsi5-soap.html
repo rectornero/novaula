@@ -1,0 +1,439 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Web service SOAP e WSDL in Java · Novaula</title>
+<link rel="stylesheet" href="percorso.css">
+</head>
+<body data-accent="rosa" data-esercizi="tpsi5-soap-esercizi.html">
+
+<section class="slide cover">
+  <p class="kicker">TPSI · Progettare e utilizzare web service · Lezione 3 di 5</p>
+  <h1>Web service SOAP<br>e WSDL in Java</h1>
+  <div class="g" style="--c:2;gap:40px;max-width:1560px">
+    <p class="lead">Una busta XML, un contratto scritto per le macchine e un framework che fa il lavoro noioso. Il protocollo che usano ancora banche, assicurazioni e pubblica amministrazione, costruito e provato in Java.</p>
+    <div class="card" style="background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.12);color:var(--night-ink)">
+      <p class="tag" style="color:var(--hl)">Alla fine della lezione saprai</p>
+      <ul class="points small">
+        <li>descrivere un messaggio SOAP: Envelope, Header, Body, Fault</li>
+        <li>leggere un WSDL e scrivere la busta per una sua operazione</li>
+        <li>riconoscere un Fault e la versione di SOAP di un messaggio</li>
+        <li>scrivere un servizio con @WebService e pubblicarlo con Endpoint.publish</li>
+        <li>generare il client dal WSDL con wsimport</li>
+        <li>dire quando conviene SOAP e quando no</li>
+      </ul>
+    </div>
+  </div>
+  <aside class="notes">Durata: 5 ore più gli esercizi. Unisce gli argomenti classici «I web service con SOAP» e «Web service SOAP in Java». Divisione consigliata: ora 1 slide 2-6 (che cos'è SOAP, la busta, l'esempio, il Fault) e il laboratorio 13 senza librerie; ora 2 slide 7-8 (WSDL e lettura di un WSDL); ore 3-4 slide 9-12 (Java) con i laboratori 14 e 15; ora 5 slide 13-15 e le domande da verifica. Software: JDK 21, IntelliJ IDEA Community (Maven incluso) o VS Code con Extension Pack for Java. La prima volta Maven scarica circa 15 MB da Maven Central (repo.maven.apache.org): va permesso dalla rete della scuola, oppure il docente prepara una cartella .m2 già pronta da copiare sui PC. Il codice Java delle slide è stato provato con JDK 21 e jaxws-rt 4.0.3. Prossima lezione: Web service REST in Java.</aside>
+</section>
+
+<section class="slide" data-es="1">
+  <div class="head"><p class="kicker">Da dove ripartiamo</p><h2>Sapete che cos'è un web service: SOAP è il modo più formale di costruirne uno</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1fr 1fr">
+    <div class="col">
+      <p class="tag">Che cosa sapete già</p>
+      <table class="data compact">
+        <tr><td><b>Web service</b></td><td>un programma offre funzioni ad altri programmi</td></tr>
+        <tr><td><b>XML</b></td><td>tag, attributi, ben formato e valido</td></tr>
+        <tr><td><b>HTTP</b></td><td>POST, Content-Type, codici 200, 415, 500</td></tr>
+        <tr><td><b>RPC</b></td><td>lo stub fa sembrare locale una chiamata remota</td></tr>
+      </table>
+      <p class="small"><b>Che cosa manca:</b> com'è fatto un messaggio SOAP, come si legge il contratto WSDL e come si costruiscono servizio e client in Java.</p>
+    </div>
+    <div class="col">
+      <div class="card">
+        <p class="tag">SOAP oggi, in Italia e in Europa</p>
+        <ul class="points small">
+          <li>Il Sistema di Interscambio delle fatture elettroniche offre ai gestionali un canale basato su web service SOAP.</li>
+          <li>Il servizio europeo VIES, che controlla le partite IVA, ha un'interfaccia SOAP con il suo WSDL pubblico.</li>
+          <li>Banche e assicurazioni si scambiano dati con servizi SOAP da vent'anni.</li>
+        </ul>
+      </div>
+      <div class="callout small">Nelle API pubbliche nuove domina REST, la prossima lezione. Ma chi lavora su un gestionale incontra SOAP quasi sempre.</div>
+    </div>
+  </div>
+  <aside class="notes">Esempi verificabili: il Sistema di Interscambio (SdI) dell'Agenzia delle Entrate prevede tra i canali di trasmissione un servizio SOAP (SDICoop), accanto a PEC, SFTP e interfaccia web; il VIES della Commissione europea pubblica un WSDL (checkVatService) con l'operazione checkVat, oggi affiancato da un'interfaccia REST. Non serve entrare nei dettagli: bastano come prova che SOAP è vivo nei sistemi tra aziende e con la PA.</aside>
+</section>
+
+<section class="slide" data-es="4">
+  <div class="head"><p class="kicker">Che cos'è SOAP</p><h2>SOAP è un protocollo: ogni chiamata è un documento XML in una busta, spedito con una POST</h2></div>
+  <div class="def" data-label="SOAP">Protocollo standard del W3C per scambiare messaggi XML tra programmi. Il messaggio sta in una <b>busta</b> (Envelope); il contratto del servizio è descritto in un <b>WSDL</b>.</div>
+  <div class="g stretch" style="--c:3">
+    <div class="card soft"><p class="num">1</p><h3>Tutto in POST</h3><p class="small">Ogni operazione è una POST verso <b>lo stesso URL</b>. Il metodo HTTP non dice se leggi o scrivi.</p></div>
+    <div class="card soft"><p class="num">2</p><h3>L'operazione sta nel Body</h3><p class="small">Il nome dell'operazione è l'elemento XML dentro il Body, per esempio <code>&lt;c:somma&gt;</code>.</p></div>
+    <div class="card soft"><p class="num">3</p><h3>HTTP è solo trasporto</h3><p class="small">Le informazioni importanti sono tutte dentro la busta. SOAP potrebbe viaggiare anche su altri canali.</p></div>
+  </div>
+  <table class="data compact">
+    <tr><td><b>1998</b></td><td>nasce in Microsoft: chiamate di procedura remota in XML su HTTP</td></tr>
+    <tr><td><b>2000-2001</b></td><td>SOAP 1.1 pubblicato dal W3C; arriva il WSDL per descrivere i servizi</td></tr>
+    <tr><td><b>2003</b></td><td>SOAP 1.2 diventa raccomandazione W3C</td></tr>
+  </table>
+  <aside class="notes">SOAP nasceva come acronimo di Simple Object Access Protocol; dalla 1.2 il nome non è più un acronimo, perché non riguarda solo l'accesso a oggetti. Dave Winer pubblicò nel 1998 anche XML-RPC, un antenato più semplice. Il punto 1 è il più importante per il confronto con REST: con SOAP un proxy non sa distinguere una lettura da una scrittura e le risposte non si mettono in cache. È la critica principale dei sostenitori di REST: SOAP usa HTTP come un tubo e ignora metodi, codici e cache. SOAP 1.2 definisce in teoria anche un uso di GET per operazioni senza effetti, ma in pratica non si usa.</aside>
+</section>
+
+<section class="slide" data-es="2">
+  <div class="head"><p class="kicker">La busta</p><h2>Un messaggio SOAP è una busta con un'intestazione facoltativa e un corpo obbligatorio</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1fr 1.05fr">
+    <pre class="code" style="font-size:22px;line-height:1.5;padding:18px 24px"><span class="k">&lt;soap:Envelope</span>
+    xmlns:soap=<span class="s">"http://schemas.xmlsoap.org/soap/envelope/"</span><span class="k">&gt;</span>
+  <span class="k">&lt;soap:Header&gt;</span>
+    <span class="c">&lt;!-- facoltativo: sicurezza, identificativi --&gt;</span>
+  <span class="k">&lt;/soap:Header&gt;</span>
+  <span class="k">&lt;soap:Body&gt;</span>
+    <span class="c">&lt;!-- la richiesta o la risposta --&gt;</span>
+    <span class="c">&lt;!-- in caso di errore: soap:Fault --&gt;</span>
+  <span class="k">&lt;/soap:Body&gt;</span>
+<span class="k">&lt;/soap:Envelope&gt;</span></pre>
+    <table class="data compact">
+      <tr><th>Elemento</th><th>Obbligatorio?</th><th>Che cosa contiene</th></tr>
+      <tr><td><b>Envelope</b></td><td>sì, è la radice</td><td>il namespace che dice la versione di SOAP</td></tr>
+      <tr><td><b>Header</b></td><td>no</td><td>informazioni per chi trasporta: credenziali, firme, identificativi</td></tr>
+      <tr><td><b>Body</b></td><td>sì</td><td>il contenuto vero: l'operazione e i suoi parametri</td></tr>
+      <tr><td><b>Fault</b></td><td>solo negli errori</td><td>sta <b>dentro</b> il Body e descrive l'errore</td></tr>
+    </table>
+  </div>
+  <div class="callout hl small">Come una lettera: l'<b>Envelope</b> è la busta, l'<b>Header</b> sono le annotazioni che legge l'ufficio postale (raccomandata, ricevuta di ritorno), il <b>Body</b> è la lettera.</div>
+  <aside class="notes">Un nodo intermedio (un gateway, un servizio di sicurezza) può leggere e consumare blocchi dell'Header senza toccare il Body. Nell'Header si usa per esempio WS-Security (standard OASIS, 2004), che permette di firmare e cifrare singole parti del messaggio: il messaggio resta protetto anche dopo essere passato da un intermediario, cosa che HTTPS da solo non garantisce. È uno dei motivi per cui banche e PA hanno scelto SOAP. Un blocco dell'Header con mustUnderstand="1" deve essere gestito da chi lo riceve, altrimenti risponde con un Fault.</aside>
+</section>
+
+<section class="slide" data-es="10, 13">
+  <div class="head"><p class="kicker">Esempio svolto</p><h2>Per chiamare somma(20, 22) si spedisce una busta; la risposta torna in un'altra busta</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1.1fr 1fr">
+    <div class="col">
+      <pre class="code" style="font-size:19px;line-height:1.42;padding:14px 20px"><span class="hl">POST /calc HTTP/1.1</span>
+Content-Type: text/xml; charset=utf-8
+
+<span class="k">&lt;soapenv:Envelope</span>
+    xmlns:soapenv=<span class="s">"http://schemas.xmlsoap.org/soap/envelope/"</span>
+    xmlns:c=<span class="s">"http://calc.scuola.it/"</span><span class="k">&gt;</span>
+  <span class="k">&lt;soapenv:Body&gt;</span>
+    <span class="k">&lt;c:somma&gt;</span>&lt;a&gt;20&lt;/a&gt;&lt;b&gt;22&lt;/b&gt;<span class="k">&lt;/c:somma&gt;</span>
+  <span class="k">&lt;/soapenv:Body&gt;</span>
+<span class="k">&lt;/soapenv:Envelope&gt;</span></pre>
+      <pre class="code" style="font-size:19px;line-height:1.42;padding:14px 20px"><span class="hl">HTTP/1.1 200 OK</span>
+Content-Type: text/xml; charset=utf-8
+
+<span class="k">&lt;S:Envelope</span> xmlns:S=<span class="s">"http://schemas.xmlsoap.org/soap/envelope/"</span><span class="k">&gt;</span>
+  <span class="k">&lt;S:Body&gt;</span>
+    <span class="k">&lt;ns2:sommaResponse</span> xmlns:ns2=<span class="s">"http://calc.scuola.it/"</span><span class="k">&gt;</span>
+      &lt;return&gt;42&lt;/return&gt;
+    <span class="k">&lt;/ns2:sommaResponse&gt;</span>
+  <span class="k">&lt;/S:Body&gt;</span>
+<span class="k">&lt;/S:Envelope&gt;</span></pre>
+    </div>
+    <div class="esempio">
+      <p class="es-tit">Leggere lo scambio</p>
+      <ol>
+        <li>Una <b>POST</b> con <code>Content-Type: text/xml</code>: è SOAP 1.1.</li>
+        <li>Il namespace <code>http://calc.scuola.it/</code> dice di quale servizio è l'operazione.</li>
+        <li>Nel Body l'elemento <code>c:somma</code> è l'operazione; <code>a</code> e <code>b</code> sono i parametri.</li>
+        <li>La risposta si chiama <code>sommaResponse</code> e porta il risultato in <code>return</code>.</li>
+        <li>Il client scrive <code>soapenv:</code>, il server <code>S:</code>: i prefissi sono liberi, conta il <b>namespace</b>.</li>
+      </ol>
+      <p class="es-ris">200 OK e 42 dentro sommaResponse</p>
+    </div>
+  </div>
+  <aside class="notes">La risposta è quella prodotta davvero dal servizio Java di questa lezione (Eclipse Metro, jaxws-rt 4.0.3), solo riformattata su più righe. Il punto più difficile per chi legge XML la prima volta: un prefisso è un'abbreviazione locale del namespace. Se il client scrivesse xmlns:c="http://calc.scuola.it" senza la barra finale, sarebbe un namespace diverso: il servizio non riconosce l'operazione e risponde con un Fault (esercizio 10). La convenzione «operazione + Response» e l'elemento «return» sono quelle di Jakarta XML Web Services.</aside>
+</section>
+
+<section class="slide" data-es="5, 6">
+  <div class="head"><p class="kicker">Il Fault e le versioni</p><h2>Quando qualcosa va storto, il Body contiene un Fault che dice di chi è la colpa</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1.05fr 1fr">
+    <div class="col">
+      <pre class="code" style="font-size:20px;line-height:1.45;padding:16px 22px"><span class="hl">HTTP/1.1 500 Internal Server Error</span>
+Content-Type: text/xml; charset=utf-8
+
+<span class="k">&lt;S:Envelope</span> xmlns:S=<span class="s">"http://schemas.xmlsoap.org/soap/envelope/"</span><span class="k">&gt;</span>
+  <span class="k">&lt;S:Body&gt;</span>
+    <span class="k">&lt;S:Fault&gt;</span>
+      &lt;faultcode&gt;<span class="hl">S:Server</span>&lt;/faultcode&gt;
+      &lt;faultstring&gt;Divisione per zero&lt;/faultstring&gt;
+    <span class="k">&lt;/S:Fault&gt;</span>
+  <span class="k">&lt;/S:Body&gt;</span>
+<span class="k">&lt;/S:Envelope&gt;</span></pre>
+      <table class="data compact">
+        <tr><th>faultcode</th><th>Significa</th></tr>
+        <tr><td><b>Client</b></td><td>richiesta sbagliata: colpa di chi chiama</td></tr>
+        <tr><td><b>Server</b></td><td>errore mentre il servizio elaborava</td></tr>
+        <tr><td><b>VersionMismatch</b></td><td>namespace della busta sconosciuto</td></tr>
+      </table>
+    </div>
+    <div class="col">
+      <p class="tag">Due versioni: come riconoscerle</p>
+      <table class="data compact">
+        <tr><th></th><th>SOAP 1.1</th><th>SOAP 1.2</th></tr>
+        <tr><td><b>Namespace</b></td><td><code>schemas.xmlsoap.org/…</code></td><td><code>www.w3.org/2003/05/…</code></td></tr>
+        <tr><td><b>Content-Type</b></td><td><code>text/xml</code></td><td><code>application/soap+xml</code></td></tr>
+        <tr><td><b>Fault</b></td><td>faultcode, faultstring</td><td>Code, Reason</td></tr>
+        <tr><td><b>Codici</b></td><td>Client, Server</td><td>Sender, Receiver</td></tr>
+      </table>
+      <div class="callout hl small">Su HTTP un Fault viaggia con il codice <b>500</b>. In JSON-RPC l'errore stava nel corpo con 200; qui il 500 è previsto dalla specifica.</div>
+    </div>
+  </div>
+  <aside class="notes">Il Fault è quello reale prodotto dal servizio Java della slide 10 quando si chiama dividi(20, 0): il metodo lancia un'eccezione e il framework la trasforma in un Fault. Un elemento facoltativo detail può portare dati strutturati sull'errore. Il quarto codice di SOAP 1.1, MustUnderstand, segnala un blocco dell'Header obbligatorio che il servizio non sa gestire. Client e Server di SOAP 1.1 somigliano ai 4xx e 5xx di HTTP. Il namespace della busta è il modo più rapido per capire la versione guardando un messaggio. Un servizio può offrire entrambe le versioni: nel WSDL ci sono allora due binding.</aside>
+</section>
+
+<section class="slide" data-es="3">
+  <div class="head"><p class="kicker">WSDL · Web Services Description Language</p><h2>Il WSDL è il contratto: dice che cosa offre il servizio, come chiamarlo e dove si trova</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1.1fr 1fr">
+    <pre class="code" style="font-size:18px;line-height:1.42;padding:14px 20px"><span class="k">&lt;definitions</span> name=<span class="s">"CalcolatriceService"</span>
+    targetNamespace=<span class="s">"http://calc.scuola.it/"</span> …<span class="k">&gt;</span>
+  <span class="k">&lt;types&gt;</span> <span class="c">schema XSD: a e b sono xs:int</span> <span class="k">&lt;/types&gt;</span>
+  <span class="k">&lt;message</span> name=<span class="s">"somma"</span><span class="k">&gt;</span> … <span class="k">&lt;/message&gt;</span>
+  <span class="k">&lt;message</span> name=<span class="s">"sommaResponse"</span><span class="k">&gt;</span> … <span class="k">&lt;/message&gt;</span>
+  <span class="k">&lt;portType</span> name=<span class="s">"Calcolatrice"</span><span class="k">&gt;</span>
+    <span class="k">&lt;operation</span> name=<span class="s">"somma"</span><span class="k">&gt;</span>
+      &lt;input message=<span class="s">"tns:somma"</span>/&gt;
+      &lt;output message=<span class="s">"tns:sommaResponse"</span>/&gt;
+    <span class="k">&lt;/operation&gt;</span>
+  <span class="k">&lt;/portType&gt;</span>
+  <span class="k">&lt;binding</span> name=<span class="s">"CalcolatricePortBinding"</span> …<span class="k">&gt;</span> … <span class="k">&lt;/binding&gt;</span>
+  <span class="k">&lt;service</span> name=<span class="s">"CalcolatriceService"</span><span class="k">&gt;</span>
+    <span class="k">&lt;port</span> name=<span class="s">"CalcolatricePort"</span> …<span class="k">&gt;</span>
+      &lt;soap:address location=<span class="hl">"http://localhost:8080/calc"</span>/&gt;
+    <span class="k">&lt;/port&gt;</span>
+  <span class="k">&lt;/service&gt;</span>
+<span class="k">&lt;/definitions&gt;</span></pre>
+    <div class="col">
+      <table class="data compact">
+        <tr><th>Parte</th><th>Domanda</th><th>Contiene</th></tr>
+        <tr><td><b>types</b></td><td rowspan="3">che cosa?</td><td>i tipi di dato, in XSD</td></tr>
+        <tr><td><b>message</b></td><td>i messaggi fatti con quei tipi</td></tr>
+        <tr><td><b>portType</b></td><td>le operazioni, con input e output</td></tr>
+        <tr><td><b>binding</b></td><td>come?</td><td>SOAP su HTTP, stile document</td></tr>
+        <tr><td><b>service</b></td><td>dove?</td><td>la port con l'indirizzo</td></tr>
+      </table>
+      <div class="callout hl small">Ogni parte usa la precedente. Per capire in fretta un servizio, il WSDL si legge <b>dal fondo</b>: indirizzo, poi operazioni, poi tipi.</div>
+    </div>
+  </div>
+  <aside class="notes">È un estratto, accorciato, del WSDL generato davvero dal servizio Java della slide 10 all'indirizzo http://localhost:8080/calc?wsdl; lo schema XSD sta in un file separato (?xsd=1). WSDL 1.1 è una Note W3C del 2001 ed è ancora la versione più usata; WSDL 2.0 (2007) rinomina portType in interface e port in endpoint, ma si è diffuso poco. Lo stile document/literal mette nel Body un documento XML definito dallo schema; il vecchio stile rpc/encoded è deprecato. Se il servizio si sposta su un altro server, nel WSDL cambia solo soap:address. All'esame: saper indicare in un WSDL dove sono le operazioni e dove l'indirizzo.</aside>
+</section>
+
+<section class="slide" data-es="11">
+  <div class="head"><p class="kicker">Esempio svolto su un caso nuovo</p><h2>Dal WSDL alla busta: con il contratto si scrive la richiesta senza vedere il codice</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1fr 1.05fr">
+    <div class="col">
+      <p class="small">Estratto del WSDL di un servizio che trova le aule libere della scuola:</p>
+      <pre class="code" style="font-size:18px;line-height:1.42;padding:14px 20px">targetNamespace=<span class="s">"http://aule.scuola.example/"</span>
+<span class="c">&lt;!-- types --&gt;</span>
+&lt;xs:element name=<span class="s">"aulaLibera"</span>&gt; …
+  &lt;xs:element name=<span class="s">"giorno"</span> type=<span class="s">"xs:date"</span>/&gt;
+  &lt;xs:element name=<span class="s">"ora"</span> type=<span class="s">"xs:int"</span>/&gt;
+<span class="c">&lt;!-- portType --&gt;</span>
+&lt;operation name=<span class="s">"aulaLibera"</span>&gt; …
+<span class="c">&lt;!-- service --&gt;</span>
+&lt;soap:address location=<span class="s">"http://localhost:8080/aule"</span>/&gt;</pre>
+      <pre class="code" style="font-size:18px;line-height:1.42;padding:14px 20px"><span class="hl">POST /aule HTTP/1.1</span>
+Content-Type: text/xml; charset=utf-8
+
+<span class="k">&lt;soapenv:Envelope</span>
+    xmlns:soapenv=<span class="s">"http://schemas.xmlsoap.org/soap/envelope/"</span>
+    xmlns:a=<span class="s">"http://aule.scuola.example/"</span><span class="k">&gt;</span>
+  <span class="k">&lt;soapenv:Body&gt;</span>
+    <span class="k">&lt;a:aulaLibera&gt;</span>&lt;giorno&gt;2027-01-19&lt;/giorno&gt;&lt;ora&gt;3&lt;/ora&gt;<span class="k">&lt;/a:aulaLibera&gt;</span>
+  <span class="k">&lt;/soapenv:Body&gt;</span>
+<span class="k">&lt;/soapenv:Envelope&gt;</span></pre>
+    </div>
+    <div class="esempio">
+      <p class="es-tit">Quattro passi, dal fondo del WSDL</p>
+      <ol>
+        <li><b>service</b>: l'indirizzo è <code>http://localhost:8080/aule</code>. Lì va la POST.</li>
+        <li><b>portType</b>: l'operazione si chiama <code>aulaLibera</code>; il suo nome diventa l'elemento nel Body.</li>
+        <li><b>types</b>: dentro ci vanno <code>giorno</code> (una data, anno-mese-giorno) e <code>ora</code> (un intero).</li>
+        <li><b>targetNamespace</b>: l'operazione va nel namespace <code>http://aule.scuola.example/</code>, con un prefisso a scelta.</li>
+      </ol>
+      <p class="es-ris">la busta a sinistra; la risposta sarà un aulaLiberaResponse</p>
+    </div>
+  </div>
+  <aside class="notes">È il lavoro che si fa nelle integrazioni vere: un'azienda o la PA consegna il WSDL, e chi integra scrive le richieste senza vedere il codice del servizio (approccio contract-first). Il tipo xs:date di XSD usa il formato ISO 8601 già visto con JSON. I figli giorno e ora sono senza prefisso: nello stile document/literal generato da Jakarta XML Web Services gli elementi dei parametri non hanno namespace, come a e b nell'esempio di somma. Strumenti come SoapUI (gratuito) generano la busta di esempio da un WSDL: utile, ma bisogna saperla leggere. L'esercizio 11 chiede la stessa cosa su un altro servizio.</aside>
+</section>
+
+<section class="slide" data-es="8">
+  <div class="head"><p class="kicker">SOAP in Java</p><h2>In Java SOAP non è più nel JDK: si aggiunge con Maven la libreria Jakarta XML Web Services</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1fr 1fr">
+    <div class="col">
+      <div class="def" data-label="Maven">Strumento che descrive il progetto in un file <b>pom.xml</b>, scarica da solo le librerie (le <b>dipendenze</b>) e compila. Come npm per JavaScript o pip per Python.</div>
+      <pre class="code" style="font-size:20px;line-height:1.45;padding:14px 20px"><span class="c">&lt;!-- nel pom.xml --&gt;</span>
+<span class="k">&lt;dependency&gt;</span>
+  &lt;groupId&gt;com.sun.xml.ws&lt;/groupId&gt;
+  &lt;artifactId&gt;<span class="hl">jaxws-rt</span>&lt;/artifactId&gt;
+  &lt;version&gt;4.0.3&lt;/version&gt;
+<span class="k">&lt;/dependency&gt;</span></pre>
+    </div>
+    <div class="col">
+      <div class="card">
+        <p class="tag">javax o jakarta?</p>
+        <p class="small">Fino a Java 10 le classi per SOAP erano nel JDK, nei pacchetti <code>javax.jws</code> e <code>javax.xml.ws</code>. Da Java 11 sono uscite: oggi si chiamano <code>jakarta.jws</code> e <code>jakarta.xml.ws</code> e arrivano con la libreria. Un esempio vecchio con <code>javax</code> non compila: si cambia in <code>jakarta</code>.</p>
+      </div>
+      <div class="g stretch" style="--c:2">
+        <div class="card soft"><p class="tag">Code-first</p><p class="small">Scrivo la classe Java, il framework genera il WSDL. Lo facciamo per il <b>servizio</b>.</p></div>
+        <div class="card soft"><p class="tag">Contract-first</p><p class="small">Parto dal WSDL e genero il codice. Lo facciamo per il <b>client</b>, ed è come si lavora tra aziende.</p></div>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">JAX-WS era nel JDK da Java 6 a Java 10; Java 11 lo ha rimosso con il JEP 320, insieme a JAXB e CORBA. Il passaggio da javax a jakarta viene dal trasferimento di Java EE da Oracle alla Eclipse Foundation, che ha dovuto cambiare il nome dei pacchetti. jaxws-rt è il runtime di Eclipse Metro, l'implementazione di riferimento: porta con sé le API jakarta.xml.ws e jakarta.jws e JAXB, che trasforma XML in oggetti. Versioni più recenti della serie 4.0.x vanno bene. Progetto in IntelliJ: New Project, build system Maven, JDK 21; poi Load Maven Changes. In VS Code: «Java: Create Java Project», tipo Maven. Se il download non parte, controllare il proxy della scuola.</aside>
+</section>
+
+<section class="slide" data-es="14">
+  <div class="head"><p class="kicker">Il servizio</p><h2>Una classe con @WebService diventa un servizio; Endpoint.publish lo mette in rete</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1.1fr 1fr">
+    <div class="col">
+      <pre class="code" style="font-size:19px;line-height:1.42;padding:14px 20px"><span class="k">package</span> it.scuola.calc;
+<span class="k">import</span> jakarta.jws.*;
+<span class="hl">@WebService</span>(serviceName = <span class="s">"CalcolatriceService"</span>)
+<span class="k">public class</span> Calcolatrice {
+  <span class="hl">@WebMethod</span>
+  <span class="k">public int</span> somma(<span class="hl">@WebParam</span>(name = <span class="s">"a"</span>) <span class="k">int</span> a,
+                   <span class="hl">@WebParam</span>(name = <span class="s">"b"</span>) <span class="k">int</span> b) {
+    <span class="k">return</span> a + b;
+  }
+  <span class="hl">@WebMethod</span>
+  <span class="k">public double</span> dividi(<span class="hl">@WebParam</span>(name = <span class="s">"a"</span>) <span class="k">double</span> a,
+                       <span class="hl">@WebParam</span>(name = <span class="s">"b"</span>) <span class="k">double</span> b) {
+    <span class="k">if</span> (b == 0) <span class="k">throw new</span> IllegalArgumentException(<span class="s">"Divisione per zero"</span>);
+    <span class="k">return</span> a / b;
+  }
+}</pre>
+      <pre class="code" style="font-size:19px;line-height:1.42;padding:14px 20px"><span class="c">// Server.java, nello stesso pacchetto</span>
+<span class="k">public static void</span> main(String[] args) {
+  jakarta.xml.ws.Endpoint.publish(<span class="s">"http://localhost:8080/calc"</span>,
+                                  <span class="k">new</span> Calcolatrice());
+}</pre>
+    </div>
+    <div class="col">
+      <table class="data compact">
+        <tr><th>Annotazione</th><th>Effetto</th></tr>
+        <tr><td><code>@WebService</code></td><td>la classe diventa un servizio; serviceName è il nome nel WSDL</td></tr>
+        <tr><td><code>@WebMethod</code></td><td>il metodo diventa un'operazione</td></tr>
+        <tr><td><code>@WebParam</code></td><td>il nome dell'elemento XML del parametro</td></tr>
+      </table>
+      <p class="small">Il WSDL si genera da solo: apri <code>http://localhost:8080/calc?wsdl</code> nel browser. L'eccezione di <code>dividi</code> diventa il Fault della slide 6.</p>
+      <p class="cit">«Parlare costa poco. Fammi vedere il codice.» <span>Linus Torvalds, mailing list del kernel Linux, 25 agosto 2000</span></p>
+    </div>
+  </div>
+  <aside class="notes">Endpoint.publish usa il piccolo server HTTP incluso nel JDK, lo stesso HttpServer delle lezioni precedenti: non serve Tomcat. In produzione il servizio starebbe in un application server Jakarta EE. Senza @WebParam i parametri si chiamerebbero arg0 e arg1: funziona, ma il contratto è illeggibile. Errori tipici: BindException «Address already in use» (porta 8080 occupata: chiudere l'altra esecuzione); «package jakarta.jws does not exist» (Maven non ha caricato la dipendenza). Avviare dal pulsante Run dell'IDE. Citazione: originale «Talk is cheap. Show me the code.», traduzione nostra. Collegamento con la lezione sulle RPC: questa classe è l'implementazione, lo skeleton lo crea Metro.</aside>
+</section>
+
+<section class="slide" data-es="7, 9">
+  <div class="head"><p class="kicker">Dal Java al WSDL</p><h2>Ogni pezzo della classe Java diventa un pezzo del contratto</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1.1fr 1fr">
+    <table class="data compact">
+      <tr><th>Nel codice Java</th><th>Nel WSDL</th></tr>
+      <tr><td>pacchetto <code>it.scuola.calc</code></td><td>targetNamespace <code>http://calc.scuola.it/</code></td></tr>
+      <tr><td>classe <code>Calcolatrice</code></td><td>portType Calcolatrice</td></tr>
+      <tr><td><code>serviceName</code></td><td>service CalcolatriceService</td></tr>
+      <tr><td>metodo <code>somma</code></td><td>operation somma, messaggi somma e sommaResponse</td></tr>
+      <tr><td><code>@WebParam(name = "a") int</code></td><td>elemento a di tipo xs:int</td></tr>
+      <tr><td>valore restituito</td><td>elemento return</td></tr>
+    </table>
+    <div class="col">
+      <div class="card">
+        <p class="tag">Un contratto che nessuno controlla</p>
+        <p class="small">Mandi la busta di somma <b>senza</b> l'elemento <code>a</code>. Il servizio risponde <b>200</b> con <code>&lt;return&gt;22&lt;/return&gt;</code>: il parametro mancante diventa 0, il valore di default di un int.</p>
+        <p class="small">Di norma il framework <b>non valida</b> i messaggi rispetto allo schema. Se un dato è obbligatorio, il codice del servizio deve controllarlo e lanciare un'eccezione.</p>
+      </div>
+      <div class="callout hl small">Se rinomini il pacchetto Java cambia il namespace, e i client già scritti ricevono un Fault. Nei servizi veri lo si fissa: <code>@WebService(targetNamespace = …)</code>.</div>
+    </div>
+  </div>
+  <aside class="notes">Il namespace è il nome del pacchetto letto al contrario. Ogni coppia si verifica nel WSDL aperto nel browser (e nello schema ?xsd=1 per i tipi). L'elemento della risposta si chiama return per default; si cambia con @WebResult(name = "risultato"). Il caso del parametro mancante è verificato con jaxws-rt 4.0.3. Metro ha un'estensione, l'annotazione @SchemaValidation (pacchetto com.sun.xml.ws.developer), che attiva la validazione: con lei la stessa richiesta riceve un Fault Client. È specifica di Metro, non dello standard. Lezione da trarne: un contratto c'è, ma non sempre viene fatto rispettare; i test devono provare anche le richieste sbagliate.</aside>
+</section>
+
+<section class="slide" data-es="15">
+  <div class="head"><p class="kicker">Il client</p><h2>wsimport legge il WSDL e genera lo stub: il client chiama metodi Java, senza vedere XML</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1fr 1.1fr">
+    <div class="col">
+      <pre class="code" style="font-size:18px;line-height:1.4;padding:14px 20px"><span class="c">&lt;!-- pom.xml del client: jaxws-maven-plugin --&gt;</span>
+<span class="k">&lt;goal&gt;</span>wsimport<span class="k">&lt;/goal&gt;</span>
+<span class="k">&lt;wsdlUrl&gt;</span>http://localhost:8080/calc?wsdl<span class="k">&lt;/wsdlUrl&gt;</span>
+<span class="k">&lt;packageName&gt;</span>it.scuola.client.gen<span class="k">&lt;/packageName&gt;</span></pre>
+      <table class="data compact">
+        <tr><th>wsimport genera</th><th>A che cosa serve</th></tr>
+        <tr><td><code>Calcolatrice</code></td><td>l'interfaccia con somma e dividi</td></tr>
+        <tr><td><code>CalcolatriceService</code></td><td>la «fabbrica» che crea lo stub</td></tr>
+        <tr><td><code>Somma</code>, <code>SommaResponse</code>…</td><td>le classi dei messaggi</td></tr>
+      </table>
+    </div>
+    <div class="col">
+      <pre class="code" style="font-size:19px;line-height:1.42;padding:14px 20px">Calcolatrice calc =
+    <span class="k">new</span> CalcolatriceService().getCalcolatricePort();
+System.out.println(<span class="s">"20 + 22 = "</span> + calc.somma(20, 22));
+<span class="k">try</span> {
+  System.out.println(calc.dividi(1, 0));
+} <span class="k">catch</span> (jakarta.xml.ws.soap.<span class="hl">SOAPFaultException</span> e) {
+  System.out.println(<span class="s">"Fault dal server: "</span> + e.getMessage());
+}</pre>
+      <pre class="code" style="font-size:18px;line-height:1.4;padding:12px 20px"><span class="c">// output</span>
+20 + 22 = 42
+Fault dal server: Client received SOAP Fault from server:
+Divisione per zero …</pre>
+      <div class="callout small">È l'RPC della lezione 1 dell'unità: lo stub è generato dal <b>contratto</b>, non dal codice del servizio.</div>
+    </div>
+  </div>
+  <aside class="notes">Il client è un secondo progetto Maven (calc-client) con la stessa dipendenza jaxws-rt e il plugin com.sun.xml.ws:jaxws-maven-plugin 4.0.3 con il goal wsimport; si genera con mvn compile, a servizio acceso. Le classi finiscono in target/generated-sources/wsimport. Output verificato. getCalcolatricePort viene dal nome della port nel WSDL. SOAPFaultException è una RuntimeException: il compilatore non obbliga a gestirla, a differenza di RemoteException in RMI. A servizio spento la creazione di CalcolatriceService fallisce già, perché il proxy rilegge il WSDL dall'URL; si evita salvando il WSDL in un file (wsdlFiles invece di wsdlUrls).</aside>
+</section>
+
+<section class="slide" data-es="16">
+  <div class="head"><p class="kicker">Bilancio</p><h2>SOAP conviene quando contano un contratto rigido e la sicurezza; per app e siti si sceglie REST</h2></div>
+  <div class="g stretch" style="--c:2">
+    <div class="card soft"><p class="tag">Punti di forza</p><ul class="points small"><li>contratto formale e tipizzato: il WSDL</li><li>client generati in automatico, in molti linguaggi</li><li>sicurezza sul messaggio, non solo sul canale (WS-Security)</li><li>se il contratto cambia, il client generato non compila: l'errore si vede subito</li></ul></div>
+    <div class="card soft"><p class="tag">Punti deboli</p><ul class="points small"><li>messaggi XML lunghi e lenti da elaborare</li><li>tante specifiche e strumenti pesanti</li><li>tutto in POST: niente cache HTTP</li><li>scomodo da usare dal browser e dalle app</li></ul></div>
+  </div>
+  <div class="g" style="--c:2;grid-template-columns:1fr 1fr">
+    <div class="callout hl small"><b>All'esame:</b> SOAP è una scelta difendibile per integrare sistemi tra aziende o con la PA, dove contano contratto e sicurezza. Per un'app web o mobile si preferisce REST con JSON.</div>
+    <p class="nota-ai">Un WSDL descrive le operazioni a un generatore di codice; un server MCP descrive i suoi strumenti a un agente AI, in JSON Schema. Stessa idea, lettore diverso: il codice che un agente scrive da un contratto va sempre provato con chiamate vere.</p>
+  </div>
+  <aside class="notes">Molte aziende hanno servizi SOAP scritti vent'anni fa: gli assistenti AI aiutano a leggere WSDL lunghi e a scrivere client e test, ma il contratto resta la fonte di verità. In MCP ogni strumento ha un nome, una descrizione in linguaggio naturale e un inputSchema in JSON Schema: la descrizione conta più che in un WSDL, perché è ciò che il modello legge per scegliere. Una soluzione frequente per collegare un agente a un vecchio servizio SOAP è un piccolo server MCP che, dietro, usa il client generato da wsimport. Con REST il problema del contratto si risolve con OpenAPI, che vedremo nella prossima lezione.</aside>
+</section>
+
+<section class="slide" data-es="12">
+  <div class="head"><p class="kicker">Attenzione</p><h2>Gli errori più comuni nelle verifiche su SOAP e WSDL</h2></div>
+  <div class="errori">
+    <div class="no">«Envelope, Header e Body sono tutti obbligatori.»</div>
+    <div class="si">Envelope e Body sì; l'Header è facoltativo.</div>
+    <div class="no">«Il Fault sta accanto al Body.»</div>
+    <div class="si">Il Fault sta dentro il Body, e solo quando c'è un errore.</div>
+    <div class="no">«Per leggere si usa GET, per scrivere POST.»</div>
+    <div class="si">In SOAP ogni operazione è una POST verso lo stesso URL.</div>
+    <div class="no">«Il prefisso deve essere soap: o soapenv:.»</div>
+    <div class="si">Il prefisso è libero: conta il namespace a cui è legato.</div>
+    <div class="no">«Le operazioni sono nel service.»</div>
+    <div class="si">Le operazioni sono nel portType; nel service c'è l'indirizzo.</div>
+    <div class="no">Usare <code>javax.jws</code> con Java 21.</div>
+    <div class="si"><code>jakarta.jws</code>, con la dipendenza jaxws-rt in Maven.</div>
+  </div>
+  <aside class="notes">Ripasso prima della verifica: coprire la colonna destra e far correggere ad alta voce. Gli errori 4 e 5 sono quelli che bloccano davvero nei laboratori: una busta con il namespace sbagliato riceve un Fault «Cannot find dispatch method», e chi cerca le operazioni nel service non le trova.</aside>
+</section>
+
+<section class="slide dark" data-es="17">
+  <div class="head"><p class="kicker">Riepilogo</p><h2>Che cosa portiamo a casa</h2></div>
+  <div class="g" style="--c:2">
+    <div class="col">
+      <ul class="points">
+        <li>SOAP: un documento XML in una busta, sempre in POST</li>
+        <li>Envelope e Body obbligatori, Header facoltativo, Fault dentro il Body</li>
+        <li>Fault Client o Server, con HTTP 500; 1.1 con text/xml, 1.2 con application/soap+xml</li>
+        <li>WSDL: types, message, portType (che cosa), binding (come), service (dove)</li>
+        <li>Java: jaxws-rt, @WebService, Endpoint.publish; il WSDL si genera da solo</li>
+        <li>wsimport genera lo stub dal WSDL; un Fault arriva come SOAPFaultException</li>
+      </ul>
+      <div class="callout hl small"><b>In verifica:</b> sai indicare in un WSDL operazioni e indirizzo, e scrivere la busta di una richiesta con il namespace giusto.</div>
+    </div>
+    <dl class="glossario">
+      <dt>Envelope</dt><dd>la radice di ogni messaggio SOAP</dd>
+      <dt>Header</dt><dd>informazioni per l'infrastruttura, facoltativo</dd>
+      <dt>Body</dt><dd>operazione e parametri, o il Fault</dd>
+      <dt>Fault</dt><dd>descrizione di un errore: codice e messaggio</dd>
+      <dt>Namespace</dt><dd>URI che identifica un vocabolario XML</dd>
+      <dt>WSDL</dt><dd>contratto XML di un servizio SOAP</dd>
+      <dt>portType</dt><dd>l'elenco delle operazioni nel WSDL</dd>
+      <dt>Endpoint</dt><dd>indirizzo a cui risponde il servizio</dd>
+      <dt>wsimport</dt><dd>genera il client Java da un WSDL</dd>
+    </dl>
+  </div>
+  <aside class="notes">Prossima lezione: Web service REST in Java. REST usa HTTP in modo opposto a SOAP: il metodo dice che cosa fare, l'URL dice su quale risorsa, il codice di stato dice com'è andata. Gli esercizi sono nel file a parte: quiz, puzzle, una busta da correggere e una da scrivere, domande da verifica, tre laboratori (server SOAP senza librerie, servizio con Maven, client con wsimport) e un compito di realtà sulla biblioteca di classe.</aside>
+</section>
+
+<script src="percorso.js"></script>
+</body>
+</html>

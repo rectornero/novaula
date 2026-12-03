@@ -1,0 +1,386 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Esercizi · Usare e testare un servizio REST: JSP, curl, Postman, JavaScript · Novaula</title>
+<link rel="stylesheet" href="percorso.css">
+</head>
+<body data-accent="rosa" data-lezione="tpsi5-rest-client.html">
+
+<section class="slide dark">
+  <div class="head"><p class="kicker">Esercizi · Usare e testare un servizio REST</p><h2>Prima ripassa, poi allenati, poi mettiti alla prova</h2></div>
+  <p class="small" style="color:var(--night-muted)">Livelli: <b style="color:#7fe0b0">Base</b> ricordare e riconoscere · <b style="color:#9cbcff">Intermedio</b> applicare a un caso · <b style="color:#ffb98a">Avanzato</b> costruire da soli. Laboratori e compito di realtà si consegnano su Google Classroom.</p>
+  <ol class="indice-es" data-auto></ol>
+  <aside class="notes">Ordine consigliato: 1 a inizio lezione; 2-3 con il client Java e il laboratorio 15; 4-5 con la JSP e il laboratorio 16; 6-8 con i test e il laboratorio 17; 9-11 con fetch e CORS e il laboratorio 18; 12-13 come esercitazione in classe; 14 come prova scritta breve; 19 come compito di realtà; 20 a fine lezione. Gli esercizi 1-12 e 20 si correggono da soli. Per tutti i laboratori serve BiblioServer acceso sulla porta 8000.</aside>
+</section>
+
+<section class="slide" data-rif="2">
+  <p class="liv" data-l="1">Base · Ripasso della lezione precedente</p>
+  <h2>Ripasso: BiblioAPI e i suoi codici</h2>
+  <div class="g" style="--c:3">
+    <div class="poll" data-id="tpsi5-rest-client-rip1" data-tipo="quiz" data-risposta="B">
+      <p class="q" style="font-size:26px">Un POST crea il libro 4. Che codice risponde il server?</p>
+      <ol><li>200</li><li>201</li><li>204</li><li>409</li></ol>
+      <p class="why">201 Created, con l'header Location: /api/libri/4.</p>
+    </div>
+    <div class="poll" data-id="tpsi5-rest-client-rip2" data-tipo="quiz" data-risposta="C">
+      <p class="q" style="font-size:26px">Per eliminare il libro 7, quale richiesta?</p>
+      <ol><li>GET /libri/7</li><li>DELETE /libri</li><li>DELETE /libri/7</li><li>POST /libri/7</li></ol>
+      <p class="why">Nell'URI il nome della risorsa (/libri/7), nel metodo il verbo (DELETE). Risponde 204.</p>
+    </div>
+    <div class="poll" data-id="tpsi5-rest-client-rip3" data-tipo="quiz" data-risposta="D">
+      <p class="q" style="font-size:26px">PATCH su /api/libri, che non lo prevede: che codice?</p>
+      <ol><li>400</li><li>404</li><li>500</li><li>405</li></ol>
+      <p class="why">405 Method Not Allowed: la risorsa esiste, ma non accetta quel metodo.</p>
+    </div>
+  </div>
+  <aside class="notes">Ripasso distanziato della lezione su REST in Java: sono proprio i codici che oggi i client e i test devono saper riconoscere.</aside>
+</section>
+
+<section class="slide" data-rif="3">
+  <p class="liv" data-l="1">Base · Abbina</p>
+  <h2>Abbina ogni pezzo del client Java al suo compito</h2>
+  <dl class="puzzle-abbina" data-id="tpsi5-rest-client-pezzi">
+    <dt>HttpClient</dt><dd>Si crea una volta e si riusa: gestisce le connessioni</dd>
+    <dt>HttpRequest</dt><dd>URI, metodo, header e corpo; non cambia dopo build()</dd>
+    <dt>BodyPublishers.ofString</dt><dd>Trasforma una stringa nel corpo della richiesta</dd>
+    <dt>BodyHandlers.ofString</dt><dd>Dice come leggere il corpo della risposta</dd>
+    <dt>sendAsync</dt><dd>Restituisce subito un CompletableFuture, senza aspettare</dd>
+  </dl>
+  <aside class="notes">sendAsync non è nelle slide: si capisce per esclusione, ed è l'equivalente Java di fetch, che restituisce una Promise.</aside>
+</section>
+
+<section class="slide" data-rif="4">
+  <p class="liv" data-l="1">Base · Quiz a trabocchetto</p>
+  <h2>Il server è spento. Che cosa succede a client.send(get, …)?</h2>
+  <div class="poll" data-id="tpsi5-rest-client-spento" data-tipo="quiz" data-risposta="B">
+    <ol><li>Restituisce una risposta con codice 404</li><li>Lancia una ConnectException: non c'è nessun codice di stato</li><li>Restituisce una risposta con codice 503</li><li>Restituisce null</li></ol>
+    <p class="why">Un codice di stato lo manda solo un server che risponde. Se nessuno ascolta sulla porta, la connessione viene rifiutata e HttpClient lancia un'eccezione.</p>
+  </div>
+  <aside class="notes">Il tranello è la C: «servizio non disponibile» suona giusto, ma qualcuno deve dirlo. Se davanti al server ci fosse un gateway acceso, il client riceverebbe davvero 502 o 503 dal gateway. Provato con JDK 21: a server spento compare java.net.ConnectException.</aside>
+</section>
+
+<section class="slide" data-rif="6">
+  <p class="liv" data-l="1">Base · Metti in ordine</p>
+  <h2>Il browser chiede libri.jsp: metti in ordine</h2>
+  <ol class="puzzle-ordina" data-id="tpsi5-rest-client-jsp">
+    <li>Il browser invia GET /biblio/libri.jsp a Tomcat</li>
+    <li>Tomcat traduce e compila la JSP in una servlet, se è la prima volta</li>
+    <li>La servlet invia GET /api/libri a BiblioAPI</li>
+    <li>BiblioAPI risponde 200 con l'array JSON</li>
+    <li>La servlet scrive le righe della tabella con l'escape</li>
+    <li>Tomcat risponde al browser 200 con l'HTML</li>
+  </ol>
+  <aside class="notes">Far disegnare lo stesso percorso come diagramma di sequenza, con le porte 8080 e 8000: è una richiesta tipica delle prove di progetto.</aside>
+</section>
+
+<section class="slide" data-rif="6">
+  <p class="liv" data-l="2">Intermedio · Quiz</p>
+  <h2>Qualcuno aggiunge un libro con titolo &lt;script&gt;alert(1)&lt;/script&gt;. La JSP senza html()…</h2>
+  <div class="poll" data-id="tpsi5-rest-client-xss" data-tipo="quiz" data-risposta="D">
+    <ol><li>Mostra il titolo così com'è, come testo</li><li>Dà un errore di compilazione</li><li>Non fa niente: il JSON non può contenere tag</li><li>Manda lo script al browser, che lo esegue</li></ol>
+    <p class="why">È un Cross-Site Scripting: la JSP copia il dato nell'HTML e il browser di chiunque apra la pagina esegue lo script. L'escape trasforma &lt; in &amp;lt; e il titolo torna testo innocuo.</p>
+  </div>
+  <aside class="notes">La C è il tranello: una stringa JSON può contenere qualsiasi carattere, tag compresi. Si prova solo sul proprio server locale, mai su sistemi altrui.</aside>
+</section>
+
+<section class="slide" data-rif="8">
+  <p class="liv" data-l="1">Base · Abbina</p>
+  <h2>Abbina ogni opzione di curl a ciò che fa</h2>
+  <dl class="puzzle-abbina" data-id="tpsi5-rest-client-curl">
+    <dt>-i</dt><dd>Mostra anche riga di stato e header della risposta</dd>
+    <dt>-v</dt><dd>Mostra tutto lo scambio: richiesta inviata e risposta</dd>
+    <dt>-X DELETE</dt><dd>Sceglie il metodo HTTP</dd>
+    <dt>-H "Accept: …"</dt><dd>Aggiunge un header alla richiesta</dd>
+    <dt>-d @libro.json</dt><dd>Invia come corpo il contenuto di un file</dd>
+    <dt>-w "%{http_code}"</dt><dd>Stampa il codice di stato alla fine</dd>
+  </dl>
+  <aside class="notes">Nello script del laboratorio 17 si usano anche -s (silenzioso) e -o NUL (butta via il corpo; su Linux -o /dev/null).</aside>
+</section>
+
+<section class="slide" data-rif="8">
+  <p class="liv" data-l="2">Intermedio · Quiz a trabocchetto</p>
+  <h2>curl con -d @libro.json ma senza -X e senza -H: che cosa parte verso BiblioAPI?</h2>
+  <div class="poll" data-id="tpsi5-rest-client-curld" data-tipo="quiz" data-risposta="C">
+    <ol><li>Una GET con il file nella query string</li><li>Un POST con Content-Type application/json</li><li>Un POST con Content-Type application/x-www-form-urlencoded</li><li>Un errore: senza -X curl non sa che metodo usare</li></ol>
+    <p class="why">Con -d curl passa da solo a POST, ma dichiara il corpo come dati di un modulo HTML. Il nostro server non controlla il tipo e risponde 201; un'API più severa risponderebbe 415.</p>
+  </div>
+  <aside class="notes">Verificato con curl -v: compare «&gt; Content-Type: application/x-www-form-urlencoded». La B è il tranello: curl non guarda l'estensione del file. Un test che passa con curl può fallire con un client vero, o il contrario.</aside>
+</section>
+
+<section class="slide" data-rif="9">
+  <p class="liv" data-l="2">Intermedio · Metti in ordine</p>
+  <h2>Metti in ordine la collezione, perché si possa rieseguire all'infinito</h2>
+  <ol class="puzzle-ordina" data-id="tpsi5-rest-client-catena">
+    <li>POST /libri e salva l'id ricevuto</li>
+    <li>GET /libri/{{id}}: il libro esiste e ha il titolo inviato</li>
+    <li>PUT /libri/{{id}} con l'anno cambiato</li>
+    <li>GET /libri/{{id}}: l'anno è quello nuovo</li>
+    <li>DELETE /libri/{{id}}: 204</li>
+    <li>GET /libri/{{id}}: 404</li>
+  </ol>
+  <aside class="notes">Crea, leggi, modifica, rileggi, cancella, verifica: alla fine il server è com'era all'inizio. Errore tipico: scrivere l'id 4 a mano; alla seconda esecuzione il POST crea il 5 e i test successivi falliscono, o peggio passano su un altro libro.</aside>
+</section>
+
+<section class="slide" data-rif="11">
+  <p class="liv" data-l="1">Base · Quiz a trabocchetto</p>
+  <h2>fetch su /api/libri/9999, che risponde 404. Che cosa succede alla Promise?</h2>
+  <div class="poll" data-id="tpsi5-rest-client-fetch404" data-tipo="quiz" data-risposta="C">
+    <ol><li>Viene rifiutata e si finisce nel catch</li><li>Resta in attesa per sempre</li><li>Si risolve: r.ok è falso e r.status vale 404</li><li>Si risolve con null</li></ol>
+    <p class="why">Per fetch un 404 è una risposta riuscita: il server ha risposto. La Promise viene rifiutata solo per errori di rete, o quando il CORS blocca la risposta. Per questo si controlla sempre r.ok.</p>
+  </div>
+  <aside class="notes">È lo stesso comportamento di HttpClient in Java. La A è la più scelta, anche perché la libreria axios rifiuta invece la Promise per i codici fuori da 2xx.</aside>
+</section>
+
+<section class="slide" data-rif="13">
+  <p class="liv" data-l="2">Intermedio · Dividi in categorie</p>
+  <h2>La pagina è su http://localhost:5500. Stessa origine o un'altra?</h2>
+  <div class="puzzle-categorie" data-id="tpsi5-rest-client-origini">
+    <div class="cat"><h4>Stessa origine</h4><ul><li>http://localhost:5500/api/libri</li><li>http://localhost:5500/libri.html</li><li>http://localhost:5500/img/logo.png</li></ul></div>
+    <div class="cat"><h4>Un'altra origine</h4><ul><li>http://localhost:8000/api/libri</li><li>https://localhost:5500/api/libri</li><li>http://127.0.0.1:5500/api/libri</li></ul></div>
+  </div>
+  <aside class="notes">Conta solo schema + host + porta, non il percorso. Il caso 127.0.0.1 sorprende sempre: per il browser è un host diverso da localhost.</aside>
+</section>
+
+<section class="slide" data-rif="14">
+  <p class="liv" data-l="2">Intermedio · Metti in ordine</p>
+  <h2>Un POST con JSON da un'altra origine: metti in ordine</h2>
+  <ol class="puzzle-ordina" data-id="tpsi5-rest-client-preflight">
+    <li>Lo script chiama fetch con POST e Content-Type application/json</li>
+    <li>Il browser invia prima una richiesta OPTIONS con l'header Origin</li>
+    <li>Il server risponde 204 con gli header Access-Control-Allow-*</li>
+    <li>Il browser controlla che origine, metodo e header siano ammessi</li>
+    <li>Il browser invia il vero POST con il JSON</li>
+    <li>Il server risponde 201 e il browser passa la risposta allo script</li>
+  </ol>
+  <aside class="notes">Nella scheda Rete degli strumenti per sviluppatori si vedono entrambe le richieste, OPTIONS e POST. Una GET semplice invece parte subito, senza preflight.</aside>
+</section>
+
+<section class="slide" data-rif="10">
+  <p class="liv" data-l="2">Intermedio · Esempio da completare</p>
+  <h2>Scrivi i codici attesi per i test della bacheca degli annunci</h2>
+  <div class="g" style="--c:2;grid-template-columns:1fr 1.3fr">
+    <div class="col">
+      <p class="small">L'API della bacheca della scuola ha <code>/api/annunci</code> e <code>/api/annunci/{id}</code>, con GET, POST e DELETE. Un annuncio ha titolo e testo, entrambi obbligatori. Usa lo stesso metodo dell'esempio del bar.</p>
+      <pre class="code" style="font-size:20px;line-height:1.45">{"titolo":"Uscita didattica",
+ "testo":"Partenza alle 8"}</pre>
+    </div>
+    <div class="puzzle-completa">
+      <p>1. GET /api/annunci → <span class="blank" data-risposta="200" style="--w:5ch"></span></p>
+      <p>2. POST /api/annunci con titolo e testo → <span class="blank" data-risposta="201" style="--w:5ch"></span></p>
+      <p>3. POST /api/annunci senza testo → <span class="blank" data-risposta="400" style="--w:5ch"></span></p>
+      <p>4. GET /api/annunci/abc → <span class="blank" data-risposta="400" style="--w:5ch"></span></p>
+      <p>5. DELETE dell'annuncio creato al punto 2 → <span class="blank" data-risposta="204" style="--w:5ch"></span></p>
+      <p>6. GET dello stesso annuncio, subito dopo → <span class="blank" data-risposta="404" style="--w:5ch"></span></p>
+      <p>7. PATCH /api/annunci → <span class="blank" data-risposta="405" style="--w:5ch"></span></p>
+    </div>
+  </div>
+  <aside class="notes">I casi 3, 4, 6 e 7 sono negativi: uno per ogni codice d'errore del contratto. Estensione: quale caso servirebbe se la bacheca rifiutasse due annunci con lo stesso titolo? Un POST ripetuto, con atteso 409.</aside>
+</section>
+
+<section class="slide" data-rif="12">
+  <p class="liv" data-l="2">Intermedio · Trova l'errore</p>
+  <h2>Questa funzione ha tre errori: trovali</h2>
+  <div class="g" style="--c:2;grid-template-columns:1.2fr 1fr">
+    <pre class="code" style="font-size:21px;line-height:1.5">async function carica() {
+  const r = await fetch("http://localhost:8000/api/libri");
+  const libri = r.json();
+  for (const l of libri) {
+    ul.innerHTML += `&lt;li&gt;${l.titolo}&lt;/li&gt;`;
+  }
+}</pre>
+    <div class="col">
+      <p class="small">Pensa a che cosa succede se il server risponde 500, a che cosa contiene davvero <code>libri</code>, e a un titolo pieno di tag.</p>
+      <details class="soluzione"><summary>Soluzione</summary>1) Manca il controllo <code>if (!r.ok) throw new Error("HTTP " + r.status)</code>: con un errore, la funzione prova a leggere il JSON d'errore come se fosse l'elenco. 2) <code>r.json()</code> è asincrona: senza <code>await</code>, <code>libri</code> è una Promise e il <code>for</code> si blocca con un TypeError. 3) <code>innerHTML</code> con dati esterni apre la porta al Cross-Site Scripting: si crea un <code>li</code> e si usa <code>textContent</code>.</details>
+    </div>
+  </div>
+  <aside class="notes">Errori 1 e 3 sono quelli che si trovano più spesso anche nel codice generato dagli assistenti AI. Per l'errore 2 il messaggio di Chromium è «TypeError: libri is not iterable».</aside>
+</section>
+
+<section class="slide" data-rif="15">
+  <p class="liv" data-l="2">Intermedio · Domande da verifica</p>
+  <h2>Rispondi in 3-4 righe, poi confronta con la soluzione</h2>
+  <div class="g" style="--c:2">
+    <div class="col">
+      <p class="small"><b>1.</b> In un client HTTP, che differenza c'è tra un errore HTTP e un errore di rete?</p>
+      <details class="soluzione"><summary>Soluzione</summary>Un errore HTTP (4xx, 5xx) è una risposta: il server ha risposto, il client legge il codice con statusCode() o r.ok. Un errore di rete (server spento, timeout) non ha codice: in Java è un'eccezione come ConnectException, in JavaScript la Promise di fetch viene rifiutata.</details>
+      <p class="small"><b>2.</b> Che cosa fa Tomcat con una JSP alla prima richiesta? Che cosa riceve il browser?</p>
+      <details class="soluzione"><summary>Soluzione</summary>La traduce in una servlet, cioè una classe Java, e la compila; poi la esegue a ogni richiesta. Il browser riceve solo l'HTML prodotto, mai il codice Java.</details>
+      <p class="small"><b>3.</b> Perché i dati di un'API vanno «escapati» prima di finire in una pagina?</p>
+      <details class="soluzione"><summary>Soluzione</summary>Perché possono contenere tag o script. Copiati nell'HTML, il browser li eseguirebbe: è il Cross-Site Scripting. Nella JSP si sostituiscono &lt; &gt; &amp; e le virgolette; nel browser si usa textContent.</details>
+    </div>
+    <div class="col">
+      <p class="small"><b>4.</b> Che cos'è un caso di test negativo? Fai due esempi per BiblioAPI.</p>
+      <details class="soluzione"><summary>Soluzione</summary>Una richiesta sbagliata con il risultato d'errore atteso, scritto prima. Esempi: GET /api/libri/9999 → 404; POST senza anno → 400; PATCH /api/libri → 405.</details>
+      <p class="small"><b>5.</b> Spiega la same-origin policy e il CORS. Perché curl funziona anche senza CORS?</p>
+      <details class="soluzione"><summary>Soluzione</summary>Il browser lascia leggere a una pagina solo le risposte della sua origine (schema, host, porta). Con il CORS il server dichiara, con header come Access-Control-Allow-Origin, quali altre origini possono leggerle. È una regola dei browser: curl e Java non la applicano.</details>
+      <p class="small"><b>6.</b> Perché la chiave di un'API a pagamento non va nel JavaScript di una pagina?</p>
+      <details class="soluzione"><summary>Soluzione</summary>Tutto il JavaScript di una pagina è leggibile da chiunque la apra. La chiave verrebbe copiata e usata a nostre spese. La pagina chiama un nostro server, che aggiunge la chiave presa da una variabile d'ambiente.</details>
+    </div>
+  </div>
+  <aside class="notes">Come prova scritta: 30 minuti, 6 domande da 1,5 punti più 1 punto per il lessico. Alla 5 vale di più chi aggiunge che il CORS protegge l'utente e non il server.</aside>
+</section>
+
+<section class="slide lab" data-rif="4">
+  <p class="lab-tag">Al computer <span class="time">· 40 minuti</span></p>
+  <p class="liv" data-l="3">Avanzato · Laboratorio</p>
+  <h2>Un client Java di BiblioAPI che non crolla</h2>
+  <div class="cols-2">
+    <pre class="code" style="font-size:17px;line-height:1.42;padding:14px 18px;align-self:start"><span class="c">// dopo il POST, nel try: rileggi il libro creato</span>
+String location = c.headers().firstValue(<span class="s">"Location"</span>)
+                   .orElse(<span class="s">"-"</span>);
+HttpResponse&lt;String&gt; nuovo = client.send(
+    HttpRequest.newBuilder(
+        URI.create(BASE).<span class="hl">resolve(location)</span>).build(),
+    HttpResponse.BodyHandlers.ofString());
+System.out.println(nuovo.body());
+
+<span class="c">// una richiesta che va male</span>
+HttpResponse&lt;String&gt; e = client.send(
+    HttpRequest.newBuilder(URI.create(BASE + <span class="s">"/9"</span>)).build(),
+    HttpResponse.BodyHandlers.ofString());
+<span class="k">if</span> (e.statusCode() &gt;= 400)
+  System.out.println(<span class="s">"Errore "</span> + e.statusCode() + <span class="s">": "</span> + e.body());</pre>
+    <div class="stack">
+      <ol class="steps small">
+        <li>Con BiblioServer acceso, crea in un'altra cartella <b>ClientBiblio.java</b> con il codice della slide 3 ed eseguilo con <code>java ClientBiblio.java</code>.</li>
+        <li>Aggiungi il POST della slide 4. Metti dentro lo stesso <code>try</code> anche la GET iniziale e il codice qui a fianco.</li>
+        <li>Esegui due volte. Poi spegni il server (Ctrl+C) e riesegui.</li>
+        <li>Copia i tre output in <b>client.txt</b>, con una riga di spiegazione ciascuno.</li>
+      </ol>
+      <div class="check"><b>Controllo:</b> «Stato: 200» e i tre titoli; poi <code>201 /api/libri/4</code>, il JSON di Lessico famigliare e <code>Errore 404: {"errore":"libro non trovato"}</code>. La seconda volta: <code>/api/libri/5</code>. A server spento: «BiblioAPI non raggiungibile: il server è acceso?», senza stack trace.</div>
+    </div>
+  </div>
+  <aside class="notes">Output verificati con JDK 21. resolve serve perché Location contiene un percorso relativo (/api/libri/4): lo combina con schema, host e porta di BASE. La GET iniziale va dentro il try, altrimenti a server spento l'eccezione arriva da lì e il catch non la intercetta. Se le lettere accentate escono male: chcp 65001 nella console, oppure java -Dstdout.encoding=UTF-8 ClientBiblio.java. Chi finisce prima: un menu da console con Scanner (1 elenco, 2 cerca per id, 3 aggiungi, 4 elimina).</aside>
+</section>
+
+<section class="slide lab" data-rif="6">
+  <p class="lab-tag">Al computer <span class="time">· 40 minuti</span></p>
+  <p class="liv" data-l="3">Avanzato · Laboratorio</p>
+  <h2>BiblioAPI in una pagina web, con Tomcat e una JSP</h2>
+  <div class="cols-2">
+    <div class="stack">
+      <ol class="steps small">
+        <li>Estrai lo zip di <b>Apache Tomcat 10.1</b> nella cartella indicata dal docente, per esempio <code>C:\tomcat</code>.</li>
+        <li>Crea la cartella <code>webapps\biblio</code> e dentro <b>libri.jsp</b>: il codice della slide 6, dentro <code>&lt;!doctype html&gt;&lt;html&gt;&lt;body&gt;</code> … <code>&lt;/body&gt;&lt;/html&gt;</code>.</li>
+        <li>Avvia Tomcat con <code>bin\startup.bat</code>, con BiblioServer acceso sulla porta 8000. Apri <code>http://localhost:8080/biblio/libri.jsp</code>.</li>
+        <li>Con curl aggiungi un libro con titolo <code>&lt;b&gt;Prova&lt;/b&gt;</code> e ricarica la pagina. Guarda anche «Visualizza sorgente».</li>
+      </ol>
+      <pre class="code" style="font-size:17px;line-height:1.42;padding:12px 18px"><span class="c">titolo.json</span>
+{"titolo":"&lt;b&gt;Prova&lt;/b&gt;","autore":"Test","anno":2026}</pre>
+    </div>
+    <div class="check"><b>Controllo:</b> una tabella con i tre libri e in fondo «Risposta dell'API: 200». Il libro nuovo appare con il testo <code>&lt;b&gt;Prova&lt;/b&gt;</code> scritto per intero, non in grassetto: l'escape funziona. Nel sorgente c'è <code>&amp;lt;b&amp;gt;Prova&amp;lt;/b&amp;gt;</code> e nessuna traccia del Java.</div>
+  </div>
+  <aside class="notes">Verificato con Tomcat 10.1 e BiblioServer. Tomcat richiede la variabile JAVA_HOME che punta al JDK: set JAVA_HOME=C:\Program Files\Java\jdk-21 nel Prompt prima di startup.bat. Si spegne con bin\shutdown.bat. Se la porta 8080 è occupata, si cambia in conf\server.xml (Connector port). Se BiblioServer è spento, la pagina mostra un errore 500 con una ConnectException: miglioria con try/catch nello scriptlet e un messaggio gentile. Comando curl: curl -i -X POST -H "Content-Type: application/json" -d @titolo.json http://localhost:8000/api/libri. Se Tomcat non è disponibile in laboratorio: ClientHtml.java fa la stessa GET e scrive con Files.writeString un file libri.html con la tabella, usando la stessa funzione html(); aprendolo nel browser si vede lo stesso risultato, e il rendering resta «lato server», nel programma Java.</aside>
+</section>
+
+<section class="slide lab" data-rif="9">
+  <p class="lab-tag">Al computer <span class="time">· 45 minuti</span></p>
+  <p class="liv" data-l="3">Avanzato · Laboratorio</p>
+  <h2>Mettere alla prova BiblioAPI: uno script curl e una collezione</h2>
+  <div class="cols-2">
+    <pre class="code" style="font-size:16px;line-height:1.4;padding:14px 18px;align-self:start"><span class="c">@echo off
+rem test-api.bat: in un file .bat il % si scrive %%</span>
+set B=http://localhost:8000/api/libri
+curl -s -o NUL -w "GET elenco      %%{http_code}\n" %B%
+curl -s -o NUL -w "POST nuovo      %%{http_code}\n" ^
+  -X POST -H "Content-Type: application/json" -d @libro.json %B%
+curl -s -o NUL -w "GET 4           %%{http_code}\n" %B%/4
+curl -s -o NUL -w "DELETE 4        %%{http_code}\n" -X DELETE %B%/4
+curl -s -o NUL -w "GET 4 di nuovo  %%{http_code}\n" %B%/4
+curl -s -o NUL -w "POST senza dati %%{http_code}\n" -X POST -d "{}" %B%
+curl -s -o NUL -w "PATCH elenco    %%{http_code}\n" -X PATCH %B%</pre>
+    <div class="stack">
+      <ol class="steps small">
+        <li>Salva <b>test-api.bat</b> accanto a libro.json. Riavvia il server ed esegui lo script. Aggiungi due casi negativi della slide 7.</li>
+        <li>In <b>Bruno</b> (o Postman) crea la collezione BiblioAPI e un ambiente con <code>base = http://localhost:8000/api</code>.</li>
+        <li>Aggiungi in ordine le richieste dell'esercizio 8, ognuna con un test sul codice; il POST salva <code>id</code>.</li>
+        <li>Avvia il Runner due volte di fila ed esporta la collezione.</li>
+      </ol>
+      <div class="check"><b>Controllo:</b> lo script, a server appena avviato, stampa 200, 201, 200, 204, 404, 400, 405. La collezione: sei richieste verdi, anche alla seconda esecuzione.</div>
+    </div>
+  </div>
+  <aside class="notes">Codici verificati contro BiblioServer; i test della slide 9 sono verificati con bru run (Bruno) e con Newman (Postman). Il ^ a fine riga continua il comando nel Prompt dei comandi. Su Linux e macOS: -o /dev/null, e in uno script .sh il % non va raddoppiato. Lo script dipende dall'id 4, quindi va eseguito a server appena riavviato: è proprio il limite che la collezione con {{id}} risolve. Se alla seconda esecuzione del Runner qualcosa fallisce, un test usa un id scritto a mano. In Bruno l'esportazione è la cartella della collezione in zip; in Postman Collection v2.1 in JSON. Bruno non chiede account; con Postman, per salvare collezioni serve l'accesso: niente account personali degli studenti, si usa quello indicato dalla scuola o Bruno.</aside>
+</section>
+
+<section class="slide lab" data-rif="14">
+  <p class="lab-tag">Al computer <span class="time">· 50 minuti</span></p>
+  <p class="liv" data-l="3">Avanzato · Laboratorio</p>
+  <h2>La biblioteca nel browser: leggi, aggiungi, elimina</h2>
+  <div class="cols-2">
+    <pre class="code" style="font-size:16px;line-height:1.4;padding:14px 18px"><span class="c">&lt;!-- nel body di libri.html --&gt;</span>
+&lt;ul id="elenco"&gt;&lt;/ul&gt;
+&lt;form id="nuovo"&gt;&lt;input name="titolo"&gt; &lt;input name="autore"&gt;
+  &lt;input name="anno" type="number"&gt; &lt;button&gt;Aggiungi&lt;/button&gt;&lt;/form&gt;
+&lt;p id="msg"&gt;&lt;/p&gt;
+
+<span class="c">// nello script, dopo carica()</span>
+document.getElementById(<span class="s">"nuovo"</span>).onsubmit = <span class="k">async</span> (e) =&gt; {
+  e.preventDefault();
+  <span class="k">const</span> d = <span class="k">new</span> FormData(e.target);
+  <span class="k">const</span> r = <span class="k">await</span> fetch(BASE, {
+    method: <span class="s">"POST"</span>,
+    headers: { <span class="s">"Content-Type"</span>: <span class="s">"application/json"</span> },
+    body: JSON.stringify({ titolo: d.get(<span class="s">"titolo"</span>),
+      autore: d.get(<span class="s">"autore"</span>), anno: Number(d.get(<span class="s">"anno"</span>)) })
+  });
+  msg.textContent = r.ok ? <span class="s">"Aggiunto: "</span> + r.headers.get(<span class="s">"Location"</span>)
+                         : <span class="s">"Errore "</span> + r.status;
+  carica();
+};</pre>
+    <div class="stack">
+      <ol class="steps small">
+        <li>Crea <b>libri.html</b> con l'HTML qui a fianco e <code>carica()</code> delle slide 11 e 12. Aprila con Live Server, BiblioServer acceso <b>così com'è</b>, e leggi la Console (F12).</li>
+        <li>Aggiungi al server <code>cors()</code> e il ramo OPTIONS della slide 14, riavvialo e ricarica.</li>
+        <li>Aggiungi il form qui a fianco e, accanto a ogni libro, un pulsante Elimina con <code>method: "DELETE"</code>.</li>
+      </ol>
+      <div class="check"><b>Controllo:</b> al passo 1 la lista resta vuota e la Console dice che la richiesta è bloccata dalla CORS policy. Dopo il passo 2 compaiono i tre libri. Aggiungendo Lessico famigliare compare «Aggiunto: /api/libri/4»; Elimina toglie il libro senza ricaricare la pagina.</div>
+    </div>
+  </div>
+  <aside class="notes">Tutto verificato con Chromium: pagina su localhost:5500 (Live Server), BiblioServer su 8000. Number() serve perché i campi di un form sono sempre stringhe: senza, il server riceverebbe "anno":"1963" e risponderebbe 400. Il pulsante: const x = document.createElement("button"); x.textContent = "Elimina"; x.onclick = async () =&gt; { await fetch(`${BASE}/${l.id}`, { method: "DELETE" }); carica(); }; li.append(x). Se compare «Aggiunto: null», manca Access-Control-Expose-Headers. Nella scheda Rete il POST e il DELETE sono preceduti da un OPTIONS. Dopo la modifica al server, rieseguire lo script e la collezione del laboratorio 17: devono dare gli stessi risultati. Senza Live Server, aprire il file con doppio clic: l'origine diventa «null», con lo stesso errore CORS al passo 1.</aside>
+</section>
+
+<section class="slide lab" data-rif="15">
+  <p class="lab-tag">Compito di realtà <span class="time">· in gruppo, 4 ore</span></p>
+  <p class="liv" data-l="4">Avanzato · Compito di realtà</p>
+  <h2>Il catalogo della biblioteca sul sito della scuola</h2>
+  <p class="small">La biblioteca vuole mostrare il catalogo sul sito della scuola e permettere ai bibliotecari di aggiungere libri. Fatte le opportune ipotesi aggiuntive, costruite la pagina sopra BiblioAPI, mettetela alla prova e documentatene le scelte.</p>
+  <div class="g" style="--c:3">
+    <div class="card soft">
+      <p class="tag">1 · Pratica: fate</p>
+      <p class="small">Una pagina web con fetch: elenco, ricerca per autore, aggiunta con un form, messaggi chiari per ogni errore (400, 404, server spento). Il server con il CORS limitato all'origine della pagina. Una collezione di test con almeno quattro casi negativi.</p>
+      <p class="tiny"><b>Rubrica (4 punti):</b> funziona 2 · errori e sicurezza 1 · collezione di test 1</p>
+    </div>
+    <div class="card soft">
+      <p class="tag">2 · Scritto: documentate</p>
+      <p class="small">Due pagine: il diagramma di sequenza di una ricerca, dal browser all'API; la tabella dei casi di test con richiesta, atteso e ottenuto; perché avete scelto fetch e non una JSP, o il contrario.</p>
+      <p class="tiny"><b>Rubrica (4 punti):</b> conoscenze 1 · analisi del caso 1 · completezza 1 · argomentazione 1</p>
+    </div>
+    <div class="card soft">
+      <p class="tag">3 · Orale: discutete</p>
+      <p class="small">5 minuti a gruppo: mostrate la pagina e il Runner dal vivo, poi rispondete a una domanda del docente su un caso limite («che cosa vede l'utente se BiblioAPI è spenta?»).</p>
+      <p class="tiny"><b>Rubrica (2 punti):</b> spiega le scelte 1 · risponde sul caso limite 1</p>
+    </div>
+  </div>
+  <aside class="notes">Soluzione di riferimento: la ricerca si può fare sul server con GET /api/libri?autore=… (getQuery nel BiblioServer) oppure filtrando l'array nel browser; la prima è più corretta se il catalogo è grande. Nel CORS al posto di * l'origine della pagina, per esempio http://localhost:5500. Elenco con textContent; il catch di carica() mostra un messaggio in pagina, non solo in Console. Caso limite: a server spento la Promise viene rifiutata e la pagina deve dirlo («Catalogo non raggiungibile, riprova più tardi»). Lo scritto segue i quattro indicatori della seconda prova dell'Esame di Stato. Nessun dato personale: niente nomi di studenti nei prestiti. Livelli: base (6), intermedio (7-8), avanzato (9-10).</aside>
+</section>
+
+<section class="slide" data-rif="17">
+  <p class="liv" data-l="1">Base · Biglietto d'uscita</p>
+  <h2>Trascina le parole prima di uscire</h2>
+  <div class="puzzle-trascina" data-id="tpsi5-rest-client-uscita" data-extra="503|innerHTML|-i">
+    <p>La classe di Java per fare richieste HTTP si chiama <span class="slot" data-risposta="HttpClient"></span>.</p>
+    <p>Se il server è spento, send lancia una <span class="slot" data-risposta="ConnectException"></span>.</p>
+    <p>Per fetch un 404 non è un errore: bisogna controllare <span class="slot" data-risposta="r.ok"></span>.</p>
+    <p>L'opzione di curl che mostra anche la richiesta inviata è <span class="slot" data-risposta="-v"></span>.</p>
+    <p>Prima di un PUT verso un'altra origine il browser invia una richiesta <span class="slot" data-risposta="OPTIONS"></span>.</p>
+    <p>Per mettere un titolo nella pagina in modo sicuro si usa <span class="slot" data-risposta="textContent"></span>.</p>
+  </div>
+  <div class="timer" data-min="3"></div>
+  <aside class="notes">Tre minuti. Distrattori: 503 (lo manda un server acceso), innerHTML (insicuro con dati esterni), -i (mostra solo la risposta).</aside>
+</section>
+
+<script src="percorso.js"></script>
+</body>
+</html>
