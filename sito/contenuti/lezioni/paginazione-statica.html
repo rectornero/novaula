@@ -16,14 +16,6 @@
 </section>
 
 <section class="slide">
-  <div class="head"><p class="kicker">Per cominciare</p><h2>Dopo la lezione sui buchi: quale idea ti convince di più?</h2></div>
-  <div class="poll" data-id="pag-idea">
-    <ol><li>Compattare la RAM più spesso</li><li>Comprare più RAM e non pensarci</li><li>Tagliare i programmi in pezzi tutti uguali</li><li>Fare tante partizioni piccole e fisse</li></ol>
-  </div>
-  <aside class="notes">Sondaggio di opinione. Riprendere ogni scelta: compattare costa tempo; più RAM rimanda il problema; partizioni piccole e fisse non bastano per un processo grande... a meno che un processo possa usare più partizioni non attaccate! È proprio l'idea della C: la paginazione.</aside>
-</section>
-
-<section class="slide">
   <div class="head"><p class="kicker">L'idea</p><h2>Pagine del processo, frame della RAM</h2></div>
   <div class="cols-2 wide-left">
     <svg viewBox="0 0 900 600" width="900" height="600" aria-label="Pagine del processo collegate ai frame della RAM">
@@ -65,8 +57,12 @@
   <div class="head"><p class="kicker">La traduzione</p><h2>Due conti e una tabella</h2></div>
   <div class="cols-2 wide-left">
     <div class="stack">
-      <div class="formula" style="font-size:44px"><small>numero di pagina e offset (spiazzamento)</small>p = logico <span class="hl">DIV</span> dim<br>d = logico <span class="hl">MOD</span> dim</div>
-      <div class="formula" style="font-size:44px"><small>indirizzo fisico</small>fisico = frame(p) × dim + d</div>
+      <ol class="steps small">
+        <li>Un libro ha 100 righe per pagina; pagine e righe si contano da 0. Dov'è la riga 250? 250 diviso 100 fa <b>2</b> con resto <b>50</b>: pagina 2, riga 50.</li>
+        <li>Con la memoria è uguale. L'indirizzo logico diviso la dimensione della pagina dà la <b>pagina</b> p; il resto è l'<b>offset</b> d, la posizione dentro la pagina.</li>
+        <li>La tabella dice in quale frame sta la pagina: si moltiplica il frame per la dimensione e si aggiunge l'offset.</li>
+      </ol>
+      <div class="formula" style="font-size:34px"><small>pagina, offset (spiazzamento) e indirizzo fisico</small>p = logico <span class="hl">DIV</span> dim · d = logico <span class="hl">MOD</span> dim<br>fisico = frame(p) × dim + d</div>
     </div>
     <div class="stack">
       <table class="data compact">
@@ -76,7 +72,7 @@
         <tr><td class="mono">2</td><td class="mono">5</td></tr>
         <tr><td class="mono">3</td><td class="mono">1</td></tr>
       </table>
-      <p class="small">La <b>tabella delle pagine</b>: una per ogni processo, la consulta la MMU.</p>
+      <p class="small">La <b>tabella delle pagine</b>: una per ogni processo, la consulta la MMU (Memory Management Unit, il circuito della CPU che traduce gli indirizzi). DIV è la divisione intera, MOD il resto.</p>
     </div>
   </div>
   <aside class="notes">DIV = divisione intera (in Java l'operatore / tra int, in Calc QUOZIENTE), MOD = resto (in Java %, in Calc RESTO). L'offset non cambia mai nella traduzione: cambia solo il numero di pagina, sostituito dal numero di frame. Il sistema operativo tiene la tabella in RAM e la MMU la consulta a ogni accesso.</aside>
@@ -168,21 +164,22 @@
     <blockquote style="font-size:48px">Sto facendo un sistema operativo (libero) (solo un hobby, non sarà grande e professionale come gnu) per cloni AT 386(486).</blockquote>
     <figcaption><b>Linus Torvalds</b>, studente all'Università di Helsinki, messaggio sul newsgroup comp.os.minix, 25 agosto 1991</figcaption>
   </figure>
-  <p>Perché proprio il 386? Fu il primo processore x86 con la <b>paginazione</b> in hardware, a pagine da 4 KB. L'idea però era nata nel 1962 a Manchester, sul computer <b>Atlas</b>.</p>
+  <p class="small muted">GNU: un progetto di sistema operativo libero. AT 386: PC con processore Intel 386. Newsgroup: un forum di Internet; Minix: un piccolo sistema operativo per studenti.</p>
+  <p>Perché proprio il 386? Fu il primo processore x86 (la famiglia di processori dei PC) con la <b>paginazione</b> in hardware, a pagine da 4 KB. L'idea però era nata nel 1962 a Manchester, sul computer <b>Atlas</b>.</p>
   <aside class="notes">Originale: "I'm doing a (free) operating system (just a hobby, won't be big and professional like gnu) for 386(486) AT clones." Traduzione nostra. Il primo Linux sfruttava la gestione della memoria del 386 (1985), che aggiungeva la paginazione alla segmentazione. Atlas (Università di Manchester e Ferranti, 1962, gruppo di Tom Kilburn) è il primo computer con memoria a pagine e memoria virtuale: pagine da 512 parole. Domanda: "oggi Linux è un hobby?" Gira su quasi tutti i server e, con Android, su miliardi di telefoni.</aside>
 </section>
 
 <section class="slide">
   <div class="head"><p class="kicker">Quanto costa?</p><h2>Anche la tabella delle pagine occupa memoria</h2></div>
   <div class="cols-2">
-    <div class="formula" style="font-size:40px"><small>indirizzi a 32 bit, pagine da 4 KB (12 bit di offset)</small>2<sup>32−12</sup> = 2<sup>20</sup> pagine<br>2<sup>20</sup> × 4 byte = <span class="hl">4 MB</span><br><small style="margin:10px 0 0">per ogni processo, se la tabella fosse un'unica lista</small></div>
     <div class="stack">
-      <ul class="points">
-        <li>Per questo si usano tabelle <b>a più livelli</b>: si crea solo la parte che serve</li>
-        <li>La <b>TLB</b> è una piccola cache dentro la MMU con le traduzioni recenti</li>
-      </ul>
-      <div class="oggi"><p class="oggi-tag">Oggi</p><p>Android 15 supporta pagine da <b>16 KB</b>, come i Mac con chip Apple: tabelle più piccole e meno lavoro per la MMU, in cambio di un po' più di frammentazione interna.</p></div>
+      <div class="formula" style="font-size:40px"><small>indirizzi a 32 bit, pagine da 4 KB (12 bit di offset)</small>2<sup>32−12</sup> = 2<sup>20</sup> pagine<br>2<sup>20</sup> × 4 byte = <span class="hl">4 MB</span><br><small style="margin:10px 0 0">per ogni processo, se la tabella fosse un'unica lista</small></div>
+      <div class="oggi"><p class="oggi-tag">Oggi</p><p>Android 15 supporta pagine da <b>16 KB</b>, come i Mac con chip Apple: tabelle più piccole e meno lavoro per la MMU, in cambio di un po' più di frammentazione interna (spazio sprecato nell'ultima pagina).</p></div>
     </div>
+    <ul class="points small">
+        <li>Come una rubrica: invece di un quaderno con una riga per ogni numero possibile, un indice per lettera e solo le pagine delle lettere usate. Sono le tabelle <b>a più livelli</b>: si crea solo la parte che serve</li>
+        <li>E i numeri che chiami spesso li sai a memoria, senza aprire la rubrica. È la <b>TLB</b> (Translation Lookaside Buffer): una piccola cache, memoria velocissima, dentro la MMU con le traduzioni recenti</li>
+      </ul>
   </div>
   <aside class="notes">2^20 = 1 048 576 righe da 4 byte = 4 MiB. Con 100 processi sarebbero 400 MB solo di tabelle: per questo x86 usa tabelle a 2 livelli (32 bit) o 4-5 livelli (64 bit). La TLB (Translation Lookaside Buffer) evita di leggere la tabella in RAM a ogni accesso: torna l'idea della gerarchia. Fonte per l'Oggi: Android Developers Blog, agosto 2024, "Adding 16 KB page size to Android"; i Mac con Apple Silicon usano pagine da 16 KB.</aside>
 </section>
@@ -236,7 +233,7 @@
   <h2>Prova il traduttore su OnlineGDB</h2>
   <div class="cols-2 wide-left">
     <ol class="steps">
-      <li>Su <b>onlinegdb.com</b> scegli <b>Java</b>, copia il programma e premi <b>Run</b>.</li>
+      <li>Su <b>onlinegdb.com</b> (esegue codice nel browser) scegli <b>Java</b>, copia il programma e premi <b>Run</b>.</li>
       <li>Prova 3000, 1500, 0 e 4096. Confronta con il foglio Calc.</li>
       <li>Cambia DIM in 4096 e prova 10940 (è 0x2ABC): ritrovi il risultato della console?</li>
       <li>Aggiungi una quinta pagina nel frame 0 e prova di nuovo 4096.</li>
@@ -251,7 +248,7 @@
   <div class="head"><p class="kicker">Intelligenza artificiale e pagine</p><h2>La stessa idea, cinquant'anni dopo, dentro i chatbot</h2></div>
   <div class="cols-2">
     <div class="stack">
-      <p>Mentre risponde, un modello linguistico tiene in memoria della GPU i calcoli già fatti su ogni conversazione.</p>
+      <p>Mentre risponde, un modello linguistico tiene nella memoria della GPU (il processore grafico, usato per l'AI) i calcoli già fatti su ogni conversazione.</p>
       <p>Riservare un blocco unico per conversazione creava frammentazione. La soluzione è stata dividere quella memoria in <b>blocchi</b> uguali, con una <b>tabella dei blocchi</b>.</p>
     </div>
     <div class="oggi"><p class="oggi-tag">Oggi</p><h3>PagedAttention</h3><p>Il nome scelto dai ricercatori di Berkeley nel 2023 (progetto vLLM) dice tutto: hanno preso la paginazione dei sistemi operativi e l'hanno applicata alla memoria delle GPU. Così un server serve più conversazioni insieme.</p></div>

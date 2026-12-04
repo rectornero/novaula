@@ -16,14 +16,6 @@
 </section>
 
 <section class="slide">
-  <div class="head"><p class="kicker">Per cominciare</p><h2>Il gioco online "lagga". Di chi è la colpa, secondo te?</h2></div>
-  <div class="poll" data-id="ping-lag">
-    <ol><li>Del Wi-Fi di casa</li><li>Del server del gioco</li><li>Del PC o della console</li><li>Del provider Internet</li></ol>
-  </div>
-  <aside class="notes">Sondaggio rompighiaccio: non c'è una risposta giusta, perché può essere ognuna delle quattro. Messaggio della lezione: per smettere di tirare a indovinare bisogna MISURARE. Chiedere a chi gioca che cosa indica il numero "ping" in alto nell'angolo dello schermo, e se lo ha mai visto salire all'improvviso.</aside>
-</section>
-
-<section class="slide">
   <div class="head"><p class="kicker">Una storia del 1983</p><h2>Un guasto, un sonar e un programma che usiamo ancora</h2></div>
   <div class="cols-2">
     <div class="stack">
@@ -33,7 +25,7 @@
     </div>
     <figure class="citazione">
       <blockquote>L'ho chiamato come il suono che fa un sonar, ispirandomi al principio dell'ecolocalizzazione.</blockquote>
-      <figcaption><b>Mike Muuss</b>, autore di ping, nella sua pagina "The Story of the PING Program"</figcaption>
+      <figcaption><b>Mike Muuss</b>, autore di ping, nella sua pagina "The Story of the PING Program". Il sonar trova gli oggetti sott'acqua ascoltando l'eco di un suono.</figcaption>
     </figure>
   </div>
   <aside class="notes">Fonte: la pagina personale di Mike Muuss "The Story of the PING Program" (sito del Ballistic Research Laboratory / Army Research Laboratory). Testo originale: "I named it after the sound that a sonar makes, inspired by the whole principle of echo-location." Traduzione nostra. Nella stessa pagina Muuss precisa che PING per lui non è un acronimo: lo scioglimento "Packet InterNet Groper" è stato inventato da altri. Muuss morì nel 2000 in un incidente stradale. Curiosità: il libro per bambini "The Story About Ping" (un'anatra sul fiume Yangtze) è finito per scherzo tra le recensioni dei sistemisti.</aside>
@@ -43,11 +35,11 @@
   <div class="head"><p class="kicker">Come funziona</p><h2>ICMP Echo: domanda e risposta</h2></div>
   <div class="flow">
     <div class="card soft"><h3>Il tuo PC</h3><p>Invia un <b>Echo Request</b> (ICMP tipo 8) con un numero di sequenza.</p></div>
-    <div class="card fill"><h3>La rete</h3><p>Ogni router abbassa il <b>TTL</b> di 1. Se arriva a 0, il pacchetto viene scartato.</p></div>
-    <div class="card soft"><h3>L'host</h3><p>Risponde con un <b>Echo Reply</b> (tipo 0) con gli stessi dati.</p></div>
+    <div class="card fill"><h3>La rete</h3><p>Ogni router abbassa il <b>TTL</b> (Time To Live, "tempo di vita") di 1. Se arriva a 0, il pacchetto viene scartato.</p></div>
+    <div class="card soft"><h3>L'host</h3><p>Il computer di destinazione risponde con un <b>Echo Reply</b> (tipo 0) con gli stessi dati.</p></div>
   </div>
   <ul class="points">
-    <li>ICMP viaggia dentro IP (numero di protocollo 1): <mark>non ha porte</mark>, non è TCP né UDP.</li>
+    <li>ICMP (Internet Control Message Protocol, i messaggi di servizio di Internet) viaggia dentro IP (numero di protocollo 1): <mark>non ha porte</mark>, non è TCP né UDP.</li>
     <li>Il tempo tra invio e risposta è il <b>RTT</b> (Round Trip Time): andata e ritorno.</li>
   </ul>
   <aside class="notes">ICMP è definito nella RFC 792 (1981). Domanda alla classe: "se ICMP non ha porte, un firewall come fa a bloccarlo?" Risposta: filtra per protocollo e per tipo di messaggio ICMP. Anticipare che traceroute sfrutta proprio il TTL e il messaggio ICMP tipo 11 (Time Exceeded) che i router mandano quando il TTL arriva a 0.</aside>
@@ -82,7 +74,7 @@ Minimo = 2ms, Massimo = 7ms, Medio = 4ms</pre>
   <h2>Tre ping, tre distanze</h2>
   <div class="cols-2 wide-left">
     <ol class="steps">
-      <li>Apri il terminale e scrivi <code>ipconfig</code> (su Linux <code>ip route</code>): trova il <b>gateway predefinito</b>.</li>
+      <li>Apri il terminale e scrivi <code>ipconfig</code> (su Linux <code>ip route</code>): trova il <b>gateway predefinito</b> (il router che porta fuori dalla rete locale).</li>
       <li>Esegui <code>ping -n 10</code> verso <code>127.0.0.1</code>, verso il gateway e verso l'indirizzo che indica il docente.</li>
       <li>Per ognuno annota minimo, medio, massimo e percentuale di persi.</li>
       <li>Prova anche a fare ping al PC del compagno.</li>
@@ -116,9 +108,9 @@ Minimo = 2ms, Massimo = 7ms, Medio = 4ms</pre>
 <section class="slide">
   <div class="head"><p class="kicker">Il ping in Java</p><h2><code>InetAddress.isReachable</code>: che cosa fa davvero</h2></div>
   <div class="cols-3">
-    <div class="card ok"><h3>Con privilegi</h3><p>Manda un vero <b>ICMP Echo Request</b>, come il comando ping.</p></div>
+    <div class="card ok"><h3>Con privilegi</h3><p>Con i permessi di amministratore manda un vero <b>ICMP Echo Request</b>, come il comando ping.</p></div>
     <div class="card soft"><h3>Senza privilegi</h3><p>Prova una <b>connessione TCP alla porta 7</b> (il vecchio servizio Echo).</p></div>
-    <div class="card bad"><h3>Con un firewall</h3><p>Può restituire <b>false</b> anche se l'host è acceso e funziona.</p></div>
+    <div class="card bad"><h3>Con un firewall</h3><p>Se un firewall (filtro del traffico) blocca le richieste, può restituire <b>false</b> anche se l'host è acceso e funziona.</p></div>
   </div>
   <div class="callout">La documentazione dice: "un'implementazione tipica usa ICMP se può ottenere il privilegio, altrimenti prova una connessione TCP sulla porta 7". Il risultato <mark>cambia con sistema operativo, permessi e firewall</mark>.</div>
   <aside class="notes">Testo originale della Javadoc di InetAddress.isReachable(int timeout): "A typical implementation will use ICMP ECHO REQUESTs if the privilege can be obtained, otherwise it will try to establish a TCP connection on port 7 (Echo) of the destination host." Su Linux il privilegio è essere root (o avere la capability CAP_NET_RAW); i JDK recenti per Windows usano le API ICMP del sistema, quindi in genere funzionano senza essere amministratore (da verificare in laboratorio con la versione installata). Dettaglio poco noto: nel tentativo TCP anche un rifiuto della connessione (RST, "connection refused") conta come raggiungibile, perché qualcuno ha risposto. La porta 7 oggi è quasi sempre chiusa o filtrata. Esiste anche la variante isReachable(NetworkInterface, ttl, timeout).</aside>
@@ -156,7 +148,7 @@ Minimo = 2ms, Massimo = 7ms, Medio = 4ms</pre>
       <li>Confronta i tempi con quelli del comando ping del primo esercizio.</li>
       <li>Scrivi in <b>confronto.txt</b> due righe: dove coincidono e dove no, e perché.</li>
     </ol>
-    <div class="check"><b>Controllo:</b> 127.0.0.1 risponde in 0-1 ms. <code>192.0.2.1</code> è un indirizzo riservato alla documentazione (RFC 5737): devi vedere "nessuna risposta" dopo circa 1 secondo per ogni tentativo.</div>
+    <div class="check"><b>Controllo:</b> 127.0.0.1 risponde in 0-1 ms. <code>192.0.2.1</code> è un indirizzo riservato alla documentazione (RFC 5737; le RFC sono i documenti ufficiali degli standard di Internet): devi vedere "nessuna risposta" dopo circa 1 secondo per ogni tentativo.</div>
   </div>
   <aside class="notes">Il lancio di un singolo file sorgente (java File.java) esiste da Java 11. Se i tempi di Java sono molto diversi da quelli del ping di sistema, chiedere perché: su Linux senza root Java sta misurando un tentativo di connessione TCP alla porta 7, non un Echo ICMP. Su alcune reti un apparato risponde al posto degli host con un RST e isReachable restituisce true anche per indirizzi inesistenti: se succede, è un ottimo spunto di discussione. 192.0.2.0/24 (TEST-NET-1) non è instradato su Internet, quindi va in timeout.</aside>
 </section>
@@ -186,7 +178,7 @@ List&lt;Double&gt; tempi = <span class="k">new</span> ArrayList&lt;&gt;();
     }
 }
 p.waitFor();</pre>
-  <div class="callout hl small">Argomenti in una <b>lista</b>, senza shell: un "host" come <code>8.8.8.8 &amp; del *.*</code> non diventa un comando. Difesa contro la <b>command injection</b>.</div>
+  <div class="callout hl small">Argomenti in una <b>lista</b>, senza shell (interprete dei comandi): un "host" come <code>8.8.8.8 &amp; del *.*</code> non diventa un comando. Difesa contro la <b>command injection</b>.</div>
   <aside class="notes">Il ping di sistema usa ICMP vero anche senza essere root (su Linux è installato con i permessi necessari), quindi misura quello che misura il comando. In cambio dipende dal sistema operativo e dalla lingua: per questo l'espressione regolare accetta time, durata e tempo e sia il punto sia la virgola. "durata&lt;1ms" viene letto come 1: va bene per il laboratorio. Collegamento con l'Unità 1: command injection è nella categoria Injection della OWASP Top 10; mai costruire un comando concatenando stringhe scritte dall'utente con cmd /c o sh -c. Il codice completo (PingSistema.java) è nel compito per casa.</aside>
 </section>
 
@@ -242,7 +234,7 @@ p.waitFor();</pre>
 <section class="slide">
   <div class="head"><p class="kicker">Perché i millisecondi contano</p><h2>Latenza: dai videogiochi all'intelligenza artificiale</h2></div>
   <div class="cols-2">
-    <div class="oggi"><p class="oggi-tag">Oggi</p><h3>Giochi e cloud gaming</h3><p>A 60 fotogrammi al secondo un fotogramma dura 16,7 ms. Nel cloud gaming il gioco gira in un data center: ogni tasto premuto fa un viaggio di andata e ritorno, quindi latenza e jitter si vedono subito sullo schermo.</p></div>
+    <div class="oggi"><p class="oggi-tag">Oggi</p><h3>Giochi e cloud gaming</h3><p>A 60 fotogrammi al secondo un fotogramma dura 16,7 ms. Nel cloud gaming il gioco gira in un data center (un grande centro di server): ogni tasto premuto fa un viaggio di andata e ritorno, quindi latenza e jitter si vedono subito sullo schermo.</p></div>
     <div class="oggi"><p class="oggi-tag">Oggi</p><h3>Assistenti AI</h3><p>Quando chiedi qualcosa a un chatbot, la domanda va al server del modello e la risposta torna in streaming. Per gli assistenti vocali conta il tempo prima della prima parola: per questo cresce l'<b>AI sul dispositivo</b>, che evita del tutto il viaggio in rete.</p></div>
   </div>
   <aside class="notes">16,7 ms = 1000/60. Messaggio: la latenza percepita è la somma di rete + elaborazione. Per un modello linguistico il tempo di elaborazione (generazione dei token) di solito pesa più della rete, ma nelle conversazioni vocali anche decine di ms in più si sentono. Gli smartphone recenti hanno una NPU che esegue modelli piccoli in locale (per esempio trascrizione e traduzione). Domanda: quale dei due casi soffre di più per il jitter? (il gioco, che manda input continui).</aside>
@@ -254,7 +246,7 @@ p.waitFor();</pre>
     <dt>Tipo 8 · Echo Request</dt><dd>"Ci sei?": lo manda il comando ping</dd>
     <dt>Tipo 0 · Echo Reply</dt><dd>"Ci sono": la risposta dell'host</dd>
     <dt>Tipo 3 · Destination Unreachable</dt><dd>Un router non sa come arrivare alla destinazione</dd>
-    <dt>Tipo 11 · Time Exceeded</dt><dd>Il TTL è arrivato a 0 lungo il percorso: lo usa traceroute</dd>
+    <dt>Tipo 11 · Time Exceeded</dt><dd>Il TTL è arrivato a 0 lungo il percorso: lo usa traceroute, il comando che mostra i router del percorso</dd>
     <dt>Richiesta scaduta</dt><dd>Non è un messaggio: è il ping che smette di aspettare</dd>
   </dl>
   <aside class="notes">La quinta coppia è il tranello: "Richiesta scaduta" (Request timed out) non arriva dalla rete, la scrive il programma quando scade il timeout. Mostrare tracert (Windows) o traceroute (Linux) verso un server: ogni riga è un router che ha mandato un Time Exceeded. Il tipo 3 ha dei codici: per esempio codice 3 = porta non raggiungibile, usato con UDP.</aside>

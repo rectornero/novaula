@@ -17,21 +17,33 @@
 </section>
 
 <section class="slide">
-  <div class="head"><p class="kicker">Per cominciare</p><h2>Quale sito ti fideresti di più a usare da loggato?</h2></div>
-  <div class="poll" data-id="xss-fiducia">
-    <ol><li>Uno con HTTPS e il lucchetto</li><li>Uno famoso, con milioni di utenti</li><li>Uno che non mostra pubblicità di terzi</li><li>Nessuno: dipende da come è scritto il codice</li></ol>
+  <div class="head"><p class="kicker">Il problema · un esempio</p><h2>Un commento che invece è un programma</h2></div>
+  <div class="cols-2 wide-left">
+    <div class="card">
+      <ol class="steps small">
+        <li>Un blog mostra i commenti dei lettori così come li hanno scritti.</li>
+        <li>Mario scrive «Bel post!»: la pagina mostra la frase. Tutto bene.</li>
+        <li>Un attaccante, al posto di una frase, scrive un pezzetto di programma: <code>&lt;script&gt;…&lt;/script&gt;</code>.</li>
+        <li>Il blog lo mette nella pagina senza cambiarlo. Il browser di chi legge non vede un commento: vede codice del blog, e lo <b>esegue</b>.</li>
+      </ol>
+    </div>
+    <div class="stack">
+      <div class="callout hl">Il <b>dato</b> scritto da un utente è diventato <b>codice</b> nella pagina di un altro sito. Si chiama <b>XSS</b>.</div>
+      <p class="small">Quel codice gira con i permessi del blog: può leggere la pagina e mandare richieste a nome di chi la sta guardando.</p>
+    </div>
   </div>
-  <aside class="notes">Il punto della lezione: HTTPS protegge il viaggio dei dati, non il contenuto della pagina. Un sito famoso con HTTPS può comunque eseguire uno script dell'attaccante nel tuo browser, con i tuoi cookie e la tua sessione: è l'XSS. Esempio storico alla slide del worm Samy (MySpace, uno dei siti più usati del 2005).</aside>
+  <aside class="notes">Far notare che il browser non ha modo di distinguere lo script del blog da quello dell'attaccante: arrivano nella stessa pagina dallo stesso server. Nella prossima slide i tre modi in cui il dato può arrivare nella pagina.</aside>
 </section>
 
 <section class="slide">
-  <div class="head"><p class="kicker">Il problema</p><h2>XSS: il dato diventa codice nella pagina</h2></div>
+  <div class="head"><p class="kicker">XSS · i tre tipi</p><h2>Tre strade per far entrare il dato nella pagina</h2></div>
+  <p class="small muted">XSS, Cross-Site Scripting: far eseguire un proprio script dentro le pagine di un altro sito.</p>
   <div class="cols-3">
     <div class="card"><h3>Riflesso</h3><p class="small">Lo script arriva nella richiesta (per esempio nell'URL) e il server lo rimanda nella pagina. Serve che la vittima apra il link.</p></div>
     <div class="card fill"><h3>Memorizzato</h3><p class="small">Lo script viene salvato nel database (un commento, un profilo) e parte per <b>chiunque</b> apra la pagina.</p></div>
-    <div class="card"><h3>DOM</h3><p class="small">Il server non c'entra: è il JavaScript della pagina a inserire un dato non fidato con <code>innerHTML</code>.</p></div>
+    <div class="card"><h3>DOM</h3><p class="small">Il server non c'entra: è il JavaScript della pagina a inserire un dato non fidato con <code>innerHTML</code> nel DOM (la pagina com'è in memoria nel browser).</p></div>
   </div>
-  <div class="callout">In tutti e tre i casi lo script gira <b>con l'origine del sito</b>: legge la pagina, invia richieste a nome dell'utente, ruba ciò che non è protetto.</div>
+  <div class="callout">In tutti e tre i casi lo script gira <b>con l'origine del sito</b> (protocollo, dominio e porta, cioè con i suoi permessi): legge la pagina, invia richieste a nome dell'utente, ruba ciò che non è protetto.</div>
   <aside class="notes">XSS = Cross-Site Scripting (la X per non confonderlo con CSS). Nella OWASP Top 10 2021 rientra in A03 Injection. "Origine" = schema + host + porta: la Same-Origin Policy impedisce a un sito di leggere i dati di un altro, ma lo script iniettato è dentro il sito, quindi la politica non lo ferma. Il memorizzato è il più grave perché non richiede di far cliccare un link a ogni vittima.</aside>
 </section>
 
@@ -39,7 +51,7 @@
   <div class="head"><p class="kicker">Una storia del 2005</p><h2>Un milione di amici in meno di un giorno</h2></div>
   <div class="cols-2 wide-left">
     <div class="stack">
-      <p>Ottobre 2005, MySpace. Samy Kamkar, 19 anni, nasconde uno script nel suo profilo. Chi lo visita aggiunge Samy agli amici, scrive "samy is my hero" sul proprio profilo e <b>copia lo script</b> anche lì.</p>
+      <p>Ottobre 2005, MySpace, il social network più usato di allora. Samy Kamkar, 19 anni, nasconde uno script nel suo profilo. Chi lo visita aggiunge Samy agli amici, scrive "samy is my hero" sul proprio profilo e <b>copia lo script</b> anche lì.</p>
       <p class="small muted">In meno di 24 ore oltre un milione di profili infetti. MySpace va offline per ripulire.</p>
     </div>
     <div class="card bad"><h3>Com'è finita</h3><p class="small">Indagine federale. Samy patteggia: tre anni di libertà vigilata, lavori socialmente utili e il divieto di usare Internet per un periodo. Oggi è un ricercatore di sicurezza noto.</p></div>
@@ -52,7 +64,7 @@
   <h2>Juice Shop: un XSS nel DOM</h2>
   <div class="cols-2 wide-left">
     <ol class="steps small">
-      <li>Avvia Juice Shop in locale come nella lezione 5 e apri <b>http://localhost:3000</b>.</li>
+      <li>Avvia Juice Shop (un negozio online pieno di falle apposta, per esercitarsi) in locale come nella lezione 5 e apri <b>http://localhost:3000</b>.</li>
       <li>Nella barra di ricerca scrivi <code>&lt;b&gt;ciao&lt;/b&gt;</code>: la parola appare in grassetto?</li>
       <li>Ora cerca: <code>&lt;iframe src="javascript:alert(`xss`)"&gt;</code></li>
       <li>In <b>xss-cognome.md</b> spiega perché il grassetto del passo 2 era già un campanello d'allarme.</li>
@@ -66,7 +78,7 @@
   <div class="head"><p class="kicker">Quiz a trabocchetto</p><h2>Il sito sostituisce "&lt;script&gt;" con una stringa vuota in ogni commento. È protetto dall'XSS?</h2></div>
   <div class="poll" data-id="xss-filtro" data-tipo="quiz" data-risposta="B">
     <ol><li>Sì: senza il tag script non si esegue JavaScript</li><li>No: ci sono molti altri modi, e il filtro stesso si aggira</li><li>Sì, ma solo se usa anche HTTPS</li><li>No, ma solo per gli utenti di browser vecchi</li></ol>
-    <p class="why">Esistono attributi come <code>onerror</code>, <code>onload</code>, link <code>javascript:</code>, SVG… E il filtro si aggira: <code>&lt;scr&lt;script&gt;ipt&gt;</code> diventa <code>&lt;script&gt;</code> dopo la sostituzione. La difesa giusta è l'escaping in output, non una lista nera in input.</p>
+    <p class="why">Esistono attributi come <code>onerror</code>, <code>onload</code>, link <code>javascript:</code>, immagini SVG che contengono script… E il filtro si aggira: <code>&lt;scr&lt;script&gt;ipt&gt;</code> diventa <code>&lt;script&gt;</code> dopo la sostituzione. La difesa giusta è l'escaping in output, non una lista nera (un elenco di cose vietate) in input.</p>
   </div>
   <aside class="notes">Esempi di vettori senza tag script: &lt;img src=x onerror=alert(1)&gt;, &lt;svg onload=alert(1)&gt;, &lt;a href="javascript:alert(1)"&gt;. Il trucco dello script annidato funziona perché il filtro fa una sola passata. È esattamente la lezione del worm Samy. La C confonde riservatezza del trasporto e sicurezza della pagina; la D è falsa, funziona sui browser moderni.</aside>
 </section>
@@ -87,7 +99,7 @@
     <ul class="points small">
       <li>Si applica <b>in output</b>, nel punto in cui il dato entra nell'HTML</li>
       <li>Il contesto conta: dentro un attributo, in JavaScript o in un URL servono regole diverse</li>
-      <li>I framework (Angular, React, i template JSP con <code>c:out</code>) lo fanno da soli: il pericolo è quando lo si spegne</li>
+      <li>I framework, cioè le librerie per costruire pagine (Angular, React, i template JSP con <code>c:out</code>), lo fanno da soli: il pericolo è quando lo si spegne</li>
       <li>Nel DOM: <code>textContent</code> al posto di <code>innerHTML</code></li>
     </ul>
   </div>
@@ -131,7 +143,7 @@
   <div class="head"><p class="kicker">Il secondo strato</p><h2>Content Security Policy: il server detta le regole al browser</h2></div>
   <pre class="code" style="font-size:26px">Content-Security-Policy: default-src 'self'; script-src 'self'; object-src 'none'</pre>
   <div class="cols-3">
-    <div class="card soft"><h3>script-src 'self'</h3><p class="small">Solo script dai file del sito. Gli script <b>inline</b> e gli <code>onclick=</code> sono bloccati.</p></div>
+    <div class="card soft"><h3>script-src 'self'</h3><p class="small">Solo script dai file del sito. Gli script <b>inline</b> (scritti dentro la pagina) e gli <code>onclick=</code> sono bloccati.</p></div>
     <div class="card soft"><h3>Nonce</h3><p class="small">Uno script inline è ammesso solo se porta il numero casuale scritto nell'header di quella risposta.</p></div>
     <div class="card soft"><h3>Report</h3><p class="small">Con <code>-Report-Only</code> la policy non blocca, ma segnala: per provarla senza rompere il sito.</p></div>
   </div>
@@ -155,6 +167,7 @@
 
 <section class="slide">
   <div class="head"><p class="kicker">Un'altra truffa del browser</p><h2>CSRF: il tuo browser firma al posto tuo</h2></div>
+  <p class="small muted">CSRF, Cross-Site Request Forgery: un altro sito fa partire una richiesta a tuo nome.</p>
   <div class="cols-2 wide-left">
     <div class="stack">
       <p>Sei loggato su <b>banca.example</b>. Apri una pagina di un altro sito che contiene:</p>
@@ -164,7 +177,7 @@
 &lt;/form&gt;
 &lt;script&gt;document.forms[0].submit()&lt;/script&gt;</pre>
     </div>
-    <div class="card bad"><h3>Che cosa succede</h3><p class="small">Il browser invia la richiesta <b>con i tuoi cookie</b>. Se la banca controlla solo la sessione, il bonifico parte. L'attaccante non legge nulla: gli basta che l'azione avvenga.</p></div>
+    <div class="card bad"><h3>Che cosa succede</h3><p class="small">Il browser invia la richiesta <b>con i tuoi cookie</b>. Se la banca controlla solo la sessione (il login ricordato dal cookie), il bonifico parte. L'attaccante non legge nulla: gli basta che l'azione avvenga.</p></div>
   </div>
   <aside class="notes">CSRF = Cross-Site Request Forgery. Differenza con l'XSS: nell'XSS lo script gira dentro il sito vittima; nel CSRF la richiesta parte da un altro sito, alla cieca. Difese: 1) cookie SameSite=Lax o Strict, che non partono con le richieste avviate da altri siti (Lax lascia passare solo la navigazione con GET); 2) token anti-CSRF casuale nel modulo, che il sito attaccante non può conoscere; 3) per le azioni importanti, una nuova conferma (password, codice MFA). Le azioni che cambiano dati non vanno mai fatte con GET. Dal 2020 Chrome tratta i cookie senza attributo SameSite come Lax: il CSRF classico è più difficile, ma non scomparso (sottodomini, siti vecchi, eccezioni).</aside>
 </section>
@@ -172,7 +185,7 @@
 <section class="slide">
   <div class="head"><p class="kicker">Quiz</p><h2>Quale difesa ferma il CSRF del bonifico, ma <u>non</u> un XSS sulla stessa banca?</h2></div>
   <div class="poll" data-id="xss-csrf" data-tipo="quiz" data-risposta="A">
-    <ol><li>Il cookie di sessione con SameSite=Strict</li><li>L'escaping dell'output in tutte le pagine</li><li>Una Content Security Policy senza 'unsafe-inline'</li><li>HTTPS con HSTS</li></ol>
+    <ol><li>Il cookie di sessione con SameSite=Strict</li><li>L'escaping dell'output in tutte le pagine</li><li>Una Content Security Policy senza 'unsafe-inline'</li><li>HTTPS con HSTS (che obbliga il browser a usare sempre HTTPS)</li></ol>
     <p class="why">SameSite impedisce che il cookie parta con una richiesta avviata da un altro sito, quindi il modulo dell'attaccante non è autenticato. Ma uno script XSS gira dentro la banca stessa: le sue richieste sono "dallo stesso sito" e il cookie parte comunque.</p>
   </div>
   <aside class="notes">B e C sono difese contro l'XSS, non contro il CSRF. D protegge il trasporto e non c'entra con nessuno dei due. Messaggio: un XSS rompe quasi tutte le difese anti-CSRF, compresi i token, perché lo script può leggere il token dalla pagina. Per questo l'XSS va eliminato per primo.</aside>
@@ -184,7 +197,7 @@
   <div class="cols-2 wide-left">
     <ol class="steps small">
       <li>Accedi con il tuo account scolastico a un servizio che usi già (per esempio Classroom).</li>
-      <li>DevTools, scheda <b>Application</b>, voce <b>Cookies</b>: guarda le colonne <b>HttpOnly</b>, <b>Secure</b> e <b>SameSite</b>.</li>
+      <li>DevTools, scheda <b>Application</b>, voce <b>Cookies</b>: guarda le colonne <b>HttpOnly</b> (il JavaScript non lo legge), <b>Secure</b> (viaggia solo su HTTPS) e <b>SameSite</b>.</li>
       <li>Fai lo stesso su Juice Shop, dopo il login.</li>
       <li>In <b>xss-cognome.md</b> confronta: quali cookie di sessione sono protetti, e da che cosa?</li>
     </ol>
@@ -206,8 +219,8 @@
 <section class="slide">
   <div class="head"><p class="kicker">Oggi</p><h2>Il browser aiuta, l'AI a volte no</h2></div>
   <div class="cols-2">
-    <div class="oggi"><p class="oggi-tag">Oggi</p><h3>Trusted Types</h3><p>Nei browser basati su Chromium una CSP può imporre <b>require-trusted-types-for 'script'</b>: allora <b>innerHTML</b> rifiuta le stringhe semplici e accetta solo valori passati da una funzione di sanificazione approvata. Il DOM XSS diventa un errore visibile in sviluppo.</p></div>
-    <div class="oggi"><p class="oggi-tag">Oggi</p><h3>Codice scritto con l'AI</h3><p>Un assistente di programmazione propone volentieri <b>innerHTML</b> o una query concatenata se il prompt non parla di sicurezza. Va rivisto come il codice di un collega: dove entra un dato dell'utente? come esce?</p></div>
+    <div class="oggi"><p class="oggi-tag">Oggi</p><h3>Trusted Types</h3><p>Nei browser basati su Chromium (Chrome, Edge) una CSP può imporre <b>require-trusted-types-for 'script'</b>: allora <b>innerHTML</b> rifiuta le stringhe semplici e accetta solo valori passati da una funzione di sanificazione (che ripulisce il codice pericoloso) approvata. Il DOM XSS diventa un errore visibile in sviluppo.</p></div>
+    <div class="oggi"><p class="oggi-tag">Oggi</p><h3>Codice scritto con l'AI</h3><p>Un assistente di programmazione propone volentieri <b>innerHTML</b> o una query concatenata (una query SQL costruita incollando il dato dell'utente) se il prompt (la richiesta scritta all'AI) non parla di sicurezza. Va rivisto come il codice di un collega: dove entra un dato dell'utente? come esce?</p></div>
   </div>
   <aside class="notes">Trusted Types è supportato da Chrome ed Edge dal 2020; altri browser lo stanno adottando. Google lo usa in molti suoi servizi proprio per eliminare il DOM XSS. Sull'AI: niente statistiche, solo la pratica. Esercizio veloce a voce: chiedere alla classe come scriverebbero un prompt che porta a codice sicuro (specificare escaping, PreparedStatement, test con input malevolo) e ricordare che la revisione resta umana. Collegare alla lezione su Claude Code già vista dalla 5G.</aside>
 </section>
@@ -216,7 +229,7 @@
   <div class="head"><p class="kicker">Sfida a squadre</p><h2>Apri il lucchetto</h2></div>
   <div class="puzzle-codice" data-risposta="2005" data-aiuto="è l'anno del worm su MySpace">
     <ul class="points">
-      <li>Il codice è l'anno in cui un worm XSS ha aggiunto un milione di amici a un ragazzo di 19 anni.</li>
+      <li>Il codice è l'anno in cui un worm XSS (uno script che si copia da solo) ha aggiunto un milione di amici a un ragazzo di 19 anni.</li>
       <li>Attenzione: avete solo tre tentativi prima dell'indizio.</li>
     </ul>
     <div class="premio"><b>Lucchetto aperto!</b> Ora scrivete in una riga perché il filtro di MySpace non è bastato, e quale difesa lo avrebbe fermato.</div>

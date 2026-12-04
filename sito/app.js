@@ -4,7 +4,7 @@
   "use strict";
 
   // Versione dell'app: ogni modifica la aumenta e la descrive in CHANGELOG.md
-  var VERSION = "3.7.4";
+  var VERSION = "3.8.0";
   var CFG = window.PIATTAFORMA_CONFIG || {};
   var DEMO = !CFG.SUPABASE_URL || !CFG.SUPABASE_ANON_KEY;
   var app = document.getElementById("app");
@@ -486,6 +486,15 @@
     return h("details", { class: "teacher" }, h("summary", { text: "Docente: aggiungi materiale" }), form);
   }
 
+  /* Libri di classe in sito/contenuti/libri (fatti con strumenti fuori dal repo, vedi CHANGELOG 3.8.0) */
+  var LIBRI = {
+    "5f": ["libro-5f", "Progetti, imprese, persone", 25],
+    "5g": ["libro-5g", "Servizi, reti, sicurezza", 22],
+    "3g": ["libro-3e", "Il web, i dati, il sistema", 22],
+    "1d": ["libro-1de", "Pensare, calcolare, programmare", 21],
+    "1e": ["libro-1de", "Pensare, calcolare, programmare", 21]
+  };
+
   /* Programma svolto */
   async function programTab(c, box) {
     box.appendChild(h("p", { class: "empty", text: "Caricamento…" }));
@@ -506,6 +515,12 @@
       });
       box.appendChild(h("div", { class: "track-switch pista-switch", role: "tablist", "aria-label": "Nuovo percorso o programma classico", style: "--cc:" + classColor(c) }, pbtns));
     }
+    // Il libro della classe (PDF di Artache): testo, eserciziario e soluzioni
+    var libro = LIBRI[c.id];
+    if (libro) box.appendChild(h("p", { class: "program-intro book-link" },
+      h("b", { text: "Il libro della classe" }), " · «" + libro[1] + "» ",
+      h("a", { class: "chip", href: "contenuti/libri/" + libro[0] + ".pdf", download: libro[0] + ".pdf", title: "Scarica il libro in PDF", text: "Scarica il PDF" }),
+      h("span", { class: "muted", text: " Testo, eserciziario e soluzioni, circa " + libro[2] + " MB." })));
     if (teacher) box.appendChild(topicForm(c, mats, null, topics, pista));
     if (!topics.length) { box.appendChild(h("p", { class: "empty", text: "Il programma di questa classe non è ancora stato pubblicato." })); return; }
     var done = topics.filter(function (t) { return t.done !== false; }).length;

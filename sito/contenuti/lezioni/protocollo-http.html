@@ -11,17 +11,9 @@
 <section class="slide cover">
   <p class="kicker">Unità 2 · Progettare e utilizzare web service · Lezione 5</p>
   <h1>I web service<br>e il protocollo HTTP</h1>
-  <p class="lead">Ogni web service, SOAP o REST, viaggia dentro HTTP. Oggi apriamo la busta e leggiamo riga per riga che cosa si dicono client e server.</p>
+  <p class="lead">Ogni web service (un programma che offre dati e funzioni ad altri programmi via rete), SOAP o REST, viaggia dentro HTTP. Oggi apriamo la busta e leggiamo riga per riga che cosa si dicono client e server.</p>
   <p class="meta"><span class="chip">5G TPSI</span><span>Richieste, risposte, metodi, codici di stato, header, MIME</span></p>
   <aside class="notes">Obiettivi: leggere e scrivere una richiesta e una risposta HTTP/1.1; conoscere i metodi e le proprietà safe e idempotente; classificare i codici di stato e scegliere quello giusto; usare gli header principali e i tipi MIME; osservare il traffico con DevTools e curl; scrivere un piccolo server Java che risponde con codici e header corretti. Durata indicativa: 3 ore. Prerequisiti: HTTP di base da Sistemi e reti, lezione 4. Riferimento normativo: RFC 9110 (semantica di HTTP, 2022).</aside>
-</section>
-
-<section class="slide">
-  <div class="head"><p class="kicker">Per cominciare</p><h2>Quale di questi codici di errore hai visto con i tuoi occhi?</h2></div>
-  <div class="poll" data-id="http-visti">
-    <ol><li>404</li><li>403</li><li>500</li><li>503</li><li>429</li></ol>
-  </div>
-  <aside class="notes">Sondaggio di riscaldamento. Quasi tutti hanno visto il 404; il 503 si vede quando un sito è sovraccarico (biglietti dei concerti, iscrizioni), il 429 quando si fanno troppe richieste (per esempio con un'app di AI o un'API). Chiedere a chi ha visto il 403 in quale situazione. Alla fine della lezione saranno in grado di dire chi ha sbagliato in ciascun caso: il client (4xx) o il server (5xx).</aside>
 </section>
 
 <section class="slide">
@@ -34,7 +26,7 @@
     <div class="card soft"><h3>1991</h3><p class="small">HTTP/0.9: una sola riga, <code>GET /pagina</code>, e torna l'HTML.</p></div>
     <div class="card soft"><h3>1996-97</h3><p class="small">HTTP/1.0 e 1.1: header, codici di stato, metodi, <code>Host</code>.</p></div>
     <div class="card soft"><h3>2015</h3><p class="small">HTTP/2: binario, più richieste insieme sulla stessa connessione.</p></div>
-    <div class="card soft"><h3>2022</h3><p class="small">HTTP/3: viaggia su QUIC, sopra UDP invece che TCP.</p></div>
+    <div class="card soft"><h3>2022</h3><p class="small">HTTP/3: viaggia su QUIC (nuovo protocollo di trasporto, più rapido ad aprire la connessione), sopra UDP invece che TCP.</p></div>
   </div>
   <aside class="notes">Originale: "The power of the Web is in its universality. Access by everyone regardless of disability is an essential aspect." (comunicato del W3C, 22 ottobre 1997). Traduzione nostra della prima frase; la seconda tornerà nell'Unità 5 sull'accessibilità. Universalità vale anche per i programmi: qualunque client che parli HTTP può usare qualunque servizio. Riferimenti: HTTP/1.0 è la RFC 1945 (1996), HTTP/1.1 la RFC 2068 (1997) poi 2616 (1999), oggi RFC 9110 e 9112 (2022); HTTP/2 RFC 7540 (2015); HTTP/3 RFC 9114 (2022). Il significato di metodi, codici e header è lo stesso in tutte le versioni: cambia solo il modo di trasportarli. Per questo studiamo il formato testuale di HTTP/1.1, che curl e DevTools mostrano.</aside>
 </section>
@@ -77,7 +69,7 @@
     <tr><td class="mono">DELETE</td><td>Cancellare</td><td>Di solito no</td><td>No</td><td>Sì</td></tr>
     <tr><td class="mono">OPTIONS</td><td>Chiedere che cosa è permesso</td><td>No</td><td>Sì</td><td>Sì</td></tr>
   </table>
-  <p class="small"><b>Sicuro</b>: non modifica lo stato del server. <b>Idempotente</b>: ripetuto più volte, lascia il server come una volta sola. È quello che serve per <b>riprovare</b> (lezione 2).</p>
+  <p class="small"><b>Sicuro</b>: non modifica lo stato del server, come guardare il saldo del conto. <b>Idempotente</b>: ripetuto più volte, lascia il server come una volta sola. Il pulsante dell'ascensore premuto 5 volte chiama l'ascensore una volta (idempotente); «Aggiungi al carrello» premuto 5 volte mette 5 pezzi (non idempotente, come POST). È quello che serve per <b>riprovare</b> (lezione 2).</p>
   <aside class="notes">Definizioni della RFC 9110. Sicuro implica idempotente, non il contrario. Un GET che cancella dati (link "elimina" fatto con GET) è un grave errore: i crawler dei motori di ricerca e le anteprime dei link seguono i GET da soli. PATCH non è idempotente per definizione (dipende dal contenuto: "aggiungi 1 al contatore" non lo è). Browser e proxy riprovano automaticamente solo le richieste idempotenti, ed è per questo che il browser chiede "Vuoi inviare di nuovo il modulo?" quando ricarichi dopo un POST. Questi metodi saranno il centro delle lezioni REST.</aside>
 </section>
 
@@ -94,11 +86,11 @@
   <div class="head"><p class="kicker">I codici di stato</p><h2>Cinque famiglie, una regola: la prima cifra</h2></div>
   <div class="cols-4">
     <div class="card ok"><p class="num">2xx</p><h3>Successo</h3><p class="small"><b>200</b> OK · <b>201</b> Created · <b>204</b> No Content</p></div>
-    <div class="card soft"><p class="num">3xx</p><h3>Vai altrove</h3><p class="small"><b>301</b> spostata per sempre · <b>302</b> temporaneamente · <b>304</b> Not Modified, usa la cache</p></div>
+    <div class="card soft"><p class="num">3xx</p><h3>Vai altrove</h3><p class="small"><b>301</b> spostata per sempre · <b>302</b> temporaneamente · <b>304</b> Not Modified, usa la cache (la copia già salvata)</p></div>
     <div class="card bad"><p class="num">4xx</p><h3>Errore del client</h3><p class="small"><b>400</b> richiesta malformata · <b>401</b> chi sei? · <b>403</b> non puoi · <b>404</b> non c'è · <b>405</b> metodo no · <b>429</b> troppe</p></div>
-    <div class="card night"><p class="num" style="color:#fff">5xx</p><h3>Errore del server</h3><p class="small"><b>500</b> errore interno · <b>502</b> il gateway non riceve risposta valida · <b>503</b> non disponibile</p></div>
+    <div class="card night"><p class="num" style="color:#fff">5xx</p><h3>Errore del server</h3><p class="small"><b>500</b> errore interno · <b>502</b> il gateway (server intermedio) non riceve risposta valida · <b>503</b> non disponibile</p></div>
   </div>
-  <p class="small muted">La famiglia 1xx (informazioni, per esempio <b>101</b> Switching Protocols per i WebSocket) si vede raramente.</p>
+  <p class="small muted">La famiglia 1xx (informazioni, per esempio <b>101</b> Switching Protocols per i WebSocket, canali sempre aperti nei due sensi) si vede raramente.</p>
   <aside class="notes">Regola pratica per un client: 2xx procedi, 3xx segui la Location, 4xx non riprovare uguale (correggi la richiesta), 5xx puoi riprovare più tardi se l'operazione è idempotente. 429 è un caso speciale: puoi riprovare, ma dopo il tempo indicato dall'header Retry-After. Curiosità: 418 "I'm a teapot" nasce da uno scherzo del primo aprile 1998 (RFC 2324, protocollo per controllare le caffettiere); non è un codice HTTP standard, ma molti server lo riconoscono. Il 101 si rivedrà nell'Unità 3 con i WebSocket.</aside>
 </section>
 
@@ -131,7 +123,7 @@
       <tr><th>Nella richiesta</th><th>A che cosa serve</th></tr>
       <tr><td class="mono">Host</td><td>Quale sito, sullo stesso server</td></tr>
       <tr><td class="mono">Accept</td><td>Che formati accetto</td></tr>
-      <tr><td class="mono">Authorization</td><td>Chi sono: token, credenziali</td></tr>
+      <tr><td class="mono">Authorization</td><td>Chi sono: token (codice d'accesso), credenziali</td></tr>
       <tr><td class="mono">User-Agent</td><td>Quale programma chiede</td></tr>
       <tr><td class="mono">Cookie</td><td>Dati ricordati per questo sito</td></tr>
     </table>
@@ -154,7 +146,7 @@
     <table class="data compact">
       <tr><th>Tipo MIME</th><th>Contenuto</th></tr>
       <tr><td class="mono">text/html; charset=utf-8</td><td>Pagina web</td></tr>
-      <tr><td class="mono">application/json</td><td>Dati JSON di un'API</td></tr>
+      <tr><td class="mono">application/json</td><td>Dati JSON di un'API (servizio usato da altri programmi)</td></tr>
       <tr><td class="mono">application/xml, text/xml</td><td>Dati XML, SOAP 1.1</td></tr>
       <tr><td class="mono">application/soap+xml</td><td>Messaggi SOAP 1.2</td></tr>
       <tr><td class="mono">image/png, image/jpeg</td><td>Immagini</td></tr>
@@ -175,14 +167,14 @@
   <h2>HTTP dal vivo con i DevTools</h2>
   <div class="cols-2 wide-left">
     <ol class="steps small">
-      <li>Apri <b>it.wikipedia.org</b>, premi F12, scheda <b>Network</b>, ricarica.</li>
+      <li>Apri <b>it.wikipedia.org</b>, premi F12 (DevTools, gli strumenti per sviluppatori), scheda <b>Network</b>, ricarica.</li>
       <li>Clicca la prima richiesta (il documento). In <b>Headers</b> annota metodo, codice di stato, versione del protocollo e Content-Type.</li>
       <li>Trova un file CSS, uno JavaScript e un'immagine: che Content-Type hanno?</li>
       <li>Ricarica <b>senza</b> svuotare la cache: cerca un <b>304</b> o la dicitura "memory cache"/"disk cache".</li>
       <li>Nella barra degli indirizzi scrivi <code>http://it.wikipedia.org</code> (senza s): che codice vedi come prima richiesta?</li>
       <li>Annota tutto in <b>http-devtools-cognome.txt</b>.</li>
     </ol>
-    <div class="check"><b>Controllo:</b> documento <b>GET</b>, <b>200</b>, <code>text/html; charset=utf-8</code>; CSS <code>text/css</code>, JS <code>text/javascript</code> o <code>application/javascript</code>. Con http:// trovi un redirect <b>3xx</b> con Location verso https://. Il protocollo è spesso h2 o h3.</div>
+    <div class="check"><b>Controllo:</b> documento <b>GET</b>, <b>200</b>, <code>text/html; charset=utf-8</code>; CSS <code>text/css</code>, JS <code>text/javascript</code> o <code>application/javascript</code>. Con http:// trovi un redirect <b>3xx</b> con Location verso https://. Il protocollo è spesso h2 o h3 (HTTP/2 o HTTP/3).</div>
   </div>
   <aside class="notes">Per vedere la colonna del protocollo: tasto destro sulle intestazioni della tabella, Protocol. Molti browser con HTTPS-First o HSTS non fanno nemmeno la richiesta in chiaro e mostrano un redirect interno (307 Internal Redirect in Chrome): è corretto, va spiegato. HSTS è un header (Strict-Transport-Security) con cui il sito chiede al browser di usare sempre HTTPS. I nomi degli header in h2 e h3 compaiono in minuscolo. Se la rete della scuola usa un proxy con ispezione TLS, alcuni dettagli cambiano: altra occasione per parlare della fallacia "la topologia non cambia".</aside>
 </section>
@@ -197,7 +189,7 @@ curl -i https://it.wikipedia.org/wiki/Pagina_che_non_esiste_5G -o NUL -w "%{http
 curl -I -H "Accept-Language: en" https://www.wikipedia.org</pre>
     <div class="cols-2 wide-left">
       <ol class="steps small">
-        <li>Esegui i comandi nel Prompt dei comandi (PowerShell: <code>curl.exe</code>). Con <code>-v</code> le righe con <b>&gt;</b> sono la richiesta, quelle con <b>&lt;</b> la risposta.</li>
+        <li>curl è un programma che invia richieste HTTP da riga di comando. Esegui i comandi nel Prompt dei comandi (PowerShell: <code>curl.exe</code>). Con <code>-v</code> le righe con <b>&gt;</b> sono la richiesta, quelle con <b>&lt;</b> la risposta.</li>
         <li>Per ogni comando annota la prima riga della risposta e due header che ti sembrano utili.</li>
         <li>Spiega in una frase che cosa fanno <code>-v</code>, <code>-I</code>, <code>-i</code>, <code>-H</code>.</li>
         <li>Salva in <b>http-curl-cognome.txt</b>.</li>
@@ -248,7 +240,7 @@ srv.start();</pre>
   <div class="head"><p class="kicker">Oggi</p><h2>HTTP sotto le app di intelligenza artificiale</h2></div>
   <div class="cols-2">
     <div class="oggi"><p class="oggi-tag">Oggi</p><h3>Il testo che compare un pezzo alla volta</h3><p>Quando una chat AI scrive la risposta parola per parola, spesso il server usa i <b>Server-Sent Events</b>: una sola risposta HTTP con <b>Content-Type: text/event-stream</b> che resta aperta e invia un evento per ogni pezzo di testo generato.</p></div>
-    <div class="oggi"><p class="oggi-tag">Oggi</p><h3>429 e Retry-After</h3><p>Le API dei modelli linguistici limitano richieste e token al minuto. Chi supera il limite riceve <b>429 Too Many Requests</b>, spesso con l'header <b>Retry-After</b>. Un client ben scritto aspetta e riprova con backoff, come il programma della lezione 1.</p></div>
+    <div class="oggi"><p class="oggi-tag">Oggi</p><h3>429 e Retry-After</h3><p>Le API dei modelli linguistici (le AI che generano testo) limitano richieste e token (pezzi di parola) al minuto. Chi supera il limite riceve <b>429 Too Many Requests</b>, spesso con l'header <b>Retry-After</b>. Un client ben scritto aspetta e riprova con backoff (attese sempre più lunghe), come il programma della lezione 1.</p></div>
   </div>
   <aside class="notes">SSE è uno standard del W3C/WHATWG (EventSource nel browser). Il formato è testuale: righe "event: ..." e "data: ..." separate da una riga vuota. Le API di OpenAI e Anthropic usano SSE per lo streaming quando si chiede stream: true. Esempio di codice non standard: l'API di Anthropic documenta anche un codice 529 "overloaded" per i momenti di sovraccarico; non fa parte della RFC 9110, ed è un buon esempio del fatto che i codici sono una convenzione e il client deve gestire anche quelli che non conosce, trattandoli secondo la loro famiglia (5xx).</aside>
 </section>

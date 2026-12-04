@@ -24,22 +24,14 @@
 </section>
 
 <section class="slide">
-  <div class="head"><p class="kicker">Per cominciare</p><h2>Tocchi un link di YouTube in una chat. Dove si apre?</h2></div>
-  <div class="poll" data-id="int-link">
-    <ol><li>Nel browser</li><li>Dentro la chat stessa</li><li>Nell'app di YouTube</li><li>Il telefono mi chiede quale app usare</li></ol>
-  </div>
-  <aside class="notes">Tutte le risposte sono possibili, dipende dalle app installate e dalle scelte fatte in passato: è proprio il comportamento degli Intent impliciti e dei filtri (e degli App Link verificati, che associano un dominio a un'app). L'app della chat non sa quale app aprirà il link: chiede al sistema "qualcuno sa aprire questo indirizzo?". Lo rivedremo dopo l'Intent esplicito.</aside>
-</section>
-
-<section class="slide">
   <div class="head"><p class="kicker">L'idea</p><h2>Le Activity si parlano con messaggi</h2></div>
   <figure class="citazione">
     <blockquote style="font-size:48px">Mi dispiace di aver coniato tanto tempo fa il termine "oggetti" […]. La grande idea è lo scambio di messaggi.</blockquote>
-    <figcaption><b>Alan Kay</b>, messaggio alla mailing list di Squeak, 1998</figcaption>
+    <figcaption><b>Alan Kay</b>, messaggio alla mailing list di Squeak (un ambiente di programmazione a oggetti), 1998</figcaption>
   </figure>
   <div class="cols-2">
-    <div class="card fill"><h3>Intent esplicito</h3><p class="small">Dice <b>quale</b> Activity aprire: <code style="background:rgba(255,255,255,.2)">RisultatoActivity::class.java</code>. Si usa dentro la propria app.</p></div>
-    <div class="card"><h3>Intent implicito</h3><p class="small">Dice <b>che cosa</b> fare: "condividi questo testo", "apri questo indirizzo". Il sistema cerca le app adatte.</p></div>
+    <div class="card fill"><h3>Intent esplicito</h3><p class="small">Dice <b>quale</b> Activity aprire: <code style="background:rgba(255,255,255,.2)">RisultatoActivity::class.java</code>. Si usa dentro la propria app. Come dire: "chiama Marco".</p></div>
+    <div class="card"><h3>Intent implicito</h3><p class="small">Dice <b>che cosa</b> fare: "condividi questo testo", "apri questo indirizzo". Il sistema cerca le app adatte. Come dire: "chiamami un taxi", uno qualsiasi.</p></div>
   </div>
   <aside class="notes">Traduzione nostra da "I'm sorry that I long ago coined the term 'objects' for this topic because it gets many people to focus on the lesser idea. The big idea is 'messaging'." (mailing list Squeak, ottobre 1998). È la stessa persona citata nella lezione 4. Gli Intent sono un'applicazione molto concreta di questa idea: l'Activity mittente non crea l'oggetto della destinataria, consegna un messaggio al sistema (ActivityManager, via Binder: lezione 2), che decide se e come avviarla.</aside>
 </section>
@@ -50,14 +42,14 @@
     <div class="stack">
       <ul class="points small">
         <li>Tasto destro sul package, <b>New</b>, <b>Activity</b>, il modello con le View (di solito <b>Empty Views Activity</b>).</li>
-        <li>Nome <b>RisultatoActivity</b>: Android Studio crea <code>RisultatoActivity.kt</code>, <code>activity_risultato.xml</code> e la voce nel manifest.</li>
+        <li>Nome <b>RisultatoActivity</b>: Android Studio crea <code>RisultatoActivity.kt</code>, <code>activity_risultato.xml</code> e la voce nel manifest (AndroidManifest.xml, dove si dichiarano le Activity).</li>
       </ul>
 <pre class="code" style="font-size:25px"><span class="c">&lt;!-- AndroidManifest.xml --&gt;</span>
 &lt;<span class="k">activity</span>
     android:name=<span class="s">".RisultatoActivity"</span>
     android:exported=<span class="s">"false"</span> /&gt;</pre>
     </div>
-    <div class="card soft"><h3>Perché exported false?</h3><p class="small">Questa schermata la apre solo QuizTPSI. Con <code>false</code> nessun'altra app può avviarla: meno superficie di attacco.</p></div>
+    <div class="card soft"><h3>Perché exported false?</h3><p class="small">Questa schermata la apre solo QuizTPSI. Con <code>false</code> nessun'altra app può avviarla: meno superficie di attacco, cioè meno porte da cui un attaccante può entrare.</p></div>
   </div>
   <aside class="notes">Se si crea la classe Kotlin a mano (New, Kotlin Class) la voce nel manifest non viene aggiunta: è l'errore della slide successiva. La seconda Activity non ha intent-filter MAIN/LAUNCHER: non deve avere un'icona nel menu delle app. Anche il nuovo layout ha un contenitore con id main e il codice degli insets: lasciarli.</aside>
 </section>
@@ -126,7 +118,7 @@ findViewById&lt;TextView&gt;(R.id.tvEsito).text =
   <h2>Passa il punteggio alla seconda schermata</h2>
   <div class="cols-2 wide-left">
     <ol class="steps">
-      <li>In RisultatoActivity aggiungi il <code>companion object</code> con le due costanti.</li>
+      <li>In RisultatoActivity aggiungi il <code>companion object</code> (il blocco Kotlin per i membri statici) con le due costanti.</li>
       <li>In onCreate leggi gli extra e scrivi l'esito in tvEsito.</li>
       <li>In MainActivity, all'ultimo Avanti, sostituisci il Toast con l'Intent della slide.</li>
       <li>Subito dopo <code>startActivity</code> azzera <code>indice</code> e <code>punti</code> e chiama <code>mostraDomanda()</code>.</li>
@@ -198,7 +190,7 @@ startActivity(
         Toast.LENGTH_SHORT).show()
 }</pre>
   </div>
-  <div class="callout small">Il sistema confronta <b>azione</b>, <b>tipo MIME</b> e <b>dati</b> dell'Intent con gli <code>intent-filter</code> dichiarati da tutte le app installate.</div>
+  <div class="callout small">Il sistema confronta <b>azione</b>, <b>tipo MIME</b> (l'etichetta del tipo di dato, per esempio <code>text/plain</code>) e <b>dati</b> dell'Intent con gli <code>intent-filter</code> dichiarati da tutte le app installate.</div>
   <aside class="notes">createChooser mostra sempre il selettore di sistema, anche se l'utente ha un'app predefinita. Il tipo MIME è lo stesso concetto visto con HTTP nell'Unità 2 (Content-Type). Da Android 11 un'app non vede le altre app installate se non le dichiara in &lt;queries&gt;: per questo è più semplice provare startActivity e gestire ActivityNotFoundException che controllare prima con resolveActivity. Al posto di Uri.parse si può usare l'estensione Kotlin "https://…".toUri() della libreria core-ktx.</aside>
 </section>
 
@@ -234,7 +226,7 @@ startActivity(
   <div class="head"><p class="kicker">Gli Intent oggi</p><h2>Messaggi tra app: potenti e da proteggere</h2></div>
   <div class="cols-2">
     <div class="oggi"><p class="oggi-tag">Oggi</p><h3>Sicurezza degli Intent</h3><p>Un'Activity con <b>exported="true"</b> può essere avviata da qualunque app, con gli extra che vuole: vanno <b>controllati</b> come l'input di un form web. Inoltrare a occhi chiusi un Intent ricevuto (intent redirection) è una vulnerabilità nota.</p></div>
-    <div class="oggi"><p class="oggi-tag">Oggi</p><h3>Agenti AI che usano le app</h3><p>Gli assistenti AI sui telefoni iniziano ad agire dentro le app. Con le <b>App Functions</b> di Android un'app dichiara funzioni, come "crea una nota", che un agente può chiamare: un'idea vicina agli Intent impliciti e al Model Context Protocol.</p></div>
+    <div class="oggi"><p class="oggi-tag">Oggi</p><h3>Agenti AI che usano le app</h3><p>Gli assistenti AI sui telefoni iniziano ad agire dentro le app. Con le <b>App Functions</b> di Android un'app dichiara funzioni, come "crea una nota", che un agente può chiamare: un'idea vicina agli Intent impliciti e al Model Context Protocol (MCP, lo standard con cui un assistente AI usa strumenti esterni).</p></div>
   </div>
   <div class="card soft"><p><b>All'esame</b> In una prova di progetto puoi descrivere un'app con un <b>diagramma di navigazione</b>: un riquadro per schermata, una freccia per ogni Intent, con i dati passati scritti sulla freccia.</p></div>
   <aside class="notes">Da Android 12 bisogna dichiarare exported per ogni componente con intent-filter, proprio per evitare esportazioni involontarie; sempre da Android 12 i PendingIntent devono dichiarare se sono mutabili (FLAG_IMMUTABLE o FLAG_MUTABLE). Il rischio di intent redirection è descritto nelle linee guida di sicurezza di Android e ha riguardato app reali molto diffuse. App Functions: introdotte da Google con Android 16 in forma sperimentale; verificarne lo stato attuale prima di approfondire. MCP è uno dei temi "Oggi" del corso: un protocollo con cui un modello AI scopre e chiama strumenti esterni; la somiglianza con gli Intent sta nel dichiarare capacità che altri possono invocare.</aside>

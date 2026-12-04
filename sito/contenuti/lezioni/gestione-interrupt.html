@@ -17,14 +17,6 @@
 </section>
 
 <section class="slide">
-  <div class="head"><p class="kicker">Per cominciare</p><h2>Aspetti un pacco che arriva "in giornata". Che cosa fai?</h2></div>
-  <div class="poll" data-id="int-pacco">
-    <ol><li>Vado ad aprire la porta ogni 10 minuti per vedere se c'è il corriere</li><li>Controllo l'app di tracciamento ogni tanto</li><li>Faccio altro e aspetto che suoni il campanello</li><li>Resto in casa davanti alla finestra tutto il giorno</li></ol>
-  </div>
-  <aside class="notes">A, B e D sono forme di polling (controllare periodicamente o di continuo); C è un interrupt: il campanello avvisa quando l'evento accade e intanto tu fai altro. Chiedere: quale strategia è la più efficiente? Dipende: se il corriere suona sempre, C; se il campanello è rotto, serve A. Anche nei computer si usano entrambe.</aside>
-</section>
-
-<section class="slide">
   <div class="head"><p class="kicker">Due strategie</p><h2>Polling o interrupt?</h2></div>
   <div class="cols-2">
     <div class="card bad"><h3>Polling</h3><p>La CPU chiede in continuazione al dispositivo: "Hai qualcosa per me?"</p><p class="muted">Semplice, ma spreca tempo di CPU quando gli eventi sono rari.</p></div>
@@ -44,14 +36,25 @@
 </section>
 
 <section class="slide">
-  <div class="head"><p class="kicker">Che cos'è un interrupt</p><h2>Un segnale che interrompe la CPU per farle eseguire il kernel</h2></div>
+  <div class="head"><p class="kicker">Prima un esempio: la lezione si ferma</p><h2>Tre modi di interrompere il prof mentre spiega</h2></div>
+  <div class="cols-3">
+    <div class="card"><p class="num">1</p><h3>Da fuori</h3><p class="small">Qualcuno bussa alla porta. Arriva quando vuole, il prof non lo decide.</p></div>
+    <div class="card"><p class="num">2</p><h3>Per un errore</h3><p class="small">Il prof si accorge di aver sbagliato un conto alla lavagna: deve fermarsi e decidere che cosa fare.</p></div>
+    <div class="card"><p class="num">3</p><h3>Una richiesta voluta</h3><p class="small">Ti serve il materiale dell'armadio chiuso a chiave: da solo non puoi aprirlo, devi chiederlo al prof.</p></div>
+  </div>
+  <div class="callout hl">Anche la CPU viene interrotta in questi tre modi. In ogni caso smette per un attimo di eseguire il programma e lascia lavorare il <b>kernel</b>, il nucleo del sistema operativo: il "prof" che ha le chiavi di tutto.</div>
+  <aside class="notes">Corrispondenze con la slide successiva: bussare alla porta = interrupt hardware (un dispositivo, in un momento qualsiasi); errore alla lavagna = eccezione (la genera la CPU stessa durante un'istruzione); chiedere la chiave dell'armadio = chiamata di sistema (il programma chiede al kernel un servizio che non può fare da solo, come leggere un file). Far indovinare alla classe a quale caso corrisponde la divisione per zero.</aside>
+</section>
+
+<section class="slide">
+  <div class="head"><p class="kicker">Che cos'è un interrupt, con i nomi veri</p><h2>Un segnale che interrompe la CPU per farle eseguire il kernel</h2></div>
   <table class="data">
     <tr><th>Tipo</th><th>Chi lo genera</th><th>Esempi</th></tr>
     <tr><td><b>Interrupt hardware</b></td><td>un dispositivo esterno alla CPU</td><td>tasto premuto, pacchetto dalla rete, disco che ha finito, timer</td></tr>
     <tr><td><b>Eccezione</b> (trap)</td><td>la CPU stessa, per un errore</td><td>divisione per zero, accesso a memoria vietata, istruzione non valida</td></tr>
     <tr><td><b>Chiamata di sistema</b></td><td>il programma, con un'istruzione apposita</td><td>apri un file, leggi la tastiera, crea un processo</td></tr>
   </table>
-  <div class="callout">Le ultime due sono <b>interrupt software</b>: nascono da un'istruzione eseguita, non da un dispositivo. In tutti i casi la CPU passa in <b>kernel mode</b>.</div>
+  <div class="callout">Le ultime due sono <b>interrupt software</b>: nascono da un'istruzione eseguita, non da un dispositivo. In tutti i casi la CPU passa in <b>kernel mode</b>: esegue il kernel, il nucleo del sistema operativo.</div>
   <aside class="notes">Collegamento con la lezione sui ring: l'interrupt è l'unica porta di ingresso controllata per passare da user mode a kernel mode. Sui processori x86 storici la chiamata di sistema di Linux era l'istruzione int 0x80; oggi si usa l'istruzione dedicata syscall. Gli interrupt hardware sono asincroni (arrivano in qualunque momento), le eccezioni e le chiamate di sistema sono sincrone (dipendono dall'istruzione eseguita).</aside>
 </section>
 
@@ -59,7 +62,7 @@
   <div class="head"><p class="kicker">Puzzle</p><h2>Abbina ogni evento al tipo di interrupt</h2></div>
   <dl class="puzzle-abbina" data-id="int-tipi">
     <dt>Muovi il mouse</dt><dd>Interrupt hardware da una periferica di input</dd>
-    <dt>Scade il quanto di tempo</dt><dd>Interrupt hardware del timer</dd>
+    <dt>Scade il quanto di tempo (il turno di CPU di un processo)</dt><dd>Interrupt hardware del timer</dd>
     <dt>Un programma divide per zero</dt><dd>Eccezione generata dalla CPU</dd>
     <dt>Calc chiede di salvare un file</dt><dd>Chiamata di sistema</dd>
     <dt>Arriva un messaggio dal Wi-Fi</dt><dd>Interrupt hardware della scheda di rete</dd>
@@ -73,12 +76,15 @@
     <ol class="steps" style="gap:14px">
       <li>Il dispositivo invia una <b>richiesta di interrupt</b> (IRQ).</li>
       <li>La CPU <b>termina l'istruzione</b> in corso.</li>
-      <li>Salva <b>program counter</b> e registri, passa in kernel mode.</li>
+      <li>Salva <b>program counter</b> (l'indirizzo della prossima istruzione) e registri (le piccole memorie interne della CPU), passa in kernel mode.</li>
       <li>Cerca la routine nel <b>vettore delle interruzioni</b>.</li>
       <li>Esegue la <b>routine di servizio</b> (ISR).</li>
       <li>Ripristina lo stato: il processo <b>riprende</b>.</li>
     </ol>
-    <div class="card soft"><h3>Il vettore delle interruzioni</h3><p>Una tabella in memoria: per ogni numero di interrupt, l'indirizzo della sua routine. Come l'indice di una rubrica.</p></div>
+    <div class="stack">
+      <div class="card"><h3>Come con un libro</h3><p class="small">Leggi e suona il citofono: metti il <b>segnalibro</b> (salvi lo stato), vai a rispondere (la routine), torni alla pagina segnata (ripristini).</p></div>
+      <div class="card soft"><h3>Il vettore delle interruzioni</h3><p class="small">Una tabella in memoria: per ogni numero di interrupt, l'indirizzo della sua routine. Come l'indice di una rubrica.</p></div>
+    </div>
   </div>
   <aside class="notes">Ricollegare all'analogia di Tanenbaum della lezione sui processi: il cuoco che prepara la torta viene interrotto dal figlio punto da un'ape; segna a che punto della ricetta era (salvataggio dello stato), prende il manuale di pronto soccorso (la routine di servizio), poi torna alla torta dal punto segnato. Dopo l'interrupt non è detto che riprenda lo stesso processo: se l'interrupt era il timer, lo scheduler può scegliere un altro processo (cambio di contesto).</aside>
 </section>
@@ -90,7 +96,7 @@
     <li>La CPU finisce l'istruzione di Calc in corso</li>
     <li>Salva program counter e registri di Calc</li>
     <li>Trova la routine della tastiera nel vettore delle interruzioni</li>
-    <li>La routine legge il codice del tasto e lo mette in un buffer</li>
+    <li>La routine legge il codice del tasto e lo mette in un buffer, una memoria d'appoggio</li>
     <li>Lo stato di Calc viene ripristinato e il ricalcolo continua</li>
   </ol>
   <aside class="notes">Il buffer è una piccola zona di memoria in cui il kernel mette i tasti premuti finché il programma giusto non li legge. Tutta la sequenza dura pochi microsecondi: per questo non ci accorgiamo che Calc si è fermato. Errore tipico: mettere il salvataggio dei registri prima della fine dell'istruzione in corso.</aside>
@@ -101,7 +107,7 @@
   <h2>Contare gli interrupt di Linux, in JSLinux</h2>
   <div class="cols-2 wide-left">
     <ol class="steps">
-      <li>Apri <b>bellard.org/jslinux</b> e avvia una console Linux.</li>
+      <li>Apri <b>bellard.org/jslinux</b> e avvia una console Linux: JSLinux è un Linux che gira dentro il browser.</li>
       <li>Scrivi <code>cat /proc/interrupts</code>: ogni riga è una sorgente, con il numero di interrupt ricevuti finora.</li>
       <li>Aspetta 10 secondi senza toccare nulla e ripeti il comando. Quale riga è cresciuta di più?</li>
       <li>Ora scrivi una frase lunga e ripeti: quale altra riga è cresciuta?</li>
@@ -114,11 +120,12 @@
 
 <section class="slide">
   <div class="head"><p class="kicker">Il battito del sistema</p><h2>L'interrupt del timer rende possibile il Round Robin</h2></div>
+  <p class="small">Round Robin: i processi usano la CPU a turno, un quanto di tempo ciascuno. Hz (hertz): volte al secondo.</p>
   <div class="cols-2">
     <div class="formula" style="font-size:52px"><small>Periodo del timer</small>periodo = 1 ÷ <span class="hl">frequenza</span></div>
     <div class="card soft"><h3>Esempi</h3><p>Timer a 1000 Hz: un interrupt ogni <b>1 ms</b>.<br>Timer a 64 Hz: uno ogni <b>15,6 ms</b> (circa).<br>Timer a 250 Hz: uno ogni <b>4 ms</b>.</p></div>
   </div>
-  <div class="callout">Senza il timer, un processo che non chiede mai I/O terrebbe la CPU <b>per sempre</b>: il kernel non avrebbe modo di riprendersela. Il timer è la sveglia che riporta il controllo allo scheduler.</div>
+  <div class="callout">Senza il timer, un processo che non chiede mai I/O (input/output) terrebbe la CPU <b>per sempre</b>: il kernel non avrebbe modo di riprendersela. Il timer è la sveglia che riporta il controllo allo scheduler, la parte del kernel che sceglie a chi dare la CPU.</div>
   <aside class="notes">1 ÷ 64 = 0,015625 s = 15,625 ms: è il periodo predefinito del clock di sistema di Windows (i programmi possono chiedere una risoluzione più fine, per esempio per l'audio). Linux si compila con frequenze tra 100 e 1000 Hz (molte distribuzioni usano 250 o 1000), e i kernel moderni possono sospendere il tick quando la CPU è inattiva per risparmiare energia (tickless). Nei vecchi sistemi senza prelazione (Windows 3.1, Mac OS classico) un programma bloccato in un ciclo infinito bloccava tutto il computer.</aside>
 </section>
 
@@ -126,7 +133,7 @@
   <div class="head"><p class="kicker">Quiz a trabocchetto</p><h2>Un programma in C esegue una divisione intera per zero. Che cosa succede nella CPU?</h2></div>
   <div class="poll" data-id="int-div-zero" data-tipo="quiz" data-risposta="C">
     <ol><li>Il risultato è infinito e il programma continua</li><li>La tastiera manda un interrupt hardware di errore</li><li>La CPU genera un'eccezione e il kernel decide che cosa fare</li><li>Nulla: il compilatore lo impedisce sempre</li></ol>
-    <p class="why">La divisione intera per zero è un'eccezione: la genera la CPU stessa durante l'istruzione. Il controllo passa al kernel, che di solito termina il processo con un errore. La A vale per i numeri in virgola mobile dello standard IEEE 754, che danno infinito: non per gli interi.</p>
+    <p class="why">La divisione intera per zero è un'eccezione: la genera la CPU stessa durante l'istruzione. Il controllo passa al kernel, che di solito termina il processo con un errore. La A vale per i numeri in virgola mobile dello standard IEEE 754 (quello dei numeri con la virgola), che danno infinito: non per gli interi.</p>
   </div>
   <aside class="notes">Tranello doppio: chi ricorda la lezione su IEEE 754 sceglie A, ma vale solo per float e double (1.0/0 dà Infinity). Per gli interi il processore x86 genera l'eccezione "divide error". In Java la stessa divisione intera produce una ArithmeticException. La D è falsa: il compilatore se ne accorge solo se il divisore è una costante, non se arriva da un input.</aside>
 </section>
@@ -138,7 +145,7 @@
     <figcaption><b>Margaret Hamilton</b>, a capo del software di bordo dell'Apollo, spiegando il significato dell'allarme, 1971</figcaption>
   </figure>
   <div class="cols-2">
-    <div class="card soft"><p>Il radar di rendezvous, lasciato attivo, rubava tempo alla CPU con richieste continue.</p></div>
+    <div class="card soft"><p>Il radar di rendezvous (serviva a riagganciare il modulo di comando), lasciato attivo, rubava tempo alla CPU con richieste continue.</p></div>
     <div class="card soft"><p>Il software scartò i compiti meno importanti e tenne quelli per l'allunaggio: Armstrong e Aldrin atterrarono.</p></div>
   </div>
   <aside class="notes">La frase è nella lettera di Margaret Hamilton "Computer Got Loaded", pubblicata su Datamation il 1° marzo 1971: "I'm overloaded with more tasks than I should be doing at this time and I'm going to keep only the more important tasks". Traduzione nostra. Durante la discesa del 20 luglio 1969 il computer di guida (AGC) ricevette in più le richieste del radar di rendezvous, per una configurazione degli interruttori prevista dalla procedura ma non adatta: le operazioni "rubavano" cicli alla CPU (cycle stealing). Il sistema operativo, a priorità, si riavviò tenendo solo i compiti essenziali. Collegamenti: priorità (lezione sullo scheduling) e gestione degli eventi esterni (oggi). Nel 2016 Hamilton ha ricevuto la Medaglia presidenziale della libertà.</aside>
@@ -176,8 +183,8 @@
   <div class="cols-2 wide-left">
     <ol class="steps">
       <li>Apri una pagina qualsiasi, premi <b>F12</b>, scheda <b>Console</b>.</li>
-      <li>Polling: scrivi <code>let n=0; let t=setInterval(()=>n++,10)</code> e conta 10 secondi.</li>
-      <li>Eventi: scrivi <code>let k=0; onkeydown=()=>k++</code>, clicca sulla pagina e premi 20 tasti.</li>
+      <li>Polling: scrivi <code>let n=0; let t=setInterval(()=>n++,10)</code> (ripete n++ ogni 10 ms) e conta 10 secondi.</li>
+      <li>Eventi: scrivi <code>let k=0; onkeydown=()=>k++</code> (k++ a ogni tasto), clicca sulla pagina e premi 20 tasti.</li>
       <li>Torna in console, scrivi <code>clearInterval(t); [n,k]</code> e annota i due numeri.</li>
     </ol>
     <div class="check"><b>Controllo:</b> n vale centinaia (circa 100 controlli al secondo, quasi tutti inutili), k vale esattamente i tasti premuti: la funzione è stata chiamata solo quando serviva, come un interrupt.</div>

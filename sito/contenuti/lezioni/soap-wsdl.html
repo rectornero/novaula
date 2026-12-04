@@ -11,24 +11,16 @@
 <section class="slide cover">
   <p class="kicker">Unità 2 · Progettare e utilizzare web service · Lezione 6</p>
   <h1>I web service<br>con SOAP</h1>
-  <p class="lead">Una busta XML, un contratto WSDL e tante regole. Il protocollo delle banche, delle assicurazioni e della pubblica amministrazione.</p>
+  <p class="lead">Una busta XML, un contratto WSDL (la descrizione formale del servizio) e tante regole. Il protocollo delle banche, delle assicurazioni e della pubblica amministrazione.</p>
   <p class="meta"><span class="chip">5G TPSI</span><span>Envelope, Header, Body, Fault, WSDL</span></p>
   <aside class="notes">Obiettivi: descrivere la struttura di un messaggio SOAP (Envelope, Header, Body, Fault); distinguere SOAP 1.1 e 1.2; leggere un documento WSDL 1.1 (types, message, portType, binding, service); inviare una richiesta SOAP con curl e interpretare la risposta e i Fault; valutare pregi e difetti di SOAP. Durata indicativa: 3 ore. Prerequisiti: XML e namespace (lezione 4), HTTP (lezione 5). I laboratori 1 e 2 usano un servizio pubblico di esempio (www.dataaccess.com, nessun account); i laboratori 3 e 4 funzionano senza Internet. Nella lezione 7 lo stesso servizio "somma" verrà realizzato con la libreria standard Jakarta XML Web Services.</aside>
 </section>
 
 <section class="slide">
-  <div class="head"><p class="kicker">Per cominciare</p><h2>Nel 2026 qualcuno usa ancora SOAP?</h2></div>
-  <div class="poll" data-id="soap-oggi">
-    <ol><li>No, è sparito da anni</li><li>Solo qualche sistema vecchio</li><li>Sì, banche e PA ogni giorno</li><li>Non so nemmeno che cosa sia</li></ol>
-  </div>
-  <aside class="notes">La risposta più vicina al vero è C. Esempi italiani verificabili: il Sistema di Interscambio dell'Agenzia delle Entrate per la fatturazione elettronica offre un canale di trasmissione basato su web service SOAP (SDICoop), e il servizio europeo VIES per verificare le partite IVA ha un'interfaccia SOAP con WSDL pubblico (oggi affiancata da una REST). Molti sistemi bancari e assicurativi espongono servizi SOAP tra aziende. Nelle API pubbliche nuove domina REST, ma chi lavorerà in un'azienda di software gestionale incontrerà SOAP quasi certamente.</aside>
-</section>
-
-<section class="slide">
   <div class="head"><p class="kicker">Un po' di storia</p><h2>Simple Object Access Protocol, ma non così semplice</h2></div>
   <div class="cols-4">
-    <div class="card soft"><h3>1998</h3><p class="small">Nasce in Microsoft (Don Box, Dave Winer e altri): RPC in XML su HTTP.</p></div>
-    <div class="card soft"><h3>2000</h3><p class="small">SOAP 1.1 è una Note del W3C. Nel 2001 arriva il WSDL.</p></div>
+    <div class="card soft"><h3>1998</h3><p class="small">Nasce in Microsoft (Don Box, Dave Winer e altri): RPC (chiamate remote) in XML su HTTP.</p></div>
+    <div class="card soft"><h3>2000</h3><p class="small">SOAP 1.1 è una Note del W3C, il consorzio degli standard Web. Nel 2001 arriva il WSDL.</p></div>
     <div class="card soft"><h3>2003</h3><p class="small">SOAP 1.2 è raccomandazione W3C. Il nome non è più un acronimo.</p></div>
     <div class="card soft"><h3>Anni 2000</h3><p class="small">Le specifiche WS-* (Security, Addressing…) si moltiplicano.</p></div>
   </div>
@@ -48,7 +40,7 @@
       <div class="card fill"><h3>soap:Body <span class="small">· obbligatorio</span></h3><p class="small">La richiesta o la risposta vera e propria. In caso di errore contiene un <b>soap:Fault</b>.</p></div>
     </div>
     <ul class="points">
-      <li>È un documento <b>XML</b>, con il namespace di SOAP sulla radice.</li>
+      <li>È un documento <b>XML</b>, con il namespace di SOAP sulla radice (un nome unico, scritto come URL, che identifica il vocabolario).</li>
       <li>Di solito viaggia in una richiesta <b>HTTP POST</b>, ma può usare anche altri trasporti (code di messaggi, persino email).</li>
       <li>Per SOAP, HTTP è solo un <b>trasporto</b>: le informazioni importanti sono tutte dentro la busta.</li>
     </ul>
@@ -151,7 +143,7 @@
     <tr><td><b>Fault</b></td><td>faultcode, faultstring</td><td>Code, Reason, Detail</td></tr>
     <tr><td><b>Codici</b></td><td>Client, Server</td><td>Sender, Receiver</td></tr>
   </table>
-  <div class="callout">Un servizio può offrire entrambe: nel WSDL ci saranno due <b>binding</b>. Se mandi una busta 1.2 a un servizio solo 1.1, la risposta è un errore di versione.</div>
+  <div class="callout">Un servizio può offrire entrambe: nel WSDL ci saranno due <b>binding</b> (la parte che lega le operazioni a un protocollo). Se mandi una busta 1.2 a un servizio solo 1.1, la risposta è un errore di versione.</div>
   <aside class="notes">Il namespace è il modo più rapido per capire la versione guardando un messaggio. Nei WSDL il binding SOAP 1.1 usa il prefisso soap (http://schemas.xmlsoap.org/wsdl/soap/), quello 1.2 di solito soap12 (http://schemas.xmlsoap.org/wsdl/soap12/). Molti servizi .NET di esempio espongono entrambi i binding. SOAPAction può essere una stringa vuota: il servizio Java della lezione 7 lo accetta così.</aside>
 </section>
 
@@ -159,7 +151,7 @@
   <div class="head"><p class="kicker">Quiz a trabocchetto</p><h2>Con SOAP su HTTP, quale metodo HTTP usa una chiamata a un'operazione?</h2></div>
   <div class="poll" data-id="soap-metodo" data-tipo="quiz" data-risposta="D">
     <ol><li>GET per leggere, POST per scrivere</li><li>Dipende dall'operazione, come in REST</li><li>PUT, perché si invia un documento</li><li>POST, per tutte le operazioni</li></ol>
-    <p class="why">In SOAP l'operazione è scritta nel Body, non nel metodo HTTP: tutte le chiamate sono POST verso lo stesso URL. Per questo le risposte SOAP non si possono mettere in cache come i GET e un proxy non sa distinguere una lettura da una scrittura.</p>
+    <p class="why">In SOAP l'operazione è scritta nel Body, non nel metodo HTTP: tutte le chiamate sono POST verso lo stesso URL (in REST, invece, è il metodo a dire l'azione: GET legge, POST crea). Per questo le risposte SOAP non si possono mettere in cache come i GET e un proxy (un server intermedio) non sa distinguere una lettura da una scrittura.</p>
   </div>
   <aside class="notes">A e B sono il pensiero "REST" applicato a SOAP: un errore comune dopo la lezione su HTTP. SOAP 1.2 definisce in teoria anche un uso di GET per operazioni senza effetti, ma in pratica è usato pochissimo. È una delle critiche principali di Fielding e dei sostenitori di REST: SOAP usa HTTP come un tubo, ignorando metodi, codici e cache.</aside>
 </section>
@@ -169,7 +161,7 @@
   <div class="cols-2 wide-left">
 <pre class="code" style="font-size:19px">&lt;<span class="k">definitions</span> name=<span class="s">"CalcolatriceService"</span>
     targetNamespace=<span class="s">"http://calc.scuola.it/"</span> …&gt;
-  &lt;<span class="hl">types</span>&gt; <span class="c">schema XSD: somma ha a e b di tipo xs:int</span> &lt;/types&gt;
+  &lt;<span class="hl">types</span>&gt; <span class="c">schema XSD (XML Schema): somma ha a e b di tipo xs:int</span> &lt;/types&gt;
   &lt;<span class="hl">message</span> name=<span class="s">"somma"</span>&gt;
     &lt;part name=<span class="s">"parameters"</span> element=<span class="s">"tns:somma"</span>/&gt;
   &lt;/message&gt;
@@ -191,7 +183,7 @@
 &lt;/definitions&gt;</pre>
     <div class="stack">
       <p class="small"><b>Che cosa</b> (parte astratta): <b>types</b>, <b>message</b>, <b>portType</b> con le operazioni.</p>
-      <p class="small"><b>Come</b>: il <b>binding</b> lega le operazioni a SOAP su HTTP, con stile <i>document/literal</i>.</p>
+      <p class="small"><b>Come</b>: il <b>binding</b> lega le operazioni a SOAP su HTTP, con stile <i>document/literal</i>: il Body è un documento XML descritto dallo schema.</p>
       <p class="small"><b>Dove</b>: il <b>service</b> con la <b>port</b> e l'indirizzo.</p>
       <div class="callout hl">Da un WSDL gli strumenti generano il client in automatico: lo faremo con <code>wsimport</code> nella lezione 7.</div>
     </div>
@@ -339,15 +331,15 @@
     <div class="card ok"><h3>Punti di forza</h3><ul class="points small"><li>Contratto formale e tipizzato: il WSDL</li><li>Client generati in automatico, in molti linguaggi</li><li>Sicurezza a livello di messaggio (WS-Security)</li><li>Estensioni standard per affidabilità e transazioni</li><li>Indipendente dal trasporto</li></ul></div>
     <div class="card bad"><h3>Punti deboli</h3><ul class="points small"><li>Messaggi XML lunghi e lenti da elaborare</li><li>Complesso: tante specifiche, strumenti pesanti</li><li>Tutto in POST: niente cache HTTP</li><li>Scomodo da usare dal browser e dalle app</li><li>Poco leggibile per chi lo prova a mano</li></ul></div>
   </div>
-  <div class="callout hl">All'esame: SOAP è una scelta difendibile per integrare sistemi tra aziende o con la PA, dove contano contratto e sicurezza; per un'app web o mobile si preferisce REST con JSON.</div>
+  <div class="callout hl">All'esame: SOAP è una scelta difendibile per integrare sistemi tra aziende o con la PA (pubblica amministrazione), dove contano contratto e sicurezza; per un'app web o mobile si preferisce REST con JSON.</div>
   <aside class="notes">Far costruire alla classe la tabella prima di mostrarla (3 minuti a coppie, poi confronto). È la base per il confronto SOAP-REST delle prossime lezioni. Un argomento spesso trascurato: con SOAP gli errori di tipo si scoprono subito, perché il client generato dal WSDL non compila se il contratto cambia; con JSON a mano ci si accorge dell'errore solo a runtime (per questo è nato OpenAPI).</aside>
 </section>
 
 <section class="slide">
   <div class="head"><p class="kicker">Oggi</p><h2>Contratti per le macchine, ieri e oggi</h2></div>
   <div class="cols-2">
-    <div class="oggi"><p class="oggi-tag">Oggi</p><h3>WSDL e MCP, a vent'anni di distanza</h3><p>Un WSDL dice a un programma quali operazioni esistono e con quali tipi. Un server MCP fa lo stesso con un agente AI: la risposta a <b>tools/list</b> elenca nome, descrizione e parametri di ogni strumento in JSON Schema. Cambia il lettore: non più un generatore di codice, ma un modello linguistico che sceglie che cosa chiamare.</p></div>
-    <div class="oggi"><p class="oggi-tag">Oggi</p><h3>L'AI e il codice legacy</h3><p>Molte aziende hanno servizi SOAP scritti vent'anni fa. Gli assistenti AI per programmatori aiutano a leggere WSDL lunghi, scrivere client e test, o migrare verso REST. Ma il contratto resta la fonte di verità: il codice generato va sempre verificato con chiamate vere, come nei nostri laboratori.</p></div>
+    <div class="oggi"><p class="oggi-tag">Oggi</p><h3>WSDL e MCP, a vent'anni di distanza</h3><p>Un WSDL dice a un programma quali operazioni esistono e con quali tipi. Un server MCP (Model Context Protocol, lo standard con cui un'AI usa strumenti esterni) fa lo stesso con un agente AI: la risposta a <b>tools/list</b> elenca nome, descrizione e parametri di ogni strumento in JSON Schema (un formato per descrivere i dati JSON). Cambia il lettore: non più un generatore di codice, ma un modello linguistico (l'AI che legge e scrive testo) che sceglie che cosa chiamare.</p></div>
+    <div class="oggi"><p class="oggi-tag">Oggi</p><h3>L'AI e il codice legacy (vecchio ma ancora in uso)</h3><p>Molte aziende hanno servizi SOAP scritti vent'anni fa. Gli assistenti AI per programmatori aiutano a leggere WSDL lunghi, scrivere client e test, o migrare verso REST. Ma il contratto resta la fonte di verità: il codice generato va sempre verificato con chiamate vere, come nei nostri laboratori.</p></div>
   </div>
   <aside class="notes">Nella specifica MCP ogni strumento ha un nome, una descrizione in linguaggio naturale e un inputSchema in JSON Schema. La descrizione testuale conta più che in un WSDL, perché è ciò che il modello legge per decidere. Collegamento con la lezione claude-code: un agente può generare un client SOAP, ma la verifica (curl, test) è responsabilità del programmatore. Evitare l'idea che l'AI "conosca" un servizio: legge il contratto che le diamo.</aside>
 </section>

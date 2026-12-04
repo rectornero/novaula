@@ -1,6 +1,6 @@
 // Tiene in cache solo la struttura del sito per aprirlo velocemente.
 // File, PDF e dati arrivano sempre direttamente dalla rete.
-var CACHE = "classe-v46";
+var CACHE = "classe-v47";
 var SHELL = ["./", "index.html", "style.css", "app.js", "paga.js", "paga.css", "valutazioni.js", "valutazioni.css", "novita.js", "novita.css", "agenda.js", "agenda.css", "orario.js", "orario.css", "lim.js", "lim.css", "riepilogo.js", "riepilogo.css", "notifiche.js", "avvisi.js", "avvisi.css", "riunioni.js", "riunioni.css", "config.js", "seed.js", "vendor/supabase.js", "manifest.webmanifest", "icons/icon.svg", "fonts/bricolage-grotesque-latin-wght-normal.woff2", "fonts/atkinson-hyperlegible-latin-400-normal.woff2", "fonts/atkinson-hyperlegible-latin-700-normal.woff2"];
 self.addEventListener("install", function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(SHELL); }).then(function () { return self.skipWaiting(); }));
@@ -13,6 +13,7 @@ self.addEventListener("activate", function (e) {
 self.addEventListener("fetch", function (e) {
   var req = e.request, url = new URL(req.url);
   if (req.method !== "GET" || url.origin !== location.origin || req.headers.has("range")) return;
+  if (/\.pdf$/i.test(url.pathname)) return; // i libri e gli altri PDF non finiscono mai nella cache
   var shellPaths = SHELL.map(function (p) { return new URL(p, self.registration.scope).pathname; });
   if (req.mode !== "navigate" && shellPaths.indexOf(url.pathname) < 0) return;
   e.respondWith(fetch(req).then(function (res) {

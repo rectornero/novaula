@@ -11,16 +11,8 @@
 <section class="slide cover">
   <p class="kicker">Unità 7 · Il sistema operativo come gestore di risorse</p>
   <h1>La memoria virtuale<br>a segmentazione</h1>
-  <p class="lead">Le pagine sono fette tutte uguali. Ma un programma è fatto di parti con un senso: codice, dati, stack. E se la memoria seguisse le parti?</p>
+  <p class="lead">Nella memoria virtuale ogni programma usa indirizzi suoi, che il sistema traduce in indirizzi della RAM. Con la paginazione la memoria è divisa in pagine, fette tutte uguali. Ma un programma è fatto di parti con un senso: codice, dati, stack. E se la memoria seguisse le parti?</p>
   <aside class="notes">Obiettivi: descrivere segmenti e tabella dei segmenti; tradurre un indirizzo (segmento, offset) con controllo del limite; collegare segmentazione, protezione e "segmentation fault"; confrontare paginazione e segmentazione e conoscere la segmentazione paginata. Prerequisiti: le lezioni precedenti dell'Unità 7, soprattutto base e limite. Durata: 2 ore.</aside>
-</section>
-
-<section class="slide">
-  <div class="head"><p class="kicker">Per cominciare</p><h2>Come sono organizzati i tuoi appunti?</h2></div>
-  <div class="poll" data-id="seg-appunti">
-    <ol><li>Un unico quaderno, pagina dopo pagina</li><li>Un raccoglitore con una sezione per materia</li><li>Tutto sul telefono o sul PC</li><li>Fogli sparsi, li ritrovo a memoria</li></ol>
-  </div>
-  <aside class="notes">Sondaggio di opinione. Il quaderno a pagine numerate è la paginazione: pezzi uguali, nessun significato. Il raccoglitore a sezioni è la segmentazione: ogni sezione ha un senso e una lunghezza diversa. Chiedere: quale dei due rende più facile prestare solo gli appunti di storia a un compagno? (La condivisione di un segmento.)</aside>
 </section>
 
 <section class="slide">
@@ -36,7 +28,31 @@
 </section>
 
 <section class="slide">
-  <div class="head"><p class="kicker">La traduzione</p><h2>Indirizzo logico = (segmento, offset)</h2></div>
+  <div class="head"><p class="kicker">Prima un esempio: un album musicale</p><h2>Dov'è il minuto 2 della traccia 3? Basta sapere dove inizia e quanto dura</h2></div>
+  <div class="cols-2 wide-left">
+    <div class="stack">
+      <table class="data compact">
+        <tr><th>Traccia</th><th>Inizia al minuto</th><th>Dura</th></tr>
+        <tr><td>1</td><td class="mono">0</td><td class="mono">4 min</td></tr>
+        <tr><td>2</td><td class="mono">4</td><td class="mono">6 min</td></tr>
+        <tr><td>3</td><td class="mono">10</td><td class="mono">4 min</td></tr>
+      </table>
+      <ol class="steps">
+        <li>«Minuto 2 della traccia 3»: la traccia dura 4 minuti e 2 &lt; 4, quindi esiste.</li>
+        <li>La traccia 3 inizia al minuto 10: 10 + 2 = <b>minuto 12</b> dell'album.</li>
+        <li>«Minuto 6 della traccia 3»? Dura solo 4 minuti: <b>richiesta sbagliata</b>, ci si ferma.</li>
+      </ol>
+    </div>
+    <div class="stack">
+      <div class="card soft"><h3>Le stesse idee, nella memoria</h3><ul class="points"><li>traccia → <b>segmento</b></li><li>dove inizia → <b>base</b></li><li>quanto dura → <b>limite</b></li><li>quanto sei dentro → <b>offset</b></li></ul></div>
+      <div class="callout">Le tracce hanno durate diverse, come i segmenti. Prima si controlla la durata, poi si somma.</div>
+    </div>
+  </div>
+  <aside class="notes">Slide ponte prima della formula: far calcolare alla classe altri due casi (minuto 5 della traccia 2 = 4 + 5 = 9; minuto 4 della traccia 1: non esiste, perché l'ultimo minuto valido è il 3, come l'ultimo offset valido è limite − 1). Poi passare alla slide successiva, dove gli stessi due passi diventano controllo del limite e somma della base.</aside>
+</section>
+
+<section class="slide">
+  <div class="head"><p class="kicker">La traduzione · offset: la distanza dall'inizio del segmento</p><h2>Indirizzo logico = (segmento, offset)</h2></div>
   <div class="cols-2 wide-left">
     <div class="stack">
       <div class="formula" style="font-size:44px"><small>se offset &lt; limite(s)</small>fisico = <span class="hl">base(s) + offset</span></div>
@@ -50,7 +66,7 @@
         <tr><td>2 stack</td><td class="mono">4500</td><td class="mono">800</td></tr>
         <tr><td>3 heap</td><td class="mono">8000</td><td class="mono">1500</td></tr>
       </table>
-      <p class="small">La <b>tabella dei segmenti</b>: una per processo.</p>
+      <p class="small">La <b>tabella dei segmenti</b>: una per processo. La traduzione la fa la MMU (Memory Management Unit), un circuito della CPU.</p>
     </div>
   </div>
   <aside class="notes">È la stessa coppia base-limite della prima lezione, ma ora ce n'è una per ogni segmento: la tabella dei segmenti. A differenza della paginazione, l'indirizzo logico non si "taglia" in automatico: il numero di segmento lo indica esplicitamente il programma (o il compilatore). Useremo questa tabella per tutti gli esercizi.</aside>
@@ -116,7 +132,7 @@
   <h2>I segmenti di un processo Linux, dal vivo</h2>
   <div class="cols-2 wide-left">
     <ol class="steps">
-      <li>Apri <b>bellard.org/jslinux</b> e avvia una macchina Linux (per esempio Alpine, console).</li>
+      <li>Apri <b>bellard.org/jslinux</b> e avvia una macchina Linux (per esempio Alpine, console). È un PC Linux simulato dentro il browser.</li>
       <li>Scrivi <code>cat /proc/self/maps</code>: sono le zone di memoria del processo <code>cat</code> stesso.</li>
       <li>Cerca le righe con <b>r-xp</b>, <b>rw-p</b>, <b>[heap]</b> e <b>[stack]</b>.</li>
       <li>Copia l'output in un file <b>segmenti-linux.txt</b> e accanto a ogni riga scrivi: codice, dati, heap o stack.</li>
@@ -154,6 +170,7 @@
     <tr><td>Frammentazione</td><td>interna, solo nell'ultima pagina</td><td class="hl">esterna, come le partizioni variabili</td></tr>
     <tr><td>Protezione</td><td>pagina per pagina</td><td>per parti logiche, più naturale</td></tr>
   </table>
+  <p class="small muted">Frame: un pezzo di RAM grande come una pagina. Frammentazione interna: spazio sprecato dentro un pezzo; esterna: buchi liberi tra un pezzo e l'altro. Partizioni variabili: RAM divisa in blocchi su misura per ogni programma.</p>
   <aside class="notes">Il punto chiave: la segmentazione è comoda per protezione e condivisione, ma i segmenti di lunghezza variabile riportano i buchi in RAM (frammentazione esterna) e quindi i problemi di first, best e worst fit. La paginazione invece non ha buchi esterni. Soluzione: unire le due idee (slide successiva).</aside>
 </section>
 
@@ -161,7 +178,7 @@
   <div class="head"><p class="kicker">Quiz a trabocchetto</p><h2>Che tipo di frammentazione provoca la segmentazione?</h2></div>
   <div class="poll" data-id="seg-frammentazione" data-tipo="quiz" data-risposta="C">
     <ol><li>Solo interna, come la paginazione</li><li>Nessuna: i segmenti hanno la misura giusta</li><li>Esterna, come le partizioni variabili</li><li>Né interna né esterna, se c'è il limite</li></ol>
-    <p class="why">I segmenti hanno lunghezze diverse e vanno messi in RAM in blocchi contigui: quando si liberano lasciano buchi di misure diverse. Torna la frammentazione esterna, con first, best e worst fit.</p>
+    <p class="why">I segmenti hanno lunghezze diverse e vanno messi in RAM in blocchi contigui: quando si liberano lasciano buchi di misure diverse. Torna la frammentazione esterna, con first, best e worst fit (le regole per scegliere in quale buco mettere un segmento).</p>
   </div>
   <aside class="notes">La B è il tranello più forte: è vero che dentro un segmento non si spreca spazio (niente frammentazione interna), ma il problema è fuori, tra un segmento e l'altro. Chi sceglie A confonde con la paginazione.</aside>
 </section>
@@ -176,7 +193,7 @@
         <li><b>Intel 386</b> (1985): segmentazione e paginazione insieme</li>
       </ul>
     </div>
-    <div class="oggi"><p class="oggi-tag">Oggi</p><h3>Il ritorno alla semplicità</h3><p>Nei processori x86 a 64 bit la segmentazione è quasi spenta: i segmenti principali partono tutti da 0 e il controllo del limite non c'è più. Linux, Windows e macOS usano la paginazione, con permessi pagina per pagina. I segmenti restano come idea: le zone di memoria di <b>/proc/self/maps</b>.</p></div>
+    <div class="oggi"><p class="oggi-tag">Oggi</p><h3>Il ritorno alla semplicità</h3><p>Nei processori x86 (la famiglia dei PC) a 64 bit la segmentazione è quasi spenta: i segmenti principali partono tutti da 0 e il controllo del limite non c'è più. Linux, Windows e macOS usano la paginazione, con permessi pagina per pagina. I segmenti restano come idea: le zone di memoria di <b>/proc/self/maps</b>.</p></div>
   </div>
   <aside class="notes">In modalità a 64 bit (long mode) le basi di CS, DS, ES e SS valgono 0 e i limiti non vengono controllati; restano usati i registri FS e GS (per esempio per i dati di ciascun thread). Multics ha ispirato Unix: Ken Thompson e Dennis Ritchie lavoravano al progetto Multics ai Bell Labs prima di creare Unix (1969).</aside>
 </section>
@@ -187,7 +204,7 @@
     <blockquote>La semplicità è un prerequisito dell'affidabilità.</blockquote>
     <figcaption><b>Edsger W. Dijkstra</b>, informatico olandese, nella nota EWD498, 1975</figcaption>
   </figure>
-  <div class="oggi"><p class="oggi-tag">Oggi</p><p>Microsoft (2019) e il progetto Chromium (2020) hanno riferito che circa il <b>70%</b> delle loro vulnerabilità gravi nasce da errori di gestione della memoria, quelli che in C finiscono in un "segmentation fault" o peggio. Per questo si diffondono linguaggi che controllano i limiti, come Java e Rust; e anche il codice scritto da un assistente AI va controllato.</p></div>
+  <div class="oggi"><p class="oggi-tag">Oggi</p><p>Microsoft (2019) e il progetto Chromium (la base open source di Chrome, 2020) hanno riferito che circa il <b>70%</b> delle loro vulnerabilità gravi nasce da errori di gestione della memoria, quelli che in C finiscono in un "segmentation fault" o peggio. Per questo si diffondono linguaggi che controllano i limiti, come Java e Rust (un linguaggio di sistema che controlla la memoria); e anche il codice scritto da un assistente AI va controllato.</p></div>
   <aside class="notes">Originale: "Simplicity is prerequisite for reliability." (E. W. Dijkstra, EWD498 "How do we tell truths that might hurt?", 1975). Traduzione nostra. Fonti dell'Oggi: Matt Miller (Microsoft Security Response Center), BlueHat IL 2019: circa il 70% delle vulnerabilità corrette ogni anno riguarda la sicurezza della memoria; Chromium Project, "Memory safety" (2020): circa il 70% dei bug di sicurezza gravi. Il nome "segmentation fault" viene dall'epoca della segmentazione ed è rimasto anche oggi che la protezione è fatta con le pagine.</aside>
 </section>
 

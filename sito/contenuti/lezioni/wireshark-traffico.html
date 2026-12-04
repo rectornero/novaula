@@ -17,14 +17,6 @@
 </section>
 
 <section class="slide">
-  <div class="head"><p class="kicker">Per cominciare</p><h2>Sei sulla Wi-Fi pubblica di un bar e apri https://www.wikipedia.org/wiki/Gatto. Che cosa vede chi gestisce la rete?</h2></div>
-  <div class="poll" data-id="ws-wifi">
-    <ol><li>Tutto, compresa la pagina sul gatto</li><li>Che sei su wikipedia.org, ma non quale pagina</li><li>Niente di niente</li><li>Solo il tuo indirizzo IP</li></ol>
-  </div>
-  <aside class="notes">Non rivelare: lo scopriamo nel laboratorio TLS. La risposta tecnica è la B: con HTTPS il gestore vede indirizzi IP, il nome del sito nel ClientHello (SNI) e spesso le richieste DNS, più quantità e tempi del traffico; non vede il percorso /wiki/Gatto né il contenuto. Con ECH e DNS cifrato vedrebbe ancora meno.</aside>
-</section>
-
-<section class="slide">
   <div class="head"><p class="kicker">Prima di aprire il programma</p><h2>Che cosa si può catturare, e che cosa no</h2></div>
   <div class="cols-2">
     <div class="card ok"><h3>Lecito</h3><ul class="points small"><li>Il traffico del <b>tuo</b> PC, sulla tua rete o in laboratorio con il permesso del docente</li><li>Il traffico di loopback dei tuoi programmi (localhost)</li><li>File di cattura preparati per l'esercizio</li></ul></div>
@@ -45,6 +37,7 @@
     <div class="callout"><b>Filtro di visualizzazione</b> (barra in alto): nasconde quello che non serve, senza perdere nulla. Esempio <code>dns</code>.</div>
     <div class="callout"><b>Segui il flusso</b> (tasto destro, Segui, TCP Stream): ricompone una conversazione intera.</div>
   </div>
+  <p class="small muted">Su Windows Wireshark cattura i pacchetti grazie al driver <b>Npcap</b>, installato insieme al programma.</p>
   <aside class="notes">Wireshark è software libero (licenza GPL), nato nel 1998 come Ethereal da Gerald Combs e rinominato nel 2006. Su Windows usa il driver Npcap per catturare. I filtri di cattura (sintassi BPF, per esempio "port 53") decidono che cosa salvare; i filtri di visualizzazione (sintassi di Wireshark, per esempio "dns") decidono che cosa mostrare: a scuola si usano quasi solo questi. Collegare al modello TCP/IP: il riquadro dei dettagli è letteralmente l'incapsulamento visto in terza e quarta.</aside>
 </section>
 
@@ -54,9 +47,9 @@
   <div class="cols-2 wide-left">
     <ol class="steps small">
       <li>Apri Wireshark, doppio clic sulla scheda di rete in uso (quella con il grafico che si muove).</li>
-      <li>Nel Prompt: <code>ipconfig /flushdns</code>, poi apri <b>wikipedia.org</b> nel browser. Ferma la cattura (quadrato rosso).</li>
+      <li>Nel Prompt: <code>ipconfig /flushdns</code> (svuota la memoria DNS del PC), poi apri <b>wikipedia.org</b> nel browser. Ferma la cattura (quadrato rosso).</li>
       <li>Filtro <code>dns.qry.name contains "wikipedia"</code>: trova domanda e risposta. Quale IP?</li>
-      <li>Filtro <code>ip.addr == &lt;quell'IP&gt; &amp;&amp; tcp.flags.syn == 1</code>: trova SYN e SYN-ACK.</li>
+      <li>Filtro <code>ip.addr == &lt;quell'IP&gt; &amp;&amp; tcp.flags.syn == 1</code>: trova SYN e SYN-ACK, i primi due pacchetti del three-way handshake (SYN, SYN-ACK, ACK) che apre una connessione TCP.</li>
       <li>Salva la cattura come <b>primo-giro-cognome.pcapng</b>.</li>
     </ol>
     <div class="check small"><b>Controllo:</b> la risposta DNS contiene almeno un record <b>A</b> (IPv4) o <b>AAAA</b> (IPv6). Il SYN parte dal tuo PC verso la porta <b>443</b>; il SYN-ACK torna indietro poco dopo.</div>
@@ -121,9 +114,9 @@
   <div class="cols-2 wide-left">
     <ol class="steps small">
       <li>Cattura sulla scheda di rete mentre apri <b>https://www.wikipedia.org/wiki/Gatto</b>.</li>
-      <li>Filtro <code>tls.handshake.type == 1</code>: apri il Client Hello, cerca l'estensione <b>server_name</b>.</li>
+      <li>Filtro <code>tls.handshake.type == 1</code>: apri il Client Hello, cerca l'estensione <b>server_name</b>, cioè l'SNI (Server Name Indication).</li>
       <li>Segui il flusso TCP: si legge qualcosa della pagina o del percorso <b>/wiki/Gatto</b>?</li>
-      <li>In <b>wireshark-cognome.md</b> scrivi l'elenco di ciò che resta visibile e di ciò che è nascosto. Rispondi al sondaggio iniziale.</li>
+      <li>In <b>wireshark-cognome.md</b> scrivi l'elenco di ciò che resta visibile e di ciò che è nascosto.</li>
     </ol>
     <div class="check small"><b>Controllo:</b> nel Client Hello leggi <b>www.wikipedia.org</b> in chiaro. Il percorso e il contenuto non compaiono da nessuna parte: solo "Application Data" cifrati.</div>
   </div>
@@ -131,12 +124,12 @@
 </section>
 
 <section class="slide">
-  <div class="head"><p class="kicker">Quiz a trabocchetto</p><h2>Con una VPN commerciale attiva, sulla Wi-Fi del bar, chi può vedere il nome dei siti che visiti?</h2></div>
+  <div class="head"><p class="kicker">Quiz a trabocchetto</p><h2>Con una VPN (un tunnel cifrato verso un server) commerciale attiva, sulla Wi-Fi del bar, chi può vedere il nome dei siti che visiti?</h2></div>
   <div class="poll" data-id="ws-vpn" data-tipo="quiz" data-risposta="C">
     <ol><li>Nessuno, la VPN rende anonimi</li><li>Solo il gestore della Wi-Fi</li><li>Il fornitore della VPN, al posto del gestore della Wi-Fi</li><li>Tutti quelli collegati alla stessa Wi-Fi</li></ol>
-    <p class="why">La VPN cifra tutto fino al suo server: chi gestisce la Wi-Fi vede solo traffico verso la VPN. Ma all'uscita dal tunnel il fornitore della VPN vede gli stessi metadati che avrebbe visto il gestore: hai solo spostato la fiducia.</p>
+    <p class="why">La VPN cifra tutto fino al suo server: chi gestisce la Wi-Fi vede solo traffico verso la VPN. Ma all'uscita dal tunnel il fornitore della VPN vede gli stessi metadati (chi, quando, quanto: non il contenuto) che avrebbe visto il gestore: hai solo spostato la fiducia.</p>
   </div>
-  <aside class="notes">Riprende il sondaggio di network-web-security. In Wireshark, con la VPN attiva, si vedrebbero solo pacchetti verso un unico indirizzo, per esempio UDP per WireGuard. Domanda: di chi ti fidi di più, del bar o del fornitore della VPN? Non c'è una risposta unica: dipende dal fornitore, dalla sua giurisdizione e dalla sua politica sui log.</aside>
+  <aside class="notes">In Wireshark, con la VPN attiva, si vedrebbero solo pacchetti verso un unico indirizzo, per esempio UDP per WireGuard. Domanda: di chi ti fidi di più, del bar o del fornitore della VPN? Non c'è una risposta unica: dipende dal fornitore, dalla sua giurisdizione e dalla sua politica sui log.</aside>
 </section>
 
 <section class="slide lab">
@@ -147,9 +140,9 @@
       <li>Riapri <b>primo-giro-cognome.pcapng</b> o fai una cattura di 2 minuti di navigazione normale.</li>
       <li>Menu <b>Statistiche</b>, <b>Conversazioni</b>, scheda IPv4: ordina per byte.</li>
       <li>Menu <b>Statistiche</b>, <b>Gerarchia dei protocolli</b>: quale percentuale è TLS? Quanta è DNS?</li>
-      <li>Annota i tre indirizzi con più traffico e prova a capire a quali servizi appartengono (nslookup inverso o i nomi DNS della cattura).</li>
+      <li>Annota i tre indirizzi con più traffico e prova a capire a quali servizi appartengono (nslookup inverso, cioè chiedere al DNS il nome di un IP, o i nomi DNS della cattura).</li>
     </ol>
-    <div class="check small"><b>Controllo:</b> TLS (o QUIC) occupa la gran parte dei byte; il DNS è una frazione minima dei byte ma tanti piccoli pacchetti.</div>
+    <div class="check small"><b>Controllo:</b> TLS (o QUIC, il trasporto cifrato di HTTP/3) occupa la gran parte dei byte; il DNS è una frazione minima dei byte ma tanti piccoli pacchetti.</div>
   </div>
   <aside class="notes">Il nome del menu in italiano può essere "Statistics" se Wireshark è in inglese: Statistics, Conversations e Protocol Hierarchy. È esattamente il tipo di vista che usano i sistemi di NDR (Network Detection and Response) dei SOC: senza leggere il contenuto, notano chi parla con chi, quanto e quando. Esempio: un PC che di notte invia gigabyte verso un indirizzo mai visto è un segnale di esfiltrazione (collegare a cyberdefender).</aside>
 </section>
@@ -157,8 +150,8 @@
 <section class="slide">
   <div class="head"><p class="kicker">Oggi</p><h2>Il traffico è sempre più cifrato: e la difesa?</h2></div>
   <div class="cols-2">
-    <div class="oggi"><p class="oggi-tag">Oggi</p><h3>Meno da vedere</h3><p>HTTPS ovunque, DNS cifrato (DoH), QUIC e ora <b>ECH</b>, che nasconde anche il nome del sito: chi analizza la rete vede sempre meno contenuto. Ottimo per la privacy, più difficile per chi difende.</p></div>
-    <div class="oggi"><p class="oggi-tag">Oggi</p><h3>Più da dedurre</h3><p>I sistemi di rilevamento usano modelli di machine learning sui <b>metadati</b>: tempi, dimensioni, destinazioni, impronte dei Client Hello. Riconoscono un malware dal "modo di parlare", senza decifrare nulla.</p></div>
+    <div class="oggi"><p class="oggi-tag">Oggi</p><h3>Meno da vedere</h3><p>HTTPS ovunque, DNS cifrato (DoH, DNS over HTTPS), QUIC e ora <b>ECH</b> (Encrypted Client Hello), che nasconde anche il nome del sito: chi analizza la rete vede sempre meno contenuto. Ottimo per la privacy, più difficile per chi difende.</p></div>
+    <div class="oggi"><p class="oggi-tag">Oggi</p><h3>Più da dedurre</h3><p>I sistemi di rilevamento usano modelli di machine learning (programmi che imparano dagli esempi) sui <b>metadati</b>: tempi, dimensioni, destinazioni, impronte dei Client Hello. Riconoscono un malware dal "modo di parlare", senza decifrare nulla.</p></div>
   </div>
   <aside class="notes">ECH = Encrypted Client Hello, in fase di standardizzazione all'IETF e già supportato da Chrome e Firefox con alcuni provider (per esempio Cloudflare). Un'impronta nota del Client Hello è JA3 (2017, Salesforce) e il suo successore JA4: dall'ordine di algoritmi ed estensioni si riconosce il programma che si connette. Senza hype: il machine learning nei SOC produce anche molti falsi positivi, e il lavoro dell'analista resta centrale (lezione cyberdefender).</aside>
 </section>
@@ -166,8 +159,8 @@
 <section class="slide">
   <div class="head"><p class="kicker">Quiz</p><h2>Nella cattura vedi 500 pacchetti SYN dal PC 10.0.3.27 verso 500 porte diverse di un server, in 2 secondi, e quasi nessun SYN-ACK. Che cos'è più probabile?</h2></div>
   <div class="poll" data-id="ws-scan" data-tipo="quiz" data-risposta="B">
-    <ol><li>Un aggiornamento di Windows</li><li>Una scansione delle porte</li><li>Un attacco DDoS</li><li>Una videochiamata</li></ol>
-    <p class="why">Tante porte diverse, un solo bersaglio, connessioni mai completate: è la firma di una scansione (per esempio con nmap), la fase di ricognizione della kill chain. Un DDoS arriva da molte origini verso pochi servizi; aggiornamenti e videochiamate usano poche porte e connessioni complete.</p>
+    <ol><li>Un aggiornamento di Windows</li><li>Una scansione delle porte</li><li>Un attacco DDoS (tanti computer che inondano un servizio per bloccarlo)</li><li>Una videochiamata</li></ol>
+    <p class="why">Tante porte diverse, un solo bersaglio, connessioni mai completate: è la firma di una scansione (per esempio con nmap, un programma di scansione), la fase di ricognizione della kill chain, la sequenza delle fasi di un attacco. Un DDoS arriva da molte origini verso pochi servizi; aggiornamenti e videochiamate usano poche porte e connessioni complete.</p>
   </div>
   <aside class="notes">Collegare alla Cyber Kill Chain (cybercriminali): ricognizione. Un IDS come Suricata o Snort ha regole proprio per questo schema. Ricordare: fare scansioni di porte su sistemi di altri senza autorizzazione non è lecito; in laboratorio solo su macchine proprie o predisposte. Il filtro per trovarle è quello del puzzle: tcp.flags.syn == 1 &amp;&amp; tcp.flags.ack == 0.</aside>
 </section>
