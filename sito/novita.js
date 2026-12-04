@@ -8,6 +8,12 @@
 
   // Dalla più nuova. nome e motto solo per le versioni che hanno un nome.
   var NOVITA = [
+    { v: "3.8.1", data: "4 dicembre 2026", punti: [
+        "I libri di classe passano alla versione 1.2: i capitoli più difficili sono riscritti con un esempio che accompagna tutto il capitolo, più esempi svolti passo passo, le definizioni in un riquadro, gli errori più comuni con la versione giusta e nuovi esercizi con le soluzioni."
+      ] },
+    { v: "3.8.0", data: "4 dicembre 2026", punti: [
+        "Ogni classe ha il suo libro in PDF, fatto da Artache a partire dalle slide: spiegazioni più distese, esempi, riassunti, domande per ripassare, e alla fine l'eserciziario con le soluzioni. Lo trovi nella scheda «Programma», alla voce «Il libro della classe»: «Scarica il PDF»."
+      ] },
     { v: "3.1.0", data: "10 novembre 2026", punti: [
         "5G: arriva il blocco «Cybersecurity avanzata», otto lezioni subito dopo la CTF: CVE e CVSS, XSS e CSRF, password e hash, TLS, OAuth e passkey, SPF e DMARC, Wireshark e informatica forense, ognuna con il suo compito, più una verifica con la simulazione.",
         "5F: GPOI ora ha due binari, Teoria e Officina. Nelle sei Officine il vostro gruppo costruisce una startup passo passo: Business Model Canvas, mercato e SWOT, WBS, Gantt, preventivo e pareggio, business plan e pitch.",

@@ -5,6 +5,17 @@ Every change to the app gets a new version here, newest first, and the same numb
 Versions follow MAJOR.MINOR.PATCH: MAJOR when the way students or the teacher use the app changes,
 MINOR for new features, PATCH for fixes. Each entry names any SQL in `aggiornamenti/` it needs.
 
+## 3.8.1 (4 Dec 2026): stronger book chapters
+Nero asked to iterate on content quality, weakest first. The class books move to version 1.2. No SQL needed.
+- The 16 weakest chapters (mostly the ones built from classic decks) are rewritten: 3E ch. 1-5, 5F ch. 1-4 and 41,
+  5G ch. 1-4, 1D/1E ch. 1 and 3. Each now follows one invented running case, with 5-8 worked examples, a definition
+  box for every key term, an «Attenzione» box with 8 frequent mistakes and their fixes, and new exercises with
+  solutions. Nothing from the slides was removed.
+- Books are now 929 (5F), 791 (5G), 824 (3E) and 770 (1D/1E) pages. 5F is 24.9 MiB, just under Cloudflare's
+  25 MiB per-file limit (the logo was re-encoded to fit); the next 5F edition needs a size fix before it grows.
+- Licensing cleared v1.2 (`management/licensing/audits/2026-12-04-libri-v1.0.md`).
+- Novità: notes for 3.8.0 and 3.8.1.
+
 ## 3.8.0 (4 Dec 2026): the class books, by Artache
 Nero asked for one book per class, in PDF: the slides' content, extended and easier to study, with the exercise book
 and the solutions at the end. No SQL needed.
