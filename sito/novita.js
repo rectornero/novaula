@@ -8,6 +8,9 @@
 
   // Dalla più nuova. nome e motto solo per le versioni che hanno un nome.
   var NOVITA = [
+    { v: "3.8.2", data: "4 dicembre 2026", punti: [
+        "Altri 17 capitoli dei libri di classe sono riscritti con esempi svolti, definizioni ed errori comuni. I PDF ora pesano circa un terzo in meno e si scaricano prima anche dal telefono; nel libro della 5G il testo è più grande e si legge meglio."
+      ] },
     { v: "3.8.1", data: "4 dicembre 2026", punti: [
         "I libri di classe passano alla versione 1.2: i capitoli più difficili sono riscritti con un esempio che accompagna tutto il capitolo, più esempi svolti passo passo, le definizioni in un riquadro, gli errori più comuni con la versione giusta e nuovi esercizi con le soluzioni."
       ] },
