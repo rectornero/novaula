@@ -1,0 +1,49 @@
+# Publishes a copy of Novaula on Cloudflare Pages (https://novaula.pages.dev), next to the Netlify site.
+# It runs on GitHub Actions and Cloudflare Pages' free plan, so it costs no Netlify credits and nothing on Cloudflare
+# (unlimited bandwidth on static files; 20,000 files and 25 MiB per file, Novaula has ~1,400 files, the largest ~3 MB).
+#
+# When: like Netlify, only when the newest commit on main has "[release]" in its title, or by hand
+# (Actions > Cloudflare Pages > Run workflow). Netlify keeps working exactly as before.
+#
+# Needs two repository secrets (Settings > Secrets and variables > Actions):
+#   CLOUDFLARE_ACCOUNT_ID   from the Cloudflare dashboard (Workers & Pages > right sidebar, "Account ID")
+#   CLOUDFLARE_API_TOKEN    My Profile > API Tokens > Create Token > "Create Custom Token" with the single
+#                           permission Account > Cloudflare Pages > Edit
+# Without them the job only prints a warning.
+name: Cloudflare Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cloudflare-pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[release]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - name: Warn when secrets are missing
+        if: env.CLOUDFLARE_API_TOKEN == '' || env.CLOUDFLARE_ACCOUNT_ID == ''
+        run: echo "::warning::CLOUDFLARE_API_TOKEN or CLOUDFLARE_ACCOUNT_ID is not set, so nothing was published on Cloudflare."
+
+      - uses: actions/checkout@v4
+        if: env.CLOUDFLARE_API_TOKEN != '' && env.CLOUDFLARE_ACCOUNT_ID != ''
+
+      - name: Create the Pages project (first run only)
+        if: env.CLOUDFLARE_API_TOKEN != '' && env.CLOUDFLARE_ACCOUNT_ID != ''
+        run: npx --yes wrangler@4 pages project create novaula --production-branch=main || echo "Project already exists."
+
+      - name: Publish sito/
+        if: env.CLOUDFLARE_API_TOKEN != '' && env.CLOUDFLARE_ACCOUNT_ID != ''
+        run: npx --yes wrangler@4 pages deploy sito --project-name=novaula --branch=main --commit-dirty=true

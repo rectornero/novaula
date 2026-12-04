@@ -41,6 +41,11 @@ It runs on GitHub Actions, so it costs no Netlify credits. Before every migratio
 backup > Run workflow) and wait for it to finish. If the project paused anyway, restore it from the Supabase
 dashboard (or `restore_project`).
 
+## Cloudflare Pages copy
+`.github/workflows/cloudflare-pages.yml` publishes `sito/` to https://novaula.pages.dev (Cloudflare Pages free plan, no
+credits) on the same `[release]` commits, or by hand. It needs the repo secrets CLOUDFLARE_ACCOUNT_ID and
+CLOUDFLARE_API_TOKEN. Comparison: `/mnt/project-files/management/world-build/hosting-2026-12-04.md`.
+
 ## Netlify credits
 All of Nero's sites (laventina, artache, novaula, ai-ice, tzero) share one Netlify team, "overgame-director", with one
 credit balance: 1,000 credits a month plus bought packs. When it hits zero, every site is paused. Prices: production
