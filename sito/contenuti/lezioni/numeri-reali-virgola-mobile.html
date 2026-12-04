@@ -11,17 +11,9 @@
 <section class="slide cover">
   <p class="kicker">Unità 1 · Codifica delle informazioni</p>
   <h1>Numeri con la virgola</h1>
-  <p class="lead">Perché per un computer 0,1 + 0,2 non fa esattamente 0,3? Viaggio tra virgola fissa, virgola mobile e lo standard IEEE 754.</p>
+  <p class="lead">Perché per un computer 0,1 + 0,2 non fa esattamente 0,3? Viaggio tra virgola fissa, virgola mobile e lo standard IEEE 754 (le regole fissate dall'IEEE, l'associazione internazionale degli ingegneri elettrici ed elettronici).</p>
   <p class="meta"><span class="chip">Virgola fissa</span><span class="chip">Virgola mobile</span><span class="chip">IEEE 754</span></p>
   <aside class="notes">Prerequisiti: binario e complemento a 2 (lezione precedente). Obiettivi: convertire numeri con la virgola tra decimale e binario, distinguere virgola fissa e mobile, leggere e scrivere un float IEEE 754 a 32 bit, capire precisione ed errori di arrotondamento. Durata indicativa: 2 ore. Strumenti: browser (console e FloatConverter), OnlineGDB.</aside>
-</section>
-
-<section class="slide">
-  <div class="head"><p class="kicker">Per cominciare</p><h2>Per un computer, 0,1 + 0,2 fa 0,3?</h2></div>
-  <div class="poll" data-id="reali-01-02">
-    <ol><li>Sì, sempre: i computer non sbagliano i conti</li><li>No, mai</li><li>Dipende da come il numero è memorizzato</li><li>Solo se il computer è vecchio</li></ol>
-  </div>
-  <aside class="notes">Sondaggio senza risposta svelata: la risposta arriva nel secondo laboratorio, quando la console del browser stamperà 0.30000000000000004. Annotare alla lavagna la percentuale della A: a fine lezione la ricordiamo.</aside>
 </section>
 
 <section class="slide">
@@ -81,9 +73,24 @@
 </section>
 
 <section class="slide">
+  <div class="head"><p class="kicker">La stessa idea in base 2</p><h2>Il computer scrive i numeri in notazione scientifica, ma con le potenze di 2</h2></div>
+  <div class="cols-2">
+    <ol class="steps small">
+      <li>Riprendi <code>101,101</code> (cioè 5,625). Sposta la virgola di 2 posti a sinistra: <code>1,01101 × 2²</code>. Come in decimale, ma ogni posto vale ×2 invece di ×10.</li>
+      <li>In binario, dopo lo spostamento, davanti alla virgola c'è <b>sempre un 1</b>. Allora non serve salvarlo: si salvano solo le cifre dopo la virgola, <code>01101</code>.</li>
+      <li>L'esponente può essere negativo: 0,25 = <code>1 × 2⁻²</code>. Per non avere segni si aggiunge sempre <b>127</b>: 2 diventa 129, −2 diventa 125.</li>
+    </ol>
+    <div class="stack">
+      <div class="card soft"><h3>Quindi un float salva tre cose</h3><p><b>Segno</b>: 0 se positivo, 1 se negativo.</p><p><b>Esponente + 127</b>: dove va la virgola.</p><p><b>Mantissa</b>: le cifre dopo «1,».</p></div>
+      <div class="callout">Nella prossima slide: quanti bit per ciascuna parte.</div>
+    </div>
+  </div>
+  <aside class="notes">Slide ponte tra la notazione scientifica decimale e il formato IEEE 754. Tre idee, una alla volta: normalizzare (spostare la virgola), il bit nascosto (il primo 1 non si salva), l'esponente con eccesso 127 (bias) al posto del complemento a 2. Per 5,625: S = 0, esponente 2 + 127 = 129 = 1000 0001, mantissa 01101 seguita da zeri, cioè 0x40B40000.</aside>
+</section>
+<section class="slide">
   <div class="head"><p class="kicker">Lo standard</p><h2>IEEE 754: il float a 32 bit</h2></div>
   <div class="bits" style="gap:8px"><span><b class="on" style="width:120px">S</b><small>1 bit</small></span><span><b style="width:520px">esponente</b><small>8 bit, si somma 127</small></span><span><b style="width:860px">mantissa</b><small>23 bit, senza l'1 iniziale</small></span></div>
-  <div class="formula"><small>Il valore</small>(−1)<sup>S</sup> × <span class="hl">1,</span>mantissa × 2<sup>esponente − 127</sup></div>
+  <div class="formula"><small>Per rileggere il valore: rimetti «1,» e togli 127</small>(−1)<sup>S</sup> × <span class="hl">1,</span>mantissa × 2<sup>esponente − 127</sup></div>
   <table class="data compact">
     <tr><th>Formato</th><th>Segno</th><th>Esponente</th><th>Mantissa</th><th>Cifre decimali affidabili</th><th>In Java</th></tr>
     <tr><td>Singola precisione</td><td>1</td><td>8</td><td>23</td><td>circa 7</td><td class="mono">float</td></tr>
@@ -162,7 +169,7 @@ Math.abs(0.1 + 0.2 - 0.3) &lt; 1e-9
     <div class="flip" style="--h:330px"><div class="fronte"><h3>0.0 / 0</h3><p>E questo?</p></div><div class="retro"><p><b>NaN</b>, "Not a Number"</p><p class="muted small">Il risultato non esiste. NaN non è uguale nemmeno a se stesso.</p></div></div>
     <div class="flip" style="--h:330px"><div class="fronte"><h3>−0.0</h3><p>Esiste davvero?</p></div><div class="retro"><p><b>Sì</b>: bit di segno a 1, tutto il resto a 0.</p><p class="muted small">Ricordi i due zeri del modulo e segno?</p></div></div>
   </div>
-  <aside class="notes">Girare una carta alla volta dopo aver fatto votare per alzata di mano. Attenzione: con gli interi 1 / 0 in Java lancia un'eccezione (ArithmeticException), con i double no. NaN == NaN è false: per controllare si usa Double.isNaN(x). −0.0 == 0.0 è true, ma 1/−0.0 dà −Infinity.</aside>
+  <aside class="notes">Attenzione: con gli interi 1 / 0 in Java lancia un'eccezione (ArithmeticException), con i double no. NaN == NaN è false: per controllare si usa Double.isNaN(x). −0.0 == 0.0 è true, ma 1/−0.0 dà −Infinity.</aside>
 </section>
 
 <section class="slide">
@@ -173,7 +180,7 @@ Math.abs(0.1 + 0.2 - 0.3) &lt; 1e-9
     <li>Normalizza nella forma 1,… × 2<sup>e</sup></li>
     <li>Somma 127 all'esponente e scrivilo su 8 bit</li>
     <li>Copia i bit dopo "1," nei 23 bit di mantissa</li>
-    <li>Unisci i 32 bit e leggili in esadecimale</li>
+    <li>Unisci i 32 bit e leggili in esadecimale (base 16)</li>
   </ol>
   <aside class="notes">A coppie, 2 minuti. L'errore più comune è sommare 127 prima di normalizzare: l'esponente si conosce solo dopo aver spostato la virgola. Poi far applicare i passi a 12,75: 1100,11 = 1,10011 × 2³; esponente 130 = 1000 0010; risultato 0x414C0000.</aside>
 </section>
@@ -187,7 +194,7 @@ Math.abs(0.1 + 0.2 - 0.3) &lt; 1e-9
     </div>
     <figure class="citazione">
       <blockquote>Il problema fondamentale della comunicazione è riprodurre in un punto, esattamente o approssimativamente, un messaggio scelto in un altro punto.</blockquote>
-      <figcaption><b>Claude Shannon</b>, "A Mathematical Theory of Communication", 1948</figcaption>
+      <figcaption><b>Claude Shannon</b>, padre della teoria dell'informazione, "A Mathematical Theory of Communication", 1948</figcaption>
     </figure>
   </div>
   <aside class="notes">Fonte: rapporto del GAO statunitense IMTEC-92-26 (febbraio 1992), "Patriot Missile Defense: Software Problem Led to System Failure at Dhahran". In 0,34 s uno Scud percorre più di mezzo chilometro, abbastanza per uscire dalla zona in cui il radar lo cercava. Citazione: traduzione nostra dalla prima pagina dell'articolo di Shannon ("…reproducing at one point either exactly or approximately a message selected at another point"). Collegamento: anche un numero reale nel computer è quasi sempre una copia "approssimata".</aside>
@@ -223,7 +230,7 @@ Math.abs(0.1 + 0.2 - 0.3) &lt; 1e-9
 <section class="slide">
   <div class="head"><p class="kicker">Mettiti alla prova</p><h2>In Java, come controlli se due double sono "uguali"?</h2></div>
   <div class="poll" data-id="reali-confronto" data-tipo="quiz" data-risposta="B">
-    <ol><li>Con <code>a == b</code>, come per gli interi</li><li>Con <code>Math.abs(a - b) &lt; 1e-9</code></li><li>Convertendoli prima in int</li><li>Usando float invece di double</li></ol>
+    <ol><li>Con <code>a == b</code>, come per gli interi</li><li>Con <code>Math.abs(a - b) &lt; 1e-9</code> (1e-9 = 10<sup>−9</sup>)</li><li>Convertendoli prima in int</li><li>Usando float invece di double</li></ol>
     <p class="why">Due calcoli "uguali" possono dare risultati che differiscono nell'ultima cifra. Si controlla che la distanza sia minore di una piccola tolleranza, scelta in base al problema.</p>
   </div>
   <aside class="notes">Risposta B. La C perde la parte decimale (2,9 e 2,1 diventerebbero entrambi 2). La D peggiora le cose: il float ha meno precisione. La tolleranza 1e-9 è un esempio: per misure in metri potrebbe bastare 1e-3.</aside>
@@ -232,7 +239,7 @@ Math.abs(0.1 + 0.2 - 0.3) &lt; 1e-9
 <section class="slide">
   <div class="head"><p class="kicker">Oggi</p><h2>La virgola mobile muove l'AI e i videogiochi</h2></div>
   <div class="cols-2">
-    <div class="oggi"><p class="oggi-tag">Oggi</p><h3>L'AI a mezza precisione</h3><p>Le reti neurali fanno miliardi di moltiplicazioni tra numeri reali. Per andare più veloci usano formati più corti: float a 16 bit, <b>bfloat16</b> (inventato da Google) e anche 8 bit sulle GPU più recenti.</p><p class="small">Un modello con 7 miliardi di pesi occupa 28 GB in float a 32 bit e 14 GB a 16 bit.</p></div>
+    <div class="oggi"><p class="oggi-tag">Oggi</p><h3>L'AI a mezza precisione</h3><p>Le reti neurali (i programmi alla base dell'AI) fanno miliardi di moltiplicazioni tra numeri reali. Per andare più veloci usano formati più corti: float a 16 bit, <b>bfloat16</b> (inventato da Google) e anche 8 bit sulle GPU più recenti.</p><p class="small">Un modello con 7 miliardi di pesi occupa 28 GB in float a 32 bit e 14 GB a 16 bit.</p></div>
     <div class="oggi"><p class="oggi-tag">Oggi</p><h3>Mondi enormi</h3><p>Nei videogiochi le posizioni sono in float. Lontano dall'origine i numeri rappresentabili sono più radi e gli oggetti iniziano a "tremare".</p><p class="small">Per questo molti giochi spostano di continuo l'origine delle coordinate vicino al giocatore.</p></div>
   </div>
   <aside class="notes">bfloat16: 1 bit di segno, 8 di esponente (come il float), 7 di mantissa; stesso intervallo del float con meno precisione, che per le reti neurali di solito basta. Conto: 7 × 10⁹ pesi × 4 byte = 28 GB; × 2 byte = 14 GB. La velocità dei supercomputer e delle GPU si misura in FLOPS, operazioni in virgola mobile al secondo. Domanda: "perché all'AI basta poca precisione e alla banca no?"</aside>
@@ -247,7 +254,7 @@ Math.abs(0.1 + 0.2 - 0.3) &lt; 1e-9
     <p>Il risultato di 0.0 / 0 in Java è <span class="blank" data-risposta="NaN"></span>.</p>
   </div>
   <div class="timer" data-min="3"></div>
-  <aside class="notes">Tre minuti. Soluzioni: 11; periodico; 8; NaN. Riprendere il sondaggio iniziale: la risposta giusta era "dipende da come il numero è memorizzato".</aside>
+  <aside class="notes">Tre minuti. Soluzioni: 11; periodico; 8; NaN.</aside>
 </section>
 
 <section class="slide dark">

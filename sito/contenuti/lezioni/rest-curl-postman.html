@@ -11,26 +11,18 @@
 <section class="slide cover">
   <p class="kicker">Unità 2 · Web service · Lezione 11</p>
   <h1>Testare le API<br>con curl e Postman</h1>
-  <p class="lead">Un'API funziona quando risponde bene anche alle richieste sbagliate. Oggi BiblioAPI finisce sotto esame: a mano, con una collezione di test e con uno script.</p>
+  <p class="lead">Un'API (l'insieme di indirizzi e regole con cui un programma usa un servizio) funziona quando risponde bene anche alle richieste sbagliate. Oggi BiblioAPI finisce sotto esame: a mano, con una collezione di test e con uno script.</p>
   <p class="meta"><span class="chip">5G TPSI</span><span>curl, Postman e Bruno, test automatici, casi negativi, OpenAPI</span></p>
   <aside class="notes">Obiettivi: usare curl con le opzioni principali e leggerne l'output verboso; organizzare le richieste in una collezione con variabili e test automatici (Postman o Bruno); progettare casi di test positivi e negativi; automatizzare i controlli con uno script; conoscere OpenAPI come documentazione e contratto. Durata indicativa: 3-4 ore. Software: curl (incluso in Windows 10 e 11); Bruno (desktop, open source, nessun account, le collezioni sono file in una cartella) oppure Postman (desktop; senza account offre un client leggero per le singole richieste, per collezioni e ambienti salvati serve l'accesso: verificare la versione installata in laboratorio). Hoppscotch (hoppscotch.io) funziona dal browser ma per chiamare localhost ha bisogno della sua estensione o dell'app desktop. Serve il BiblioServer della lezione 9 sulla porta 8000.</aside>
 </section>
 
 <section class="slide">
-  <div class="head"><p class="kicker">Per cominciare</p><h2>Come controlli di solito che un tuo programma funzioni?</h2></div>
-  <div class="poll" data-id="tc-come">
-    <ol><li>Lo eseguo una volta e guardo se va</li><li>Provo anche input sbagliati</li><li>Scrivo test automatici</li><li>Lo fa provare a un compagno</li><li>Se compila, funziona</li></ol>
-  </div>
-  <aside class="notes">Sondaggio sincero, senza giudizio. Di solito vince A. Messaggio della lezione: per un'API le richieste sbagliate sono la norma, non l'eccezione (client scritti da altri, utenti distratti, attaccanti), quindi i casi negativi valgono quanto quelli positivi. La D è più seria di quanto sembri: chi non ha scritto il codice prova cose che l'autore non immagina.</aside>
-</section>
-
-<section class="slide">
   <div class="head"><p class="kicker">Perché testare un'API</p><h2>Quattro motivi, quattro strumenti</h2></div>
   <div class="cols-4">
-    <div class="card"><p class="num">1</p><h3>Esplorare</h3><p class="small muted">Capire come risponde davvero un servizio: curl.</p></div>
-    <div class="card"><p class="num">2</p><h3>Verificare</h3><p class="small muted">Controllare codici, header e corpo: test in Postman o Bruno.</p></div>
-    <div class="card"><p class="num">3</p><h3>Non regredire</h3><p class="small muted">Rieseguire tutto dopo ogni modifica: script e runner.</p></div>
-    <div class="card"><p class="num">4</p><h3>Documentare</h3><p class="small muted">Una collezione o un file OpenAPI dice come si usa l'API.</p></div>
+    <div class="card"><p class="num">1</p><h3>Esplorare</h3><p class="small muted">Capire come risponde davvero un servizio: curl, il client HTTP a riga di comando.</p></div>
+    <div class="card"><p class="num">2</p><h3>Verificare</h3><p class="small muted">Controllare codici, header e corpo: test in Postman o Bruno, client grafici per le API.</p></div>
+    <div class="card"><p class="num">3</p><h3>Non regredire</h3><p class="small muted">Rieseguire tutto dopo ogni modifica: script e runner (esegue in automatico tutta la serie di test).</p></div>
+    <div class="card"><p class="num">4</p><h3>Documentare</h3><p class="small muted">Una collezione o un file OpenAPI (formato standard per descrivere un'API) dice come si usa l'API.</p></div>
   </div>
   <div class="callout">Un test ha sempre tre parti: <b>la richiesta</b>, <b>il risultato atteso</b> scritto prima, <b>il confronto</b>. Senza il risultato atteso è solo una prova.</div>
   <aside class="notes">Collegare al test di unità in Java (JUnit) che gli studenti conoscono da Informatica: qui testiamo dall'esterno, attraverso la rete, come farebbe un client vero. Sono test di integrazione o "end-to-end" dell'API. La regressione è il motivo più sottovalutato: nella lezione 12 aggiungeremo il CORS al server, e i test di oggi ci diranno se abbiamo rotto qualcosa.</aside>
@@ -96,7 +88,7 @@ curl -v -X DELETE http://localhost:8000/api/libri/4</pre>
 <section class="slide">
   <div class="head"><p class="kicker">Quiz a trabocchetto</p><h2>curl con <code>-d @libro.json</code> ma senza <code>-X</code>: che cosa parte verso BiblioAPI?</h2></div>
   <div class="poll" data-id="tc-d" data-tipo="quiz" data-risposta="C">
-    <ol><li>Una GET con il file nella query string</li><li>Un POST con Content-Type application/json</li><li>Un POST con Content-Type application/x-www-form-urlencoded</li><li>Un errore: senza -X curl non sa che metodo usare</li></ol>
+    <ol><li>Una GET con il file nella query string (la parte dell'URL dopo ?)</li><li>Un POST con Content-Type application/json</li><li>Un POST con Content-Type application/x-www-form-urlencoded</li><li>Un errore: senza -X curl non sa che metodo usare</li></ol>
     <p class="why">Con -d curl passa da solo al metodo POST, ma dichiara il corpo come dati di un modulo HTML. Il nostro server non controlla il tipo e funziona lo stesso; un'API più severa risponderebbe 415 Unsupported Media Type. Per il JSON serve -H "Content-Type: application/json".</p>
   </div>
   <aside class="notes">Verificato con curl -v: compare "&gt; Content-Type: application/x-www-form-urlencoded". La B è il tranello: il file si chiama .json, ma curl non guarda l'estensione. Conseguenza pratica: un test che "passa" con curl può fallire con un client vero, o viceversa. Se il server controlla il Content-Type (miglioria proposta nella lezione 9), questo diventa un buon caso negativo da aggiungere alla collezione. Con -d e senza -X, aggiungere -X POST è inutile: curl stesso lo segnala in modalità verbosa.</aside>
@@ -106,12 +98,12 @@ curl -v -X DELETE http://localhost:8000/api/libri/4</pre>
   <div class="head"><p class="kicker">Oltre la riga di comando</p><h2>Client grafici per le API</h2></div>
   <div class="cols-3">
     <div class="card"><h3>Postman</h3><p class="small">Il più diffuso nelle aziende. Collezioni, ambienti, test in JavaScript, runner, documentazione.</p><p class="small muted">Per salvare collezioni e ambienti serve un account.</p></div>
-    <div class="card fill"><h3>Bruno</h3><p class="small">Open source, funziona offline e senza account. Le collezioni sono file di testo in una cartella: si mettono su Git.</p></div>
+    <div class="card fill"><h3>Bruno</h3><p class="small">Open source (codice libero e gratuito), funziona offline e senza account. Le collezioni sono file di testo in una cartella: si mettono su Git, il sistema che tiene la storia delle versioni.</p></div>
     <div class="card"><h3>Hoppscotch</h3><p class="small">Open source, si usa dal browser. Per chiamare <code>localhost</code> serve la sua estensione o l'app.</p></div>
   </div>
   <ul class="points small">
     <li><b>Collezione</b>: le richieste di un'API, in cartelle.</li>
-    <li><b>Ambiente</b>: variabili come <code>{{base}}</code> = <code>http://localhost:8000/api</code>, da cambiare per passare dal PC al server di produzione.</li>
+    <li><b>Ambiente</b>: variabili come <code>{{base}}</code> = <code>http://localhost:8000/api</code>, da cambiare per passare dal PC al server di produzione (quello vero, usato dagli utenti).</li>
   </ul>
   <aside class="notes">Tutti e tre importano comandi curl incollati, collezioni Postman e file OpenAPI. In laboratorio consigliamo Bruno per evitare gli account; chi usa già Postman con un account personale può continuare. Le variabili d'ambiente servono anche per i segreti: un token si mette in una variabile segreta e non nella collezione condivisa. In Bruno i file .bru stanno nella cartella della collezione: aprendoli con un editor si vede che sono testo leggibile, quindi un compagno può rivedere i test in una pull request come fosse codice.</aside>
 </section>
@@ -185,7 +177,7 @@ test(<span class="s">"ha un id numerico"</span>, () =&gt; {
     <tr><td class="mono">PATCH /api/libri</td><td>Un metodo non previsto</td><td><b>405</b></td></tr>
     <tr><td class="mono">GET /api/autori</td><td>Una risorsa che non esiste</td><td><b>404</b></td></tr>
   </table>
-  <p class="small">In ogni caso il server deve restare acceso e rispondere con un JSON d'errore: mai un 500, mai uno stack trace.</p>
+  <p class="small">In ogni caso il server deve restare acceso e rispondere con un JSON d'errore: mai un 500, mai uno stack trace (l'elenco tecnico dell'errore Java).</p>
   <aside class="notes">Il BiblioServer della lezione 9 supera tutti questi casi tranne, a seconda di com'è scritto, GET /api/autori: non c'è un contesto registrato, quindi il JDK risponde 404 con una pagina HTML e non con JSON. Si può correggere registrando un contesto "/" che risponde sempre 404 in JSON. Uno stack trace nella risposta è anche un problema di sicurezza: rivela classi, versioni e percorsi a un attaccante (Unità 1, OWASP: Security Misconfiguration). Un caso in più per i curiosi: un titolo lunghissimo, di centomila caratteri. Che cosa dovrebbe fare il server? (Rifiutarlo con 400 o 413 Content Too Large.)</aside>
 </section>
 
@@ -202,9 +194,9 @@ test(<span class="s">"ha un id numerico"</span>, () =&gt; {
   <div class="head"><p class="kicker">Menti che ci hanno preceduto</p><h2>Il limite di ogni test</h2></div>
   <figure class="citazione">
     <blockquote>Il test dei programmi può servire a mostrare la presenza di bug, ma mai a dimostrarne l'assenza!</blockquote>
-    <figcaption><b>Edsger W. Dijkstra</b>, informatico olandese, premio Turing 1972, in <i>Notes on Structured Programming</i>, 1970</figcaption>
+    <figcaption><b>Edsger W. Dijkstra</b>, informatico olandese, premio Turing (il massimo premio dell'informatica) 1972, in <i>Notes on Structured Programming</i>, 1970</figcaption>
   </figure>
-  <div class="oggi"><p class="oggi-tag">Oggi</p><p>Gli assistenti AI dei client per API e gli agenti di programmazione propongono casi di test leggendo le risposte o la documentazione dell'API. Sono un ottimo punto di partenza, ma i casi negativi importanti e il risultato atteso deve sceglierli chi conosce il problema.</p></div>
+  <div class="oggi"><p class="oggi-tag">Oggi</p><p>Gli assistenti AI dei client per API e gli agenti di programmazione (AI che scrivono ed eseguono codice da sole) propongono casi di test leggendo le risposte o la documentazione dell'API. Sono un ottimo punto di partenza, ma i casi negativi importanti e il risultato atteso deve sceglierli chi conosce il problema.</p></div>
   <aside class="notes">Originale: "Program testing can be used to show the presence of bugs, but never to show their absence!", nelle note EWD249 del 1970, poi nel libro Structured Programming (1972) con Dahl e Hoare. Traduzione nostra. Sul box Oggi: Postman ha integrato un assistente AI nel 2023 e altri strumenti hanno funzioni simili; non nominare prestazioni o percentuali. Esercizio veloce: chiedere a un assistente i casi negativi per POST /api/libri e confrontarli con la tabella di due slide fa. Che cosa ha aggiunto? Che cosa ha dimenticato?</aside>
 </section>
 
@@ -225,7 +217,7 @@ curl -s -o NUL -w "POST senza dati %%{http_code}\n" -X POST -d "{}" %B%
 curl -s -o NUL -w "PATCH elenco    %%{http_code}\n" -X PATCH %B%</pre>
     <div class="stack">
       <ol class="steps small">
-        <li>Salva <b>test-api.bat</b> accanto a libro.json.</li>
+        <li>Salva <b>test-api.bat</b> (script di comandi di Windows) accanto a libro.json.</li>
         <li>Riavvia il server ed esegui lo script.</li>
         <li>Aggiungi due casi negativi della tabella.</li>
       </ol>

@@ -5,6 +5,42 @@ Every change to the app gets a new version here, newest first, and the same numb
 Versions follow MAJOR.MINOR.PATCH: MAJOR when the way students or the teacher use the app changes,
 MINOR for new features, PATCH for fixes. Each entry names any SQL in `aggiornamenti/` it needs.
 
+## 3.7.5 (3 Dec 2026): new 5G lesson «Crittografia, oggi e domani»; classic decks explain every term; no "alza la mano"
+New `aggiornamenti/2026-12-03f-nuovo-percorso.sql` (supersedes 12-03e: all 137 decks; same rules: backup first, additive, idempotent).
+(Was 3.7.2, then 3.7.4; renumbered after 3.7.1, 3.7.3 and 3.7.4 shipped first.)
+- Service worker cache `classe-v47`.
+- Nero asked for a Crittografia lesson for 5G cybersecurity, because it is the hot topic of the week. New Nuovo
+  percorso lesson `sito/contenuti/percorso/tpsi5-crittografia.html` (20 slides) with its separate exercise set
+  (20 exercises) and PDFs: symmetric and asymmetric encryption, hash and signature, Diffie-Hellman, TLS, security in
+  bits, what a quantum computer is, built up from basics over three slides (why factoring is hard, bit vs qubit, interference) so a student with no background can follow (Nero asked that no deck mention a concept without explaining it, and that hard slides be understandable without prior knowledge); every term in the slides, the exercises and the teacher's notes is explained where it appears and what it breaks, post-quantum standards (ML-KEM, ML-DSA, SLH-DSA), the news of 30 Nov - 3 Dec 2026 read
+  critically, crypto-agility and AES-GCM in Java. The project follows Nero's progression: a Java cipher (practical),
+  a short report (written) and a discussion (oral), with a rubric for each.
+- It exists only in the Nuovo percorso (new entry in `strumenti/percorso/programma.json`, after «Network e Web App
+  Security, Capture the Flag», collecting no classic topic). The classic crittografia deck and homework are unchanged.
+- Nero (3 Dec): "Remove all the 'alza la mano' slides: it's cheap engagement." The classic decks in
+  `sito/contenuti/lezioni/` lose their 248 opinion-poll slides (the «Per cominciare» or «E tu?» votes with no right
+  answer) and their PDFs are regenerated. Three polls that shared a slide with real content (an «Oggi» box or a
+  paragraph on copyright) lose only the poll. Teacher's notes no longer suggest show-of-hands votes or going back to
+  the opening poll, and slide numbers quoted in the notes are updated. Quizzes with a right answer, flip cards,
+  puzzles and every lesson stay. The Nuovo percorso was cleaned in 3.3.4.
+- Nero (3 Dec): «Parli di computer quantistici, ma non spieghi cosa sono. Non farlo mai in nessuno slide deck.» All
+  259 classic decks in `sito/contenuti/lezioni/` were read slide by slide, and every concept, technical term, acronym
+  or named technology that the visible text used without explaining is now explained, in plain Italian, at or before
+  its first use, judged for the class year. Most fixes are a short parenthesis or clause (e.g. «WCAG (Web Content
+  Accessibility Guidelines, le linee guida internazionali per l'accessibilità dei siti)»); a few are a small
+  paragraph. Two decks gain one slide: `tls-certificati` («Che cos'è un computer quantistico», before the
+  post-quantum slide) and `gpoi-officina-cpm` («Le parole dell'Officina 4»: WBS, reticolo, CPM, slack, ES/EF/LS/LF,
+  Gantt). Nothing was removed, quiz answers are not given away, teacher's notes are unchanged, and every PDF was
+  regenerated and checked for overflow. The Nuovo percorso decks got the same sweep in 3.7.1.
+- Nero (3 Dec): «La slide sulla crittografia e i computer quantistici è ancora difficile da capire senza basi. Cambia
+  tutte le slide che sono così in tutti i deck.» A second pass over all 259 classic decks: every dense, abstract or
+  definition-first slide is rebuilt so a student of that class year can follow it reading alone, starting from an
+  everyday example or a tiny worked case, one idea at a time, and only then the technical term. 118 decks change and
+  38 slides are added where a slide packed several hard ideas (`crittografia` +3 and `tls-certificati` +3 for the
+  quantum part, built up like the new 5G lesson: why factoring is hard, bit vs qubit, interference; `firma-digitale`
+  +2; one each in 30 more decks). Side details that need a lot of background moved into the teacher's notes. Nothing
+  was removed, quiz answers are unchanged, and every PDF was regenerated and checked for overflow.
+
 ## 3.7.4 (4 Dec 2026): novaula.pages.dev becomes the main address
 Nero tested the Cloudflare Pages copy (PR #59) and wants students on it. Cleared by Licensing
 (`management/licensing/notes/2026-12-04-cloudflare-pages.md`). No SQL needed.
@@ -20,7 +56,7 @@ by Nero in this order: `2026-11-11-5f-officine-in-testa.sql`, `2026-12-03e-nuovo
 12-03b and 12-03d files), `2026-12-03-5g-cyber-extra.sql`.
 No SQL needed. Nero, after 3.7.1: the slide on cryptography and quantum computers "is still hard to understand without
 basics; change every slide like that in every deck". All 136 Nuovo percorso decks were reworked so a student who has
-seen only the earlier lessons of the class can follow every slide. (3.7.2 is the separate 5G cryptography lesson.)
+seen only the earlier lessons of the class can follow every slide. (3.7.5 is the separate 5G cryptography lesson.)
 - Hard ideas are now built from an everyday example first (a secret note in class, a shared locker, open padlocks,
   mixing colours, a phone book, hotel rooms, a pump and pipes, painting ten rooms), then one step at a time, with the
   technical name last. Dense slides were split, so many decks gained one to four slides.

@@ -11,21 +11,13 @@
 <section class="slide cover">
   <p class="kicker">Unità 2 · Progettare e utilizzare web service · Lezione 2</p>
   <h1>La comunicazione<br>con RPC</h1>
-  <p class="lead">Chiamare un metodo che vive su un altro computer come se fosse qui. Un'idea semplice e potente, con qualche trappola nascosta.</p>
+  <p class="lead">RPC (Remote Procedure Call, chiamata di procedura remota): chiamare un metodo che vive su un altro computer come se fosse qui. Un'idea semplice e potente, con qualche trappola nascosta.</p>
   <p class="meta"><span class="chip">5G TPSI</span><span>Stub, marshalling, Java RMI, gRPC, JSON-RPC</span></p>
   <aside class="notes">Obiettivi: spiegare il meccanismo di una Remote Procedure Call (stub, skeleton, marshalling, binding), distinguere chiamate sincrone e asincrone, conoscere le semantiche di invocazione e l'idempotenza, scrivere un servizio Java RMI, riconoscere gRPC e JSON-RPC come RPC moderni. Durata indicativa: 3 ore. Prerequisiti: lezione 1 (sistemi distribuiti), interfacce ed eccezioni in Java. Servono due finestre di terminale per studente (o due studenti in coppia sulla stessa rete).</aside>
 </section>
 
 <section class="slide">
-  <div class="head"><p class="kicker">Per cominciare</p><h2>Due programmi su due computer devono collaborare. Tu come li faresti parlare?</h2></div>
-  <div class="poll" data-id="rpc-come">
-    <ol><li>Socket e un formato di messaggi inventato da me</li><li>Chiamando i metodi dell'altro come se fossero locali</li><li>Scrivendo e leggendo un file condiviso</li><li>Mettendo messaggi in una coda che l'altro legge</li></ol>
-  </div>
-  <aside class="notes">Sondaggio di opinione: tutte le risposte sono usate davvero. A: è quello che fanno le chat dell'Unità 3, ma ogni volta bisogna reinventare formato, errori e timeout. B: è l'idea dell'RPC, oggetto di oggi. C: funziona (tante integrazioni tra aziende passano ancora da file CSV su server FTP), ma è lenta e fragile. D: è il middleware a messaggi (RabbitMQ, Kafka), che citeremo con la SOA. Chiedere a chi sceglie B: cosa succede se l'altro computer è spento?</aside>
-</section>
-
-<section class="slide">
-  <div class="head"><p class="kicker">Menti che ci hanno preceduto</p><h2>Xerox PARC, 1984</h2></div>
+  <div class="head"><p class="kicker">Menti che ci hanno preceduto</p><h2>Xerox PARC, 1984</h2><p class="small muted">Lo Xerox PARC è il centro di ricerca della Xerox in California.</p></div>
   <figure class="citazione">
     <blockquote>L'idea delle chiamate di procedura remota è piuttosto semplice.</blockquote>
     <figcaption><b>Andrew Birrell</b> e <b>Bruce Nelson</b>, ricercatori di Xerox PARC, in <i>Implementing Remote Procedure Calls</i>, 1984</figcaption>
@@ -55,9 +47,9 @@
   <div class="head"><p class="kicker">Marshalling</p><h2>Trasformare i parametri in byte, e ritorno</h2></div>
   <div class="cols-2">
     <div class="stack">
-      <ul class="points">
+      <ul class="points small">
         <li>Client e server devono essere d'accordo sul <b>formato</b>: quanti byte per un int, come si scrive una stringa.</li>
-        <li><b>Ordine dei byte</b>: le CPU Intel e ARM lavorano in little-endian, in rete si usa per tradizione il big-endian.</li>
+        <li><b>Ordine dei byte</b>: come le date, 03/12 in Italia e 12/03 negli USA, stessi pezzi in ordine diverso. Il numero 258 in due byte è <code>01 02</code>: le CPU Intel e ARM lo scrivono <code>02 01</code> (little-endian, il byte meno importante per primo), in rete si usa <code>01 02</code> (big-endian).</li>
         <li>I <b>puntatori</b> e i riferimenti non hanno senso su un'altra macchina: si passa una <b>copia</b> del dato.</li>
         <li>Formati <b>binari</b> (compatti, veloci) o <b>testuali</b> (XML, JSON: leggibili, più grandi).</li>
       </ul>
@@ -131,6 +123,7 @@
 
 <section class="slide">
   <div class="head"><p class="kicker">Semantiche di invocazione</p><h2>Se riprovo, quante volte viene eseguito?</h2></div>
+  <p class="small">Premi "Paga 20 €" nell'app, la rete si blocca e la risposta non arriva. Il pagamento è partito o no? Se ripremi, rischi di pagare due volte; se non ripremi, forse non hai pagato. Il client di una RPC ha lo stesso dubbio, e deve scegliere una regola:</p>
   <table class="data compact">
     <tr><th>Semantica</th><th>Come si ottiene</th><th>Rischio</th></tr>
     <tr><td><b>Almeno una volta</b></td><td>Il client ritrasmette finché non riceve risposta</td><td>Esecuzioni doppie</td></tr>
@@ -157,7 +150,7 @@
   <div class="head"><p class="kicker">Sincrona o asincrona</p><h2>Aspettare la risposta, oppure no</h2></div>
   <div class="cols-3">
     <div class="card"><h3>Sincrona</h3><p class="small">Il client si blocca finché arriva la risposta. Semplice da scrivere, ma un server lento blocca anche il client.</p><p class="muted small">Java RMI, una chiamata HTTP classica</p></div>
-    <div class="card soft"><h3>Asincrona</h3><p class="small">Il client riceve subito un <b>future</b> o registra una <b>callback</b> e continua a lavorare.</p><p class="muted small"><code>sendAsync</code> di HttpClient, gli stub asincroni di gRPC</p></div>
+    <div class="card soft"><h3>Asincrona</h3><p class="small">Il client riceve subito un <b>future</b> (un oggetto che conterrà la risposta) o registra una <b>callback</b> (un metodo chiamato all'arrivo) e continua a lavorare.</p><p class="muted small"><code>sendAsync</code> di HttpClient, gli stub asincroni di gRPC</p></div>
     <div class="card"><h3>Senza risposta</h3><p class="small">Il client invia e non aspetta nulla (<i>one-way</i>). Utile per log e notifiche.</p><p class="muted small">Non sa mai se è arrivata</p></div>
   </div>
 <pre class="code" style="font-size:24px"><span class="k">var</span> futuro = client.sendAsync(req, BodyHandlers.ofString());   <span class="c">// non si blocca</span>
@@ -167,14 +160,14 @@ futuro.thenAccept(r -> System.out.println(r.body()));            <span class="c"
 </section>
 
 <section class="slide">
-  <div class="head"><p class="kicker">Java RMI</p><h2>RPC a oggetti, già dentro il JDK</h2></div>
+  <div class="head"><p class="kicker">Java RMI</p><h2>RPC a oggetti, già dentro il JDK</h2><p class="small muted">RMI: Remote Method Invocation. JDK: Java Development Kit, gli strumenti standard di Java.</p></div>
   <div class="cols-2 wide-left">
     <ul class="points">
       <li>L'interfaccia remota estende <code>java.rmi.Remote</code>; ogni metodo dichiara <code>throws RemoteException</code>.</li>
       <li>Il server <b>esporta</b> l'oggetto: Java crea lo stub e apre una porta.</li>
       <li>Il <b>registro RMI</b> (porta 1099) associa un nome allo stub: è il servizio di <b>binding</b>.</li>
       <li>Il client fa <code>lookup("calc")</code>, riceve lo stub e chiama i metodi.</li>
-      <li>Parametri e risultati devono essere <code>Serializable</code> o a loro volta remoti.</li>
+      <li>Parametri e risultati devono essere <code>Serializable</code> (trasformabili in byte) o a loro volta remoti.</li>
     </ul>
     <div class="card night">
       <h3>Pregi e limiti</h3>
@@ -257,6 +250,8 @@ futuro.thenAccept(r -> System.out.println(r.body()));            <span class="c"
   <div class="head"><p class="kicker">gRPC</p><h2>L'RPC moderno: un contratto, tanti linguaggi</h2></div>
   <div class="cols-2">
 <pre class="code" style="font-size:25px"><span class="c">// calcolatrice.proto</span>
+<span class="c">// IDL = Interface Definition Language:</span>
+<span class="c">// il linguaggio che descrive il contratto</span>
 syntax = <span class="s">"proto3"</span>;
 <span class="k">service</span> Calcolatrice {
   <span class="k">rpc</span> Somma (Operandi) <span class="k">returns</span> (Risultato);
@@ -270,16 +265,16 @@ syntax = <span class="s">"proto3"</span>;
       <li>Viaggia su <b>HTTP/2</b>: più chiamate sulla stessa connessione, streaming nei due sensi.</li>
     </ul>
   </div>
-  <div class="oggi"><p class="oggi-tag">Oggi</p><p>gRPC è ovunque nell'infrastruttura del cloud: Kubernetes lo usa per parlare con i runtime dei container, il database etcd che regge Kubernetes espone un'API gRPC. Tra microservizi interni è spesso preferito a JSON perché è più veloce da codificare e più piccolo.</p></div>
+  <div class="oggi"><p class="oggi-tag">Oggi</p><p>gRPC è ovunque nell'infrastruttura del cloud: Kubernetes (gestore di container) lo usa per parlare con i runtime dei container, il database etcd che regge Kubernetes espone un'API gRPC. Tra microservizi (piccoli servizi) interni è spesso preferito a JSON perché è più veloce da codificare e più piccolo.</p></div>
   <aside class="notes">Codifica Protocol Buffers dei 5 byte: 08 = campo 1 di tipo varint, 02 = valore 2; 10 = campo 2 varint; AC 02 = 300 in varint (7 bit per byte, il bit alto dice "continua": 300 = 0101100 + 10, quindi 0xAC poi 0x02). Con DataOutputStream gli stessi due int occupavano 8 byte. I numeri dopo l'uguale nel .proto non sono valori ma numeri di campo: identificano il campo nei byte, per questo non vanno mai cambiati quando si aggiorna il servizio. Curiosità: secondo il progetto la "g" cambia significato a ogni versione; nella 1.0 stava per "gRPC" stesso, un acronimo ricorsivo. In un browser gRPC non si usa direttamente: serve gRPC-Web o un gateway, uno dei motivi per cui le API pubbliche restano spesso REST con JSON.</aside>
 </section>
 
 <section class="slide">
   <div class="head"><p class="kicker">Puzzle</p><h2>Abbina ogni tecnologia RPC alla sua carta d'identità</h2></div>
   <dl class="puzzle-abbina" data-id="rpc-famiglia">
-    <dt>Sun RPC</dt><dd>Anni '80, IDL in file .x, la usa ancora NFS</dd>
+    <dt>Sun RPC</dt><dd>Anni '80, IDL in file .x, la usa ancora NFS (il file system di rete)</dd>
     <dt>Java RMI</dt><dd>Solo tra programmi Java, registro sulla porta 1099</dd>
-    <dt>SOAP</dt><dd>Messaggi XML descritti da un WSDL</dd>
+    <dt>SOAP</dt><dd>Messaggi XML descritti da un WSDL (un file che descrive il servizio)</dd>
     <dt>gRPC</dt><dd>File .proto, Protocol Buffers su HTTP/2</dd>
     <dt>JSON-RPC 2.0</dt><dd>Messaggi JSON con method, params e id</dd>
   </dl>
@@ -328,7 +323,7 @@ srv.start();</pre>
       <ol class="steps small">
         <li><b>JsonRpc.java</b>: codice nel <code>main</code>; import di HttpServer, InetSocketAddress e java.util.regex.</li>
         <li><b>richiesta.json</b>: chiama <b>somma</b> con params [2, 40] e id 1.</li>
-        <li><code style="white-space:normal">curl -d @richiesta.json http://localhost:8090/rpc</code></li>
+        <li>curl (client HTTP): <code style="white-space:normal">curl -d @richiesta.json http://localhost:8090/rpc</code></li>
         <li>Prova un metodo che non esiste.</li>
       </ol>
     </div>

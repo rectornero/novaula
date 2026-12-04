@@ -19,29 +19,21 @@
 <section class="slide cover">
   <p class="kicker">Unità 4 · Applicazioni per sistemi mobili · Lezione 2</p>
   <h1>Il sistema operativo Android</h1>
-  <p class="lead">Un kernel Linux, un runtime che non è una JVM, app chiuse in gabbia e un ciclo di vita deciso dal sistema. Ecco su che cosa girerà la nostra app.</p>
+  <p class="lead">Un kernel Linux (il nucleo del sistema operativo), un runtime (il motore che esegue le app) che non è una JVM (Java Virtual Machine), app chiuse in gabbia e un ciclo di vita deciso dal sistema. Ecco su che cosa girerà la nostra app.</p>
   <p class="meta"><span class="chip">5G TPSI</span><span>Architettura, ciclo di vita, permessi, distribuzione</span></p>
   <aside class="notes">Obiettivi: descrivere i livelli dell'architettura Android (kernel Linux, HAL, librerie native e ART, framework, app), spiegare sandbox e componenti di un'app, prevedere le chiamate del ciclo di vita di un'Activity, distinguere permessi concessi all'installazione e a runtime, conoscere APK, AAB e Google Play. Durata: 2-3 ore. Prerequisiti: sistema operativo (processi, utenti, permessi su file) dal corso di Sistemi; Java. Per i laboratori servono un telefono Android o l'emulatore, oppure la dimostrazione del docente sulla LIM.</aside>
-</section>
-
-<section class="slide">
-  <div class="head"><p class="kicker">Per cominciare</p><h2>Che sistema operativo ha il tuo telefono?</h2></div>
-  <div class="poll" data-id="and-os">
-    <ol><li>Android</li><li>iOS</li><li>Un'altra cosa</li><li>Non lo so con certezza</li></ol>
-  </div>
-  <aside class="notes">Rompighiaccio. Chi ha un iPhone può fare i laboratori sull'emulatore o con un compagno. Domanda di rilancio a chi ha Android: quale versione? Quasi nessuno lo sa: lo scopriamo nel laboratorio sui permessi. Stima da far controllare: secondo StatCounter Android è su circa 7 smartphone su 10 nel mondo; in Italia la quota è simile.</aside>
 </section>
 
 <section class="slide">
   <div class="head"><p class="kicker">Le radici</p><h2>Tutto parte da un hobby del 1991</h2></div>
   <figure class="citazione">
     <blockquote>Sto facendo un sistema operativo (libero), solo un hobby, non sarà grande e professionale come GNU.</blockquote>
-    <figcaption><b>Linus Torvalds</b>, studente all'Università di Helsinki, messaggio al gruppo comp.os.minix, 25 agosto 1991</figcaption>
+    <figcaption><b>Linus Torvalds</b>, studente all'Università di Helsinki, messaggio al gruppo comp.os.minix, 25 agosto 1991. GNU era il progetto di sistema operativo libero di Richard Stallman.</figcaption>
   </figure>
   <div class="cols-4">
     <div class="card soft"><h3>2003</h3><p class="small">Nasce Android Inc., in California.</p></div>
     <div class="card soft"><h3>2005</h3><p class="small">Google compra la società.</p></div>
-    <div class="card soft"><h3>2007</h3><p class="small">Annuncio con la Open Handset Alliance.</p></div>
+    <div class="card soft"><h3>2007</h3><p class="small">Annuncio con la Open Handset Alliance, un consorzio di aziende di telefonia.</p></div>
     <div class="card soft"><h3>2008</h3><p class="small">Primo telefono: HTC Dream.</p></div>
   </div>
   <aside class="notes">Traduzione nostra dall'originale: "I'm doing a (free) operating system (just a hobby, won't be big and professional like gnu) for 386(486) AT clones." Il kernel Linux oggi gira su miliardi di telefoni proprio grazie ad Android. Android Inc. fu fondata nel 2003 da Andy Rubin, Rich Miner, Nick Sears e Chris White; Google la acquistò nel 2005; l'Open Handset Alliance fu annunciata il 5 novembre 2007. Il progetto è open source come AOSP (Android Open Source Project), con licenza Apache 2.0 per gran parte del codice e GPLv2 per il kernel; le app e i servizi Google (Play Store, Play Services) invece non sono open source.</aside>
@@ -56,6 +48,7 @@
     <div class="liv"><b>HAL</b><span>Hardware Abstraction Layer: interfacce standard per fotocamera, audio, sensori, Bluetooth</span></div>
     <div class="liv n"><b>Kernel Linux</b><span>Driver, processi, memoria, gestione energetica, comunicazione Binder tra processi</span></div>
   </div>
+  <p class="small muted">API: funzioni del sistema per le app · DEX: codice compilato per Android · SQLite: un piccolo database</p>
   <aside class="notes">È lo schema ufficiale della documentazione Android ("platform architecture"). L'HAL permette ai produttori di scrivere i propri driver senza modificare i livelli superiori: il framework chiama sempre la stessa interfaccia, per esempio quella della fotocamera. Binder è il meccanismo di IPC di Android: le app non parlano direttamente con i servizi di sistema, ma mandano richieste via Binder. Le librerie native sono usabili dalle app con l'Android NDK, in C e C++. Nella prova di esame, uno schema a livelli come questo è un buon modo per rispondere a "descrivi l'architettura di un sistema".</aside>
 </section>
 
@@ -75,15 +68,15 @@
   <div class="head"><p class="kicker">Il runtime</p><h2>ART non è una Java Virtual Machine</h2></div>
   <div class="flow">
     <div class="card"><h3>.kt / .java</h3><p class="small">Il tuo codice sorgente</p></div>
-    <div class="card"><h3>.class</h3><p class="small">Bytecode JVM prodotto da kotlinc o javac</p></div>
-    <div class="card fill"><h3>classes.dex</h3><p class="small">D8 lo traduce in bytecode Dalvik (DEX)</p></div>
-    <div class="card night"><h3>ART</h3><p class="small">Sul telefono: interpretato, JIT e compilato AOT</p></div>
+    <div class="card"><h3>.class</h3><p class="small">Bytecode Java, da kotlinc o javac</p></div>
+    <div class="card fill"><h3>classes.dex</h3><p class="small">D8 lo converte nel formato di Android (DEX)</p></div>
+    <div class="card night"><h3>ART</h3><p class="small">Sul telefono lo traduce per il processore: JIT e AOT</p></div>
   </div>
-  <ul class="points">
-    <li>ART ha sostituito la vecchia macchina virtuale Dalvik con Android 5.0, nel 2014.</li>
-    <li>Da Android 7 combina JIT e compilazione anticipata dei metodi più usati, guidata da profili.</li>
-  </ul>
-  <aside class="notes">DEX è un formato a registri, più compatto del bytecode JVM a stack, pensato per dispositivi con poca memoria. Le prime versioni di ART (Android 5-6) compilavano tutta l'app all'installazione (AOT), con installazioni lente; da Android 7 il sistema compila in anticipo solo le parti "calde" individuate dai profili, anche mentre il telefono è in carica. Oggi gli sviluppatori possono fornire Baseline Profile per far partire l'app più velocemente. Ogni app gira in un proprio processo con la sua istanza di runtime.</aside>
+  <div class="cols-2">
+    <div class="card soft"><h3>JIT (Just In Time): mentre si legge</h3><p class="small">Come un interprete che traduce un discorso frase per frase, mentre lo ascolta: si parte subito, ma ogni frase costa un po' di tempo.</p></div>
+    <div class="card soft"><h3>AOT (Ahead Of Time): prima</h3><p class="small">Come tradurre per iscritto, in anticipo, i capitoli che leggi più spesso: dopo vanno velocissimi. ART fa così con le parti dell'app usate di più.</p></div>
+  </div>
+  <aside class="notes">ART ha sostituito la vecchia macchina virtuale Dalvik con Android 5.0, nel 2014. Da Android 7 combina JIT e compilazione anticipata dei metodi più usati, guidata da profili. Sul telefono il codice DEX può essere interpretato, compilato al volo (JIT) o compilato in anticipo (AOT). DEX è un formato a registri, più compatto del bytecode JVM a stack, pensato per dispositivi con poca memoria. Le prime versioni di ART (Android 5-6) compilavano tutta l'app all'installazione (AOT), con installazioni lente; da Android 7 il sistema compila in anticipo solo le parti "calde" individuate dai profili, anche mentre il telefono è in carica. Oggi gli sviluppatori possono fornire Baseline Profile per far partire l'app più velocemente. Ogni app gira in un proprio processo con la sua istanza di runtime.</aside>
 </section>
 
 <section class="slide">
@@ -96,16 +89,16 @@
 </section>
 
 <section class="slide">
-  <div class="head"><p class="kicker">Sicurezza di base</p><h2>Ogni app nella sua gabbia</h2></div>
+  <div class="head"><p class="kicker">Sicurezza di base</p><h2>Ogni app nella sua gabbia (sandbox)</h2></div>
   <div class="cols-2 wide-left">
     <ul class="points">
-      <li>All'installazione ogni app riceve un proprio <b>utente Linux</b> (UID).</li>
+      <li>All'installazione ogni app riceve un proprio <b>utente Linux</b> (UID, User ID: il numero che identifica l'utente).</li>
       <li>Gira in un processo separato: i suoi file in <code>/data/data/&lt;pacchetto&gt;</code> sono privati.</li>
-      <li><b>SELinux</b> limita anche ciò che i processi di sistema possono fare.</li>
+      <li><b>SELinux</b> (Security-Enhanced Linux, regole di sicurezza dentro il kernel) limita anche ciò che i processi di sistema possono fare.</li>
       <li>Ogni app è <b>firmata</b> dallo sviluppatore: gli aggiornamenti devono avere la stessa firma.</li>
       <li>Per uscire dalla gabbia servono <b>permessi</b> e API del sistema.</li>
     </ul>
-    <div class="card night"><h3>Collegamento</h3><p>È il principio del <b>privilegio minimo</b> visto in principi-sicurezza, applicato a milioni di telefoni.</p><p class="muted small">Il "root" del telefono rompe questa gabbia: per questo molte app bancarie si rifiutano di funzionare.</p></div>
+    <div class="card night"><h3>Collegamento</h3><p>È il principio del <b>privilegio minimo</b> visto in principi-sicurezza, applicato a milioni di telefoni.</p><p class="muted small">Il "root" del telefono (ottenere i permessi di amministratore) rompe questa gabbia: per questo molte app bancarie si rifiutano di funzionare.</p></div>
   </div>
   <aside class="notes">La sandbox di Android riusa il modello di utenti e permessi di Linux, che gli studenti conoscono da Sistemi: invece di un utente per persona, un utente per app. SELinux è in modalità enforcing per tutto il sistema da Android 5.0. La firma: se un aggiornamento ha una firma diversa, Android rifiuta di installarlo sopra la versione esistente. Le app bancarie usano la Play Integrity API per verificare che il dispositivo non sia stato modificato.</aside>
 </section>
@@ -141,7 +134,7 @@
   <div class="head"><p class="kicker">Quiz a trabocchetto</p><h2>Un contatore è in una variabile dell'Activity e vale 7. Ruoti il telefono: che cosa succede?</h2></div>
   <div class="poll" data-id="and-rotazione" data-tipo="quiz" data-risposta="B">
     <ol><li>Niente: cambia solo la disposizione dello schermo</li><li>L'Activity viene ricreata e il contatore torna al valore iniziale</li><li>L'Activity va in pausa e riprende con il contatore a 7</li><li>L'app si chiude con un errore</li></ol>
-    <p class="why">La rotazione distrugge e ricrea l'Activity: le sue variabili ripartono da capo. Per conservarle si salvano in onSaveInstanceState o in un ViewModel.</p>
+    <p class="why">La rotazione distrugge e ricrea l'Activity: le sue variabili ripartono da capo. Per conservarle si salvano in onSaveInstanceState o in un ViewModel, un oggetto che sopravvive alla rotazione.</p>
   </div>
   <aside class="notes">Quasi tutti rispondono A o C. Dettaglio da dire dopo: il testo scritto in un EditText con un id viene ripristinato automaticamente, perché le View salvano il proprio stato; le variabili dell'Activity no. Lo correggeremo davvero nella lezione 6 con onSaveInstanceState. Il ViewModel (Jetpack) sopravvive ai cambi di configurazione ma non alla chiusura del processo.</aside>
 </section>
@@ -219,7 +212,7 @@ richiesta.launch(Manifest.permission.CAMERA)</pre>
     <div class="card"><h3>Gradle</h3><p class="small">Compila, unisce risorse e codice</p></div>
     <div class="card fill"><h3>AAB firmato</h3><p class="small">Android App Bundle, con tutte le risorse</p></div>
     <div class="card"><h3>Play Console</h3><p class="small">Controlli, test, scheda dello store</p></div>
-    <div class="card night"><h3>APK su misura</h3><p class="small">Play genera APK per lingua, densità, CPU</p></div>
+    <div class="card night"><h3>APK su misura</h3><p class="small">Play genera APK per lingua, densità dello schermo, CPU</p></div>
   </div>
   <div class="cols-2">
     <ul class="points small">
@@ -227,7 +220,7 @@ richiesta.launch(Manifest.permission.CAMERA)</pre>
       <li><b>AAB</b>: obbligatorio per le nuove app su Google Play da agosto 2021.</li>
     </ul>
     <ul class="points small">
-      <li>Play chiede di puntare a una versione recente di Android (targetSdk).</li>
+      <li>Play chiede di puntare a una versione recente di Android (targetSdk, la versione per cui l'app è pensata).</li>
       <li>Fuori dallo store: altri store, come F-Droid, o installazione manuale.</li>
     </ul>
   </div>
@@ -245,7 +238,7 @@ richiesta.launch(Manifest.permission.CAMERA)</pre>
       <li>Apri il manifest con il Blocco note: che cosa vedi?</li>
       <li>Annota cartelle e dimensioni in <b>dentro-apk.txt</b>.</li>
     </ol>
-    <div class="check"><b>Controllo:</b> c'è almeno un file <code>classes.dex</code>, non ci sono file .class. Il manifest è illeggibile: nell'APK è salvato in XML binario.</div>
+    <div class="check"><b>Controllo:</b> c'è almeno un file <code>classes.dex</code>, non ci sono file .class. Il manifest è illeggibile: nell'APK è salvato in XML (il formato a tag, parente dell'HTML) binario.</div>
   </div>
   <aside class="notes">F-Droid distribuisce solo app libere: scaricare un APK da lì è legale e sicuro; non serve installarlo. Nella cartella lib/ ci sono le librerie native per architettura (arm64-v8a, armeabi-v7a, x86_64). La cartella META-INF può contenere la firma vecchio stile (v1); con gli schemi di firma v2 e successivi la firma sta in un blocco speciale del file zip e non compare come file. Alternativa con Android Studio: Build, Analyze APK, che decodifica anche il manifest. Domanda: perché un APK con lib/x86_64 e lib/arm64-v8a pesa di più? (Contiene il codice nativo per più CPU: è il problema che l'AAB risolve.)</aside>
 </section>
@@ -253,8 +246,8 @@ richiesta.launch(Manifest.permission.CAMERA)</pre>
 <section class="slide">
   <div class="head"><p class="kicker">Il sistema oggi</p><h2>AI e sicurezza dentro il sistema operativo</h2></div>
   <div class="cols-2">
-    <div class="oggi"><p class="oggi-tag">Oggi</p><h3>L'AI come servizio di sistema</h3><p>Su alcuni telefoni Android il modello <b>Gemini Nano</b> è gestito da un servizio di sistema, AICore: le app lo usano tramite API, come usano la fotocamera, senza includere il modello nel proprio APK.</p></div>
-    <div class="oggi"><p class="oggi-tag">Oggi</p><h3>Le minacce mobili</h3><p>I trojan bancari per Android spesso si fanno concedere i servizi di <b>accessibilità</b> per leggere lo schermo e toccare al posto dell'utente. Play Protect analizza le app anche sul dispositivo per riconoscere comportamenti sospetti.</p></div>
+    <div class="oggi"><p class="oggi-tag">Oggi</p><h3>L'AI come servizio di sistema</h3><p>Su alcuni telefoni Android il modello <b>Gemini Nano</b>, una piccola AI di Google che gira sul telefono, è gestito da un servizio di sistema, AICore: le app lo usano tramite API, come usano la fotocamera, senza includere il modello nel proprio APK.</p></div>
+    <div class="oggi"><p class="oggi-tag">Oggi</p><h3>Le minacce mobili</h3><p>I trojan bancari (app malevole travestite da app innocue, che rubano i dati della banca) per Android spesso si fanno concedere i servizi di <b>accessibilità</b> per leggere lo schermo e toccare al posto dell'utente. Play Protect, l'antivirus di Google Play, analizza le app anche sul dispositivo per riconoscere comportamenti sospetti.</p></div>
   </div>
   <aside class="notes">AICore è disponibile da Android 14 su un numero limitato di dispositivi; aggiorna il modello in modo centralizzato. Il fatto che il modello sia condiviso evita che ogni app scarichi gigabyte. Sui trojan bancari: le campagne documentate dai ricercatori (e dall'ACN e dal CERT-AGID in Italia) abusano dei servizi di accessibilità e degli overlay; da Android 13 le app installate fuori dallo store hanno restrizioni nell'attivare l'accessibilità. Collegamento con il deck attacchi-informatici.</aside>
 </section>

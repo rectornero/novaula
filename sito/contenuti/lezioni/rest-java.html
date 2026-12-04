@@ -11,17 +11,9 @@
 <section class="slide cover">
   <p class="kicker">Unità 2 · Web service · Lezione 9</p>
   <h1>Un web service<br>RESTful in Java</h1>
-  <p class="lead">BiblioAPI prende vita: un server REST con le operazioni CRUD, scritto con il solo JDK, senza framework. Ogni byte che parte lo decidi tu.</p>
+  <p class="lead">BiblioAPI prende vita: un server REST con le operazioni CRUD (Create, Read, Update, Delete: crea, leggi, aggiorna, cancella), scritto con il solo JDK (Java Development Kit), senza framework (le librerie che danno una struttura già pronta). Ogni byte che parte lo decidi tu.</p>
   <p class="meta"><span class="chip">5G TPSI</span><span>HttpServer, HttpExchange, JSON, codici di stato, concorrenza</span></p>
   <aside class="notes">Obiettivi: realizzare con com.sun.net.httpserver un servizio REST con GET, POST, PUT e DELETE sulle risorse /api/libri e /api/libri/{id}; produrre e leggere JSON semplice; scegliere i codici di stato giusti; capire perché servono strutture dati thread-safe. Durata indicativa: 4 ore di laboratorio. Ambiente: JDK 21 con IntelliJ IDEA Community o VS Code; nessuna libreria esterna. Con JDK 11 o successivo un singolo file si esegue con java BiblioServer.java senza compilare. Si parte dal file biblioapi-design.md della lezione 8. Porta scelta: 8000, per non scontrarsi con Tomcat (8080) nella lezione 10.</aside>
-</section>
-
-<section class="slide">
-  <div class="head"><p class="kicker">Per cominciare</p><h2>Se domani dovessi scrivere un'API in Java per un'azienda, con che cosa la scriveresti?</h2></div>
-  <div class="poll" data-id="rj-framework">
-    <ol><li>Spring Boot</li><li>Jakarta EE, con Jakarta REST</li><li>Solo il JDK, come oggi</li><li>Me la farei scrivere da un'AI</li><li>Non saprei da dove iniziare</li></ol>
-  </div>
-  <aside class="notes">Sondaggio senza risposta giusta. In azienda la risposta più frequente è Spring Boot; Jakarta REST (ex JAX-RS) è lo standard di Jakarta EE e si usa anche con Quarkus. Oggi però usiamo il solo JDK per vedere tutto quello che i framework nascondono: il routing, i codici, gli header, la serializzazione. Chi ha scelto D: alla fine della lezione rivediamo che cosa bisogna controllare in un server scritto da un'AI.</aside>
 </section>
 
 <section class="slide">
@@ -36,18 +28,21 @@ Libro uno(@PathVariable
 <pre class="code" style="font-size:22px;padding:20px 24px">@GET @Path(<span class="s">"/libri/{id}"</span>)
 Libro uno(@PathParam(<span class="s">"id"</span>)
           <span class="k">int</span> id) {…}</pre>
-      <p class="small muted">Lo standard di Jakarta EE, ex JAX-RS.</p></div>
+      <p class="small muted">Lo standard di Jakarta EE (Java per le applicazioni aziendali), ex JAX-RS.</p></div>
     <div class="card fill"><h3>Solo JDK</h3>
 <pre class="code" style="font-size:22px;padding:20px 24px">server.createContext(
   <span class="s">"/api/libri"</span>, ex -> {
   <span class="c">// tutto a mano</span> });</pre>
       <p class="small">Niente magia: routing, JSON e codici sono codice nostro.</p></div>
   </div>
+  <p class="small muted">Endpoint: un indirizzo dell'API con il suo metodo. Annotazione: l'etichetta con @ sopra il codice, che il framework legge.</p>
   <aside class="notes">Con i framework la conversione da oggetto Java a JSON la fa una libreria (Jackson in Spring Boot, JSON-B in Jakarta EE) e i codici di stato si scelgono con ResponseEntity o Response. Il package com.sun.net.httpserver esiste dal JDK 6 ed è un modulo supportato (jdk.httpserver): non è pensato per la produzione ad alto carico, ma è perfetto per prototipi, test e didattica. Dal JDK 18 c'è anche il comando jwebserver, un server di file statici basato sulla stessa API.</aside>
 </section>
 
 <section class="slide">
   <div class="head"><p class="kicker">Come è fatto il server</p><h2>Dal socket al tuo metodo</h2></div>
+  <p class="small muted">Socket: il punto di connessione di rete tra due programmi, indicato da indirizzo e porta.</p>
+  <p class="small">Come il centralino di un ufficio: qualcuno risponde al telefono, passa la chiamata allo sportello giusto, l'impiegato legge la pratica e risponde.</p>
   <div class="flow">
     <div class="card soft"><h3>HttpServer</h3><p class="small">Ascolta sulla porta 8000 e legge le richieste HTTP.</p></div>
     <div class="card soft"><h3>Contesto</h3><p class="small">Sceglie l'handler in base al prefisso del percorso: <code>/api/libri</code>.</p></div>
@@ -105,7 +100,7 @@ Libro uno(@PathParam(<span class="s">"id"</span>)
 </section>
 
 <section class="slide">
-  <div class="head"><p class="kicker">Il modello e le risposte</p><h2>Un record, una mappa, un metodo che risponde</h2></div>
+  <div class="head"><p class="kicker">Il modello e le risposte · record: una classe fatta solo per contenere dati</p><h2>Un record, una mappa, un metodo che risponde</h2></div>
 <pre class="code" style="font-size:25px"><span class="k">record</span> Libro(<span class="k">int</span> id, String titolo, String autore, <span class="k">int</span> anno) {
   String toJson() {
     <span class="k">return</span> <span class="s">"{\"id\":%d,\"titolo\":\"%s\",\"autore\":\"%s\",\"anno\":%d}"</span>
@@ -229,7 +224,7 @@ curl -i -X DELETE http://localhost:8000/api/libri/4</pre>
 <section class="slide">
   <div class="head"><p class="kicker">Quiz sulla concorrenza</p><h2>Con una HashMap e un <code>int</code> contatore, due POST arrivano nello stesso istante. Che cosa può succedere?</h2></div>
   <div class="poll" data-id="rj-concorrenza" data-tipo="quiz" data-risposta="A">
-    <ol><li>Due libri diversi possono ricevere lo stesso id</li><li>Niente: HttpServer serve sempre una richiesta per volta</li><li>Il secondo client riceve 409 Conflict</li><li>La JVM se ne accorge e lancia un'eccezione</li></ol>
+    <ol><li>Due libri diversi possono ricevere lo stesso id</li><li>Niente: HttpServer serve sempre una richiesta per volta</li><li>Il secondo client riceve 409 Conflict</li><li>La JVM (Java Virtual Machine, che esegue il programma) se ne accorge e lancia un'eccezione</li></ol>
     <p class="why"><code>id++</code> non è atomico: leggi, somma, scrivi. Due thread possono leggere lo stesso valore e un libro sovrascrive l'altro. Con AtomicInteger e ConcurrentHashMap le operazioni sono sicure tra thread.</p>
   </div>
   <aside class="notes">La B è vera solo senza setExecutor (un solo thread): appena si usa un pool, come facciamo con server.setExecutor(Executors.newVirtualThreadPerTaskExecutor()), le richieste sono parallele. La D è il tranello: la JVM non rileva le race condition; una HashMap modificata in concorrenza può perdere dati o corrompersi senza alcun errore. La C confonde un codice HTTP (deciso da noi) con un problema interno. Per provarlo: un ciclo di 1000 POST in parallelo da un client con sendAsync (lezione 10) e contare i libri.</aside>
@@ -239,7 +234,7 @@ curl -i -X DELETE http://localhost:8000/api/libri/4</pre>
   <div class="head"><p class="kicker">Menti che ci hanno preceduto</p><h2>Prima il codice, poi le discussioni</h2></div>
   <figure class="citazione">
     <blockquote>Parlare costa poco. Fammi vedere il codice.</blockquote>
-    <figcaption><b>Linus Torvalds</b>, creatore del kernel Linux, in un messaggio alla mailing list del kernel, 25 agosto 2000</figcaption>
+    <figcaption><b>Linus Torvalds</b>, creatore del kernel Linux (il nucleo del sistema operativo), in un messaggio alla mailing list (lista di discussione via e-mail) del kernel, 25 agosto 2000</figcaption>
   </figure>
   <div class="oggi"><p class="oggi-tag">Oggi</p><p>Java 21 ha introdotto i <b>thread virtuali</b>: con <b>Executors.newVirtualThreadPerTaskExecutor()</b> ogni richiesta ha il suo thread leggerissimo, gestito dalla JVM. Un server ne regge migliaia senza cambiare stile di programmazione.</p></div>
   <aside class="notes">Originale: "Talk is cheap. Show me the code.", scritto da Torvalds sulla linux-kernel mailing list in una discussione tecnica il 25 agosto 2000; traduzione nostra. Lo spirito è quello del laboratorio: un'API si discute meglio quando c'è un prototipo che risponde. I thread virtuali sono stati definitivi con la JEP 444 in Java 21 (2023, progetto Loom). Un thread di piattaforma corrisponde a un thread del sistema operativo e occupa memoria per lo stack; i thread virtuali vengono montati su pochi thread di piattaforma solo quando lavorano, e si "smontano" quando aspettano I/O.</aside>
@@ -255,7 +250,7 @@ curl -i -X DELETE http://localhost:8000/api/libri/4</pre>
       <li>Le strutture dati condivise tra thread.</li>
       <li>Nessun segreto o password scritti nel codice.</li>
     </ul>
-    <div class="oggi"><p class="oggi-tag">Oggi</p><p>Un agente di programmazione come quelli visti nella lezione su Claude Code scrive un server come questo in pochi secondi. Ma il codice va letto e provato: chi firma il progetto sei tu. Chiedi all'agente anche i test con curl e controlla che passino davvero.</p></div>
+    <div class="oggi"><p class="oggi-tag">Oggi</p><p>Un agente di programmazione (un'AI che scrive ed esegue codice da sola) come quelli visti nella lezione su Claude Code scrive un server come questo in pochi secondi. Ma il codice va letto e provato: chi firma il progetto sei tu. Chiedi all'agente anche i test con curl e controlla che passino davvero.</p></div>
   </div>
   <aside class="notes">Collegamento al deck claude-code già visto in 5G. Esperimento possibile: far generare all'agente lo stesso server e confrontarlo con quello scritto in classe usando la lista a sinistra come griglia. Errori che i modelli fanno spesso in questo contesto: 200 invece di 201, lunghezza 0 per il 204, HashMap non sincronizzata, JSON costruito senza escape. Non è una regola fissa: dipende dal modello e dalla richiesta, ed è per questo che si verifica.</aside>
 </section>

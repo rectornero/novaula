@@ -11,21 +11,13 @@
 <section class="slide cover">
   <p class="kicker">Unità 2 · Web service · Lezione 10</p>
   <h1>Usare REST<br>da Java e JSP</h1>
-  <p class="lead">Il server c'è. Ora dall'altra parte del filo: un programma Java che chiama BiblioAPI e una pagina JSP che trasforma il suo JSON in una pagina web.</p>
-  <p class="meta"><span class="chip">5G TPSI</span><span>HttpClient, POST, errori di rete, chiamate asincrone, JSP su Tomcat</span></p>
+  <p class="lead">Il server REST (il web service che offre risorse tramite URL e metodi HTTP) c'è. Ora dall'altra parte del filo: un programma Java che chiama BiblioAPI e una pagina JSP che trasforma il suo JSON in una pagina web.</p>
+  <p class="meta"><span class="chip">5G TPSI</span><span>HttpClient, POST, errori di rete, chiamate asincrone, JSP su Tomcat (il server web per Java)</span></p>
   <aside class="notes">Obiettivi: usare java.net.http.HttpClient (Java 11+) per GET e POST, leggere codice di stato, header e corpo; distinguere un errore HTTP (404, 500) da un errore di rete (eccezione); fare chiamate asincrone con sendAsync; realizzare una pagina JSP su Tomcat che consuma l'API lato server, con l'escape dell'output. Durata indicativa: 4 ore. Prerequisiti: il BiblioServer della lezione 9 acceso sulla porta 8000. Software: JDK 21; Apache Tomcat 10.1 o successivo (pacchetti jakarta.*), distribuito come zip, non serve installarlo. Fallback se Tomcat non è disponibile: il docente mostra la parte JSP sulla LIM, e gli studenti fanno la variante "ClientHtml" descritta nelle note del laboratorio 3.</aside>
 </section>
 
 <section class="slide">
-  <div class="head"><p class="kicker">Per cominciare</p><h2>Una pagina deve mostrare i libri di BiblioAPI. Chi dovrebbe chiamare l'API?</h2></div>
-  <div class="poll" data-id="rc-chi">
-    <ol><li>Il browser, con JavaScript</li><li>Il server web, che poi manda l'HTML pronto</li><li>Dipende da chi deve vedere i dati</li><li>Non importa, è uguale</li></ol>
-  </div>
-  <aside class="notes">Sondaggio senza risposta giusta, che regge tutta la lezione. Oggi facciamo la chiamata lato server (JSP), nella lezione 12 lato browser (fetch). Argomenti da far emergere: lato server la chiave o la password dell'API restano nascoste e non serve il CORS; il browser riceve HTML già pronto, utile per i motori di ricerca. Lato browser la pagina si aggiorna senza ricaricarsi e il server web lavora meno. La D è l'unica davvero sbagliata: cambiano sicurezza, prestazioni e chi vede che cosa.</aside>
-</section>
-
-<section class="slide">
-  <div class="head"><p class="kicker">Il client del JDK</p><h2>Una GET in tre oggetti</h2></div>
+  <div class="head"><p class="kicker">Il client del JDK (Java Development Kit)</p><h2>Una GET in tre oggetti</h2></div>
 <pre class="code" style="font-size:24px;line-height:1.45"><span class="k">import</span> java.net.URI;
 <span class="k">import</span> java.net.http.*;
 <span class="k">import</span> java.time.Duration;
@@ -97,7 +89,7 @@ HttpRequest post = HttpRequest.newBuilder(URI.create(BASE))
   <div class="head"><p class="kicker">Quiz a trabocchetto</p><h2>Il server è spento. Che cosa succede a <code>client.send(get, …)</code>?</h2></div>
   <div class="poll" data-id="rc-spento" data-tipo="quiz" data-risposta="B">
     <ol><li>Restituisce una risposta con codice 404</li><li>Lancia una ConnectException: non c'è nessun codice di stato</li><li>Restituisce una risposta con codice 503</li><li>Restituisce null</li></ol>
-    <p class="why">Un codice di stato può mandarlo solo un server che risponde. Se nessuno ascolta sulla porta, la connessione TCP viene rifiutata e HttpClient lancia un'eccezione. 503 lo manda un server (o un proxy) acceso che non può servire la richiesta.</p>
+    <p class="why">Un codice di stato può mandarlo solo un server che risponde. Se nessuno ascolta sulla porta, la connessione TCP viene rifiutata e HttpClient lancia un'eccezione. 503 lo manda un server (o un proxy, un server intermedio) acceso che non può servire la richiesta.</p>
   </div>
   <aside class="notes">Il tranello è la C: "servizio non disponibile" suona giusto, ma deve essere qualcuno a dirlo. Se davanti al server ci fosse un proxy o un API gateway acceso, allora il client riceverebbe davvero 502 o 503 dal proxy: è il vincolo "sistema a livelli" della lezione 8. Provato con JDK 21: a server spento compare java.net.ConnectException. Tre famiglie di problemi da distinguere nei client: errori di rete (eccezioni), errori del client (4xx), errori del server (5xx).</aside>
 </section>
@@ -113,7 +105,7 @@ HttpRequest post = HttpRequest.newBuilder(URI.create(BASE))
       <li>Spegni il server (Ctrl+C) e riesegui il client.</li>
       <li>Salva il file finale: lo consegnerai con il compito.</li>
     </ol>
-    <div class="check"><b>Controllo:</b> a server acceso: <code>201 /api/libri/4</code> e poi il JSON di Lessico famigliare. Riesegui: <code>/api/libri/5</code>. A server spento: <code>BiblioAPI non raggiungibile: il server è acceso?</code> e nessuno stack trace.</div>
+    <div class="check"><b>Controllo:</b> a server acceso: <code>201 /api/libri/4</code> e poi il JSON di Lessico famigliare. Riesegui: <code>/api/libri/5</code>. A server spento: <code>BiblioAPI non raggiungibile: il server è acceso?</code> e nessuno stack trace (l'elenco delle chiamate che Java stampa quando un'eccezione non è gestita).</div>
   </div>
   <aside class="notes">Per il passo 2: URI nuovo = URI.create(BASE).resolve(location), perché Location contiene un percorso relativo (/api/libri/4) e resolve lo combina con schema, host e porta di BASE. Per il passo 3: if (c.statusCode() >= 400) System.out.println("Errore " + c.statusCode() + ": " + c.body()). Fa' notare che la prima GET deve stare anch'essa nel try, altrimenti a server spento l'eccezione arriva da lì. Chi finisce prima: un menu da console con Scanner (1 elenco, 2 cerca per id, 3 aggiungi, 4 elimina), che è anche il compito per casa.</aside>
 </section>
@@ -130,8 +122,9 @@ String t1 = f1.thenApply(HttpResponse::body).join();
 String t2 = f2.thenApply(HttpResponse::body).join();
 System.out.println(t1 + <span class="s">"\n"</span> + t2);</pre>
     <ul class="points small">
+      <li>Come in pizzeria: con <code>send</code> aspetti al bancone finché la pizza è pronta; con <code>sendAsync</code> ti danno un numero e intanto ordini anche le bibite.</li>
       <li><code>send</code> blocca il thread finché la risposta non arriva.</li>
-      <li><code>sendAsync</code> torna subito con un <b>CompletableFuture</b>: le richieste viaggiano in parallelo.</li>
+      <li><code>sendAsync</code> torna subito con un <b>CompletableFuture</b>, un oggetto che conterrà la risposta quando arriverà: le richieste viaggiano in parallelo.</li>
       <li><code>thenApply</code> dice che cosa fare con la risposta; <code>join</code> aspetta il risultato.</li>
       <li>Tempo totale ≈ quello della risposta più lenta, non la somma.</li>
     </ul>
@@ -146,8 +139,8 @@ System.out.println(t1 + <span class="s">"\n"</span> + t2);</pre>
     <div class="card"><h3>Scriptlet</h3><p class="small"><code>&lt;% codice Java %&gt;</code></p><p class="small muted">Istruzioni eseguite a ogni richiesta.</p></div>
     <div class="card"><h3>Espressione</h3><p class="small"><code>&lt;%= valore %&gt;</code></p><p class="small muted">Il valore finisce nell'HTML.</p></div>
   </div>
-  <div class="callout">Alla prima richiesta Tomcat <b>traduce la JSP in una servlet</b> Java e la compila. Il browser non vede mai il Java: riceve solo l'HTML prodotto.</div>
-  <p class="small muted">Nei progetti veri il Java sta in una servlet e la JSP mostra soltanto i dati (modello MVC). Per il laboratorio basta una pagina.</p>
+  <div class="callout">Alla prima richiesta Tomcat <b>traduce la JSP in una servlet</b> (una classe Java che risponde alle richieste HTTP) e la compila. Il browser non vede mai il Java: riceve solo l'HTML prodotto.</div>
+  <p class="small muted">Nei progetti veri il Java sta in una servlet e la JSP mostra soltanto i dati (modello MVC, Model-View-Controller: dati, presentazione e logica separati). Per il laboratorio basta una pagina.</p>
   <aside class="notes">Il traduttore di Tomcat si chiama Jasper; i file generati stanno in work/Catalina/localhost/&lt;app&gt;/org/apache/jsp, ed è istruttivo aprirli. Esiste anche la dichiarazione &lt;%! … %&gt; per campi e metodi della servlet: la usiamo per un HttpClient condiviso e per la funzione di escape. Da Tomcat 10 i pacchetti sono jakarta.servlet.* e non più javax.servlet.*: una vecchia guida trovata in rete può non funzionare. JSP è una tecnologia matura, oggi usata soprattutto in applicazioni aziendali esistenti; il libro di testo la usa perché mostra bene il rendering lato server.</aside>
 </section>
 
@@ -214,7 +207,7 @@ System.out.println(t1 + <span class="s">"\n"</span> + t2);</pre>
   <div class="head"><p class="kicker">Menti che ci hanno preceduto</p><h2>Un livello in più: Tomcat tra il browser e l'API</h2></div>
   <figure class="citazione">
     <blockquote>Ogni problema in informatica si può risolvere aggiungendo un livello di indirezione.</blockquote>
-    <figcaption><b>David Wheeler</b>, informatico di Cambridge, tra i creatori dell'EDSAC e inventore della subroutine: frase a lui attribuita, resa celebre da Butler Lampson</figcaption>
+    <figcaption><b>David Wheeler</b>, informatico di Cambridge, tra i creatori dell'EDSAC (uno dei primi computer, 1949) e inventore della subroutine (sottoprogramma): frase a lui attribuita, resa celebre da Butler Lampson</figcaption>
   </figure>
   <div class="cols-2">
     <div class="card soft"><h3>Il livello in più</h3><p class="small">La JSP sta in mezzo: il browser non sa che BiblioAPI esiste, e l'API non sa nulla del browser.</p></div>
@@ -224,7 +217,7 @@ System.out.println(t1 + <span class="s">"\n"</span> + t2);</pre>
 </section>
 
 <section class="slide">
-  <div class="head"><p class="kicker">Ponti verso oggi</p><h2>Un modello linguistico chiamato da Java</h2></div>
+  <div class="head"><p class="kicker">Ponti verso oggi · modello linguistico: l'AI che genera testo</p><h2>Un modello linguistico chiamato da Java</h2></div>
   <div class="cols-2">
 <pre class="code" style="font-size:21px;line-height:1.45">String chiave = System.getenv(<span class="s">"ANTHROPIC_API_KEY"</span>);
 HttpRequest ai = HttpRequest.newBuilder(
@@ -235,8 +228,8 @@ HttpRequest ai = HttpRequest.newBuilder(
   .POST(BodyPublishers.ofString(corpoJson))
   .build();</pre>
     <div class="stack">
-      <div class="oggi"><p class="oggi-tag">Oggi</p><p>Per un'app che usa l'AI, il modello è <b>un web service come BiblioAPI</b>: lo stesso HttpClient, un POST con JSON. La chiave si legge da una variabile d'ambiente e resta sul server, mai nel codice o su GitHub.</p></div>
-      <div class="oggi"><p class="oggi-tag">Oggi</p><p>Generare l'HTML sul server, come fa la JSP, è tornato centrale: framework moderni come Next.js lo fanno per pagine più veloci e più leggibili dai motori di ricerca.</p></div>
+      <div class="oggi"><p class="oggi-tag">Oggi</p><p>Per un'app che usa l'AI, il modello è <b>un web service come BiblioAPI</b>: lo stesso HttpClient, un POST con JSON. La chiave si legge da una variabile d'ambiente (impostata fuori dal codice) e resta sul server, mai nel codice o su GitHub.</p></div>
+      <div class="oggi"><p class="oggi-tag">Oggi</p><p>Generare l'HTML sul server, come fa la JSP, è tornato centrale: framework (strutture pronte per app) moderni come Next.js lo fanno per pagine più veloci e più leggibili dai motori di ricerca.</p></div>
     </div>
   </div>
   <aside class="notes">Non eseguire il codice senza una chiave del docente: serve un account a pagamento del fornitore e la chiave non va mai condivisa con gli studenti. corpoJson è il JSON con model, max_tokens e messages visto nella lezione 8. Se una chiave finisce per sbaglio in un repository pubblico, va revocata subito: esistono bot che scandiscono GitHub in cerca di chiavi. Sul secondo box: il rendering lato server non è mai sparito, ma per qualche anno le single page application lo avevano messo in secondo piano; oggi molti framework mescolano le due cose.</aside>
@@ -269,7 +262,7 @@ HttpRequest ai = HttpRequest.newBuilder(
       <li>Ogni dato che finisce nell'HTML va "escapato"</li>
     </ul>
   </div>
-  <div class="callout"><b>All'esame</b>: un diagramma di sequenza browser → server web → API → database, con i messaggi numerati, spiega un'architettura meglio di una pagina di testo.</div>
+  <div class="callout"><b>All'esame</b>: un diagramma di sequenza (lo schema UML dei messaggi in ordine di tempo) browser → server web → API → database, con i messaggi numerati, spiega un'architettura meglio di una pagina di testo.</div>
   <p class="lead">Hai una domanda su una slide? Usa il pulsante <b>? Domande</b> in basso.</p>
   <aside class="notes">Assegnare il compito collegato su Novaula. Prossima lezione: testiamo sul serio BiblioAPI con curl e Postman, anche nei casi d'errore.</aside>
 </section>

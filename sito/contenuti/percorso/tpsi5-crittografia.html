@@ -1,0 +1,511 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Crittografia, oggi e domani · Novaula</title>
+<link rel="stylesheet" href="percorso.css">
+</head>
+<body data-accent="rosa" data-esercizi="tpsi5-crittografia-esercizi.html">
+
+<section class="slide cover">
+  <p class="kicker">TPSI · Cybersecurity · Lezione di approfondimento</p>
+  <h1>Crittografia, oggi e domani</h1>
+  <div class="g" style="--c:2;gap:40px;max-width:1500px">
+    <p class="lead">Come fanno due computer che non si sono mai visti a parlarsi in segreto su una rete che tutti possono ascoltare. E perché, a dicembre 2026, governi e grandi aziende chiedono di cambiare la crittografia di Internet prima possibile.</p>
+    <div class="card" style="background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.12);color:var(--night-ink)">
+      <p class="tag" style="color:var(--hl)">Alla fine della lezione saprai</p>
+      <ul class="points small">
+        <li>dire che cosa garantisce la crittografia e che cosa no</li>
+        <li>distinguere cifratura simmetrica, asimmetrica e hash</li>
+        <li>spiegare come TLS mette insieme i tre strumenti</li>
+        <li>spiegare che cos'è un computer quantistico e che cosa rischia la crittografia</li>
+        <li>leggere con spirito critico una notizia sulla crittografia «rotta»</li>
+      </ul>
+    </div>
+  </div>
+  <aside class="notes">Durata: 3 ore più gli esercizi a parte. Lezione nuova, solo del nuovo percorso, nata dalle notizie di fine novembre e inizio dicembre 2026 (slide 15-16). Si fa dopo «Network e Web App Security». Divisione consigliata: ora 1 slide 2-6 (da dove ripartiamo, concetti, simmetrica, asimmetrica, hash e firma), ora 2 slide 7-12 (scambio di chiavi, TLS, quanto è sicura, il problema difficile, che cos'è un computer quantistico, perché è veloce solo a volte), ora 3 slide 13-19 (che cosa rompe, post-quantum, la notizia, come leggerla, che cosa si fa, Java, errori). Poi 2 ore di laboratorio e il progetto. Collegamenti con gli extra: TLS e certificati, password e hash.</aside>
+</section>
+
+<section class="slide" data-es="1">
+  <div class="head"><p class="kicker">Da dove ripartiamo</p><h2>Sapete già che cosa va protetto; oggi vediamo lo strumento che protegge quasi tutto il resto</h2></div>
+  <div class="g" style="--c:3">
+    <div class="card"><p class="tag">Già visto · la triade CIA</p><p class="small"><b>Riservatezza</b>, <b>integrità</b>, <b>disponibilità</b>. La crittografia si occupa delle prime due, e aggiunge autenticità e non ripudio.</p></div>
+    <div class="card"><p class="tag">Già visto · gli attacchi</p><p class="small">Intercettazione (sniffing), <b>man in the middle</b>, furto di credenziali. Su una rete che tutti possono ascoltare, l'unica difesa per i dati in viaggio è cifrarli.</p></div>
+    <div class="card"><p class="tag">Già visto · il web</p><p class="small">Il lucchetto di <b>HTTPS</b>, le password salvate nel database, i cookie di sessione. Dietro ognuno c'è un algoritmo crittografico.</p></div>
+  </div>
+  <div class="g" style="--c:2;grid-template-columns:1.2fr 1fr">
+    <table class="data compact">
+      <tr><th>Oggi l'avete usata per…</th><th>Che cosa c'è sotto</th></tr>
+      <tr><td>sbloccare il telefono</td><td>disco cifrato con AES</td></tr>
+      <tr><td>scrivere su WhatsApp</td><td>cifratura end-to-end (protocollo Signal)</td></tr>
+      <tr><td>aprire il registro elettronico</td><td>TLS: scambio di chiavi, certificato, AES</td></tr>
+      <tr><td>aggiornare un'app</td><td>firma digitale del produttore</td></tr>
+      <tr><td>pagare con la carta</td><td>chip con chiavi segrete e firme</td></tr>
+    </table>
+    <div class="callout hl">Perché proprio adesso: tra fine novembre e inizio dicembre 2026 la crittografia è finita su tutti i giornali. Per capire la notizia servono le basi: è quello che facciamo nella prima parte della lezione.</div>
+  </div>
+  <aside class="notes">Domanda d'apertura: «Quante volte avete usato la crittografia oggi?». Lasciare rispondere, poi mostrare la tabella: quasi tutte le loro risposte hanno la crittografia sotto. Collegamenti con le lezioni «Principi di sicurezza e cybersecurity aziendale» e «Network e Web App Security». Esercizio 1: ripasso.</aside>
+</section>
+
+<section class="slide" data-es="2">
+  <div class="head"><p class="kicker">Il concetto</p><h2>La crittografia trasforma un messaggio in modo che solo chi ha la chiave possa leggerlo o verificarlo</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1.1fr 1fr">
+    <div class="col">
+      <div class="flow" style="gap:22px;font-size:22px">
+        <div class="card soft"><b>Testo in chiaro</b><span class="mono">ci vediamo alle 8</span></div>
+        <div class="card fill"><b>Cifratura</b><span>algoritmo + chiave</span></div>
+        <div class="card soft"><b>Testo cifrato</b><span class="mono">x9#Qe…</span></div>
+        <div class="card fill"><b>Decifratura</b><span>algoritmo + chiave</span></div>
+      </div>
+      <table class="data compact">
+        <tr><th>Garanzia</th><th>Domanda</th><th>Strumento</th></tr>
+        <tr><td><b>Riservatezza</b></td><td>solo il destinatario può leggere?</td><td>cifratura</td></tr>
+        <tr><td><b>Integrità</b></td><td>il messaggio è arrivato intatto?</td><td>hash, MAC*</td></tr>
+        <tr><td><b>Autenticità</b></td><td>viene davvero da chi dice?</td><td>firma, MAC, certificati</td></tr>
+        <tr><td><b>Non ripudio</b></td><td>il mittente può negare di averlo scritto?</td><td>firma digitale</td></tr>
+      </table>
+      <p class="small">* <b>MAC</b>: un hash calcolato insieme a una chiave segreta; solo chi ha la chiave può produrlo o controllarlo.</p>
+    </div>
+    <div class="col">
+      <div class="def" data-label="Principio di Kerckhoffs (1883)">Un sistema crittografico deve restare sicuro anche se il nemico conosce tutto l'algoritmo: il segreto è <b>solo la chiave</b>.</div>
+      <p class="cit">«Il nemico conosce il sistema.» <span style="white-space:normal">Claude Shannon, padre della teoria dell'informazione, «Communication Theory of Secrecy Systems», 1949</span></p>
+      <div class="callout">Per questo gli algoritmi buoni sono <b>pubblici</b> e studiati da migliaia di esperti per anni (AES, RSA, ML-KEM). Diffida di chi vende una «cifratura segreta di nostra invenzione».</div>
+      <div class="callout hl" style="font-size:22px">La crittografia <b>non</b> protegge da tutto: non ferma un malware sul PC, una password debole o chi ti convince a dargliela.</div>
+    </div>
+  </div>
+  <aside class="notes">Il principio di Kerckhoffs viene da «La cryptographie militaire» (1883); Claude Shannon, il fondatore della teoria dell'informazione, lo riformula nel 1949 come «the enemy knows the system». Collegare la triade CIA già vista: qui si aggiungono autenticità e non ripudio.</aside>
+</section>
+
+<section class="slide" data-es="3">
+  <div class="head"><p class="kicker">Cifratura simmetrica</p><h2>Una sola chiave per chiudere e aprire: velocissima, ma la chiave va consegnata</h2></div>
+  <div class="g" style="--c:2">
+    <div class="col">
+      <div class="esempio">
+        <p class="es-tit">Il cifrario di Cesare, chiave 3</p>
+        <p class="mono" style="font-size:30px;margin:0">CIAO → FLDR</p>
+        <p class="small">Ogni lettera avanza di 3. Le chiavi possibili sono solo 25: si provano tutte in pochi secondi (<b>forza bruta</b>).</p>
+        <p class="es-ris">l'idea è giusta, la chiave è troppo piccola</p>
+      </div>
+      <div class="def" data-label="AES (2001)">Lo standard di oggi: cifra blocchi di 128 bit con chiavi di 128, 192 o 256 bit, in molti «giri» di sostituzioni e permutazioni. È dentro ogni CPU moderna, che lo esegue in hardware.</div>
+    </div>
+    <div class="col">
+      <div class="card soft" style="padding:18px"><h3>Il problema della chiave</h3><p class="small">Alice e Bob devono avere <b>la stessa chiave</b> prima di parlarsi. Come se la scambiano su una rete che tutti ascoltano? E con <b>n</b> persone servono <b>n(n−1)/2</b> chiavi: in una classe di 25 sono già <b>300</b>.</p></div>
+      <table class="data compact">
+        <tr><th>Uso</th><th>Esempio</th></tr>
+        <tr><td>Disco cifrato</td><td>BitLocker, FileVault, telefono bloccato</td></tr>
+        <tr><td>Dati in viaggio</td><td>AES-GCM dentro TLS, Wi-Fi WPA3</td></tr>
+        <tr><td>Archivi</td><td>zip e 7z con password (AES-256)</td></tr>
+      </table>
+      <div class="callout" style="font-size:22px"><b>Modalità GCM</b>: oltre a cifrare, aggiunge un'etichetta che rivela qualsiasi modifica. Riservatezza e integrità insieme.</div>
+    </div>
+  </div>
+  <aside class="notes">Il cifrario di Cesare è una sostituzione monoalfabetica (ogni lettera è sempre sostituita dalla stessa): si rompe anche con l'analisi delle frequenze (in italiano la E è la lettera più frequente). AES è l'algoritmo Rijndael dei crittografi belgi Daemen e Rijmen, scelto dal NIST (l'ente statunitense degli standard) nel 2001 con un concorso pubblico: esempio concreto del principio di Kerckhoffs. Nel laboratorio si cifra con AES-GCM in Java (esercizio 17).</aside>
+</section>
+
+<section class="slide" data-es="4, 5">
+  <div class="head"><p class="kicker">Cifratura asimmetrica</p><h2>Due chiavi legate: quella pubblica la dai a tutti, quella privata non esce mai</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1fr 1.1fr">
+    <div class="col">
+      <div class="g" style="--c:2;gap:16px">
+        <div class="card soft" style="padding:16px"><p class="tag">Per cifrare</p><p class="small">Chiunque cifra con la <b>pubblica</b> di Bob; solo la <b>privata</b> di Bob decifra. Come una cassetta delle lettere.</p></div>
+        <div class="card soft" style="padding:16px"><p class="tag">Per firmare</p><p class="small">Bob firma con la sua <b>privata</b>; chiunque verifica con la sua <b>pubblica</b>. Come un sigillo.</p></div>
+      </div>
+      <div class="def" data-label="Funzione a senso unico">Facile da calcolare, difficilissima da invertire senza un'informazione segreta. RSA si basa sulla <b>fattorizzazione</b>: moltiplicare due primi è immediato, ritrovarli dal prodotto di 617 cifre no.</div>
+      <p class="small"><b>Curve ellittiche (ECC)</b>: l'altra famiglia asimmetrica. Stessa idea, ma il problema difficile è un altro (il logaritmo discreto su una curva, slide 7) e bastano chiavi molto più corte: 256 bit invece di 3072.</p>
+      <div class="callout" style="font-size:22px">È lenta: centinaia di volte più di AES. Per questo non si usa per cifrare file o video, ma per <b>scambiare chiavi</b> e <b>firmare</b>.</div>
+    </div>
+    <div class="esempio">
+      <p class="es-tit">RSA in piccolo (numeri da quaderno)</p>
+      <ol>
+        <li>Due primi: p = 5, q = 11 → <b>n = 55</b></li>
+        <li>φ = (p−1)(q−1) = 4 × 10 = <b>40</b></li>
+        <li>Chiave pubblica: <b>e = 3</b> (nessun divisore in comune con 40) → (3, 55)</li>
+        <li>Chiave privata: <b>d = 27</b>, perché 3 × 27 = 81 = 2 × 40 + 1 → (27, 55)</li>
+        <li>Cifro m = 9: 9³ mod 55 = 729 mod 55 = <b>14</b></li>
+        <li>Decifro: 14²⁷ mod 55 = <b>9</b> ✓</li>
+      </ol>
+      <p class="es-ris">chi conosce solo (3, 55) dovrebbe scomporre 55 in 5 × 11: facile qui, impossibile con 2048 bit</p>
+      <p class="small"><b>mod</b> = il resto della divisione: 729 mod 55 = 14, perché 729 = 13 × 55 + 14. Come le ore dell'orologio: 15 mod 12 = 3. <b>φ</b> è solo un numero di servizio per calcolare d.</p>
+    </div>
+  </div>
+  <aside class="notes">Il calcolo di 14^27 mod 55 non si fa a mano alla lavagna: lo si verifica con Java (BigInteger.modPow) o con Python pow(14, 27, 55). RSA-2048 ha un modulo di 617 cifre decimali. RSA: Rivest, Shamir e Adleman, 1977. Oggi si usa sempre più spesso la crittografia a curve ellittiche (ECC), con chiavi molto più corte a parità di sicurezza: è quella di WhatsApp, Signal e TLS 1.3.</aside>
+</section>
+
+<section class="slide" data-es="6, 16">
+  <div class="head"><p class="kicker">Hash e firma digitale</p><h2>L'hash è l'impronta di un file; la firma è l'impronta sigillata con la chiave privata</h2></div>
+  <div class="g" style="--c:2">
+    <div class="col">
+      <table class="data compact">
+        <tr><th>Input</th><th>SHA-256 (primi 16 caratteri)</th></tr>
+        <tr><td class="mono">ciao</td><td class="mono">b133a0c0e9bee3be…</td></tr>
+        <tr><td class="mono">Ciao</td><td class="mono">25c73520e69f4bf2…</td></tr>
+      </table>
+      <ul class="points small">
+        <li>stessa lunghezza qualsiasi sia l'input (256 bit)</li>
+        <li>una lettera diversa cambia tutto (<b>effetto valanga</b>)</li>
+        <li>non si torna indietro dall'impronta al testo</li>
+        <li>trovare due input con la stessa impronta è impraticabile</li>
+      </ul>
+      <div class="callout" style="font-size:22px">L'hash <b>non è cifratura</b>: non c'è chiave e non si decifra. Per le password servono hash lenti con salt (lezione su password e hash).</div>
+    </div>
+    <div class="col">
+      <div class="flow" style="gap:18px;font-size:21px">
+        <div class="card soft"><b>Documento</b><span>il contratto in PDF</span></div>
+        <div class="card soft"><b>Hash</b><span>SHA-256</span></div>
+        <div class="card fill"><b>Firma</b><span>hash + chiave privata</span></div>
+      </div>
+      <div class="esempio">
+        <p class="es-tit">Chi riceve verifica</p>
+        <ol>
+          <li>Calcola lui l'hash del documento ricevuto.</li>
+          <li>Con la chiave <b>pubblica</b> del mittente ricava l'hash firmato.</li>
+          <li>Se i due hash coincidono: documento intatto e firmato da chi ha la privata.</li>
+        </ol>
+        <p class="es-ris">è la firma digitale di SPID, della PEC e degli aggiornamenti del telefono</p>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">Le impronte della tabella sono vere: si possono rifare in laboratorio (esercizio 16, CyberChef). MD5 e SHA-1 sono considerati rotti per le firme (collisioni dimostrate, cioè due file diversi con la stessa impronta: per SHA-1 l'attacco SHAttered di Google e CWI, 2017). Il certificato digitale lega una chiave pubblica a un'identità ed è firmato da un'autorità di certificazione: lo si è visto nella lezione su TLS.</aside>
+</section>
+
+<section class="slide" data-es="7">
+  <div class="head"><p class="kicker">Scambio di chiavi</p><h2>Diffie-Hellman: due persone creano un segreto comune parlando solo in pubblico</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1.1fr 1fr">
+    <div class="esempio">
+      <p class="es-tit">Numeri pubblici: p = 23, g = 5</p>
+      <table class="data compact">
+        <tr><th></th><th>Alice</th><th>In rete (tutti vedono)</th><th>Bob</th></tr>
+        <tr><td>segreto</td><td><b>a = 6</b></td><td>—</td><td><b>b = 15</b></td></tr>
+        <tr><td>calcola</td><td class="mono">5⁶ mod 23 = 8</td><td class="mono">A = 8, B = 19</td><td class="mono">5¹⁵ mod 23 = 19</td></tr>
+        <tr><td>chiave</td><td class="mono">19⁶ mod 23 = <b>2</b></td><td>—</td><td class="mono">8¹⁵ mod 23 = <b>2</b></td></tr>
+      </table>
+      <p class="es-ris">chi ascolta vede 23, 5, 8 e 19, ma per avere 2 dovrebbe ritrovare 6 o 15: il <b>logaritmo discreto</b></p>
+    </div>
+    <div class="col">
+      <div class="card soft" style="padding:16px"><p class="tag">L'idea, con i colori</p><p class="small">Un colore pubblico (giallo). Alice e Bob aggiungono ciascuno un colore <b>segreto</b> e si scambiano le miscele in pubblico. Ognuno aggiunge di nuovo il proprio segreto: tutti e due ottengono lo <b>stesso</b> colore finale. Chi guarda vede solo le miscele, e separare i colori di una miscela è difficilissimo.</p></div>
+      <div class="def" data-label="Logaritmo discreto">Con i numeri, «separare la miscela» vuol dire: sapendo che 5<sup>a</sup> mod 23 = 8, trovare a. Con numeri piccoli si prova; con numeri di centinaia di cifre nessun computer di oggi ci riesce in tempi utili.</div>
+      <div class="callout">Ogni connessione genera chiavi <b>nuove</b> e poi le butta (<b>ECDHE</b>, la E finale sta per «effimero»): se un giorno rubano la chiave privata del server, le conversazioni passate restano protette. Si chiama <b>forward secrecy</b>.</div>
+    </div>
+  </div>
+  <aside class="notes">Diffie e Hellman, 1976: la prima idea pubblica di crittografia a chiave pubblica; Premio Turing 2015 (il «Nobel» dell'informatica). Partire dall'analogia dei colori, poi i numeri: colore pubblico giallo, ognuno aggiunge il suo colore segreto, si scambiano le miscele, ognuno aggiunge di nuovo il suo segreto. Il risultato è lo stesso marrone, ma separare i colori di una miscela è difficile. Verificare i numeri con pow(5, 6, 23) e così via. Esercizio 7 da completare con altri numeri.</aside>
+</section>
+
+<section class="slide" data-es="8, 18">
+  <div class="head"><p class="kicker">Tutto insieme</p><h2>In ogni connessione HTTPS lavorano tutti e tre: scambio di chiavi, firma, cifratura simmetrica</h2></div>
+  <div class="flow" style="gap:22px;font-size:21px">
+    <div class="card soft"><b>1 · Saluto</b><span>il browser propone gli algoritmi che conosce</span></div>
+    <div class="card soft"><b>2 · Scambio di chiavi</b><span>ECDHE (oggi anche ibrido con ML-KEM)</span></div>
+    <div class="card soft"><b>3 · Identità</b><span>certificato firmato del server</span></div>
+    <div class="card fill"><b>4 · Dati</b><span>AES-GCM con la chiave comune (sui telefoni a volte ChaCha20, un'alternativa veloce)</span></div>
+  </div>
+  <div class="g" style="--c:2">
+    <table class="data compact">
+      <tr><th>Strumento</th><th>Che cosa fa in TLS 1.3</th><th>Esempio</th></tr>
+      <tr><td><b>Asimmetrica</b></td><td>crea la chiave di sessione</td><td>X25519 (ECDHE su una curva), ML-KEM</td></tr>
+      <tr><td><b>Firma</b></td><td>prova che il server è proprio quello</td><td>ECDSA (firma su curve ellittiche), RSA</td></tr>
+      <tr><td><b>Simmetrica</b></td><td>cifra tutta la pagina, veloce</td><td>AES-128-GCM</td></tr>
+      <tr><td><b>Hash</b></td><td>ricava le chiavi e controlla che il «saluto» iniziale non sia stato alterato</td><td>SHA-256</td></tr>
+    </table>
+    <div class="col">
+      <div class="def" data-label="Crittografia ibrida">L'asimmetrica serve solo all'inizio, per mettersi d'accordo su una chiave; poi tutto il traffico viaggia in simmetrica. Il meglio dei due mondi: niente chiavi da consegnare, e velocità.</div>
+      <div class="callout hl" style="font-size:22px">Lo stesso schema c'è in WhatsApp e Signal (cifratura <b>end-to-end</b>: neanche il server può leggere), nel Wi-Fi, nelle VPN.</div>
+    </div>
+  </div>
+  <aside class="notes">Lo si è visto nella lezione su TLS e certificati; qui si mette l'accento sui ruoli dei tre strumenti. In laboratorio (esercizio 18) si apre la scheda Sicurezza degli Strumenti per sviluppatori di Chrome e si legge che cosa ha negoziato il browser: con molti siti compare X25519MLKEM768, lo scambio ibrido post-quantum.</aside>
+</section>
+
+<section class="slide" data-es="9">
+  <div class="head"><p class="kicker">Quanto è sicura</p><h2>La sicurezza si misura in bit: ogni bit in più raddoppia il lavoro di chi attacca</h2></div>
+  <div class="g" style="--c:2">
+    <div class="col">
+      <table class="data compact">
+        <tr><th>Chiave</th><th>Tentativi per la forza bruta</th></tr>
+        <tr><td>Cesare</td><td class="mono">25</td></tr>
+        <tr><td>PIN di 4 cifre</td><td class="mono">10 000</td></tr>
+        <tr><td>DES, il vecchio standard (56 bit, 1977)</td><td class="mono">2⁵⁶ ≈ 7 × 10¹⁶</td></tr>
+        <tr><td>AES-128</td><td class="mono">2¹²⁸ ≈ 3,4 × 10³⁸</td></tr>
+      </table>
+      <div class="esempio">
+        <p class="es-tit">AES-128 contro un milione di miliardi di prove al secondo (10¹²)</p>
+        <p class="small">2¹²⁸ / 10¹² ≈ 3,4 × 10²⁶ secondi ≈ <b>10¹⁹ anni</b>: un miliardo di volte l'età dell'universo.</p>
+        <p class="es-ris">nessuno forza AES: si attaccano le password, i PC, le persone</p>
+      </div>
+    </div>
+    <div class="col">
+      <p class="small">Le chiavi asimmetriche devono essere molto più lunghe per essere sicure quanto una chiave simmetrica:</p>
+      <table class="data compact">
+        <tr><th>Stessa sicurezza di…</th><th>RSA ha bisogno di</th><th>Le curve ellittiche di</th></tr>
+        <tr><td class="mono">AES-128</td><td class="mono">3072 bit</td><td class="mono">256 bit</td></tr>
+        <tr><td class="mono">AES-256</td><td class="mono">15 360 bit</td><td class="mono">512 bit</td></tr>
+      </table>
+      <div class="callout" style="font-size:22px">DES fu forzato nel 1998 in 56 ore da una macchina costruita apposta da un'associazione per i diritti digitali (circa 250 000 dollari). Le chiavi corte invecchiano: per questo gli standard <b>cambiano</b>.</div>
+    </div>
+  </div>
+  <aside class="notes">Equivalenze dalle raccomandazioni NIST SP 800-57 (la guida del NIST sulla lunghezza delle chiavi). Il conto: 2^128 ≈ 3,4 × 10^38; diviso 10^12 fa 3,4 × 10^26 secondi; un anno sono circa 3,15 × 10^7 secondi, quindi circa 1,1 × 10^19 anni. L'età dell'universo è circa 1,4 × 10^10 anni. Esercizio 9: lo stesso conto con un PIN e con una password di 8 caratteri.</aside>
+</section>
+
+<section class="slide">
+  <div class="head"><p class="kicker">Prima di tutto: il problema difficile</p><h2>Moltiplicare è facile, tornare indietro è difficilissimo: su questo si regge RSA</h2></div>
+  <div class="g" style="--c:2">
+    <div class="col">
+      <div class="esempio">
+        <p class="es-tit">Prova tu, senza calcolatrice</p>
+        <ol>
+          <li>Quanto fa <b>13 × 17</b>? In pochi secondi: <b>221</b>.</li>
+          <li>Ora al contrario: <b>391</b> è il prodotto di due numeri primi. Quali?</li>
+          <li>L'unico modo semplice è provare: diviso 2? 3? 5? 7? 11? 13? … finché a 17 funziona: 391 = <b>17 × 23</b>.</li>
+        </ol>
+        <p class="es-ris">un verso è un calcolo, l'altro è una caccia per tentativi</p>
+      </div>
+      <p class="small">Più il numero è lungo, più la caccia si allunga, molto più in fretta del numero di cifre. Una chiave RSA-2048 è un numero di <b>617 cifre</b>.</p>
+    </div>
+    <div class="col">
+      <div class="card soft" style="padding:18px"><h3>Quanto è difficile, davvero</h3><p class="small">Il record mondiale è un numero di <b>250 cifre</b>, scomposto nel 2020: con i metodi migliori è servito un lavoro pari a circa <b>2700 anni</b> di un singolo processore. Un numero di 617 cifre è lontanissimo da questo record: nessuno ci è mai andato vicino.</p></div>
+      <p class="small">Diffie-Hellman e le curve ellittiche si basano su problemi diversi, ma con la stessa idea: <b>facile in un verso, difficilissimo nell'altro</b>.</p>
+      <div class="callout hl" style="font-size:22px">Un computer quantistico fa paura proprio per questo: saprebbe fare il passo all'indietro <b>in fretta</b>. Vediamo prima che cos'è.</div>
+    </div>
+  </div>
+  <aside class="notes">Far fare davvero il calcolo alla classe: 13 × 17 a mente, poi 391 alla lavagna con le divisioni di prova. È la base intuitiva di tutta la parte quantistica. Il record citato è RSA-250 (829 bit), scomposto nel febbraio 2020 da un gruppo di ricercatori francesi e statunitensi con il crivello dei campi di numeri (il metodo classico più veloce conosciuto): circa 2700 anni-core di calcolo. Per i numeri grandi il crivello è molto più veloce delle divisioni di prova, ma resta comunque troppo lento per 617 cifre.</aside>
+</section>
+
+<section class="slide">
+  <div class="head"><p class="kicker">Che cos'è un computer quantistico</p><h2>Non è un PC più veloce: è una macchina diversa, che usa le regole della fisica delle particelle più piccole</h2></div>
+  <div class="g" style="--c:3">
+    <div class="card" style="padding:20px"><p class="tag">1 · Il bit</p><h3>Un interruttore</h3><p class="small">Ogni computer di oggi, dal telefono al supercomputer, lavora con miliardi di <b>bit</b>. Un bit è come un interruttore: <b>acceso (1)</b> o <b>spento (0)</b>. Oppure una moneta ferma sul tavolo: testa o croce, e lo vedi sempre.</p></div>
+    <div class="card soft" style="padding:20px"><p class="tag">2 · Il qubit</p><h3>Una moneta che gira</h3><p class="small">Il computer quantistico usa i <b>qubit</b>. Un qubit è come una moneta che <b>gira</b>: finché gira non è né testa né croce, ma ha una certa probabilità di cadere in un modo o nell'altro (<b>sovrapposizione</b>). Quando lo leggi, «cade»: diventa 0 o 1, e la rotazione è finita.</p></div>
+    <div class="card soft" style="padding:20px"><p class="tag">3 · Tanti qubit</p><h3>Monete legate</h3><p class="small">I qubit possono essere <b>collegati</b> tra loro (<b>entanglement</b>): leggerne uno ti dice qualcosa degli altri, come due monete che cadono sempre in modo coordinato. Con molti qubit legati l'algoritmo lavora su tutte le combinazioni insieme.</p></div>
+  </div>
+  <div class="g" style="--c:2">
+    <div class="def" data-label="Com'è fatto oggi">Circuiti raffreddati a quasi <b>−273 °C</b>, più freddi dello spazio, oppure singoli atomi tenuti fermi con dei laser. Sono delicatissimi: basta una vibrazione o un po' di calore e sbagliano.</div>
+    <div class="def" data-label="Qubit fisici e qubit logici">Per avere <b>un</b> qubit affidabile (logico) ne servono <b>molti</b> veri (fisici) che si controllano a vicenda, come quando scrivi lo stesso numero tre volte per accorgerti se uno è sbagliato.</div>
+  </div>
+  <aside class="notes">Restare sull'intuizione, senza formule. L'analogia della moneta che gira è utile ma imperfetta: dirlo (un qubit non è una moneta, e la probabilità non è «ignoranza» nostra). Anche quella delle monete legate è una semplificazione: l'entanglement non permette di mandare messaggi. Qubit fisici e logici servono per capire la stima di due slide dopo (circa un milione di qubit fisici per rompere RSA-2048).</aside>
+</section>
+
+<section class="slide">
+  <div class="head"><p class="kicker">Perché è veloce, ma solo a volte</p><h2>Non prova tutte le risposte una per una: fa in modo che le risposte sbagliate si cancellino da sole</h2></div>
+  <div class="g" style="--c:2">
+    <div class="col">
+      <div class="esempio">
+        <p class="es-tit">L'idea, con le cuffie antirumore</p>
+        <ol>
+          <li>Il rumore è un'onda. Le cuffie producono l'onda <b>opposta</b>: le due si sommano e si <b>annullano</b>. Senti silenzio.</li>
+          <li>Due onde uguali, invece, si sommano e si <b>rinforzano</b>. Questo fenomeno si chiama <b>interferenza</b>.</li>
+          <li>Un algoritmo quantistico fa lo stesso con le possibili risposte: le strade verso quelle sbagliate si annullano, quelle verso la giusta si rinforzano.</li>
+          <li>Alla fine si leggono i qubit: esce quasi sempre la risposta giusta.</li>
+        </ol>
+      </div>
+      <div class="callout hl" style="font-size:22px">Errore comune: «prova tutte le soluzioni nello stesso istante e ti dà la migliore». No: alla fine leggi <b>un solo</b> risultato. Il trucco è l'interferenza.</div>
+    </div>
+    <div class="col">
+      <p class="small">Il trucco funziona solo se il problema ha una <b>regolarità nascosta</b>, uno schema che si ripete, da far emergere con l'interferenza.</p>
+      <table class="data compact">
+        <tr><th>Problema</th><th>Il quantistico aiuta?</th></tr>
+        <tr><td>Scomporre 391 (o un numero di 617 cifre)</td><td><b>Sì, moltissimo</b>: nasconde uno schema che si ripete</td></tr>
+        <tr><td>Indovinare una chiave a caso (forza bruta)</td><td>Un po': meno tentativi, ma sempre tantissimi</td></tr>
+        <tr><td>Aprire Word, giocare, navigare</td><td><b>No</b>: il PC resta migliore</td></tr>
+      </table>
+      <div class="callout" style="font-size:22px">Non sostituirà il tuo PC. È uno strumento speciale, utile per pochi problemi: tra questi, purtroppo, c'è quello su cui si regge RSA.</div>
+    </div>
+  </div>
+  <aside class="notes">Domanda per la classe: se alla fine leggo un solo risultato, perché dovrebbe essere più veloce? (Risposta: l'interferenza rende molto probabile proprio il risultato giusto.) Per i più curiosi: l'algoritmo di Shor trasforma la scomposizione nella ricerca del «periodo» di una sequenza di numeri che si ripete, e trovare periodi è proprio ciò che l'interferenza fa bene. Non entrare nei dettagli matematici.</aside>
+</section>
+
+<section class="slide" data-es="10">
+  <div class="head"><p class="kicker">Il computer quantistico</p><h2>Un computer quantistico abbastanza grande romperebbe RSA e le curve ellittiche, ma non AES</h2></div>
+  <div class="g" style="--c:2">
+    <div class="col">
+      <div class="g" style="--c:2;gap:16px">
+        <div class="card" style="padding:18px"><p class="tag">Algoritmo di Shor (1994)</p><p class="small">Fa in fretta il «passo all'indietro» della slide 10: scompone il numero di 617 cifre in meno di una settimana, secondo le stime, invece che in tempi impossibili. Fa lo stesso con i problemi delle curve ellittiche. <b>RSA, Diffie-Hellman ed ECC cadono</b> del tutto.</p></div>
+        <div class="card" style="padding:18px"><p class="tag">Algoritmo di Grover (1996)</p><p class="small">Rende la forza bruta più veloce, ma non abbastanza: per una chiave AES-256 servono ancora circa 2¹²⁸ tentativi, cioè i tempi impossibili della slide 9. <b>Basta usare chiavi lunghe</b>.</p></div>
+      </div>
+      <table class="data compact">
+        <tr><th>Cosa</th><th>Contro il quantistico</th></tr>
+        <tr><td>RSA, ECDHE, ECDSA</td><td><b>da sostituire</b></td></tr>
+        <tr><td>AES-256, SHA-256</td><td>restano, con chiavi lunghe</td></tr>
+      </table>
+    </div>
+    <div class="col">
+      <div class="def" data-label="Harvest now, decrypt later">«Raccogli oggi, decifra domani»: chi intercetta e conserva oggi traffico cifrato con RSA o ECC potrà leggerlo quando avrà il computer quantistico. Per i segreti che devono durare 10 o 20 anni, il problema è <b>già adesso</b>.</div>
+      <div class="callout">Oggi i computer quantistici hanno da centinaia a qualche migliaio di qubit fisici e molto rumore. Per RSA-2048 le stime più recenti parlano di circa <b>un milione</b> di qubit fisici: non esiste ancora, ma nessuno sa dire con certezza quando arriverà.</div>
+    </div>
+  </div>
+  <aside class="notes">Stima di Craig Gidney, ricercatore del gruppo di calcolo quantistico di Google (Google Quantum AI, maggio 2025): RSA-2048 fattorizzabile in meno di una settimana con meno di un milione di qubit fisici rumorosi, venti volte meno della sua stima del 2019. Non approfondire la fisica: basta l'idea che un algoritmo diverso su una macchina diversa rende facile un problema che per noi è difficile. Domanda per la classe: quali dati vostri devono restare segreti per 20 anni? (sanitari, documenti di identità, segreti industriali).</aside>
+</section>
+
+<section class="slide" data-es="11">
+  <div class="head"><p class="kicker">La crittografia post-quantum</p><h2>Nuovi algoritmi, eseguiti sui computer di oggi, basati su problemi che neanche il quantistico sa risolvere</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1.1fr 1fr">
+    <div class="col">
+      <table class="data compact">
+        <tr><th>Standard NIST (agosto 2024)</th><th>Serve a</th><th>Si basa su</th></tr>
+        <tr><td><b>FIPS 203 · ML-KEM</b></td><td>scambiare chiavi</td><td>reticoli strutturati</td></tr>
+        <tr><td><b>FIPS 204 · ML-DSA</b></td><td>firmare</td><td>reticoli strutturati</td></tr>
+        <tr><td><b>FIPS 205 · SLH-DSA</b></td><td>firmare (riserva)</td><td>solo funzioni hash</td></tr>
+      </table>
+      <p class="tiny">NIST: l'ente statunitense degli standard tecnici; FIPS: la sigla dei suoi standard ufficiali. «Strutturati»: reticoli regolari, che danno chiavi più corte.</p>
+      <div class="def" data-label="Problema dei reticoli, in breve">Pensa a un foglio a quadretti: gli incroci formano una griglia (un <b>reticolo</b>). Ti do un punto spostato un po' a caso: qual è l'incrocio più vicino? Su due dimensioni è facile; su <b>centinaia</b> di dimensioni, senza la chiave segreta, nessuno conosce un modo veloce, nemmeno con un computer quantistico. È il problema <b>LWE</b> (<i>learning with errors</i>, «imparare con gli errori»).</div>
+    </div>
+    <div class="col">
+      <div class="card soft" style="padding:18px"><h3>È già in uso</h3><ul class="points small">
+        <li>Chrome, Firefox e Cloudflare (la rete che protegge milioni di siti): scambio <b>ibrido</b> X25519 + ML-KEM come scelta predefinita</li>
+        <li>Signal (PQXDH, 2023) e iMessage (PQ3, 2024): i loro protocolli post-quantum</li>
+        <li>Java: ML-KEM e ML-DSA nella libreria standard da JDK 24 (2025)</li>
+      </ul></div>
+      <div class="callout" style="font-size:22px"><b>Ibrido</b> = classico + post-quantum insieme. Per rompere la connessione bisogna rompere <b>entrambi</b>: se il nuovo algoritmo avesse un difetto nascosto, il vecchio protegge ancora.</div>
+    </div>
+  </div>
+  <aside class="notes">Il concorso NIST è partito nel 2016 con 69 candidati; SIKE, uno dei finalisti (basato su una matematica diversa, le isogenie di curve ellittiche), fu rotto nel 2022 con un normale PC in circa un'ora: è il motivo per cui si usa l'ibrido. Nel marzo 2025 il NIST ha scelto anche HQC (basato sui codici correttori d'errore, la matematica che corregge i bit sbagliati nelle trasmissioni) come riserva di ML-KEM, basata su matematica diversa. «Strutturati» significa che il reticolo ha una regolarità che rende le chiavi più corte e i calcoli più veloci: è proprio il punto della notizia della slide successiva.</aside>
+</section>
+
+<section class="slide" data-es="12">
+  <div class="head"><p class="kicker">La notizia · 30 novembre - 3 dicembre 2026</p><h2>Un'AI trova un nuovo attacco teorico ai reticoli, e il mondo accelera la migrazione</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1.15fr 1fr">
+    <table class="data compact">
+      <tr><th>Quando</th><th>Che cosa è successo (secondo le agenzie)</th></tr>
+      <tr><td class="mono">fine nov</td><td>nel weekend girano voci: «un'AI ha rotto RSA-2048». <b>Falso</b>: nessuna fonte lo conferma</td></tr>
+      <tr><td class="mono">30 nov</td><td>Anthropic pubblica quattro articoli teorici sui reticoli, con risultati trovati da modelli Claude non ancora rilasciati e dimostrazioni verificate al computer</td></tr>
+      <tr><td class="mono">30 nov</td><td>uno descrive un <b>algoritmo quantistico</b> che, in teoria, attacca i reticoli più regolari (quelli di ML-KEM e ML-DSA); con le chiavi usate oggi <b>non funziona</b> in pratica. Gli altri tre rafforzano la fiducia negli altri tipi di reticolo</td></tr>
+      <tr><td class="mono">2-3 dic</td><td>la NSA (l'agenzia USA per la sicurezza delle comunicazioni) chiede ai sistemi di sicurezza nazionale USA di passare <b>subito</b> al post-quantum; Amazon, Anthropic, Apple, Cloudflare, Google, Microsoft, OpenAI e Oracle firmano un appello comune</td></tr>
+      <tr><td class="mono">3 dic</td><td>il bitcoin scende vicino ai minimi degli ultimi due anni</td></tr>
+    </table>
+    <div class="col">
+      <div class="def" data-label="Che cosa cambia davvero">Nessuna cifratura in uso oggi è stata rotta. È cambiata la <b>fretta</b>: se un'AI trova in pochi mesi idee nuove sui reticoli, gli anni di margine per migrare potrebbero essere meno di quanto si pensava.</div>
+      <div class="callout" style="font-size:22px">Secondo gli autori la scoperta <b>non riguarda RSA</b> e non tocca bitcoin ed Ethereum come sono usati oggi. I mercati hanno reagito alla paura, non a un attacco.</div>
+      <p class="nota-ai">Questa lezione stessa è stata scritta con un modello Claude: è un buon caso per chiedersi che cosa succede quando gli strumenti che trovano le falle sono gli stessi che le possono sfruttare.</p>
+    </div>
+  </div>
+  <aside class="notes">Fonti (da citare se chiedono): ANSA, 2 dicembre 2026, «Anthropic rilascia un algoritmo per decifrare la crittografia quantistica»; Reuters via Internazionale, 3 dicembre 2026 («Do not ignore this»); Matrice Digitale e Agenparl, 3 dicembre 2026 (NSA e CISA); Money.it, 3 dicembre 2026 (bitcoin); Tenable, FAQ sugli articoli di Anthropic. Un comunicato congiunto di ONCD (l'ufficio della Casa Bianca per la cybersicurezza), NSA e CISA (l'agenzia USA per la cybersicurezza delle infrastrutture) esclude, allo stato delle valutazioni, una minaccia immediata e generalizzata. Il titolo dell'ANSA («decifrare la crittografia quantistica») esagera il risultato: è un buon esempio da usare nella slide successiva. Prima della lezione ricontrollare le notizie: la storia è in corso e qualche dettaglio potrebbe cambiare.</aside>
+</section>
+
+<section class="slide" data-es="13">
+  <div class="head"><p class="kicker">Leggere una notizia così</p><h2>«Crittografia rotta» è quasi sempre un titolo: chiediti chi lo dice, che cosa è stato rotto e se è pratico</h2></div>
+  <div class="g" style="--c:3">
+    <div class="card"><p class="tag">1 · La fonte</p><p class="small">C'è un articolo scientifico, un comunicato ufficiale (NIST, NSA, ACN, l'Agenzia per la cybersicurezza nazionale italiana) o solo un post? Le voci su RSA-2048 non avevano nessuna fonte primaria.</p></div>
+    <div class="card"><p class="tag">2 · Che cosa, esattamente</p><p class="small">Un algoritmo intero, certi parametri, o un'implementazione (un bug in una libreria)? «Reticoli strutturati» non è «tutta la crittografia».</p></div>
+    <div class="card"><p class="tag">3 · Teorico o pratico</p><p class="small">«Asintotico» vuol dire che il vantaggio si vede solo per dimensioni enormi. Un attacco teorico è un <b>segnale</b>, non un'emergenza.</p></div>
+  </div>
+  <div class="errori">
+    <div class="no">«L'AI ha rotto la crittografia: i nostri dati sono già leggibili.»</div>
+    <div class="si">È stato trovato un attacco teorico a una famiglia di algoritmi, non pratico per quelli in uso; si accelera il passaggio a parametri e algoritmi più robusti.</div>
+    <div class="no">«Allora il post-quantum non serve, tanto lo rompono.»</div>
+    <div class="si">Si usa ibrido, si sceglie il livello di sicurezza più alto per i dati che devono durare, e si resta pronti a cambiare algoritmo.</div>
+  </div>
+  <aside class="notes">Attività di 10 minuti: dividere la classe in tre gruppi, ognuno legge un titolo diverso sulla stessa notizia (un'agenzia, un sito di criptovalute, un blog tecnico) e lo valuta con le tre domande. Collegamento con l'educazione civica: disinformazione e reazioni dei mercati. Esercizio 13: classificare cinque titoli.</aside>
+</section>
+
+<section class="slide" data-es="18, 19">
+  <div class="head"><p class="kicker">Che cosa si fa</p><h2>La parola d'ordine è cripto-agilità: sapere dove usi la crittografia, e poterla cambiare in fretta</h2></div>
+  <div class="flow" style="gap:22px;font-size:21px">
+    <div class="card soft"><b>Inventario</b><span>dove si usano RSA ed ECC: siti, VPN, firme, backup</span></div>
+    <div class="card soft"><b>Priorità</b><span>prima i dati che devono restare segreti più a lungo</span></div>
+    <div class="card soft"><b>Ibrido</b><span>classico + post-quantum dove già si può</span></div>
+    <div class="card fill"><b>Agilità</b><span>algoritmo in configurazione, non scritto nel codice</span></div>
+  </div>
+  <div class="g" style="--c:2">
+    <div class="col">
+      <table class="data compact">
+        <tr><th>Tabella di marcia UE (giugno 2025)</th><th>Entro</th></tr>
+        <tr><td>tutti gli Stati membri iniziano la transizione</td><td class="mono">fine 2026</td></tr>
+        <tr><td>infrastrutture ad alto rischio migrate</td><td class="mono">fine 2030</td></tr>
+        <tr><td>tutto il resto, per quanto possibile</td><td class="mono">2035</td></tr>
+      </table>
+      <p class="small">In Italia coordina l'<b>Agenzia per la Cybersicurezza Nazionale</b> (ACN). La direttiva NIS2 chiede già alle organizzazioni importanti di usare crittografia adeguata.</p>
+    </div>
+    <div class="esempio">
+      <p class="es-tit">Codice rigido e codice agile</p>
+      <pre class="code" style="font-size:21px"><span class="c">// rigido: per cambiare serve ricompilare</span>
+Cipher.<span class="k">getInstance</span>(<span class="hl">"RSA"</span>);
+
+<span class="c">// agile: l'algoritmo sta in configurazione</span>
+String alg = conf.<span class="k">get</span>(<span class="hl">"kem"</span>); <span class="c">// "ML-KEM-768"</span>
+KEM kem = KEM.<span class="k">getInstance</span>(alg);</pre>
+      <p class="es-ris">quando cambia lo standard si cambia una riga di configurazione, non il programma</p>
+    </div>
+  </div>
+  <aside class="notes">Tabella di marcia coordinata dell'UE per la transizione alla crittografia post-quantum, pubblicata dalla Commissione e dal gruppo di cooperazione NIS (gli Stati UE che applicano insieme la direttiva NIS sulla cybersicurezza) il 23 giugno 2025. Gli USA hanno date simili (CNSA 2.0, l'elenco di algoritmi che la NSA impone ai sistemi di sicurezza nazionale). La classe KEM (javax.crypto.KEM) esiste da Java 21; ML-KEM come algoritmo arriva con JDK 24. Nell'esercizio 18 si fa l'inventario crittografico di un'app inventata; nel compito di realtà (19) si costruisce un piccolo cifratore e lo si documenta.</aside>
+</section>
+
+<section class="slide" data-es="14, 17">
+  <div class="head"><p class="kicker">In Java</p><h2>Non si scrive mai la propria crittografia: si usano le librerie standard, nel modo giusto</h2></div>
+  <div class="g" style="--c:2;grid-template-columns:1.2fr 1fr">
+    <pre class="code" style="font-size:21px"><span class="k">import</span> javax.crypto.*;
+<span class="k">import</span> javax.crypto.spec.GCMParameterSpec;
+<span class="k">import</span> java.security.SecureRandom;
+
+KeyGenerator kg = KeyGenerator.<span class="k">getInstance</span>(<span class="hl">"AES"</span>);
+kg.<span class="k">init</span>(256);
+SecretKey chiave = kg.<span class="k">generateKey</span>();
+
+<span class="k">byte</span>[] iv = <span class="k">new byte</span>[12];          <span class="c">// nuovo a ogni messaggio</span>
+<span class="k">new</span> SecureRandom().<span class="k">nextBytes</span>(iv);
+
+Cipher c = Cipher.<span class="k">getInstance</span>(<span class="hl">"AES/GCM/NoPadding"</span>);
+c.<span class="k">init</span>(Cipher.ENCRYPT_MODE, chiave, <span class="k">new</span> GCMParameterSpec(128, iv));
+<span class="k">byte</span>[] cifrato = c.<span class="k">doFinal</span>(<span class="hl">"ci vediamo alle 8"</span>.<span class="k">getBytes</span>());</pre>
+    <div class="col">
+      <div class="errori" style="grid-template-columns:1fr">
+        <div class="no"><span class="mono">"AES/ECB/PKCS5Padding"</span> o solo <span class="mono">"AES"</span>: blocchi uguali danno cifrati uguali</div>
+        <div class="si"><span class="mono">"AES/GCM/NoPadding"</span>: cifra e controlla l'integrità</div>
+        <div class="no">IV (vettore di inizializzazione: byte casuali, non segreti, che rendono diverso ogni cifrato) fisso, o chiave scritta nel codice</div>
+        <div class="si">IV casuale a ogni messaggio, chiave da <span class="mono">SecureRandom</span> o da un archivio sicuro</div>
+        <div class="no"><span class="mono">new Random()</span> per generare chiavi</div>
+        <div class="si"><span class="mono">SecureRandom</span>: imprevedibile anche per chi conosce il codice</div>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">Il trabocchetto di Java: Cipher.getInstance("AES") usa per default la modalità ECB (Electronic Codebook: ogni blocco è cifrato da solo, sempre allo stesso modo), che non nasconde gli schemi (il classico esempio del pinguino cifrato in ECB: si vede ancora il pinguino). L'IV si manda insieme al cifrato, non è segreto, ma non va mai riusato con la stessa chiave in GCM. Esercizio 17 (laboratorio): cifrare e decifrare, poi cambiare un byte del cifrato e vedere l'AEADBadTagException (l'eccezione di Java che segnala un'etichetta di controllo sbagliata).</aside>
+</section>
+
+<section class="slide" data-es="15">
+  <div class="head"><p class="kicker">Attenzione</p><h2>Gli errori più comuni nelle verifiche sulla crittografia</h2></div>
+  <div class="errori">
+    <div class="no">L'hash è un tipo di cifratura.</div>
+    <div class="si">L'hash non ha chiave e non si inverte; la cifratura sì.</div>
+    <div class="no">Per cifrare si usa la chiave privata del destinatario.</div>
+    <div class="si">Si cifra con la sua chiave pubblica; lui decifra con la privata.</div>
+    <div class="no">Per firmare si usa la chiave pubblica.</div>
+    <div class="si">Si firma con la propria privata; gli altri verificano con la pubblica.</div>
+    <div class="no">L'algoritmo deve restare segreto.</div>
+    <div class="si">Principio di Kerckhoffs: segreta è solo la chiave.</div>
+    <div class="no">Il computer quantistico rompe tutta la crittografia.</div>
+    <div class="si">Rompe RSA ed ECC; AES-256 e SHA-256 restano, con chiavi lunghe.</div>
+    <div class="no">Post-quantum vuol dire che serve un computer quantistico.</div>
+    <div class="si">Gira sui computer di oggi; resiste anche agli attacchi quantistici.</div>
+  </div>
+  <aside class="notes">Ripasso prima della verifica: coprire la colonna destra e far correggere ad alta voce. Le due confusioni più frequenti sono quella tra cifrare e firmare e quella tra hash e cifratura.</aside>
+</section>
+
+<section class="slide dark">
+  <div class="head"><p class="kicker">Riepilogo</p><h2>Che cosa portiamo a casa</h2></div>
+  <div class="g" style="--c:2">
+    <div class="col">
+      <ul class="points">
+        <li>Riservatezza, integrità, autenticità, non ripudio; segreta solo la chiave</li>
+        <li>Simmetrica (AES): veloce, ma la chiave va scambiata</li>
+        <li>Asimmetrica (RSA, ECC): pubblica per cifrare e verificare, privata per decifrare e firmare</li>
+        <li>TLS e WhatsApp: scambio di chiavi + firma + AES</li>
+        <li>Il quantistico rompe RSA ed ECC: si passa a ML-KEM e ML-DSA, in modo ibrido</li>
+        <li>Dicembre 2026: nessuna rottura pratica, ma più fretta di migrare</li>
+      </ul>
+      <div class="callout hl small"><b>Per il progetto:</b> prima la teoria, poi costruisci il tuo cifratore in Java, scrivi la relazione e la discuti: pratica, scritto e orale.</div>
+    </div>
+    <dl class="glossario">
+      <dt>Chiave</dt><dd>il dato segreto che apre e chiude</dd>
+      <dt>AES</dt><dd>standard di cifratura simmetrica</dd>
+      <dt>RSA / ECC</dt><dd>cifratura asimmetrica classica</dd>
+      <dt>Hash</dt><dd>impronta di lunghezza fissa, non invertibile</dd>
+      <dt>Firma digitale</dt><dd>hash sigillato con la chiave privata</dd>
+      <dt>ECDHE</dt><dd>scambio di chiavi effimero</dd>
+      <dt>Forward secrecy</dt><dd>le sessioni passate restano protette</dd>
+      <dt>ML-KEM / ML-DSA</dt><dd>scambio di chiavi e firma post-quantum</dd>
+      <dt>Cripto-agilità</dt><dd>poter cambiare algoritmo in fretta</dd>
+    </dl>
+  </div>
+  <aside class="notes">Gli esercizi sono nel file a parte: ripasso, quiz, puzzle, calcoli con RSA e Diffie-Hellman, lettura critica delle notizie, domande da verifica, tre laboratori (CyberChef, Java AES-GCM, il browser e il post-quantum) e il progetto in tre parti: cifratore in Java, relazione, discussione orale.</aside>
+</section>
+
+<script src="percorso.js"></script>
+</body>
+</html>

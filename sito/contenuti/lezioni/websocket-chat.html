@@ -16,20 +16,12 @@
 </section>
 
 <section class="slide">
-  <div class="head"><p class="kicker">Per cominciare</p><h2>Quale app "in tempo reale" usi di più?</h2></div>
-  <div class="poll" data-id="ws-app">
-    <ol><li>Un gioco multiplayer</li><li>Un documento condiviso con i compagni</li><li>Una chat o Discord</li><li>Risultati sportivi in diretta</li><li>Un chatbot che scrive la risposta poco alla volta</li></ol>
-  </div>
-  <aside class="notes">Tutte e cinque hanno lo stesso bisogno: il server deve mandare dati al browser SENZA che il browser li abbia appena chiesti. Chiedere: come fa Google Docs a mostrarti il cursore del compagno che scrive? La lezione risponde a questa domanda.</aside>
-</section>
-
-<section class="slide">
   <div class="head"><p class="kicker">Il problema</p><h2>In HTTP parla sempre prima il browser</h2></div>
   <table class="data compact">
     <tr><th>Tecnica</th><th>Come funziona</th><th>Direzione</th><th>Quando usarla</th></tr>
     <tr><td><b>Polling</b></td><td>Il browser chiede "novità?" ogni N secondi</td><td>browser → server</td><td>Aggiornamenti rari, semplicità</td></tr>
     <tr><td><b>Long polling</b></td><td>Il server tiene la richiesta aperta finché ha una novità</td><td>browser → server</td><td>Vecchi sistemi, compatibilità</td></tr>
-    <tr><td><b>Server-Sent Events</b></td><td>Una risposta HTTP che non finisce mai: <code>text/event-stream</code></td><td>solo server → browser</td><td>Notifiche, streaming di testo</td></tr>
+    <tr><td><b>Server-Sent Events</b> (SSE)</td><td>Una risposta HTTP che non finisce mai: <code>text/event-stream</code></td><td>solo server → browser</td><td>Notifiche, streaming di testo</td></tr>
     <tr class="hl"><td><b>WebSocket</b></td><td>La connessione TCP cambia protocollo e resta aperta</td><td>nei due sensi</td><td>Chat, giochi, collaborazione</td></tr>
   </table>
   <aside class="notes">Con il polling ogni 2 secondi, 1000 utenti fanno 500 richieste al secondo anche quando non succede nulla, e un messaggio arriva in media con 1 secondo di ritardo. SSE è più semplice di WebSocket (è HTTP normale, si riconnette da solo) ma va in una sola direzione: il browser per scrivere fa normali richieste POST. WebSocket è bidirezionale con un overhead minimo per messaggio (pochi byte di intestazione invece di centinaia di header HTTP).</aside>
@@ -38,7 +30,7 @@
 <section class="slide">
   <div class="head"><p class="kicker">Mettiti alla prova</p><h2>HTTP/1.1 classico: il server ha un messaggio nuovo per te. Come te lo manda?</h2></div>
   <div class="poll" data-id="ws-http" data-tipo="quiz" data-risposta="C">
-    <ol><li>Invia una risposta HTTP anche senza richiesta</li><li>Lo scrive in un cookie</li><li>Non può: deve aspettare che il browser chieda</li><li>Con un redirect 302 verso la pagina nuova</li></ol>
+    <ol><li>Invia una risposta HTTP anche senza richiesta</li><li>Lo scrive in un cookie (un piccolo dato salvato nel browser)</li><li>Non può: deve aspettare che il browser chieda</li><li>Con un redirect 302 (risposta che rimanda a un altro indirizzo) verso la pagina nuova</li></ol>
     <p class="why">In HTTP una risposta esiste solo come risposta a una richiesta. Cookie e redirect viaggiano anch'essi dentro risposte. Per questo servono polling, long polling, SSE o WebSocket.</p>
   </div>
   <aside class="notes">La A è il tranello: tecnicamente il server ha un socket aperto (con keep-alive) e potrebbe scriverci, ma il browser scarterebbe dati che non corrispondono a una richiesta. HTTP/2 aveva il "server push", ma serviva a inviare in anticipo file (CSS, JS), non messaggi all'applicazione, e i browser principali l'hanno poi disattivato.</aside>
@@ -66,7 +58,7 @@ Sec-WebSocket-Accept:
 <span class="c">da qui in poi: frame WebSocket</span>
 <span class="c">sulla stessa connessione TCP</span></pre>
   </div>
-  <p class="small">Il server dimostra di aver capito la richiesta: <b>Accept = Base64( SHA-1( Key + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11" ) )</b></p>
+  <p class="small">Il server dimostra di aver capito la richiesta: <b>Accept = Base64( SHA-1( Key + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11" ) )</b>. SHA-1 è una funzione di hash (un'impronta di 20 byte), Base64 trasforma byte in testo. RFC 6455 è il documento ufficiale dello standard WebSocket.</p>
   <aside class="notes">La chiave e la risposta sono l'esempio ufficiale della RFC 6455 (dicembre 2011, sezione 1.3). La chiave sono 16 byte casuali in Base64, nuovi a ogni connessione. La stringa fissa (un GUID) è scritta nella RFC. Lo scopo NON è la sicurezza: è impedire che un server HTTP qualunque, o una cache, accetti per errore una connessione WebSocket. 101 è un codice informativo (1xx). L'header Origin permette al server di rifiutare pagine di altri siti: un controllo che un server vero deve fare.</aside>
 </section>
 
@@ -92,11 +84,11 @@ Sec-WebSocket-Accept:
 <section class="slide">
   <div class="head"><p class="kicker">Dopo il 101</p><h2>Niente più header: piccoli frame nei due sensi</h2></div>
   <div class="cols-3">
-    <div class="card soft"><h3>2-14 byte di intestazione</h3><p class="small">FIN, un <b>opcode</b> (che tipo di frame è), la lunghezza e, dal browser, una maschera di 4 byte.</p></div>
-    <div class="card soft"><h3>Testo o binario</h3><p class="small">Un messaggio può essere testo UTF-8 (per esempio JSON) o dati binari (immagini, audio, stato di un gioco).</p></div>
+    <div class="card soft"><h3>2-14 byte di intestazione</h3><p class="small">FIN (il bit che dice se è l'ultimo pezzo), un <b>opcode</b> (che tipo di frame è), la lunghezza e, dal browser, una maschera di 4 byte.</p></div>
+    <div class="card soft"><h3>Testo o binario</h3><p class="small">Un messaggio può essere testo UTF-8 (la codifica standard dei caratteri; per esempio JSON) o dati binari (immagini, audio, stato di un gioco).</p></div>
     <div class="card soft"><h3>Controllo</h3><p class="small">Close per chiudere con un codice, <b>ping e pong</b> per controllare che l'altro capo sia ancora vivo.</p></div>
   </div>
-  <div class="callout"><code>ws://</code> usa la porta 80 ed è in chiaro; <code>wss://</code> usa la 443 dentro <b>TLS</b>. Fuori dal laboratorio si usa sempre <code>wss://</code>.</div>
+  <div class="callout"><code>ws://</code> usa la porta 80 ed è in chiaro; <code>wss://</code> usa la 443 dentro <b>TLS</b>, il protocollo che cifra la connessione. Fuori dal laboratorio si usa sempre <code>wss://</code>.</div>
   <aside class="notes">Il ping e pong di WebSocket è un parente del ping ICMP della prima lezione dell'unità: risolve lo stesso problema visto nella chat TCP (accorgersi che l'altro capo è sparito senza chiudere). I browser rispondono da soli ai ping del server; l'API JavaScript non permette di mandarli. La maschera, obbligatoria da client a server, si vede nel quiz. Codici di chiusura comuni: 1000 normale, 1001 pagina chiusa, 1006 connessione persa senza frame di chiusura (non viene mai inviato davvero, lo riporta l'API).</aside>
 </section>
 
@@ -122,7 +114,7 @@ ws.onopen = () =&gt; stato.textContent = <span class="s">"Connesso"</span>;
 ws.onclose = (e) =&gt; stato.textContent = <span class="s">"Disconnesso (codice "</span> + e.code + <span class="s">")"</span>;
 ws.onmessage = (e) =&gt; {
   <span class="k">const</span> li = document.createElement(<span class="s">"li"</span>);
-  li.<span class="hl">textContent</span> = e.data;                   <span class="c">// mai innerHTML: niente XSS</span>
+  li.<span class="hl">textContent</span> = e.data;                   <span class="c">// mai innerHTML: niente XSS (script iniettati)</span>
   lista.append(li);
 };
 modulo.onsubmit = (ev) =&gt; {
@@ -135,8 +127,8 @@ modulo.onsubmit = (ev) =&gt; {
 
 <section class="slide">
   <div class="head"><p class="kicker">Il codice · server</p><h2>Un endpoint <code>jakarta.websocket</code> su Tomcat</h2></div>
-  <pre class="code" style="font-size:22px;flex:none"><span class="hl">@ServerEndpoint("/ws")</span>
-<span class="k">public class</span> ChatEndpoint {
+  <pre class="code" style="font-size:22px;flex:none"><span class="hl">@ServerEndpoint("/ws")</span>   <span class="c">// endpoint: il punto a cui si collegano i client</span>
+<span class="k">public class</span> ChatEndpoint {   <span class="c">// gira dentro Tomcat, server web per Java</span>
     <span class="k">private static final</span> Set&lt;Session&gt; sessioni = ConcurrentHashMap.newKeySet();
 
     <span class="hl">@OnOpen</span>  <span class="k">public void</span> apri(Session s)   { sessioni.add(s); }
@@ -200,7 +192,7 @@ modulo.onsubmit = (ev) =&gt; {
   <div class="head"><p class="kicker">Quiz a trabocchetto</p><h2>I frame dal browser al server sono "mascherati" con 4 byte casuali. Perché?</h2></div>
   <div class="poll" data-id="ws-maschera" data-tipo="quiz" data-risposta="B">
     <ol><li>Per cifrare i messaggi</li><li>Perché proxy e cache lungo la strada non li scambino per richieste HTTP</li><li>Per comprimerli</li><li>Per dimostrare l'identità dell'utente</li></ol>
-    <p class="why">La maschera è un semplice XOR con una chiave scritta nel frame stesso: chiunque la toglie. Serve contro attacchi di "cache poisoning": senza, una pagina malevola potrebbe scrivere byte che un vecchio proxy interpreta come una richiesta HTTP. La riservatezza la dà solo <code>wss://</code>.</p>
+    <p class="why">La maschera è un semplice XOR (un'operazione bit a bit, reversibile) con una chiave scritta nel frame stesso: chiunque la toglie. Serve contro attacchi di "cache poisoning": senza, una pagina malevola potrebbe scrivere byte che un vecchio proxy interpreta come una richiesta HTTP. La riservatezza la dà solo <code>wss://</code>.</p>
   </div>
   <aside class="notes">È il malinteso più diffuso: "mascherato" non vuol dire "cifrato". RFC 6455, sezione 10.3, spiega la motivazione (attacchi alle infrastrutture intermedie, dimostrati da ricercatori mentre lo standard era in preparazione). Il server NON maschera i suoi frame verso il browser. Se in DevTools vedi i messaggi in chiaro è perché il browser li mostra già decodificati.</aside>
 </section>
@@ -226,9 +218,9 @@ modulo.onsubmit = (ev) =&gt; {
   <div class="cols-2 wide-left">
     <figure class="citazione">
       <blockquote>Il modo migliore per prevedere il futuro è inventarlo.</blockquote>
-      <figcaption><b>Alan Kay</b>, informatico, a una riunione allo Xerox PARC nel 1971</figcaption>
+      <figcaption><b>Alan Kay</b>, informatico, a una riunione allo Xerox PARC, centro di ricerca della Xerox in California, nel 1971</figcaption>
     </figure>
-    <div class="card soft"><h3>2008 → 2011</h3><p class="small">Il Web era fatto per documenti. Gli sviluppatori inventarono trucchi come il long polling; nel 2008 Ian Hickson e Michael Carter proposero il nome <b>WebSocket</b>; nel 2011 l'IETF pubblicò la <b>RFC 6455</b>.</p></div>
+    <div class="card soft"><h3>2008 → 2011</h3><p class="small">Il Web era fatto per documenti. Gli sviluppatori inventarono trucchi come il long polling; nel 2008 Ian Hickson e Michael Carter proposero il nome <b>WebSocket</b>; nel 2011 l'IETF, l'ente che scrive gli standard di Internet, pubblicò la <b>RFC 6455</b>.</p></div>
   </div>
   <aside class="notes">Originale: "The best way to predict the future is to invent it." Alan Kay la racconta come risposta data nel 1971 in una riunione al PARC con i dirigenti Xerox che chiedevano previsioni sul futuro; traduzione nostra. Kay è uno dei padri della programmazione a oggetti (Smalltalk) e delle interfacce grafiche. La RFC 6455 è di dicembre 2011 (autori Ian Fette e Alexey Melnikov); l'API JavaScript è standardizzata dal WHATWG. Messaggio: molte tecnologie nascono da sviluppatori che "aggirano" i limiti di quelle esistenti.</aside>
 </section>
@@ -236,7 +228,7 @@ modulo.onsubmit = (ev) =&gt; {
 <section class="slide">
   <div class="head"><p class="kicker">Il tempo reale oggi</p><h2>Dalla chat all'intelligenza artificiale</h2></div>
   <div class="cols-2">
-    <div class="oggi"><p class="oggi-tag">Oggi</p><h3>Le risposte che "si scrivono da sole"</h3><p>Quando un chatbot mostra la risposta parola per parola, il server del modello la manda in <b>streaming</b>: le API dei grandi modelli linguistici usano di solito i <b>Server-Sent Events</b>, perché il flusso va solo dal server al client. Le API vocali in tempo reale usano invece WebSocket o WebRTC, perché l'audio va nei due sensi.</p></div>
+    <div class="oggi"><p class="oggi-tag">Oggi</p><h3>Le risposte che "si scrivono da sole"</h3><p>Quando un chatbot mostra la risposta parola per parola, il server del modello la manda in <b>streaming</b>: le API dei grandi modelli linguistici usano di solito i <b>Server-Sent Events</b>, perché il flusso va solo dal server al client. Le API vocali in tempo reale usano invece WebSocket o WebRTC (lo standard per audio e video tra browser), perché l'audio va nei due sensi.</p></div>
     <div class="oggi"><p class="oggi-tag">Oggi</p><h3>Collaborare e giocare</h3><p>Negli editor condivisi come Figma o Google Docs ogni cursore, ogni lettera e ogni forma spostata è un piccolo messaggio inviato al server e inoltrato agli altri, proprio come nel nostro <b>ChatEndpoint</b>. Lo stesso vale per i giochi multiplayer nel browser.</p></div>
   </div>
   <aside class="notes">Esempio concreto: con le API di Anthropic o OpenAI, impostando "stream": true la risposta arriva come text/event-stream, con eventi che contengono pezzi di testo (token). Anche il Model Context Protocol (MCP), con cui gli assistenti AI si collegano a strumenti esterni, prevede un trasporto via HTTP che può usare SSE per i messaggi dal server. Figma ha descritto pubblicamente (2019) che i client del suo "multiplayer" si collegano ai server con WebSocket. Domanda: per un chatbot testuale, SSE o WebSocket? SSE basta: la domanda parte con una normale POST, la risposta arriva in streaming.</aside>
@@ -261,8 +253,8 @@ modulo.onsubmit = (ev) =&gt; {
     <tr><th>Requisito del progetto</th><th>Scelta</th><th>Perché</th></tr>
     <tr><td>Bacheca che si aggiorna ogni ora</td><td>Polling (o ricarica)</td><td>Rari aggiornamenti: la soluzione più semplice basta</td></tr>
     <tr><td>Notifiche e stato di un ordine</td><td>Server-Sent Events</td><td>Solo dal server al client, HTTP normale, riconnessione automatica</td></tr>
-    <tr><td>Chat, gioco, lavagna condivisa</td><td>WebSocket</td><td>Messaggi frequenti nei due sensi, overhead minimo</td></tr>
-    <tr><td>Videochiamata</td><td>WebRTC</td><td>Audio e video diretti tra i browser, su UDP</td></tr>
+    <tr><td>Chat, gioco, lavagna condivisa</td><td>WebSocket</td><td>Messaggi frequenti nei due sensi, overhead (byte in più oltre ai dati) minimo</td></tr>
+    <tr><td>Videochiamata</td><td>WebRTC</td><td>Audio e video diretti tra i browser, su UDP (trasporto veloce, senza conferme)</td></tr>
   </table>
   <div class="callout">In una prova di progetto la risposta "uso WebSocket" vale poco da sola: vale il <b>perché</b>, confrontato con almeno un'alternativa.</div>
   <aside class="notes">Ricordare anche gli aspetti di sicurezza da citare: wss:// (TLS), controllo dell'header Origin, autenticazione (per esempio un token verificato all'apertura), validazione dei messaggi ricevuti, textContent lato browser. E di scalabilità: con più server, i messaggi vanno distribuiti tra le istanze (per esempio con un broker come Redis), perché ogni server conosce solo le proprie sessioni.</aside>

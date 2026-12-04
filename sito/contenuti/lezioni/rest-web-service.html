@@ -12,16 +12,8 @@
   <p class="kicker">Unità 2 · Web service · Lezione 8</p>
   <h1>I web service<br>con REST</h1>
   <p class="lead">Niente buste XML e niente contratti di cento righe: risorse, indirizzi e i verbi di HTTP. Lo stile con cui oggi parlano quasi tutte le app.</p>
-  <p class="meta"><span class="chip">5G TPSI</span><span>Fielding, risorse, URI, metodi, codici di stato, JSON</span></p>
+  <p class="meta"><span class="chip">5G TPSI</span><span>Fielding, risorse, URI (Uniform Resource Identifier, l'indirizzo di una risorsa), metodi, codici di stato, JSON</span></p>
   <aside class="notes">Obiettivi: conoscere l'origine di REST (tesi di Roy Fielding, 2000), i sei vincoli dello stile, il concetto di risorsa e rappresentazione, l'uso corretto di URI, metodi HTTP e codici di stato, sicurezza e idempotenza dei metodi; saper progettare gli endpoint di una semplice API. Durata indicativa: 3 ore con i laboratori. Prerequisiti: le lezioni precedenti dell'unità su HTTP e SOAP. Da qui in poi l'unità segue un esempio unico, BiblioAPI, l'API della biblioteca della scuola: oggi la progettiamo, nella lezione 9 la scriviamo in Java, nella 10 la usiamo da Java e JSP, nella 11 la testiamo, nella 12 la usiamo da una pagina web.</aside>
-</section>
-
-<section class="slide">
-  <div class="head"><p class="kicker">Per cominciare</p><h2>Quale di queste API hai già usato, anche senza saperlo?</h2></div>
-  <div class="poll" data-id="rest-api-usate">
-    <ol><li>Le previsioni del meteo in un'app</li><li>Il pulsante "Accedi con Google"</li><li>Una mappa dentro un sito</li><li>Un pagamento online</li><li>Un chatbot dentro un'app</li><li>Nessuna, che io sappia</li></ol>
-  </div>
-  <aside class="notes">Sondaggio senza risposta giusta. Chiusura: chi ha risposto F in realtà le ha usate tutte. Dietro ognuna c'è un'app che manda richieste HTTP a un server di qualcun altro e riceve dati, quasi sempre in JSON. Il login con Google usa OAuth 2.0 e OpenID Connect, i pagamenti le API di un gestore come Stripe o Nexi, il chatbot le API di un modello linguistico. Domanda di aggancio: rispetto ai web service SOAP della lezione 6, che cosa vi aspettate sia cambiato?</aside>
 </section>
 
 <section class="slide">
@@ -45,6 +37,7 @@
     <tr><td><b>HTTP</b></td><td>Solo un trasporto, quasi sempre POST</td><td>Semantica sfruttata: metodi, codici, header, cache</td></tr>
     <tr><td><b>Dove vive</b></td><td>Banche, PA, sistemi aziendali</td><td>App, siti, cloud, API pubbliche</td></tr>
   </table>
+  <p class="small muted">SOAP (Simple Object Access Protocol): web service a messaggi XML. Envelope: la "busta" XML del messaggio. WSDL (Web Services Description Language): il file XML che descrive le operazioni. OpenAPI: il formato per descrivere un'API REST. PA: pubblica amministrazione.</p>
   <aside class="notes">Messaggio chiave: SOAP non è "vecchio e sbagliato". È ancora usato dove servono contratti rigidi e standard WS-* (sicurezza, transazioni), per esempio in molti servizi della Pubblica Amministrazione e del settore bancario. REST ha vinto sul Web pubblico perché è più leggero, usa ciò che HTTP già offre (cache, codici, proxy) e si prova con un browser. Domanda: con SOAP, se tutte le richieste sono POST verso lo stesso URL, può una cache HTTP aiutare? (No, perché POST non è cacheabile per definizione e l'URL non identifica la risorsa.)</aside>
 </section>
 
@@ -52,24 +45,25 @@
   <div class="head"><p class="kicker">I vincoli di Fielding</p><h2>Sei vincoli, uno sopra l'altro</h2></div>
   <table class="data compact">
     <tr><th>Vincolo</th><th>Che cosa chiede</th></tr>
-    <tr><td><b>Client-server</b></td><td>Interfaccia separata dai dati: client e server evolvono in modo indipendente</td></tr>
-    <tr><td><b>Stateless</b></td><td>Ogni richiesta contiene tutto ciò che serve: il server non ricorda la "conversazione"</td></tr>
-    <tr><td><b>Cache</b></td><td>Ogni risposta dice se e per quanto si può riusare</td></tr>
-    <tr><td><b>Interfaccia uniforme</b></td><td>Risorse con URI, rappresentazioni, messaggi autodescrittivi, link (HATEOAS)</td></tr>
-    <tr><td><b>Sistema a livelli</b></td><td>Il client non sa se parla con il server o con un proxy, una CDN, un gateway</td></tr>
+    <tr><td><b>Client-server</b></td><td>L'interfaccia (l'app, il sito) sta separata dai dati (il server): si può rifare l'app senza toccare il server, e viceversa</td></tr>
+    <tr><td><b>Stateless</b></td><td>Ogni richiesta contiene tutto ciò che serve, come un modulo compilato per intero a ogni sportello: il server non ricorda la "conversazione"</td></tr>
+    <tr><td><b>Cache</b></td><td>Ogni risposta dice se e per quanto si può riusare, come la data di scadenza sul cartone del latte</td></tr>
+    <tr><td><b>Interfaccia uniforme</b></td><td>Tutte le risorse si usano allo stesso modo: un indirizzo (URI) e gli stessi metodi HTTP; le risposte contengono i link alle azioni possibili (HATEOAS)</td></tr>
+    <tr><td><b>Sistema a livelli</b></td><td>Il client non sa se parla con il server o con un intermediario (proxy, CDN, gateway), come chi spedisce un pacco non sa quanti magazzini attraversa</td></tr>
     <tr><td><b>Codice su richiesta</b></td><td>Facoltativo: il server può inviare codice da eseguire, come JavaScript</td></tr>
   </table>
-  <aside class="notes">Nella tesi i vincoli sono introdotti uno alla volta, partendo dallo stile "nullo": client-server, stateless, cache, interfaccia uniforme, sistema a livelli, codice su richiesta (l'unico facoltativo). L'interfaccia uniforme ha quattro sotto-vincoli: identificazione delle risorse, manipolazione tramite rappresentazioni, messaggi autodescrittivi, ipermedia come motore dello stato dell'applicazione (HATEOAS). Domanda: se un'API usa una sessione lato server (il server ricorda il carrello per un cookie di sessione), quale vincolo viola? (Stateless. Molte API reali lo violano ed è un compromesso: lo stato si sposta in un database o in un token.)</aside>
+  <p class="small muted">CDN (Content Delivery Network): server sparsi nel mondo con copie dei contenuti.</p>
+  <aside class="notes">HATEOAS sta per Hypermedia As The Engine Of Application State. Proxy e gateway sono server intermedi. Nella tesi i vincoli sono introdotti uno alla volta, partendo dallo stile "nullo": client-server, stateless, cache, interfaccia uniforme, sistema a livelli, codice su richiesta (l'unico facoltativo). L'interfaccia uniforme ha quattro sotto-vincoli: identificazione delle risorse, manipolazione tramite rappresentazioni, messaggi autodescrittivi, ipermedia come motore dello stato dell'applicazione (HATEOAS). Domanda: se un'API usa una sessione lato server (il server ricorda il carrello per un cookie di sessione), quale vincolo viola? (Stateless. Molte API reali lo violano ed è un compromesso: lo stato si sposta in un database o in un token.)</aside>
 </section>
 
 <section class="slide">
   <div class="head"><p class="kicker">Puzzle</p><h2>Abbina ogni vincolo al beneficio che porta</h2></div>
   <dl class="puzzle-abbina" data-id="rest-vincoli">
-    <dt>Stateless</dt><dd>Un bilanciatore può mandare ogni richiesta a un server diverso</dd>
+    <dt>Stateless</dt><dd>Un bilanciatore (server che smista le richieste) può mandare ogni richiesta a un server diverso</dd>
     <dt>Cache</dt><dd>Meno richieste al server e risposte più rapide</dd>
     <dt>Sistema a livelli</dt><dd>Si può mettere una CDN davanti al server senza cambiare il client</dd>
     <dt>Interfaccia uniforme</dt><dd>Un client che conosce HTTP sa già come usare qualsiasi risorsa</dd>
-    <dt>Client-server</dt><dd>L'app mobile e il sito usano lo stesso back-end</dd>
+    <dt>Client-server</dt><dd>L'app mobile e il sito usano lo stesso back-end (la parte server)</dd>
   </dl>
   <aside class="notes">Lavoro a coppie, 3 minuti. Il collegamento più utile per l'esame è stateless e scalabilità orizzontale: se nessun server ricorda la conversazione, posso aggiungere server dietro a un load balancer senza "sessioni appiccicose". Collegamento con la lezione 3 sulle architetture a servizi: i microservizi usano quasi sempre API REST interne, e l'API gateway è un esempio di sistema a livelli.</aside>
 </section>
@@ -96,7 +90,7 @@
   </div>
   <ul class="points small">
     <li>Nomi al plurale per le collezioni, un identificatore per il singolo elemento.</li>
-    <li>Gerarchia nel percorso, filtri e ordinamenti nella query string.</li>
+    <li>Gerarchia nel percorso, filtri e ordinamenti nella query string (la parte dell'URL dopo il ?).</li>
   </ul>
   <aside class="notes">Una risorsa è qualsiasi cosa abbia un nome: un libro, l'elenco dei libri, i prestiti di un libro, perfino "il meteo di Roma adesso". L'URI la identifica; la rappresentazione (JSON, XML) è ciò che viaggia. Il caso GET /libri/3/elimina è il più pericoloso: un crawler o un'anteprima dei link segue i GET e cancellerebbe i libri. Sono convenzioni diffuse, non regole della tesi: Fielding parla di identificazione delle risorse, non di plurali. Altre convenzioni: minuscole, trattini invece di underscore, versione nel percorso (/v1/) o in un header.</aside>
 </section>
@@ -112,7 +106,7 @@
     <tr><td class="mono">PATCH /libri/3</td><td>Modifica solo alcuni campi</td><td>no</td><td>non garantito</td></tr>
     <tr><td class="mono">DELETE /libri/3</td><td>Elimina il libro 3</td><td>no</td><td>sì</td></tr>
   </table>
-  <p class="small"><b>Sicuro</b>: non cambia lo stato del server. <b>Idempotente</b>: ripetere la stessa richiesta lascia il server come dopo la prima volta.</p>
+  <p class="small"><b>Sicuro</b>: non cambia lo stato del server. <b>Idempotente</b>: ripetere la stessa richiesta lascia il server come dopo la prima volta. Come il pulsante dell'ascensore: premuto 5 volte, l'ascensore arriva una volta. «Aggiungi al carrello» premuto 5 volte, invece, mette 5 pezzi: come POST.</p>
   <aside class="notes">Le definizioni sono quelle della RFC 9110 (HTTP Semantics, 2022), sezioni 9.2.1 e 9.2.2. Perché conta l'idempotenza: se la rete cade e non so se la richiesta è arrivata, posso ripeterla senza danni solo se è idempotente. Un POST ripetuto crea due libri, o due pagamenti: per questo le API di pagamento accettano una "idempotency key" in un header. PATCH può essere idempotente o no a seconda del formato della modifica (per esempio "anno = 1957" sì, "incrementa le copie di 1" no). Domanda: GET che incrementa un contatore di visite è ancora "sicuro"? (Per la RFC sì, se l'effetto non è richiesto dal client e non è una sua responsabilità.)</aside>
 </section>
 
@@ -140,7 +134,7 @@
 <section class="slide">
   <div class="head"><p class="kicker">Mettiti alla prova</p><h2>Quale di queste scelte viola il vincolo stateless?</h2></div>
   <div class="poll" data-id="rest-stateless" data-tipo="quiz" data-risposta="B">
-    <ol><li>Ogni richiesta porta il token nell'header Authorization</li><li>Il server ricorda la pagina di ogni utente: GET /libri/avanti dà la successiva</li><li>L'elenco si sfoglia con GET /libri?pagina=3</li><li>Le risposte contengono Cache-Control: max-age=60</li></ol>
+    <ol><li>Ogni richiesta porta il token (codice che dimostra chi sei) nell'header Authorization</li><li>Il server ricorda la pagina di ogni utente: GET /libri/avanti dà la successiva</li><li>L'elenco si sfoglia con GET /libri?pagina=3</li><li>Le risposte contengono Cache-Control: max-age=60</li></ol>
     <p class="why">Nella B il significato della richiesta dipende da ciò che il server ricorda delle richieste precedenti: se la richiesta arriva a un altro server dietro il bilanciatore, la "pagina successiva" non esiste. Nella C tutto ciò che serve è nella richiesta stessa.</p>
   </div>
   <aside class="notes">La A è il tranello: "il server deve controllare il token" sembra stato, ma il token viaggia in ogni richiesta e il server può verificarlo senza ricordare nulla (per esempio un JWT firmato). La D realizza un altro vincolo, la cache, ed è perfettamente compatibile. Collegamento con la lezione 1: stateless significa che posso aggiungere server dietro un bilanciatore senza sessioni "appiccicose". Lo stato dell'utente non sparisce: si sposta nel client o in un database condiviso.</aside>
@@ -196,7 +190,7 @@ curl -i -X DELETE https://jsonplaceholder.typicode.com/posts/1
 curl -i -X POST -H "Content-Type: application/json" -d "{\"title\":\"prova\"}" https://jsonplaceholder.typicode.com/posts</pre>
   <div class="cols-2 wide-left">
     <ol class="steps small">
-      <li>Apri il Prompt dei comandi (in PowerShell scrivi <code>curl.exe</code>).</li>
+      <li>Apri il Prompt dei comandi (in PowerShell scrivi <code>curl.exe</code>). curl invia richieste HTTP da riga di comando; jsonplaceholder è un'API finta per esercitarsi.</li>
       <li>Esegui i quattro comandi, uno alla volta.</li>
       <li>In <b>curl-rest.txt</b> annota per ognuno metodo, URI, codice e un header della risposta.</li>
       <li>Ripeti il POST: che id ottieni?</li>
@@ -223,7 +217,7 @@ curl -i -X POST -H "Content-Type: application/json" -d "{\"title\":\"prova\"}" h
   <h2>Progetta BiblioAPI</h2>
   <div class="cols-2 wide-left">
     <div class="stack">
-      <p class="small">La biblioteca della scuola vuole un'API per i libri e per i prestiti. In un file <b>biblioapi-design.md</b> scrivi una tabella con: metodo, URI, corpo della richiesta, codici di risposta possibili.</p>
+      <p class="small">La biblioteca della scuola vuole un'API per i libri e per i prestiti. In un file <b>biblioapi-design.md</b> (Markdown, testo semplice) scrivi una tabella con: metodo, URI, corpo della richiesta, codici di risposta possibili.</p>
       <ol class="steps small">
         <li>Leggere tutti i libri, uno solo, quelli di un autore.</li>
         <li>Aggiungere, sostituire ed eliminare un libro.</li>
@@ -237,7 +231,7 @@ curl -i -X POST -H "Content-Type: application/json" -d "{\"title\":\"prova\"}" h
 </section>
 
 <section class="slide">
-  <div class="head"><p class="kicker">Ponti verso oggi</p><h2>Le API dell'intelligenza artificiale sono REST</h2></div>
+  <div class="head"><p class="kicker">Ponti verso oggi · modello linguistico: l'AI che genera testo</p><h2>Le API dell'intelligenza artificiale sono REST</h2></div>
   <div class="cols-2">
 <pre class="code" style="font-size:24px"><span class="k">POST</span> https://api.anthropic.com/v1/messages
 <span class="k">x-api-key</span>: <span class="hl">LA_TUA_CHIAVE</span>  <span class="c">(mai nel codice)</span>
@@ -250,7 +244,7 @@ curl -i -X POST -H "Content-Type: application/json" -d "{\"title\":\"prova\"}" h
     <span class="s">"content"</span>: <span class="s">"Spiega REST in due righe"</span> } ] }</pre>
     <div class="stack">
       <div class="oggi"><p class="oggi-tag">Oggi</p><p>Un chatbot dentro un'app è quasi sempre una <b>richiesta POST con JSON</b> verso l'API di un modello linguistico. La risposta è un JSON con il testo generato. Stateless: a ogni chiamata si rimanda tutta la conversazione.</p></div>
-      <div class="oggi"><p class="oggi-tag">Oggi</p><p>Con <b>OpenAPI</b> un'API si descrive in un file YAML o JSON. Gli agenti AI leggono descrizioni come queste per decidere quale endpoint chiamare e con quali parametri.</p></div>
+      <div class="oggi"><p class="oggi-tag">Oggi</p><p>Con <b>OpenAPI</b> un'API si descrive in un file YAML (formato di testo simile a JSON) o JSON. Gli agenti AI leggono descrizioni come queste per decidere quale endpoint (indirizzo) chiamare e con quali parametri.</p></div>
     </div>
   </div>
   <aside class="notes">Il formato è quello della Messages API di Anthropic (header x-api-key e anthropic-version); quelli di altri fornitori sono molto simili. Al posto di "nome-del-modello" va l'identificativo di un modello preso dalla documentazione ufficiale. Non mostrare mai una chiave vera: chi la ottiene spende a nome tuo. Notare la statelessness: il modello non ricorda nulla tra una chiamata e l'altra; l'app rimanda ogni volta l'intera lista di messaggi. Spunto critico: "POST /v1/messages" è REST? È una risorsa su cui si crea qualcosa, ma somiglia molto a una chiamata di procedura remota (lezione 2). OpenAPI nasce da Swagger, donato nel 2015 alla OpenAPI Initiative della Linux Foundation; la versione 3.1 (2021) usa JSON Schema, lo stesso linguaggio con cui si descrivono gli strumenti che un modello può chiamare (tool use) e i tool dei server MCP (Model Context Protocol).</aside>

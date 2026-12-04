@@ -11,17 +11,9 @@
 <section class="slide cover">
   <p class="kicker">Cybersecurity avanzata · Lezione 6 di 8</p>
   <h1>Anatomia<br>di un'e-mail</h1>
-  <p class="lead">Il mittente di un'e-mail si può scrivere come si vuole. Come fanno allora i server a capire chi l'ha mandata davvero? Leggiamo gli header come un analista di un SOC.</p>
+  <p class="lead">Il mittente di un'e-mail si può scrivere come si vuole. Come fanno allora i server a capire chi l'ha mandata davvero? Leggiamo gli header (le righe tecniche in testa a ogni mail) come un analista di un SOC, il centro che sorveglia la sicurezza di un'azienda.</p>
   <p class="meta"><span class="chip">5G TPSI</span><span>SMTP, header, SPF, DKIM, DMARC, domini sosia, BEC</span></p>
   <aside class="notes">Obiettivi: capire perché SMTP permette di falsificare il mittente; leggere gli header di un messaggio (Received, Return-Path, Authentication-Results); spiegare SPF, DKIM e DMARC e il concetto di allineamento; riconoscere i limiti (domini sosia, account compromessi, BEC). Il phishing di base è stato visto in attacchi-informatici; qui si va dentro il protocollo. Servono un account di posta (quello scolastico va bene), il Prompt dei comandi e il JDK. Durata indicativa: 3 ore.</aside>
-</section>
-
-<section class="slide">
-  <div class="head"><p class="kicker">Per cominciare</p><h2>Ti arriva una mail dal "Dirigente scolastico" che chiede di comprare subito delle gift card per un'emergenza. Che cosa controlli per primo?</h2></div>
-  <div class="poll" data-id="mail-dirigente">
-    <ol><li>Se ci sono errori di ortografia</li><li>L'indirizzo del mittente</li><li>Il logo e la firma in fondo</li><li>Chiamo il dirigente al numero che conosco già</li></ol>
-  </div>
-  <aside class="notes">È lo schema classico della BEC (Business Email Compromise) e delle truffe del "CEO". La D è la difesa migliore: verifica su un canale diverso, scelto da te. La A non basta più (gli attaccanti usano l'AI per scrivere testi perfetti). La B serve, ma il nome visualizzato e anche l'indirizzo si possono falsificare: è il tema della lezione. La C non vale niente: logo e firma si copiano da qualsiasi mail vera.</aside>
 </section>
 
 <section class="slide">
@@ -37,21 +29,32 @@ Subject: Urgente
 Mi serve un favore...
 .</pre>
     <ul class="points small">
-      <li>SMTP è nato in una rete di poche università che si fidavano l'una dell'altra</li>
+      <li>SMTP (Simple Mail Transfer Protocol, il protocollo con cui i server si passano la posta) è nato in una rete di poche università che si fidavano l'una dell'altra</li>
       <li><b>MAIL FROM</b> (la "busta", che diventa Return-Path) e <b>From:</b> (quello che vedi) sono due cose diverse</li>
       <li>Nessuno dei due viene verificato dal protocollo base</li>
-      <li>Le verifiche sono state aggiunte dopo, nel DNS: SPF, DKIM, DMARC</li>
+      <li>Le verifiche sono state aggiunte dopo, nel DNS (il sistema che collega i nomi di dominio a indirizzi e informazioni): SPF, DKIM, DMARC</li>
     </ul>
   </div>
   <aside class="notes">SMTP: RFC 821 (1982), oggi RFC 5321; il formato del messaggio (header From, To, Subject…) è RFC 5322. L'esempio mostra un dialogo SMTP semplificato: il server ricevente risponde con codici numerici (250 OK, 354 per iniziare i dati) come HTTP. Analogia della busta e della lettera: la busta (MAIL FROM) è quello che legge il postino per restituire la lettera se non arriva; la lettera dentro può avere qualsiasi intestazione. Non far provare l'invio di mail falsificate: anche "per scherzo" verso compagni è un problema serio (sostituzione di persona, art. 494 c.p.).</aside>
 </section>
 
 <section class="slide">
-  <div class="head"><p class="kicker">Tre controlli nel DNS</p><h2>SPF, DKIM, DMARC</h2></div>
+  <div class="head"><p class="kicker">Prima dei nomi, l'idea</p><h2>Tre controlli, spiegati con una lettera</h2></div>
   <div class="cols-3">
-    <div class="card"><h3>SPF</h3><p class="small">Il dominio pubblica <b>quali server</b> possono inviare per lui. Si controlla il dominio della <b>busta</b>.</p><p class="tiny mono">v=spf1 include:_spf.google.com ~all</p></div>
-    <div class="card"><h3>DKIM</h3><p class="small">Il server che invia <b>firma</b> il messaggio. La chiave pubblica è nel DNS del dominio firmatario.</p><p class="tiny mono">DKIM-Signature: d=scuola.example; s=sel1; …</p></div>
-    <div class="card fill"><h3>DMARC</h3><p class="small">Il dominio del <b>From visibile</b> deve coincidere con quello verificato da SPF o DKIM. E dice che cosa fare se no.</p><p class="tiny mono">v=DMARC1; p=reject; rua=mailto:…</p></div>
+    <div class="card"><p class="num">1</p><h3>Chi può consegnare?</h3><p class="small">La scuola appende in portineria l'elenco dei corrieri che possono portare posta a suo nome. Arriva un corriere che non è nell'elenco? Sospetto.</p><p class="tiny">Questo controllo si chiama <b>SPF</b>.</p></div>
+    <div class="card"><p class="num">2</p><h3>Il sigillo è intatto?</h3><p class="small">Chi spedisce chiude la lettera con un sigillo. Il modello del sigillo è pubblico: chiunque può confrontarlo. Se qualcuno ha aperto e cambiato la lettera, il sigillo non torna.</p><p class="tiny">Questo controllo si chiama <b>DKIM</b>.</p></div>
+    <div class="card soft"><p class="num">3</p><h3>Il nome torna?</h3><p class="small">Il mittente scritto nella lettera deve essere lo stesso del corriere autorizzato o del sigillo. E la scuola dice che cosa fare se non torna: niente, spam o rifiuto.</p><p class="tiny">Questo controllo si chiama <b>DMARC</b>.</p></div>
+  </div>
+  <div class="callout hl">Le tre regole il dominio le pubblica nel <b>DNS</b>, dove ogni server di posta può leggerle prima di accettare un messaggio.</div>
+  <aside class="notes">Costruire l'intuizione prima delle sigle della slide successiva. Corrispondenze: elenco dei corrieri = SPF (server autorizzati per il dominio della busta); sigillo con modello pubblico = DKIM (firma con chiave privata del server, verifica con la chiave pubblica nel DNS: la stessa idea della firma digitale); il nome che deve tornare = DMARC (allineamento con il From visibile e politica none, quarantine, reject). L'analogia è semplificata: nella posta vera il "corriere" è il server che invia.</aside>
+</section>
+
+<section class="slide">
+  <div class="head"><p class="kicker">Ora con i nomi veri</p><h2>SPF, DKIM, DMARC: tre controlli nel DNS</h2></div>
+  <div class="cols-3">
+    <div class="card"><h3>SPF</h3><p class="tiny">Sender Policy Framework</p><p class="small">Il dominio pubblica <b>quali server</b> possono inviare per lui. Si controlla il dominio della <b>busta</b>.</p><p class="tiny mono">v=spf1 include:_spf.google.com ~all</p></div>
+    <div class="card"><h3>DKIM</h3><p class="tiny">DomainKeys Identified Mail</p><p class="small">Il server che invia <b>firma</b> il messaggio. La chiave pubblica, che serve a verificare la firma, è nel DNS del dominio firmatario.</p><p class="tiny mono">DKIM-Signature: d=scuola.example; s=sel1; …</p></div>
+    <div class="card fill"><h3>DMARC</h3><p class="tiny">Domain-based Message Authentication, Reporting and Conformance</p><p class="small">Il dominio del <b>From visibile</b> deve coincidere con quello verificato da SPF o DKIM. E dice che cosa fare se no.</p><p class="tiny mono">v=DMARC1; p=reject; rua=mailto:…</p></div>
   </div>
   <aside class="notes">SPF: RFC 7208. "~all" = softfail (accetta ma segna come sospetto), "-all" = fail. DKIM: RFC 6376; la chiave si trova nel record TXT di selettore._domainkey.dominio (qui sel1._domainkey.scuola.example); la firma copre alcuni header e il corpo, quindi rileva anche modifiche in transito. DMARC: RFC 7489; il record è in _dmarc.dominio; p=none (solo report), quarantine (spam), reject (rifiuta). "rua" indica dove mandare i report aggregati. La parola chiave è allineamento: SPF da solo verifica la busta, non il mittente che vede l'utente; DMARC chiude il buco. Dal febbraio 2024 Gmail e Yahoo richiedono SPF, DKIM e DMARC a chi invia grandi volumi.</aside>
 </section>
@@ -95,10 +98,10 @@ Mi serve un favore...
   <h2>Leggi le regole di un dominio nel DNS</h2>
   <div class="cols-2 wide-left">
     <ol class="steps small">
-      <li>Nel Prompt dei comandi: <code>nslookup -type=txt google.com</code> e cerca la riga che inizia con <code>v=spf1</code>.</li>
+      <li>Nel Prompt dei comandi: <code>nslookup -type=txt google.com</code> (nslookup interroga il DNS; txt sono i record, cioè le voci, di testo) e cerca la riga che inizia con <code>v=spf1</code>.</li>
       <li>Poi: <code>nslookup -type=txt _dmarc.google.com</code></li>
       <li>Ripeti con il dominio della scuola e con quello di una banca o di un ente pubblico.</li>
-      <li>In <b>mail-cognome.md</b> fai una tabella: dominio, SPF con <code>~all</code> o <code>-all</code>, politica DMARC (<code>none</code>, <code>quarantine</code>, <code>reject</code>).</li>
+      <li>In <b>mail-cognome.md</b> fai una tabella: dominio, SPF con <code>~all</code> (gli altri server sono sospetti) o <code>-all</code> (vanno rifiutati), politica DMARC (<code>none</code> nessuna azione, <code>quarantine</code> nello spam, <code>reject</code> rifiuto).</li>
     </ol>
     <div class="check small"><b>Controllo:</b> per google.com trovi un record <code>v=spf1 …</code> e un record <code>v=DMARC1; p=…</code>. Se un dominio non ha il record DMARC, nslookup non trova nulla per <code>_dmarc</code>.</div>
   </div>
@@ -146,8 +149,8 @@ Subject: Accesso sospetto: conferma i tuoi dati</pre>
   <div class="head"><p class="kicker">Quando DMARC non basta</p><h2>Domini sosia e account veri</h2></div>
   <div class="cols-3">
     <div class="card"><h3>Typosquatting</h3><p class="small"><b>banca-esempio.co</b>, <b>banca-esernpio.it</b> (rn al posto di m): domini dell'attaccante, con SPF e DKIM in regola.</p></div>
-    <div class="card"><h3>Omografi</h3><p class="small">Una "a" cirillica identica alla latina. Nel DNS il nome diventa <b>xn--…</b> (Punycode).</p></div>
-    <div class="card bad"><h3>Account compromesso</h3><p class="small">La mail parte davvero dalla casella del fornitore, rubata: passa tutto. È la BEC più pericolosa.</p></div>
+    <div class="card"><h3>Omografi</h3><p class="small">Una "a" cirillica identica alla latina. Nel DNS il nome diventa <b>xn--…</b> (Punycode, la scrittura in lettere semplici dei caratteri speciali).</p></div>
+    <div class="card bad"><h3>Account compromesso</h3><p class="small">La mail parte davvero dalla casella del fornitore, rubata: passa tutto. È la BEC (Business Email Compromise, la frode con mail di finti dirigenti o fornitori) più pericolosa.</p></div>
   </div>
   <div class="callout">Contro questi casi servono le persone: verifica su un canale diverso per ogni richiesta di soldi o di dati, e procedure che non si saltano "per urgenza".</div>
   <aside class="notes">Nel 2017 il ricercatore Xudong Zheng ha registrato un dominio tutto in caratteri cirillici che i browser di allora mostravano come "apple.com"; da allora i browser mostrano il Punycode (xn--...) quando gli script si mescolano in modo sospetto. BEC: la variante con l'account compromesso del fornitore che manda un IBAN "aggiornato" è tra le frodi più costose per le aziende. Le banche italiane e la Polizia Postale ricordano spesso che nessuna banca chiede le credenziali per e-mail o SMS.</aside>
@@ -187,7 +190,7 @@ Subject: Accesso sospetto: conferma i tuoi dati</pre>
   <div class="head"><p class="kicker">Oggi</p><h2>Il phishing senza errori di ortografia</h2></div>
   <div class="cols-2">
     <div class="oggi"><p class="oggi-tag">Oggi</p><h3>Testi perfetti</h3><p>Con i modelli linguistici un attaccante scrive mail fluenti in qualsiasi lingua, con il tono giusto e riferimenti presi dai social. "Ci sono errori?" non è più un buon controllo.</p></div>
-    <div class="oggi"><p class="oggi-tag">Oggi</p><h3>Voci e volti falsi</h3><p>Nel 2024 un dipendente della società di ingegneria Arup, a Hong Kong, ha trasferito circa 25 milioni di dollari dopo una videochiamata con colleghi e direttore finanziario ricreati con deepfake. La regola resta: verificare su un canale scelto da te.</p></div>
+    <div class="oggi"><p class="oggi-tag">Oggi</p><h3>Voci e volti falsi</h3><p>Nel 2024 un dipendente della società di ingegneria Arup, a Hong Kong, ha trasferito circa 25 milioni di dollari dopo una videochiamata con colleghi e direttore finanziario ricreati con deepfake, video falsi generati dall'AI. La regola resta: verificare su un canale scelto da te.</p></div>
   </div>
   <aside class="notes">Il caso Arup è stato confermato dall'azienda nel maggio 2024 dopo le notizie della polizia di Hong Kong di inizio 2024: circa 200 milioni di dollari di Hong Kong, pari a circa 25 milioni di dollari USA. Senza hype: l'AI rende gli attacchi più economici e credibili, non cambia la difesa, che è procedurale (doppia approvazione per i pagamenti, richiamata a un numero noto, parola d'ordine concordata). Dall'altra parte, i filtri di posta usano l'AI per riconoscere lo stile delle mail fraudolente.</aside>
 </section>
@@ -230,7 +233,7 @@ Subject: Accesso sospetto: conferma i tuoi dati</pre>
       <li>Domini sosia, omografi e account rubati passano i controlli</li>
       <li>Contro la BEC: verifica su un altro canale</li>
       <li>L'AI toglie gli errori, non cambia le difese</li>
-      <li>Prossima lezione: Wireshark e l'analisi del traffico</li>
+      <li>Prossima lezione: Wireshark (il programma che cattura i pacchetti di rete) e l'analisi del traffico</li>
     </ul>
   </div>
   <p class="lead">Hai una domanda su una slide? Usa il pulsante <b>? Domande</b> in basso: la vedrà il docente e tutta la classe.</p>

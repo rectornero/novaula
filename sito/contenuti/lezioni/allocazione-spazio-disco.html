@@ -16,14 +16,6 @@
 </section>
 
 <section class="slide">
-  <div class="head"><p class="kicker">Per cominciare</p><h2>Secondo te un file da 2 GB, sul disco, sta…</h2></div>
-  <div class="poll" data-id="disco-pezzi">
-    <ol><li>Tutto in un unico pezzo, sempre</li><li>Quasi sempre in un pezzo</li><li>Spesso spezzato in tanti pezzi</li><li>Non ne ho idea</li></ol>
-  </div>
-  <aside class="notes">Lasciar votare senza commentare. La risposta "giusta" dipende dal file system e da quanto è pieno il disco: è proprio il tema della lezione. Riprendere il sondaggio alla fine, dopo gli extent di ext4.</aside>
-</section>
-
-<section class="slide">
   <div class="head"><p class="kicker">Blocchi e cluster</p><h2>Il disco si affitta solo a blocchi interi</h2></div>
   <div class="cols-2 wide-left">
     <div class="stack">
@@ -80,7 +72,7 @@
   <div class="head"><p class="kicker">Strategia 2</p><h2>Allocazione concatenata: una caccia al tesoro</h2></div>
   <div class="cols-2 wide-left">
     <div class="stack">
-      <p>Ogni blocco contiene i dati e, in fondo, il <b>numero del blocco successivo</b>. La cartella ricorda solo il primo.</p>
+      <p>Ogni blocco contiene i dati e, in fondo, il <b>numero del blocco successivo</b>, detto puntatore. La cartella ricorda solo il primo.</p>
       <div class="flow">
         <div class="card soft"><h3>blocco 0</h3><p class="small">dati… → 1</p></div>
         <div class="card soft"><h3>blocco 1</h3><p class="small">dati… → 8</p></div>
@@ -183,15 +175,16 @@
     <blockquote>Una voce di cartella contiene solo un nome per il file associato e un puntatore al file stesso.</blockquote>
     <figcaption><b>Dennis Ritchie e Ken Thompson</b>, "The UNIX Time-Sharing System", 1974</figcaption>
   </figure>
-  <p class="lead">Quel puntatore è l'<b>i-number</b> (index number): indica l'<b>i-node</b>, la scheda che descrive il file. Lo stesso file può avere due nomi.</p>
+  <p class="lead">Quel puntatore è l'<b>i-number</b> (index number): indica l'<b>i-node</b>, la scheda che descrive il file con i suoi metadati (dimensione, proprietario, permessi, date). Lo stesso file può avere due nomi.</p>
   <aside class="notes">Traduzione nostra dall'articolo del 1974 su Communications of the ACM: "a directory entry contains only a name for the associated file and a pointer to the file itself. This pointer is an integer called the i-number (for index number) of the file." L'i-node contiene proprietario, permessi, dimensione, date, numero di collegamenti e gli indirizzi dei blocchi, ma NON il nome. Conseguenza: due voci di cartella possono puntare allo stesso i-node (hard link), e rinominare o spostare un file nella stessa partizione è istantaneo, perché si cambia solo la cartella.</aside>
 </section>
 
 <section class="slide">
   <div class="head"><p class="kicker">L'i-node</p><h2>15 puntatori, file da pochi byte a terabyte</h2></div>
   <div class="stack">
+    <p class="small">Pensa a una rubrica con 15 righe. Nelle prime 12 scrivi direttamente dove sta un pezzo del file. Se non bastano, la 13ª riga dice: "gli altri indirizzi sono su quel foglio", un blocco pieno solo di indirizzi. La 14ª rimanda a un foglio di fogli, la 15ª a un foglio di fogli di fogli.</p>
     <table class="data compact">
-      <tr><th>Puntatori dell'i-node (ext2/ext3)</th><th>Arrivano a</th></tr>
+      <tr><th>Puntatori dell'i-node (ext2/ext3, file system di Linux)</th><th>Arrivano a</th></tr>
       <tr><td>12 <b>diretti</b>: 12 blocchi di dati</td><td class="mono">12 × 4 KB = 48 KB</td></tr>
       <tr><td>1 <b>indiretto singolo</b>: un blocco pieno di puntatori</td><td class="mono">1024 × 4 KB = 4 MB</td></tr>
       <tr><td>1 <b>indiretto doppio</b>: puntatori a blocchi di puntatori</td><td class="mono">1024² × 4 KB = 4 GB</td></tr>
@@ -216,7 +209,7 @@
   <h2>Un file, due nomi: gli i-node dal vivo</h2>
   <div class="cols-2 wide-left">
     <ol class="steps small">
-      <li>Su <b>bellard.org/jslinux</b> apri la console Alpine Linux.</li>
+      <li>Su <b>bellard.org/jslinux</b> apri la console Alpine Linux (un piccolo Linux che gira nel browser).</li>
       <li><code>echo ciao &gt; a.txt</code> poi <code>ls -i a.txt</code>: annota il numero di i-node.</li>
       <li>Crea un secondo nome: <code>ln a.txt b.txt</code>, poi <code>ls -li</code>. Guarda la prima colonna e il numero dopo i permessi.</li>
       <li>Cancella il primo nome: <code>rm a.txt</code>. Poi <code>cat b.txt</code> e <code>ls -li</code>.</li>
@@ -257,10 +250,10 @@
 <section class="slide">
   <div class="head"><p class="kicker">Oggi</p><h2>SSD, extent e file da 14 GB</h2></div>
   <div class="cols-2">
-    <div class="oggi"><p class="oggi-tag">Oggi</p><h3>L'SSD non va deframmentato</h3><p>In un SSD non c'è una testina che salta: un blocco "lontano" si legge in fretta come uno vicino. Il suo controller sposta i dati da solo per consumare la memoria in modo uniforme. Il sistema operativo gli segnala i blocchi liberati con il comando <b>TRIM</b>.</p></div>
-    <div class="oggi"><p class="oggi-tag">Oggi</p><h3>I file dei modelli di AI</h3><p>Un modello linguistico con 7 miliardi di parametri a 16 bit pesa circa <b>14 GB</b>: 3,4 milioni di blocchi da 4 KB. ext4 non li elenca uno per uno: usa gli <b>extent</b> ("dal blocco X, N blocchi di fila"), e un centinaio di extent può bastare. L'idea contigua è tornata.</p></div>
+    <div class="oggi"><p class="oggi-tag">Oggi</p><h3>L'SSD non va deframmentato</h3><p>Deframmentare vuol dire riordinare i blocchi dei file per renderli contigui. In un SSD (disco a memoria flash, senza parti in movimento) non c'è una testina che salta: un blocco "lontano" si legge in fretta come uno vicino. Il suo controller (il chip che lo gestisce) sposta i dati da solo per consumare la memoria in modo uniforme. Il sistema operativo gli segnala i blocchi liberati con il comando <b>TRIM</b>.</p></div>
+    <div class="oggi"><p class="oggi-tag">Oggi</p><h3>I file dei modelli di AI</h3><p>Un modello linguistico con 7 miliardi di parametri (i numeri imparati durante l'addestramento) a 16 bit pesa circa <b>14 GB</b>: 3,4 milioni di blocchi da 4 KB. ext4, il file system attuale di Linux, non li elenca uno per uno: usa gli <b>extent</b> ("dal blocco X, N blocchi di fila"), e un centinaio di extent può bastare. L'idea contigua è tornata.</p></div>
   </div>
-  <aside class="notes">SSD: Windows con "Deframmenta e ottimizza unità" sugli SSD esegue TRIM, non la deframmentazione classica; deframmentare un SSD consuma scritture senza benefici. Calcolo AI: 7 × 10^9 parametri × 2 byte = 14 × 10^9 byte; diviso 4096 ≈ 3,42 milioni di blocchi. Un extent di ext4 copre fino a 32 768 blocchi (128 MiB): 14 GB ÷ 128 MiB ≈ 105 extent, se il disco ha abbastanza spazio libero contiguo. Riprendere il sondaggio iniziale: oggi i file grandi stanno "quasi" in un pezzo, quando il disco non è troppo pieno.</aside>
+  <aside class="notes">SSD: Windows con "Deframmenta e ottimizza unità" sugli SSD esegue TRIM, non la deframmentazione classica; deframmentare un SSD consuma scritture senza benefici. Calcolo AI: 7 × 10^9 parametri × 2 byte = 14 × 10^9 byte; diviso 4096 ≈ 3,42 milioni di blocchi. Un extent di ext4 copre fino a 32 768 blocchi (128 MiB): 14 GB ÷ 128 MiB ≈ 105 extent, se il disco ha abbastanza spazio libero contiguo.</aside>
 </section>
 
 <section class="slide">

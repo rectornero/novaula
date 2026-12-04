@@ -16,20 +16,13 @@
 </section>
 
 <section class="slide">
-  <div class="head"><p class="kicker">Rispondi d'istinto</p><h2>Il programma che usi va in crash. Che cosa succede, secondo te?</h2></div>
-  <div class="poll" data-id="um-crash">
-    <ol><li>Si chiude solo quel programma</li><li>Si blocca tutto il computer</li><li>Dipende da che programma è</li><li>Si perdono tutti i file aperti, anche degli altri programmi</li></ol>
-  </div>
-  <aside class="notes">Sondaggio senza giudizio: la risposta "giusta" la costruiamo durante la lezione. Di solito la A è la più votata, e quasi sempre vera oggi; la C è la più interessante: dipende da DOVE gira il codice che sbaglia, in modalità utente o in modalità kernel. Chiedere chi ha mai visto una schermata blu di Windows.</aside>
-</section>
-
-<section class="slide">
   <div class="head"><p class="kicker">Il problema</p><h2>Che cosa potrebbe fare un programma senza regole?</h2></div>
   <div class="cols-3">
     <div class="card bad"><h3>Scrivere ovunque</h3><p>Modificare la memoria di un altro programma, o del kernel stesso, per errore o per cattiveria.</p></div>
     <div class="card bad"><h3>Tenersi la CPU</h3><p>Disattivare gli interrupt e non restituire mai il processore: lo scheduler non riprende più il controllo.</p></div>
     <div class="card bad"><h3>Parlare col disco</h3><p>Mandare comandi diretti al controller e leggere i file di tutti gli utenti, password comprese.</p></div>
   </div>
+  <p class="small muted">Kernel: il nucleo del sistema operativo. Interrupt: il segnale con cui un dispositivo o il timer interrompe la CPU. Scheduler: la parte del kernel che assegna la CPU a turno. Controller: il circuito che comanda il disco.</p>
   <div class="callout">Il software da solo non basta a fermarli: serve un aiuto dell'<b>hardware</b>, cioè della CPU.</div>
   <aside class="notes">Negli anni '80 MS-DOS non aveva protezione: qualunque programma poteva scrivere ovunque in memoria e un errore bloccava tutto il PC, che andava riavviato. Domanda: perché non basta "controllare il programma prima di eseguirlo"? Perché i programmi sono troppi e troppo complessi, e il controllo stesso sarebbe un programma: torna utile la citazione di Dijkstra più avanti.</aside>
 </section>
@@ -40,9 +33,10 @@
     <tr><th></th><th>User mode (modalità utente)</th><th>Kernel mode (modalità kernel)</th></tr>
     <tr><td><b>Chi</b></td><td>Applicazioni, shell, servizi</td><td>Kernel e molti driver</td></tr>
     <tr><td><b>Memoria</b></td><td>Solo la propria</td><td>Tutta</td></tr>
-    <tr><td><b>Istruzioni privilegiate</b></td><td>Vietate: la CPU genera un'eccezione</td><td>Permesse (I/O, interrupt, tabelle delle pagine)</td></tr>
+    <tr><td><b>Istruzioni privilegiate</b></td><td>Vietate: la CPU genera un'eccezione</td><td>Permesse (I/O, interrupt, tabelle delle pagine, che traducono gli indirizzi della memoria)</td></tr>
     <tr><td><b>Se sbaglia</b></td><td>Muore il processo</td><td>Si ferma il sistema</td></tr>
   </table>
+  <div class="callout">Come in banca: tu resti allo sportello (<b>user mode</b>), solo il cassiere entra nel caveau (<b>kernel mode</b>). Se vuoi i tuoi soldi lo chiedi allo sportello: il cassiere controlla e ti porta solo ciò che ti spetta. Per un programma questa richiesta si chiama <b>chiamata di sistema</b>.</div>
   <aside class="notes">La CPU ha un'informazione di stato (su x86 il livello di privilegio corrente, CPL) che indica in quale modalità sta eseguendo. Esempi di istruzioni privilegiate x86: HLT (ferma la CPU), CLI (disattiva gli interrupt), le istruzioni IN/OUT verso le porte di I/O, la scrittura del registro CR3 che sceglie la tabella delle pagine. Su ARM (telefoni) gli stessi concetti si chiamano livelli di eccezione: EL0 per le app, EL1 per il kernel.</aside>
 </section>
 
@@ -65,7 +59,7 @@
       </g>
     </svg>
     <div class="stack">
-      <p>Dal 1982, con l'80286, i processori Intel hanno <b>4 livelli di privilegio</b>: il ring 0 è il più potente, il ring 3 il più limitato.</p>
+      <p>Dal 1982, con l'80286 (un processore Intel per PC), i processori Intel hanno <b>4 livelli di privilegio</b>: il ring 0 è il più potente, il ring 3 il più limitato.</p>
       <p>Windows, Linux e macOS usano solo <mark>ring 0 per il kernel</mark> e <mark>ring 3 per le applicazioni</mark>.</p>
       <p class="muted small">L'idea degli anelli viene da Multics (anni '60-'70), che arrivò a 8 anelli.</p>
     </div>
@@ -86,7 +80,7 @@
   <div class="head"><p class="kicker">Puzzle</p><h2>Una chiamata di sistema, dall'inizio alla fine</h2></div>
   <ol class="puzzle-ordina" data-id="um-ordina-syscall">
     <li>Il programma, in user mode, prepara la richiesta: "leggi 100 byte dal file"</li>
-    <li>Esegue l'istruzione speciale di chiamata di sistema (su x86-64: syscall)</li>
+    <li>Esegue l'istruzione speciale di chiamata di sistema (su x86-64, l'architettura dei PC: syscall)</li>
     <li>La CPU passa in kernel mode e salta a un indirizzo scelto dal kernel</li>
     <li>Il kernel controlla che il programma abbia il permesso di leggere quel file</li>
     <li>Il kernel legge i dati e li copia nella memoria del programma</li>
@@ -123,7 +117,7 @@
     <div class="stack">
       <p class="small">Calcola: quanti byte ha la parte utente?</p>
       <div class="formula" style="font-size:44px"><small>Ultimo indirizzo + 1</small>0x7FFF FFFF FFFF + 1<br>= 0x8000 0000 0000<br>= 2<span class="hl"><sup>47</sup></span> byte</div>
-      <p class="small">2<sup>47</sup> = 2<sup>7</sup> · 2<sup>40</sup> = <b>128 TiB</b> per ogni processo.</p>
+      <p class="small">2<sup>47</sup> = 2<sup>7</sup> · 2<sup>40</sup> = <b>128 TiB</b> (tebibyte, 2<sup>40</sup> byte) per ogni processo. Gli indirizzi virtuali sono quelli che vede il programma: la CPU li traduce in indirizzi reali della RAM.</p>
     </div>
   </div>
   <aside class="notes">Collegamento con la lezione sull'esadecimale: ogni cifra esadecimale vale 4 bit. 0x8000 0000 0000 ha un 8 (= 2^3, cioè 1000 in binario) seguito da 11 cifre zero (44 bit): 3 + 44 = 47. Sono indirizzi virtuali: nessun PC ha 128 TiB di RAM, il SO collega a RAM vera solo le pagine usate (Unità 7). Se un processo utente prova a leggere un indirizzo del kernel, la CPU genera un'eccezione e il SO lo termina ("Segmentation fault" su Linux, "violazione di accesso" su Windows). La suddivisione indicata è quella di Linux e Windows a 64 bit con paginazione a 4 livelli.</aside>

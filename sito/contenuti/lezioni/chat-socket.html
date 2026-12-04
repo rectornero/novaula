@@ -16,19 +16,11 @@
 </section>
 
 <section class="slide">
-  <div class="head"><p class="kicker">Per cominciare</p><h2>Con quale app scrivi di più ai compagni?</h2></div>
-  <div class="poll" data-id="chat-app">
-    <ol><li>WhatsApp</li><li>Telegram</li><li>Instagram</li><li>Discord</li><li>Un'altra</li></ol>
-  </div>
-  <aside class="notes">Sondaggio di apertura. Poi la domanda vera: in tutte queste app, il messaggio va direttamente dal tuo telefono a quello dell'amico? No: passa da un server, che lo inoltra (e lo conserva se l'amico è offline). È esattamente l'architettura che costruiamo oggi: client e server con connessioni TCP sempre aperte.</aside>
-</section>
-
-<section class="slide">
   <div class="head"><p class="kicker">Una storia del 1971</p><h2>Il primo messaggio tra due computer in rete</h2></div>
   <div class="cols-2">
     <div class="stack">
-      <p>1971, BBN, Cambridge (USA). <b>Ray Tomlinson</b> manda un messaggio tra due computer PDP-10 collegati ad ARPANET, uno accanto all'altro. Per separare utente e computer sceglie il simbolo <b>@</b>.</p>
-      <p>1988, Università di Oulu (Finlandia). <b>Jarkko Oikarinen</b> crea <b>IRC</b>: canali, nickname e comandi di testo come <code>NICK</code> e <code>PRIVMSG</code>.</p>
+      <p>1971, BBN (l'azienda che costruì ARPANET), Cambridge (USA). <b>Ray Tomlinson</b> manda un messaggio tra due computer PDP-10 collegati ad ARPANET, la rete antenata di Internet, uno accanto all'altro. Per separare utente e computer sceglie il simbolo <b>@</b>.</p>
+      <p>1988, Università di Oulu (Finlandia). <b>Jarkko Oikarinen</b> crea <b>IRC</b> (Internet Relay Chat): canali, nickname e comandi di testo come <code>NICK</code> e <code>PRIVMSG</code>.</p>
     </div>
     <figure class="citazione">
       <blockquote>I messaggi di prova erano del tutto dimenticabili, e quindi li ho dimenticati.</blockquote>
@@ -54,7 +46,7 @@
   <ol class="puzzle-ordina" data-id="chat-vita">
     <li>Il server crea <code>new ServerSocket(5000)</code></li>
     <li>Il server chiama <code>accept()</code> e si blocca</li>
-    <li>Il client crea <code>new Socket(host, 5000)</code>: parte l'handshake TCP</li>
+    <li>Il client crea <code>new Socket(host, 5000)</code>: parte l'handshake TCP (i tre pacchetti che aprono la connessione)</li>
     <li><code>accept()</code> restituisce un Socket nuovo per quel client</li>
     <li>Client e server si scambiano righe di testo</li>
     <li>Il client chiude: sul server <code>readLine()</code> restituisce <code>null</code></li>
@@ -77,7 +69,7 @@
         }
     }
 }</pre>
-  <p class="muted small">Il <code>true</code> di PrintWriter è l'<b>autoflush</b>: senza, la risposta resta nel buffer e il client aspetta per sempre.</p>
+  <p class="muted small">Il <code>true</code> di PrintWriter attiva l'<b>autoflush</b>, l'invio immediato: senza, il client aspetta per sempre.</p>
   <aside class="notes">File completo ServerEco.java: import java.io.*; import java.net.*; import static java.nio.charset.StandardCharsets.UTF_8; public class ServerEco { public static void main(String[] args) throws IOException { ...codice della slide... } }. Specificare UTF_8 da entrambe le parti evita problemi con le lettere accentate tra Windows e Linux. Domanda: perché il try-with-resources dentro il while? Perché a ogni client chiudiamo il suo socket e i suoi stream, ma non il ServerSocket.</aside>
 </section>
 
@@ -115,7 +107,7 @@
       <div class="card soft"><h4>GestoreClient bruno</h4></div>
       <div class="card soft"><h4>GestoreClient carla</h4></div>
     </div>
-    <div class="card"><h3>clienti</h3><p class="small">Un <code>Set</code> thread-safe con tutti i gestori: per inoltrare un messaggio si scorre il Set e si scrive a ognuno.</p></div>
+    <div class="card"><h3>clienti</h3><p class="small">Un <code>Set</code> thread-safe (che più thread possono usare insieme senza errori) con tutti i gestori: per inoltrare un messaggio si scorre il Set e si scrive a ognuno.</p></div>
   </div>
   <aside class="notes">Ogni GestoreClient legge dal proprio socket in un ciclo bloccante: con un thread per client i blocchi non si disturbano. Il Set è condiviso tra tutti i thread: per questo ConcurrentHashMap.newKeySet() e non un HashSet. Alternativa: CopyOnWriteArraySet, ottimo quando si legge molto e si modifica poco. Domanda: quanti thread ci sono con 3 client? Quattro: il main che fa accept e tre gestori.</aside>
 </section>
@@ -218,8 +210,8 @@
     <div class="stack">
       <p class="small">Un client deve fare due cose insieme: leggere la tastiera e ascoltare il server. Crea <b>ClientChat.java</b>:</p>
       <ol class="steps">
-        <li>Apri <code>new Socket(host, 5000)</code> con i suoi stream in UTF-8.</li>
-        <li>Avvia con <code>Thread.ofVirtual().start(...)</code> un thread che stampa ogni riga del server.</li>
+        <li>Apri <code>new Socket(host, 5000)</code> con i suoi stream in UTF-8 (la codifica che gestisce le lettere accentate).</li>
+        <li>Avvia con <code>Thread.ofVirtual().start(...)</code> un thread virtuale (leggerissimo, gestito da Java) che stampa ogni riga del server.</li>
         <li>Nel main leggi la tastiera e invia ogni riga; esci dopo <code>QUIT</code>.</li>
         <li>Prova con due ClientChat e un client curl.</li>
       </ol>
@@ -245,13 +237,13 @@
   <div class="head"><p class="kicker">Sicurezza</p><h2>Chi può leggere la nostra chat?</h2></div>
   <div class="cols-2">
     <div class="stack">
-      <ul class="points">
-        <li>Il testo viaggia <b>in chiaro</b>: con Wireshark chiunque sulla stessa rete può leggerlo.</li>
-        <li>Rimedio di base: <b>TLS</b>, con <code>SSLServerSocket</code> e <code>SSLSocket</code>. Cifra il canale tra client e server.</li>
-        <li>Ma il server, che decifra, legge comunque tutto.</li>
+      <ul class="points small">
+        <li>Il testo viaggia <b>in chiaro</b>, come una cartolina: con Wireshark (il programma che cattura il traffico di rete) chiunque sulla stessa rete può leggerlo.</li>
+        <li>Rimedio di base: <b>TLS</b> (il protocollo di cifratura di HTTPS), con <code>SSLServerSocket</code> e <code>SSLSocket</code>. È come una busta chiusa fino al server: nessuno la legge per strada.</li>
+        <li>Ma il server apre la busta per smistarla: lui legge comunque tutto.</li>
       </ul>
     </div>
-    <div class="oggi"><p class="oggi-tag">Oggi</p><h3>Cifratura end-to-end</h3><p>WhatsApp e Signal usano il <b>Signal Protocol</b>: i messaggi sono cifrati sul telefono del mittente e decifrati solo su quello del destinatario. Il server inoltra dati che non può leggere, come il nostro <b style="font-family:var(--mono);font-size:.9em">inoltra()</b>, ma senza capirli.</p></div>
+    <div class="oggi"><p class="oggi-tag">Oggi</p><h3>Cifratura end-to-end</h3><p>WhatsApp e Signal usano il <b>Signal Protocol</b>: i messaggi sono cifrati sul telefono del mittente e decifrati solo su quello del destinatario, come una cassaforte che solo chi la riceve sa aprire. Il server inoltra dati che non può leggere, come il nostro <b style="font-family:var(--mono);font-size:.9em">inoltra()</b>, ma senza capirli.</p></div>
   </div>
   <aside class="notes">Demo possibile (solo in laboratorio, sulla propria macchina): Wireshark con il filtro tcp.port == 5000 sull'interfaccia di loopback, poi "Segui flusso TCP": si legge tutta la conversazione. WhatsApp ha completato l'adozione della cifratura end-to-end basata sul Signal Protocol nel 2016. Collegamento con l'Unità 1 (triade CIA: riservatezza) e con crittografia simmetrica/asimmetrica. TLS in Java richiede un certificato in un keystore (keytool): esercizio possibile per i più avanzati.</aside>
 </section>
@@ -259,7 +251,7 @@
 <section class="slide">
   <div class="head"><p class="kicker">Ieri e oggi</p><h2>IRC non è morto, e i thread sono diventati leggeri</h2></div>
   <div class="cols-2">
-    <div class="oggi"><p class="oggi-tag">Oggi</p><h3>Protocolli di testo ovunque</h3><p>La chat di Twitch offre ancora un'interfaccia IRC per i bot: un programma si collega, manda <b style="font-family:var(--mono);font-size:.9em">NICK</b> e <b style="font-family:var(--mono);font-size:.9em">JOIN</b> e legge i messaggi riga per riga, proprio come il nostro client.</p></div>
+    <div class="oggi"><p class="oggi-tag">Oggi</p><h3>Protocolli di testo ovunque</h3><p>La chat di Twitch (piattaforma di dirette video) offre ancora un'interfaccia IRC per i bot: un programma si collega, manda <b style="font-family:var(--mono);font-size:.9em">NICK</b> e <b style="font-family:var(--mono);font-size:.9em">JOIN</b> e legge i messaggi riga per riga, proprio come il nostro client.</p></div>
     <div class="oggi"><p class="oggi-tag">Oggi</p><h3>Un thread per client, in grande</h3><p>Con Java 21 il modello "un thread per client" torna conveniente: <b style="font-family:var(--mono);font-size:.9em">Thread.ofVirtual()</b> permette a un server di tenere aperte decine di migliaia di connessioni con codice semplice e leggibile.</p></div>
   </div>
   <div class="callout">Discord, WhatsApp, i giochi online: tutti tengono una <b>connessione sempre aperta</b> verso un server, come la nostra chat. Nel browser, quella connessione si chiama <b>WebSocket</b>: è la prossima lezione.</div>
@@ -270,9 +262,9 @@
   <div class="head"><p class="kicker">All'esame</p><h2>Progettare un servizio client-server</h2></div>
   <div class="cols-2">
     <ol class="steps">
-      <li>Disegna l'<b>architettura</b>: un server, N client, porta, protocollo di trasporto (TCP o UDP, e perché).</li>
+      <li>Disegna l'<b>architettura</b>: un server, N client, porta, protocollo di trasporto (TCP o UDP, e perché: UDP manda pacchetti senza connessione e senza garanzie di arrivo).</li>
       <li>Scrivi il <b>protocollo</b>: tabella di comandi e risposte, compresi gli errori.</li>
-      <li>Disegna un <b>diagramma di sequenza</b>: due client, il server, un messaggio inoltrato.</li>
+      <li>Disegna un <b>diagramma di sequenza</b> (i messaggi come frecce, dall'alto in basso nel tempo): due client, il server, un messaggio inoltrato.</li>
       <li>Spiega la <b>concorrenza</b>: un thread per client e la lista condivisa thread-safe.</li>
     </ol>
     <div class="card soft"><h3>Domanda classica</h3><p>"Perché TCP e non UDP per una chat?" Perché serve che ogni messaggio arrivi, una volta sola e nell'ordine giusto. Per voce e video in diretta invece si preferisce UDP: un pacchetto in ritardo è inutile.</p></div>

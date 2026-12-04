@@ -11,29 +11,22 @@
 <section class="slide cover">
   <p class="kicker">Unità 3 · Applicazioni Java per la comunicazione in rete</p>
   <h1>Il ping multiplo:<br>tutta la rete in un secondo</h1>
-  <p class="lead">Controllare un host è facile. Controllarne duecento senza aspettare quattro minuti richiede thread, pool e un po' di attenzione alla concorrenza.</p>
+  <p class="lead">Controllare un host è facile. Controllarne duecento senza aspettare quattro minuti richiede thread (flussi di esecuzione che lavorano in parallelo dentro lo stesso programma), pool e un po' di attenzione alla concorrenza, cioè a più thread che usano le stesse risorse.</p>
   <aside class="notes">Lezione di laboratorio, 3 ore. Obiettivi: capire perché un controllo sequenziale è lento; usare ExecutorService, Callable e Future; conoscere i problemi di concorrenza (race condition) e gli strumenti thread-safe; usare i virtual thread di Java 21 sapendo quando aiutano; scrivere un monitor periodico con ScheduledExecutorService. Prerequisito: la lezione "Il ping in Java" (isReachable, Statistiche). Controllare prima quali indirizzi del laboratorio si possono controllare: le scansioni vanno fatte solo sulla rete della scuola e con il permesso del responsabile.</aside>
 </section>
 
 <section class="slide">
-  <div class="head"><p class="kicker">Per cominciare</p><h2>Il laboratorio ha 30 PC. Come scopri quali sono accesi?</h2></div>
-  <div class="poll" data-id="multi-30pc">
-    <ol><li>Faccio il giro e guardo gli schermi</li><li>Un ping alla volta, a mano</li><li>Un programma che li controlla tutti insieme</li><li>Chiedo al tecnico, che ha un sistema di monitoraggio</li></ol>
-  </div>
-  <aside class="notes">Sondaggio senza risposta giusta: la D è quello che succede nelle aziende vere, la C è quello che costruiamo oggi. Chiedere a chi ha votato B quanto tempo ci metterebbe se 20 PC su 30 fossero spenti (ogni ping a vuoto aspetta il timeout).</aside>
-</section>
-
-<section class="slide">
   <div class="head"><p class="kicker">Il problema</p><h2>Il tempo perso è tutto nell'attesa</h2></div>
-  <div class="cols-2">
-    <div class="formula" style="font-size:48px"><small>Una rete /24, tutti gli host spenti, timeout 1 s, in sequenza</small>254 × 1 s = <span class="hl">254 s</span></div>
-    <div class="formula" style="font-size:48px"><small>Stessa rete, 32 thread in parallelo</small>⌈254 / 32⌉ × 1 s = <span class="hl">8 s</span></div>
-  </div>
-  <ul class="points">
+  <ul class="points small">
+    <li>Come telefonare a 254 numeri che non rispondono: ogni volta aspetti lo squillo a vuoto. Se 32 amici chiamano insieme, 8 chiamate a testa e avete finito.</li>
     <li>Un controllo passa quasi tutto il tempo ad <b>aspettare la rete</b>, non a calcolare.</li>
     <li>Mentre un thread aspetta, la CPU è libera: altri thread possono lanciare altri controlli.</li>
-    <li>Compiti così si dicono <mark>I/O-bound</mark>: il parallelismo li accelera anche su un PC con pochi core.</li>
+    <li>Compiti così si dicono <mark>I/O-bound</mark>: il parallelismo li accelera anche su un PC con pochi core (le unità di calcolo della CPU).</li>
   </ul>
+  <div class="cols-2">
+    <div class="formula" style="font-size:48px"><small>Una rete /24 (254 indirizzi utilizzabili), tutti gli host spenti, timeout 1 s, in sequenza</small>254 × 1 s = <span class="hl">254 s</span></div>
+    <div class="formula" style="font-size:48px"><small>Stessa rete, 32 thread in parallelo (⌈ ⌉ = arrotonda per eccesso)</small>⌈254 / 32⌉ × 1 s = <span class="hl">8 s</span></div>
+  </div>
   <aside class="notes">Una rete /24 ha 256 indirizzi, di cui 254 assegnabili (si escludono indirizzo di rete e broadcast). ⌈⌉ è la parte intera superiore: 254/32 = 7,9 → 8 "giri" da 1 s. Contrasto con i compiti CPU-bound (per esempio calcolare numeri primi): lì più thread dei core non servono. Domanda: perché non 254 thread, uno per host? Si può, ma i thread della piattaforma costano memoria (lo stack, di solito circa 1 MB riservato ciascuno): vedremo che i virtual thread cambiano il discorso.</aside>
 </section>
 
@@ -53,7 +46,7 @@
     <div class="card soft"><h3>ExecutorService</h3><p><code>pool.submit(compito)</code></p><p class="muted small">Un gruppo di N thread riusati. Riceve compiti e li mette in coda.</p></div>
     <div class="card fill"><h3>Future</h3><p><code style="background:rgba(255,255,255,.18);color:#fff">futuro.get()</code></p><p class="small">Una "ricevuta": <b>get()</b> aspetta che il compito finisca e ne restituisce il risultato.</p></div>
   </div>
-  <div class="callout">Un <b>Callable</b> è come un Runnable che <b>restituisce un valore</b> (e può lanciare eccezioni): perfetto per "controlla questo host e dimmi com'è andata".</div>
+  <div class="callout">Un <b>Callable</b> è come un Runnable (l'interfaccia Java per un compito che non restituisce niente) che <b>restituisce un valore</b> (e può lanciare eccezioni): perfetto per "controlla questo host e dimmi com'è andata".</div>
   <aside class="notes">Ripasso del quarto anno: Runnable.run() non restituisce nulla; Callable.call() restituisce un valore. submit() accetta entrambi. Con le lambda il compilatore sceglie Callable se la lambda restituisce un valore. Da Java 19 ExecutorService è AutoCloseable: con try-with-resources close() aspetta la fine di tutti i compiti e chiude il pool.</aside>
 </section>
 
@@ -143,8 +136,8 @@ System.out.println(<span class="s">"Tempo: "</span> + (System.nanoTime() - t0) /
       </table>
     </div>
     <div class="stack">
-      <p class="small">Un virtual thread costa pochissimo: la JVM lo "parcheggia" mentre aspetta un socket e usa il thread vero per altro.</p>
-      <div class="callout hl small"><b>Ma</b> <code>isReachable</code> è una chiamata nativa che blocca il thread vero: con 4 core se ne fanno solo 4 alla volta.</div>
+      <p class="small">Pensa a un cameriere: mentre un cliente legge il menu, serve altri tavoli. Così fa la JVM (Java Virtual Machine, che esegue i programmi Java): "parcheggia" il virtual thread che aspetta un socket (un canale di rete) e usa il thread vero per altro.</p>
+      <div class="callout hl small"><b>Ma</b> <code>isReachable</code> è una chiamata nativa (codice del sistema operativo, fuori dalla JVM) che blocca il thread vero, come un cliente che trattiene il cameriere per il braccio: con 4 core se ne fanno solo 4 alla volta.</div>
     </div>
   </div>
   <aside class="notes">I virtual thread sono definitivi da Java 21 (JEP 444). Misure fatte da noi con JDK 21 su Linux, 4 core, 64 indirizzi 192.0.2.x: pool fisso da 64 circa 1,07 s; virtual thread con isReachable circa 15,9 s (64/4 = 16 turni da 1 s); virtual thread con Socket.connect circa 1,04 s. Su un altro sistema operativo o un'altra versione del JDK i numeri possono cambiare: per questo nel lab si misura. Morale da esame: una tecnologia nuova va scelta con una misura, non per moda. Le operazioni sui socket di java.net sono state riscritte per collaborare con i virtual thread; le chiamate native (JNI) e alcuni blocchi synchronized invece "inchiodano" (pinning) il thread portatore.</aside>
@@ -163,7 +156,7 @@ System.out.println(<span class="s">"Tempo: "</span> + (System.nanoTime() - t0) /
   <div class="cols-3">
     <div class="card ok"><h4>Connessione riuscita</h4><p class="small">Il servizio ascolta su quella porta.</p></div>
     <div class="card soft"><h4>Connection refused</h4><p class="small">Risposta immediata: host acceso, porta chiusa.</p></div>
-    <div class="card bad"><h4>Timeout</h4><p class="small">Nessuna risposta: host spento o porta filtrata.</p></div>
+    <div class="card bad"><h4>Timeout</h4><p class="small">Nessuna risposta: host spento o porta filtrata (bloccata da un firewall).</p></div>
   </div>
   <aside class="notes">È il "TCP ping": usa il three-way handshake invece di ICMP, quindi funziona anche dove ICMP è bloccato e senza privilegi. Controlla il servizio vero (porta 443 di un sito, 5432 di PostgreSQL, 5000 della nostra chat della prossima lezione). La differenza tra refused (ConnectException "Connection refused", subito) e timeout (SocketTimeoutException dopo 1 s) è un'informazione preziosa: chi fa una scansione di porte la sfrutta, ed è per questo che i firewall preferiscono scartare in silenzio.</aside>
 </section>
@@ -174,7 +167,7 @@ System.out.println(<span class="s">"Tempo: "</span> + (System.nanoTime() - t0) /
   <div class="cols-2 wide-left">
     <ol class="steps">
       <li>Crea <b>PortaAperta.java</b> con il metodo <code>aperta</code> e un <code>main</code> che usa <code>newVirtualThreadPerTaskExecutor()</code>.</li>
-      <li>In un secondo terminale avvia un web server di prova: <code>jwebserver -p 8000</code> (è nel JDK).</li>
+      <li>In un secondo terminale avvia un web server di prova: <code>jwebserver -p 8000</code> (è nel JDK, il kit per sviluppare in Java).</li>
       <li>Controlla <code>127.0.0.1</code> sulle porte 8000 e 8001, poi <code>192.0.2.1</code> sulla 80.</li>
       <li>Per ogni caso stampa il tempo e il nome dell'eccezione: <code>e.getClass().getSimpleName()</code>.</li>
       <li>Annota i risultati in <b>porte.txt</b>.</li>
@@ -188,9 +181,9 @@ System.out.println(<span class="s">"Tempo: "</span> + (System.nanoTime() - t0) /
   <div class="head"><p class="kicker">Menti che ci hanno preceduto</p><h2>Perché controllare continuamente</h2></div>
   <figure class="citazione">
     <blockquote>Un sistema distribuito è un sistema in cui il guasto di un computer di cui non conoscevi nemmeno l'esistenza può rendere inutilizzabile il tuo.</blockquote>
-    <figcaption><b>Leslie Lamport</b>, informatico, premio Turing 2013, in una email del 1987</figcaption>
+    <figcaption><b>Leslie Lamport</b>, informatico, premio Turing (il "Nobel" dell'informatica) 2013, in una email del 1987</figcaption>
   </figure>
-  <p class="lead">Il registro elettronico, la stampante, il DNS, il Wi-Fi: un monitor ci dice <b>prima degli utenti</b> che qualcosa si è rotto.</p>
+  <p class="lead">Il registro elettronico, la stampante, il DNS (il servizio che traduce i nomi in indirizzi IP), il Wi-Fi: un monitor ci dice <b>prima degli utenti</b> che qualcosa si è rotto.</p>
   <aside class="notes">Originale: "A distributed system is one in which the failure of a computer you didn't even know existed can render your own computer unusable." Email di Leslie Lamport del 28 maggio 1987 a una mailing list del DEC Systems Research Center; Lamport la riporta nella sua pagina delle pubblicazioni. Traduzione nostra. Collegamento con l'Unità 2 (sistemi distribuiti). Chiedere: quale servizio "invisibile" usate ogni giorno senza saperlo? (DNS, DHCP, server di autenticazione).</aside>
 </section>
 
@@ -221,7 +214,7 @@ timer.<span class="hl">scheduleAtFixedRate</span>(() -&gt; {
       <li>Crea <b>servizi.txt</b> con <code>127.0.0.1:8000</code>, <code>127.0.0.1:5000</code> e i servizi del laboratorio indicati dal docente.</li>
       <li>Scrivi <b>Monitor.java</b> partendo dalla slide precedente.</li>
       <li>Avvialo, poi in un altro terminale avvia e ferma <code>jwebserver -p 8000</code> un paio di volte.</li>
-      <li>Apri <b>monitor.csv</b> con LibreOffice Calc (separatore <code>;</code>).</li>
+      <li>Apri <b>monitor.csv</b> (una tabella in testo, un valore dopo l'altro) con LibreOffice Calc (separatore <code>;</code>).</li>
     </ol>
     <div class="check"><b>Controllo:</b> quando avvii jwebserver compare <code>ALLARME 127.0.0.1:8000 torna SU</code> entro 5 secondi; quando lo fermi, <code>va GIU</code>. Nel CSV ogni riga ha ora, servizio e stato.</div>
   </div>
@@ -247,7 +240,7 @@ timer.<span class="hl">scheduleAtFixedRate</span>(() -&gt; {
     <div class="card bad"><h3>Mai</h3><ul class="points small"><li>Scansionare reti di altri: aziende, vicini di casa, server su Internet.</li><li>Scansionare la rete della scuola senza il permesso del responsabile.</li></ul></div>
     <div class="card ok"><h3>Sì</h3><ul class="points small"><li>Il tuo PC, la tua rete di casa, la rete del laboratorio con il docente.</li><li>Gli indirizzi di documentazione 192.0.2.x, che non portano a nessuno.</li></ul></div>
   </div>
-  <div class="callout">I sistemi di difesa (IDS, firewall) riconoscono una scansione come la <b>prima fase di un attacco</b>, la ricognizione: il tuo programma può far scattare un allarme vero.</div>
+  <div class="callout">I sistemi di difesa (IDS, Intrusion Detection System, che rileva gli attacchi; firewall) riconoscono una scansione come la <b>prima fase di un attacco</b>, la ricognizione: il tuo programma può far scattare un allarme vero.</div>
   <aside class="notes">Collegamento con l'Unità 1 (attaccanti, catena di un attacco, ricognizione). In Italia l'accesso abusivo a un sistema informatico è punito dall'art. 615-ter del codice penale; una scansione di per sé non è un accesso, ma può violare il regolamento d'istituto o le condizioni del provider e, soprattutto, è il primo passo di molti attacchi: comportamento professionale = solo dove si è autorizzati, per iscritto nel mondo del lavoro.</aside>
 </section>
 

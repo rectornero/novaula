@@ -11,17 +11,9 @@
 <section class="slide cover">
   <p class="kicker">Unità 2 · Progettare e utilizzare web service · Lezione 7</p>
   <h1>Web service<br>SOAP in Java</h1>
-  <p class="lead">Laboratorio: scriviamo un servizio SOAP vero con Maven e Jakarta XML Web Services, leggiamo il WSDL che genera e costruiamo il client partendo solo dal contratto.</p>
+  <p class="lead">Laboratorio: scriviamo un servizio SOAP (il protocollo di web service a messaggi XML) vero con Maven, lo strumento che scarica le librerie e compila il progetto, e Jakarta XML Web Services, la libreria Java per SOAP. Leggiamo il WSDL (il contratto XML del servizio) che genera e costruiamo il client partendo solo dal contratto.</p>
   <p class="meta"><span class="chip">5G TPSI</span><span>Maven, @WebService, Endpoint, WSDL, wsimport, Fault</span></p>
   <aside class="notes">Obiettivi: creare un progetto Maven con la dipendenza Jakarta XML Web Services (implementazione Eclipse Metro); pubblicare un servizio con @WebService ed Endpoint.publish; leggere il WSDL generato e collegarlo al codice Java; chiamare il servizio con curl e con un client generato da wsimport; gestire i Fault. Durata: 4 ore (due lezioni da 2 ore). Prerequisiti: lezione 6. Software: JDK 21, IntelliJ IDEA Community (Maven incluso) o VS Code con Extension Pack for Java; la prima volta Maven scarica le librerie da Maven Central (repo.maven.apache.org), circa 15 MB: va permesso dalla rete della scuola, oppure le librerie vanno scaricate prima. Tutto il codice di queste slide è stato provato con JDK 21 e jaxws-rt 4.0.3. Piano B se Maven non può scaricare: il docente esegue il progetto sulla LIM da un hotspot e gli studenti fanno i laboratori con curl (che non richiede librerie) verso il PC del docente, oppure ripetono i laboratori 3 e 4 della lezione 6 con il server senza librerie e ispezionano il WSDL pubblico con il browser o SoapUI.</aside>
-</section>
-
-<section class="slide">
-  <div class="head"><p class="kicker">Per cominciare</p><h2>Che rapporto hai con Maven?</h2></div>
-  <div class="poll" data-id="sj-maven">
-    <ol><li>Mai sentito</li><li>So che cos'è, non l'ho mai usato</li><li>L'ho usato in un progetto</li><li>Lo uso spesso</li></ol>
-  </div>
-  <aside class="notes">Serve al docente per calibrare il ritmo. Se la maggioranza risponde A o B, spendere 5 minuti su che cos'è Maven: uno strumento che descrive il progetto in un file pom.xml, scarica da solo le librerie (dipendenze) e i loro requisiti, compila ed esegue i plugin (come wsimport). Il repository centrale si chiama Maven Central. Analogia: è come npm per JavaScript o pip per Python, con in più la gestione della compilazione.</aside>
 </section>
 
 <section class="slide">
@@ -30,7 +22,7 @@
     <div class="card soft"><h3>1 · Servizio</h3><p class="small">Una classe Java con <code>@WebService</code></p></div>
     <div class="card soft"><h3>2 · Pubblica</h3><p class="small"><code>Endpoint.publish</code> su <code>localhost:8080/calc</code></p></div>
     <div class="card fill"><h3>3 · WSDL</h3><p class="small">Generato da solo: <code style="background:rgba(255,255,255,.2)">?wsdl</code></p></div>
-    <div class="card soft"><h3>4 · Client</h3><p class="small"><code>wsimport</code> legge il WSDL e genera lo stub</p></div>
+    <div class="card soft"><h3>4 · Client</h3><p class="small"><code>wsimport</code> legge il WSDL e genera lo stub: classi che fanno sembrare locale il servizio remoto</p></div>
   </div>
   <div class="cols-2">
     <div class="card"><h3>Code-first</h3><p class="small">Scrivo il codice, il framework genera il WSDL. È quello che facciamo per il servizio.</p></div>
@@ -43,7 +35,7 @@
   <div class="head"><p class="kicker">Mettiti alla prova</p><h2>Copi un esempio del 2015 con <code>import javax.jws.WebService;</code> e con JDK 21 non compila. Perché?</h2></div>
   <div class="poll" data-id="sj-javax" data-tipo="quiz" data-risposta="C">
     <ol><li>Bisogna attivare un'opzione del compilatore per SOAP</li><li>Il pacchetto è stato rinominato <code>java.soap</code></li><li>JAX-WS è uscito dal JDK con Java 11: ora è una libreria, Jakarta XML Web Services</li><li>Java 21 non supporta più i web service SOAP</li></ol>
-    <p class="why">JAX-WS faceva parte del JDK da Java 6 a Java 10, nei pacchetti <code>javax.xml.ws</code> e <code>javax.jws</code>. Java 11 lo ha rimosso (JEP 320). Oggi si aggiunge con Maven: si chiama Jakarta XML Web Services, i pacchetti sono <code>jakarta.xml.ws</code> e <code>jakarta.jws</code>, l'implementazione di riferimento è Eclipse Metro.</p>
+    <p class="why">JAX-WS faceva parte del JDK da Java 6 a Java 10, nei pacchetti <code>javax.xml.ws</code> e <code>javax.jws</code>. Java 11 lo ha rimosso (JEP 320, la proposta ufficiale di modifica del JDK, il kit di sviluppo Java). Oggi si aggiunge con Maven: si chiama Jakarta XML Web Services, i pacchetti sono <code>jakarta.xml.ws</code> e <code>jakarta.jws</code>, l'implementazione di riferimento è Eclipse Metro.</p>
   </div>
   <aside class="notes">La D è il tranello per chi pensa che "rimosso dal JDK" voglia dire "non più possibile". Con JEP 320 sono usciti dal JDK anche JAXB e CORBA. Il passaggio da javax a jakarta è dovuto al trasferimento di Java EE dalla Oracle alla Eclipse Foundation (2017-2019), che ha dovuto cambiare il nome dei pacchetti. Conseguenza pratica: negli esempi trovati in rete, se c'è javax.jws bisogna sostituirlo con jakarta.jws e usare la dipendenza della versione 3 o 4.</aside>
 </section>
@@ -52,7 +44,8 @@
   <p class="lab-tag">Al computer <span class="time">· 15 minuti</span></p>
   <h2>Laboratorio 1: il progetto Maven del servizio</h2>
   <div class="cols-2" style="grid-template-columns:minmax(0,1.4fr) minmax(0,1fr)">
-<pre class="code" style="font-size:18px">&lt;<span class="k">project</span> xmlns=<span class="s">"http://maven.apache.org/POM/4.0.0"</span>&gt;
+<pre class="code" style="font-size:18px"><span class="c">&lt;!-- pom.xml: descrive il progetto e le librerie da scaricare --&gt;</span>
+&lt;<span class="k">project</span> xmlns=<span class="s">"http://maven.apache.org/POM/4.0.0"</span>&gt;
   &lt;modelVersion&gt;4.0.0&lt;/modelVersion&gt;
   &lt;groupId&gt;<span class="hl">it.scuola</span>&lt;/groupId&gt;
   &lt;artifactId&gt;<span class="hl">calc-soap</span>&lt;/artifactId&gt;
@@ -138,9 +131,9 @@
       <ol class="steps small">
         <li>Crea <b>Server.java</b> ed eseguilo.</li>
         <li>Apri nel browser <code>http://localhost:8080/calc?wsdl</code></li>
-        <li>Apri anche <code>http://localhost:8080/calc</code> e <code>?xsd=1</code>.</li>
+        <li>Apri anche <code>http://localhost:8080/calc</code> e <code>?xsd=1</code> (lo schema XSD con i tipi dei dati).</li>
       </ol>
-      <div class="check"><b>Controllo:</b> un WSDL con <code>name="CalcolatriceService"</code> e <code>targetNamespace="http://calc.scuola.it/"</code>, operazioni <b>somma</b> e <b>dividi</b>. Senza ?wsdl: una pagina "Web Services" con l'elenco degli endpoint.</div>
+      <div class="check"><b>Controllo:</b> un WSDL con <code>name="CalcolatriceService"</code> e <code>targetNamespace="http://calc.scuola.it/"</code>, operazioni <b>somma</b> e <b>dividi</b>. Senza ?wsdl: una pagina "Web Services" con l'elenco degli endpoint (gli indirizzi dei servizi).</div>
     </div>
   </div>
   <aside class="notes">Endpoint.publish usa il piccolo server HTTP incluso nel JDK (lo stesso HttpServer delle lezioni precedenti): non serve Tomcat. In produzione il servizio si installerebbe in un application server Jakarta EE o in Tomcat con Metro. Il targetNamespace http://calc.scuola.it/ è ricavato dal pacchetto Java it.scuola.calc letto al contrario. Errori tipici: BindException "Address already in use" se la porta 8080 è occupata (chiudere l'altra esecuzione o cambiare porta); ClassNotFoundException su jakarta.xml.ws se Maven non ha caricato le dipendenze. Avviare dall'IDE e non con mvn exec:java: in quel modo, nelle nostre prove, i Fault non vengono serializzati per un problema di caricamento delle classi.</aside>
@@ -148,6 +141,7 @@
 
 <section class="slide">
   <div class="head"><p class="kicker">Puzzle</p><h2>Dal Java al WSDL: chi diventa che cosa?</h2></div>
+  <p class="small muted">Nel WSDL il portType elenca le operazioni, il service dà il nome e l'indirizzo del servizio; <code>xs:int</code> è il tipo intero di XML Schema; il namespace è un nome unico, scritto come URL, che distingue i nomi XML di un servizio.</p>
   <dl class="puzzle-abbina" data-id="sj-mappa">
     <dt>Pacchetto it.scuola.calc</dt><dd>targetNamespace http://calc.scuola.it/</dd>
     <dt>Classe Calcolatrice</dt><dd>portType Calcolatrice</dd>
@@ -167,7 +161,7 @@
 <pre class="code" style="font-size:18px">curl -i -H "Content-Type: text/xml; charset=utf-8"
      --data-binary @somma.xml http://localhost:8080/calc</pre>
       <ol class="steps small">
-        <li>Riusa <b>somma.xml</b> della lezione 6 (o riscrivilo): stessa busta, stesso namespace.</li>
+        <li>Riusa <b>somma.xml</b> della lezione 6 (o riscrivilo): stessa busta (Envelope), stesso namespace; curl la invia via HTTP.</li>
         <li>Crea <b>dividi.xml</b>: operazione <code>c:dividi</code> con a = 20 e b = 0. Invialo.</li>
         <li>Rimanda somma.xml con <code>Content-Type: application/json</code>.</li>
         <li>Rinomina l'operazione in <code>c:moltiplica</code> e invia.</li>
@@ -258,7 +252,7 @@
   <table class="data compact">
     <tr><th>Sintomo</th><th>Causa probabile</th><th>Rimedio</th></tr>
     <tr><td class="mono">BindException: Address already in use</td><td>La porta 8080 è già occupata</td><td>Ferma l'altra esecuzione o cambia porta</td></tr>
-    <tr><td class="mono">package jakarta.jws does not exist</td><td>Dipendenza non caricata</td><td>Load Maven Changes, controlla il pom e il proxy</td></tr>
+    <tr><td class="mono">package jakarta.jws does not exist</td><td>Dipendenza non caricata</td><td>Load Maven Changes, controlla il pom e il proxy (il server che filtra internet a scuola)</td></tr>
     <tr><td class="mono">wsimport: Connection refused</td><td>Servizio spento mentre generi il client</td><td>Avvia Server, poi <b>mvn compile</b></td></tr>
     <tr><td class="mono">415 Unsupported Media Type</td><td>Content-Type sbagliato</td><td><code>text/xml</code> per SOAP 1.1</td></tr>
     <tr><td class="mono">Cannot find dispatch method</td><td>Operazione o namespace sbagliati</td><td>Confronta la busta con il WSDL</td></tr>
@@ -271,9 +265,9 @@
   <div class="head"><p class="kicker">Menti che ci hanno preceduto</p><h2>Meno chiacchiere</h2></div>
   <figure class="citazione">
     <blockquote>Parlare costa poco. Fammi vedere il codice.</blockquote>
-    <figcaption><b>Linus Torvalds</b>, creatore di Linux, in un messaggio alla mailing list del kernel Linux, 25 agosto 2000</figcaption>
+    <figcaption><b>Linus Torvalds</b>, creatore di Linux, in un messaggio alla mailing list (lista di discussione via e-mail) del kernel Linux, 25 agosto 2000</figcaption>
   </figure>
-  <div class="oggi"><p class="oggi-tag">Oggi</p><p>Un agente AI per programmatori può scrivere in pochi secondi il pom, il servizio e il client di oggi. Ma come ha visto il quiz sul parametro mancante, il codice che "funziona" può non fare ciò che il contratto promette. Verificare con chiamate vere, Fault compresi, resta il tuo lavoro: è la parte che l'esame e il mondo del lavoro valutano.</p></div>
+  <div class="oggi"><p class="oggi-tag">Oggi</p><p>Un agente AI per programmatori (un'AI che scrive e prova codice da sola) può scrivere in pochi secondi il pom, il servizio e il client di oggi. Ma come ha visto il quiz sul parametro mancante, il codice che "funziona" può non fare ciò che il contratto promette. Verificare con chiamate vere, Fault compresi, resta il tuo lavoro: è la parte che l'esame e il mondo del lavoro valutano.</p></div>
   <aside class="notes">Originale: "Talk is cheap. Show me the code." (Linus Torvalds, linux-kernel mailing list, 25 agosto 2000, in una discussione tecnica sulla gestione della memoria). Traduzione nostra. Collegamento con la lezione claude-code già vista: gli agenti accelerano, ma la responsabilità della verifica è di chi consegna. Domanda: quale test avresti scritto per accorgerti del problema del parametro mancante? (Una chiamata con una busta incompleta che si aspetta un Fault.)</aside>
 </section>
 
@@ -299,7 +293,7 @@
 <section class="slide">
   <div class="head"><p class="kicker">Oggi</p><h2>Un vecchio servizio SOAP, un nuovo utente: l'AI</h2></div>
   <div class="cols-2 wide-left">
-    <div class="oggi"><p class="oggi-tag">Oggi</p><p>Molte aziende vogliono che i loro assistenti AI usino i sistemi interni, spesso servizi SOAP di anni fa. Una soluzione frequente è scrivere un piccolo <b>server MCP</b> che espone strumenti semplici, per esempio "media dei voti di uno studente", e dietro chiama il servizio SOAP con un client generato da wsimport. Il modello vede JSON-RPC; il servizio continua a vedere buste XML.</p></div>
+    <div class="oggi"><p class="oggi-tag">Oggi</p><p>Molte aziende vogliono che i loro assistenti AI usino i sistemi interni, spesso servizi SOAP di anni fa. Una soluzione frequente è scrivere un piccolo <b>server MCP</b> (Model Context Protocol, lo standard con cui un'AI usa strumenti esterni) che espone strumenti semplici, per esempio "media dei voti di uno studente", e dietro chiama il servizio SOAP con un client generato da wsimport. Il modello vede JSON-RPC (chiamate di funzione scritte in JSON); il servizio continua a vedere buste XML.</p></div>
     <div class="card night"><h3>Il ponte, in tre livelli</h3><ol class="steps small"><li>Agente AI → MCP (JSON-RPC)</li><li>Server MCP in Java → stub wsimport</li><li>Stub → servizio SOAP (XML su HTTP)</li></ol></div>
   </div>
   <aside class="notes">È il pattern "adapter" applicato all'architettura: nessuna modifica al servizio esistente, un nuovo strato che traduce. Temi da discutere: sicurezza (quali operazioni lasciare all'agente? un "aggiungiVoto" va protetto molto più di un "media"), idempotenza (lezione 2: se l'agente riprova, non deve inserire due voti), log e controllo umano. Esistono SDK ufficiali per scrivere server MCP in Java; non è richiesto in questo corso.</aside>
@@ -310,7 +304,7 @@
   <div class="puzzle-completa">
     <p>Il file che descrive un progetto Maven e le sue dipendenze si chiama <span class="blank" data-risposta="pom.xml|pom" style="--w:8ch"></span>.</p>
     <p>L'annotazione che trasforma una classe in un servizio SOAP è <span class="blank" data-risposta="@WebService|WebService" style="--w:11ch"></span>.</p>
-    <p>Il metodo che pubblica il servizio senza un application server è <span class="blank" data-risposta="Endpoint.publish|publish" style="--w:15ch"></span>.</p>
+    <p>Il metodo che pubblica il servizio senza un application server (un server che ospita applicazioni Java, come Tomcat) è <span class="blank" data-risposta="Endpoint.publish|publish" style="--w:15ch"></span>.</p>
     <p>Lo strumento che genera il client dal WSDL si chiama <span class="blank" data-risposta="wsimport"></span>.</p>
     <p>Lato client un Fault arriva come <span class="blank" data-risposta="SOAPFaultException" style="--w:17ch"></span>.</p>
   </div>
