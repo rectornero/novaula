@@ -5,6 +5,15 @@ Every change to the app gets a new version here, newest first, and the same numb
 Versions follow MAJOR.MINOR.PATCH: MAJOR when the way students or the teacher use the app changes,
 MINOR for new features, PATCH for fixes. Each entry names any SQL in `aggiornamenti/` it needs.
 
+## 3.7.4 (4 Dec 2026): novaula.pages.dev becomes the main address
+Nero tested the Cloudflare Pages copy (PR #59) and wants students on it. Cleared by Licensing
+(`management/licensing/notes/2026-12-04-cloudflare-pages.md`). No SQL needed.
+- Privacy notice version 3: Cloudflare is listed among the technical providers (Netlify stays while both sites are live).
+- Phone notifications (`supabase/functions/notifiche`, SITE) and Artache release posts link to https://novaula.pages.dev.
+  The Edge Function is redeployed with this release. Phones that turned notifications on at the Netlify address must
+  turn them on again at the new one.
+- Service worker cache `classe-v46`.
+
 ## 3.7.3 (3 Dec 2026): Nuovo percorso, understandable with no prior knowledge
 Released 3 Dec 2026 together with 3.1.1 to 3.7.1 (first release since 3.3.0), after the Licensing audits. Then the SQL, pasted
 by Nero in this order: `2026-11-11-5f-officine-in-testa.sql`, `2026-12-03e-nuovo-percorso.sql` (supersedes the 12-02, 12-03,

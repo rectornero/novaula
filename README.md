@@ -1,7 +1,7 @@
 # Novaula
 
 Piattaforma di classe: materiali, programma, compiti, verifiche, chat e sportello «Aiuto».
-Sito statico (cartella `sito/`) + Supabase. Ogni push su `main` viene pubblicato su https://novaula.netlify.app.
+Sito statico (cartella `sito/`) + Supabase. Ogni commit `[release]` su `main` viene pubblicato su https://novaula.pages.dev (Cloudflare Pages, indirizzo principale) e su https://novaula.netlify.app.
 
 - `sito/` — il sito pubblicato
 - `setup.sql` — schema iniziale del database
