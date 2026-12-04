@@ -15,7 +15,7 @@ const changelogPath = args.includes("--changelog") ? args[args.indexOf("--change
 const base = (process.env.ARTACHE_URL || "https://artache.netlify.app").replace(/\/+$/, "");
 const token = process.env.ARTACHE_TOKEN || "";
 const project = process.env.ARTACHE_PROJECT || process.env.GITHUB_REPOSITORY || "rectornero/novaula";
-const site = "https://novaula.netlify.app";
+const site = "https://novaula.pages.dev";
 
 // "## 2.6.0 (20 Oct 2026): phone notifications" followed by "- " bullets (continuation lines indented).
 function latestEntry(text) {
