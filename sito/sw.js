@@ -13,6 +13,7 @@ self.addEventListener("activate", function (e) {
 self.addEventListener("fetch", function (e) {
   var req = e.request, url = new URL(req.url);
   if (req.method !== "GET" || url.origin !== location.origin || req.headers.has("range")) return;
+  if (/\.pdf$/i.test(url.pathname)) return; // i libri e gli altri PDF non finiscono mai nella cache
   var shellPaths = SHELL.map(function (p) { return new URL(p, self.registration.scope).pathname; });
   if (req.mode !== "navigate" && shellPaths.indexOf(url.pathname) < 0) return;
   e.respondWith(fetch(req).then(function (res) {

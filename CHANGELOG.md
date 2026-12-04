@@ -5,6 +5,19 @@ Every change to the app gets a new version here, newest first, and the same numb
 Versions follow MAJOR.MINOR.PATCH: MAJOR when the way students or the teacher use the app changes,
 MINOR for new features, PATCH for fixes. Each entry names any SQL in `aggiornamenti/` it needs.
 
+## 3.8.0 (4 Dec 2026): the class books, by Artache
+Nero asked for one book per class, in PDF: the slides' content, extended and easier to study, with the exercise book
+and the solutions at the end. No SQL needed.
+- `sito/contenuti/libri/`: «Progetti, imprese, persone» (5F, 42 chapters), «Servizi, reti, sicurezza» (5G, 38),
+  «Il web, i dati, il sistema» (3E, 36) and «Pensare, calcolare, programmare» (1D and 1E, 35), version 1.1.
+  Each chapter follows its deck in the Nuovo percorso order and adds the reasoning from the teacher notes, worked
+  examples, a summary and review questions. About half of each book is exercises and solutions.
+- Programma tab: a «Il libro della classe» line with a «Scarica il PDF» link, for every class.
+- The service worker never caches PDFs, so the 21-25 MB books don't fill students' phones.
+- Licensing cleared v1.1 (`management/licensing/audits/2026-12-04-libri-v1.0.md`): photo credits page at the end of each
+  book, fallback fonts listed in the colophon. New `books` row in `strumenti/audit-licenze.mjs`.
+- The books are built outside the repo (sources in `storywriting/libri/sorgenti/` in the project files).
+
 ## 3.7.5 (3 Dec 2026): new 5G lesson «Crittografia, oggi e domani»; classic decks explain every term; no "alza la mano"
 New `aggiornamenti/2026-12-03f-nuovo-percorso.sql` (supersedes 12-03e: all 137 decks; same rules: backup first, additive, idempotent).
 (Was 3.7.2, then 3.7.4; renumbered after 3.7.1, 3.7.3 and 3.7.4 shipped first.)
