@@ -5,6 +5,18 @@ Every change to the app gets a new version here, newest first, and the same numb
 Versions follow MAJOR.MINOR.PATCH: MAJOR when the way students or the teacher use the app changes,
 MINOR for new features, PATCH for fixes. Each entry names any SQL in `aggiornamenti/` it needs.
 
+## 3.8.2 (4 Dec 2026): more book chapters reworked, lighter files
+Second content-quality pass on the class books, weakest first. No SQL needed.
+- 17 more chapters rewritten (5F ch. 11, 13, 14, 28, 37; 5G ch. 9, 21, 26, 27, 29, 36; 3E ch. 17, 19, 23, 26, 28;
+  1D/1E ch. 34), each with a running case, worked examples, definition boxes, common mistakes and new exercises.
+  Books: 5F, 3E and 1D/1E version 1.3, 5G version 1.4.
+- The PDFs are compacted losslessly after the build: 12.6-15.9 MiB instead of 20-25 MiB, far from Cloudflare's 25 MiB
+  per-file limit, and faster to download on phones.
+- 5G had printed at 90% size since the first edition (two long codes made the page wider than A4); its text is now the
+  same size as the other books. 5G invented domains moved to .example (Licensing).
+- Licensing cleared 5F/3E/1D-1E v1.3 and asked for the 5G domain change now in v1.4.
+- Novità note for 3.8.2.
+
 ## 3.8.1 (4 Dec 2026): stronger book chapters
 Nero asked to iterate on content quality, weakest first. The class books move to version 1.2. No SQL needed.
 - The 16 weakest chapters (mostly the ones built from classic decks) are rewritten: 3E ch. 1-5, 5F ch. 1-4 and 41,
