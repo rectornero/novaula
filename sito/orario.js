@@ -144,6 +144,10 @@
       return out;
     }
     function ofDay(d) { return rows.filter(function (r) { return r.weekday === d; }).sort(function (a, b) { return mins(a.starts) - mins(b.starts); }); }
+    // Modalità LIM: testo grande e pagina larga, ricordata su questo dispositivo
+    function big() { try { return localStorage.getItem("novaula-tt-lim") === "1"; } catch (e) { return false; } }
+    function setBig(on) { try { localStorage.setItem("novaula-tt-lim", on ? "1" : "0"); } catch (e) { /* va bene anche senza */ } document.body.classList.toggle("tt-lim", on); }
+    document.body.classList.toggle("tt-lim", big());
     function nowT() { var n = new Date(); return n.getHours() * 60 + n.getMinutes() + n.getSeconds() / 60; }
 
     function pick(d, focus) {
@@ -212,7 +216,9 @@
         h("button", { class: "tt-arrow", type: "button", "aria-label": "Giorno precedente", text: "‹", onclick: step(-1) }),
         h("label", { class: "tt-pick" }, h("span", { text: "Giorno" }), sel),
         h("button", { class: "tt-arrow", type: "button", "aria-label": "Giorno seguente", text: "›", onclick: step(1) }),
-        day !== wd && list.indexOf(wd) >= 0 && h("button", { class: "btn tt-today", type: "button", text: "Oggi", onclick: function () { pick(wd); } })));
+        day !== wd && list.indexOf(wd) >= 0 && h("button", { class: "btn tt-today", type: "button", text: "Oggi", onclick: function () { pick(wd); } }),
+        h("button", { class: "btn tt-big-btn", type: "button", "aria-pressed": String(big()), title: "Testo grande, per la LIM",
+          text: big() ? "🖥️ Normale" : "🖥️ LIM", onclick: function () { setBig(!big()); renderHead(); } })));
     }
 
     function renderDay() {
@@ -298,7 +304,7 @@
       timer = setInterval(function () { if (document.visibilityState === "visible") render(); }, 30000);
       document.addEventListener("keydown", onKey);
     });
-    return function () { stopped = true; clearInterval(timer); document.removeEventListener("keydown", onKey); };
+    return function () { stopped = true; clearInterval(timer); document.removeEventListener("keydown", onKey); document.body.classList.remove("tt-lim"); };
   };
 
   window.NovaulaOrarioRoute = route; // per prove dalla console
@@ -406,8 +412,8 @@
             h("b", { text: ci.code }),
             h("span", { class: "r", text: (parseRoom(r.room) || {}).code || r.room || "" })));
       })) : null;
-      root.replaceChildren(h("div", { class: "now-grid" }, parts), strip,
-        h("a", { class: "now-all", href: "#/docente/orario", text: "📅 Orario completo della settimana →" }));
+      root.replaceChildren.apply(root, [h("div", { class: "now-grid" }, parts), strip,
+        h("a", { class: "now-all", href: "#/docente/orario", text: "📅 Orario completo della settimana →" })].filter(Boolean));
     }
 
     load(x.sb).then(function (r) {

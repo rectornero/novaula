@@ -5,6 +5,22 @@ Every change to the app gets a new version here, newest first, and the same numb
 Versions follow MAJOR.MINOR.PATCH: MAJOR when the way students or the teacher use the app changes,
 MINOR for new features, PATCH for fixes. Each entry names any SQL in `aggiornamenti/` it needs.
 
+## 3.9.0 (5 Dec 2026): declutter, and Orario one tap away
+Nero asked to retire the scheduling features that got in the way and to make the timetable easier to reach.
+Nothing is deleted from the database (no SQL needed); the old tables simply stop being shown.
+- Orario: a blue "📅 Orario" button in the top bar on every page (teacher only), the short address `#/orario`,
+  and a home-screen shortcut (long-press the installed app icon). New "🖥️ LIM" toggle on the Orario page for a wide,
+  big-type view, remembered per device. Fixed a stray "null" printed under the live lesson card.
+- Retired the teacher's "La tua giornata" checklist (home and Agenda page). Agenda keeps the calendar, colloqui,
+  student suggestions and Classroom links.
+- Retired the Compiti tab and the automatic homework schedule (sheets released two weeks after a topic was marked
+  done). Old `#/c/<id>/compiti` links open Programma. The `assignments` table is untouched.
+- Test dates: the "Verifiche della settimana" boxes, the students' countdowns and revision plan, and the date
+  proposals in Piano valutazioni are gone. That page is now "Stampa verifiche" (copies without names, email to the
+  cartoleria). Students see a test's date only once it is done; the teacher still sets dates in the Verifiche tab.
+- Retired the weekly "Riepilogo" box (`riepilogo.js/.css` removed; the weekly summary was cancelled on 2026-11-29).
+- Service worker cache classe-v51.
+
 ## 3.8.3 (5 Dec 2026): the next tier of book chapters
 Third content-quality pass on the class books (chapters that had 3 worked examples). No SQL needed.
 - 13 chapters rewritten: 5F ch. 9, 17, 24, 27 (Officine, still workshop-shaped), 18, 34; 5G ch. 12-14 (SOAP, REST and

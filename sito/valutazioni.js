@@ -147,7 +147,8 @@
   async function page(root, x) {
     var h = x.h;
     root.appendChild(h("a", { class: "back", href: "#/docente", text: "← Area docente" }));
-    root.appendChild(h("h1", { text: "Piano valutazioni" }));
+    root.appendChild(h("h1", { text: "Stampa verifiche" }));
+    root.appendChild(h("p", { class: "muted", text: "Copie tutte uguali, senza nomi, e l'email alla cartoleria. Le date delle verifiche le decidi tu nella scheda Verifiche di ogni classe." }));
     if (!x.sb) { root.appendChild(x.notice("err", "Il piano funziona solo con il database collegato.")); return; }
     var classes = x.classes || [];
     if (!classes.length) { root.appendChild(h("p", { class: "empty", text: "Nessuna classe." })); return; }
@@ -161,22 +162,16 @@
     var ctx = { x: x, h: h, reload: reload, D: function () { return D; } };
 
     function render() {
-      var T = D.term, c = x.findClass(state.cid), cp = classPlan(D, state.cid);
-      var weeks = T ? Math.max(0, Math.ceil(diffDays(D.today, T.to) / 7)) : 0;
+      var c = x.findClass(state.cid), cp = classPlan(D, state.cid);
       body.textContent = "";
-      body.appendChild(h("p", { class: "vl-term" },
-        T ? h("b", { text: T.name }) : h("b", { text: "Nessun periodo in corso" }),
-        T ? " · fino al " + dmy(T.to) + " · " + (weeks === 1 ? "ultima settimana" : "mancano " + weeks + " settimane") : "",
-        h("span", { class: "muted", text: " · almeno " + D.plan.min_verifica + (D.plan.min_verifica === 1 ? " verifica scritta" : " verifiche scritte") + " per periodo · i voti vanno sul registro elettronico" })));
       body.appendChild(h("nav", { class: "vl-classes", "aria-label": "Classe" }, classes.map(function (k) {
-        var n = classPlan(D, k.id).todo.length;
+        var n = 0; // 3.9.0: niente più proposte di date, solo stampa
         return h("button", { type: "button", class: "vl-cls", style: "--cc:" + x.classColor(k), "aria-pressed": k.id === state.cid ? "true" : "false",
           onclick: function () { state.cid = k.id; pref({ cid: k.id }); render(); } },
           h("span", { text: k.name.split(" ")[0] }), n ? h("span", { class: "vl-dot", text: String(n) }) : null);
       })));
       var wrap = h("div", { class: "vl-body", style: "--cc:" + x.classColor(c) });
       body.appendChild(wrap);
-      wrap.appendChild(todoCard(ctx, c, cp));
       wrap.appendChild(testsCard(ctx, c, cp));
       wrap.appendChild(settingsCard(ctx));
     }
@@ -257,7 +252,7 @@
   function testsCard(ctx, c, cp) {
     var h = ctx.h, x = ctx.x, D = ctx.D(), card = section(h, "Verifiche", cp.termTests.length + " nel periodo");
     var list = cp.tests.filter(function (t) { return !t.test_date || t.test_date >= schoolYear(D.today) + "-09-01"; });
-    if (!list.length) { card.appendChild(h("p", { class: "small muted", text: "Nessuna verifica per questa classe. Le proposte compaiono in «Da fare»." })); return card; }
+    if (!list.length) { card.appendChild(h("p", { class: "small muted", text: "Nessuna verifica per questa classe." })); return card; }
     var lessonSet = {};
     lessonDays(cp.slots, schoolYear(D.today) + "-09-01", (schoolYear(D.today) + 1) + "-06-30").forEach(function (l) { lessonSet[l.date] = true; });
     list.forEach(function (t) {

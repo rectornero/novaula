@@ -1,10 +1,10 @@
-/* Piattaforma di classe: materiali, compiti con consegna e chat per classe.
+/* Piattaforma di classe: lezioni, materiali, verifiche e chat per classe.
    Gli studenti non hanno account; il docente accede con email e password. */
 (function () {
   "use strict";
 
   // Versione dell'app: ogni modifica la aumenta e la descrive in CHANGELOG.md
-  var VERSION = "3.8.3";
+  var VERSION = "3.9.0";
   var CFG = window.PIATTAFORMA_CONFIG || {};
   var DEMO = !CFG.SUPABASE_URL || !CFG.SUPABASE_ANON_KEY;
   var app = document.getElementById("app");
@@ -355,15 +355,13 @@
   function homePage() {
     setPage("");
     nowBoard();
-    if (api.isTeacher() && api.client && window.NovaulaAgenda) window.NovaulaAgenda.today(app, agCtx());
     if (api.isTeacher() && api.client && window.NovaulaRiunioni) window.NovaulaRiunioni.strip(app, rnCtx());
-    if (api.isTeacher() && api.client && window.NovaulaValutazioni) window.NovaulaValutazioni.week(app, vlCtx());
     var today = new Date().toLocaleDateString("it-IT", { weekday: "long", day: "numeric", month: "long" });
     var last = store("last-class");
     app.appendChild(h("section", { class: "hello" },
       h("p", { class: "eyebrow", text: today }),
       h("h1", null, "Ciao! ", h("span", { class: "mark", text: "Scegli la tua classe" })),
-      h("p", { class: "lede", text: "Materiali delle lezioni, compiti, verifiche e la chat della classe. Senza account e senza dati personali, da telefono o PC." })
+      h("p", { class: "lede", text: "Lezioni, libro della classe, verifiche e la chat della classe. Senza account e senza dati personali, da telefono o PC." })
     ));
     var grid = h("div", { class: "classes" }, classes.map(function (c) {
       var p = classParts(c);
@@ -384,7 +382,7 @@
     var c = findClass(id);
     if (!c) return homePage();
     tab = (tab || "").split("?")[0];
-    tab = ["programma", "materiali", "compiti", "verifiche", "chat", "domande", "aiuto"].indexOf(tab) >= 0 ? tab : "programma";
+    tab = ["programma", "materiali", "verifiche", "chat", "domande", "aiuto"].indexOf(tab) >= 0 ? tab : "programma";
     setPage(c.name);
     store("last-class", id);
     var p = classParts(c);
@@ -399,17 +397,15 @@
       app.appendChild(av.el);
       stopAvvisi = av.stop;
     }
-    app.appendChild(h("nav", { class: "tabs", style: "--cc:" + classColor(c), "aria-label": "Sezioni" }, [["programma", "Programma"], ["materiali", "Materiali"], ["compiti", "Compiti"], ["verifiche", "Verifiche"], ["aiuto", "Aiuto"], ["chat", "Chat"]].map(function (t) {
+    app.appendChild(h("nav", { class: "tabs", style: "--cc:" + classColor(c), "aria-label": "Sezioni" }, [["programma", "Programma"], ["materiali", "Materiali"], ["verifiche", "Verifiche"], ["aiuto", "Aiuto"], ["chat", "Chat"]].map(function (t) {
       return h("a", { href: "#/c/" + id + "/" + t[0], "aria-current": t[0] === tab || (tab === "domande" && t[0] === "chat") ? "page" : null }, icon(t[0]), h("span", { text: t[1] }));
     })));
-    // «La tua settimana» in cima al programma: prossima lezione, verifiche, consegne, piano di ripasso
-    if (tab === "programma" && window.NovaulaAgenda) window.NovaulaAgenda.student(app, Object.assign(agCtx(), { teacher: api.isTeacher(),
-      tests: api.tests, assignments: api.assignments, topics: api.topics, materials: api.materials, openHref: openHref }), c);
+    // «La tua settimana» in cima al programma: prossima lezione, date della scuola, Classroom e suggerimenti
+    if (tab === "programma" && window.NovaulaAgenda) window.NovaulaAgenda.student(app, Object.assign(agCtx(), { teacher: api.isTeacher() }), c);
     var box = h("section", { class: "list" });
     app.appendChild(box);
     if (tab === "materiali") materialsTab(c, box);
     else if (tab === "programma") programTab(c, box);
-    else if (tab === "compiti") assignmentsTab(c, box);
     else if (tab === "verifiche") testsTab(c, box);
     else if (tab === "domande") questionsTab(c, box);
     else if (tab === "aiuto" && window.NovaulaHelpdesk) stopChat = window.NovaulaHelpdesk(c, box, { h: h, api: api, store: store, toast: toast, errText: errText, notice: notice, confirmBtn: confirmBtn, fmtTime: fmtTime, hue: hue, initials: initials, cc: classColor(c) });
@@ -553,7 +549,6 @@
             h("button", { class: "btn link", type: "button", text: t.done === false ? "Segna come svolto" : "Segna da svolgere", onclick: async function () {
               try {
                 await api.updateTopic(t.id, { done: t.done === false });
-                if (t.done === false) await api.releaseAssignments(t.id, isoDays(14));
                 route();
               } catch (e) { toast(errText(e)); }
             } }),
@@ -651,70 +646,6 @@
     return h("details", { class: "teacher" }, h("summary", { text: "Docente: aggiungi un argomento" }), form);
   }
 
-  /* Compiti */
-  async function assignmentsTab(c, box) {
-    box.appendChild(h("p", { class: "empty", text: "Caricamento…" }));
-    var items;
-    try { items = await api.assignments(c.id); } catch (e) { box.textContent = ""; box.appendChild(notice("err", errText(e))); return; }
-    box.textContent = "";
-    if (api.isTeacher()) { box.appendChild(addAssignmentForm(c)); box.appendChild(handInNote(c)); }
-    // In attesa = collegati a un argomento non ancora svolto (li vede solo il docente)
-    var waiting = api.isTeacher() ? items.filter(function (a) { return a.topic_id && !a.due_date; }) : [];
-    // Righe tecniche delle vecchie consegne (slide, scansioni): non si mostrano più
-    items = items.filter(function (a) { return waiting.indexOf(a) < 0 && !a.deck && !a.test_id; });
-    var todayIso = isoDays(0);
-    items.sort(function (a, b) {
-      var la = a.due_date && a.due_date < todayIso, lb = b.due_date && b.due_date < todayIso;
-      if (la !== lb) return la ? 1 : -1;
-      if (!a.due_date || !b.due_date) return a.due_date ? -1 : b.due_date ? 1 : (a.created_at < b.created_at ? 1 : -1);
-      return la ? (a.due_date < b.due_date ? 1 : -1) : (a.due_date < b.due_date ? -1 : 1);
-    });
-    if (!items.length) box.appendChild(h("p", { class: "empty", text: "Nessun compito assegnato al momento." }));
-    items.forEach(function (a) {
-      var left = a.due_date ? daysLeft(a.due_date) : null;
-      var status = left === null ? "" : left < 0 ? "Scaduto" : left === 0 ? "Scade oggi" : left === 1 ? "Scade domani" : "Mancano " + left + " giorni";
-      var dd = a.due_date ? new Date(a.due_date + "T12:00:00") : null;
-      var card = h("article", { class: "card assignment" + (left !== null && left < 0 ? " is-late" : left !== null && left <= 1 ? " is-soon" : "") },
-        h("div", { class: "assign-head" },
-          dd && h("div", { class: "cal", "aria-hidden": "true" },
-            h("span", { class: "cal-m", text: dd.toLocaleDateString("it-IT", { month: "short" }).replace(".", "") }),
-            h("span", { class: "cal-d", text: String(dd.getDate()) })),
-          h("div", { class: "assign-title" },
-            h("h2", { text: a.title }),
-            a.due_date && h("p", { class: "due", text: "Consegna entro il " + fmtDate(a.due_date) + " · " + status }),
-            (a.group_work || (a.kind && a.kind !== "compito")) && h("div", { class: "row" },
-              a.kind && a.kind !== "compito" && h("span", { class: "badge", text: KINDS[a.kind] || a.kind }),
-              a.group_work && h("span", { class: "badge", text: "Lavoro di gruppo" })))
-        ),
-        a.description && h("p", { class: "desc", text: a.description }),
-        a.pdf_url && h("div", { class: "row actions" },
-          h("a", { class: "btn", href: openHref(a.pdf_url, c.id, "compiti", { url: a.pdf_url, title: a.title }), target: "_blank", rel: "noopener", text: "Apri la scheda (PDF)" }),
-          h("a", { class: "btn link", href: a.pdf_url, download: a.pdf_url.split("/").pop(), text: "Scarica" }))
-      );
-      if (api.isTeacher() && window.NovaulaAgenda) card.appendChild(h("div", { class: "row" }, window.NovaulaAgenda.share(agCtx(), shareUrl(c, "compiti"), a.title,
-        (a.due_date ? "Consegna entro il " + fmtDate(a.due_date) + " su Classroom. " : "") + (a.description || ""))));
-      var hi = handIn(c); if (hi) card.appendChild(hi);
-      if (api.isTeacher()) card.appendChild(teacherActions(a));
-      box.appendChild(card);
-    });
-    if (waiting.length) {
-      var wl = h("div", { class: "stack" });
-      waiting.forEach(function (a) {
-        wl.appendChild(h("div", { class: "card waiting" },
-          h("h3", { text: a.title }),
-          h("p", { class: "muted small", text: "Compare agli studenti quando segni come svolto l'argomento collegato, con scadenza a due settimane." + (a.planned_due ? " Data prevista: " + fmtDate(a.planned_due) + "." : "") }),
-          a.pdf_url && h("a", { class: "btn link", href: openHref(a.pdf_url, c.id, "compiti", { url: a.pdf_url, title: a.title }), target: "_blank", rel: "noopener", text: "Vedi la scheda (PDF)" }),
-          h("div", { class: "row" },
-            h("button", { class: "btn", type: "button", text: "Pubblica ora", onclick: async function () {
-              try { await api.releaseAssignments(a.topic_id, isoDays(14)); route(); } catch (e) { toast(errText(e)); }
-            } }),
-            confirmBtn("Elimina", "btn link danger", async function () { await api.deleteAssignment(a); route(); }))
-        ));
-      });
-      box.appendChild(h("details", { class: "teacher" }, h("summary", { text: "Docente: compiti in attesa (" + waiting.length + ")" }), wl));
-    }
-  }
-
   /* Verifiche */
   async function testsTab(c, box) {
     box.appendChild(h("p", { class: "empty", text: "Caricamento…" }));
@@ -726,11 +657,12 @@
     box.textContent = "";
     var teacher = api.isTeacher();
     var fileOf = {}; files.forEach(function (f) { fileOf[f.test_id] = f; });
-    if (!tests.length) { box.appendChild(h("p", { class: "empty", text: "Nessuna verifica in programma." })); return; }
+    if (!tests.length) { box.appendChild(h("p", { class: "empty", text: "Nessuna verifica per ora." })); return; }
     box.appendChild(h("p", { class: "program-intro" }, h("b", { text: "Verifiche scritte in classe" }),
       h("span", { class: "muted", text: " Studia con la simulazione: testo e soluzioni della verifica compaiono qui dopo la prova." })));
     tests.forEach(function (t) {
-      var f = fileOf[t.id], dd = t.test_date ? new Date(t.test_date + "T12:00:00") : null;
+      // 3.9.0: le date proposte in automatico non si mostrano agli studenti; si vede la data solo a verifica svolta
+      var f = fileOf[t.id], showDate = t.test_date && (teacher || t.done), dd = showDate ? new Date(t.test_date + "T12:00:00") : null;
       var pdf = function (url, label, cls) { return url && h("a", { class: "btn " + (cls || ""), href: openHref(url, c.id, "verifiche", { url: url, title: t.title + " · " + label }), target: "_blank", rel: "noopener", text: label }); };
       var card = h("article", { class: "card assignment test" + (t.done ? " is-done" : "") },
         h("div", { class: "assign-head" },
@@ -739,7 +671,7 @@
             h("span", { class: "cal-d", text: String(dd.getDate()) })),
           h("div", { class: "assign-title" },
             h("h2", { text: t.title }),
-            h("p", { class: "due", text: (t.done ? "Svolta" : "In programma") + (t.test_date ? " · " + fmtDate(t.test_date) : " · data da definire") }))),
+            h("p", { class: "due", text: (t.done ? "Svolta" : "Da svolgere") + (showDate ? " · " + fmtDate(t.test_date) : "") }))),
         t.description && h("p", { class: "desc", text: t.description }),
         h("div", { class: "row actions" },
           pdf(t.practice_url, "Simulazione (PDF)", "primary"),
@@ -804,45 +736,6 @@
     list.forEach(function (q) { box.appendChild(questionCard(q, c.id, titles, teacher)); });
   }
 
-  var KINDS = { compito: "Compito a casa", classe: "Lavoro in classe", progetto: "Progetto", verifica: "Verifica" };
-  function addAssignmentForm(c) {
-    var msg = h("div");
-    var form = h("form", { class: "stack" },
-      h("label", null, "Titolo", h("input", { type: "text", name: "title", required: true, maxlength: 200 })),
-      h("label", null, "Consegna", h("textarea", { name: "description", maxlength: 4000, placeholder: "Cosa devono fare gli studenti" })),
-      h("label", null, "Tipo di lavoro", h("select", { name: "kind" }, Object.keys(KINDS).map(function (k) { return h("option", { value: k, text: KINDS[k] }); }))),
-      h("label", { class: "check-row" }, h("input", { type: "checkbox", name: "group" }), h("span", { text: "Lavoro di gruppo: si consegna una volta per tutto il gruppo" })),
-      h("label", null, "Scadenza (facoltativa)", h("input", { type: "date", name: "due" })),
-      h("button", { class: "btn primary", type: "submit", text: "Assegna il compito" }),
-      msg
-    );
-    form.addEventListener("submit", async function (e) {
-      e.preventDefault();
-      var f = form.elements;
-      form.querySelector("button").disabled = true;
-      try {
-        var row = { class_id: c.id, title: f.title.value.trim(), description: f.description.value.trim() || null, due_date: f.due.value || null };
-        if (!DEMO) { row.kind = f.kind.value; row.group_work = f.group.checked; }
-        await api.addAssignment(row);
-        route();
-      } catch (err) { msg.replaceChildren(notice("err", errText(err))); form.querySelector("button").disabled = false; }
-    });
-    return h("details", { class: "teacher" }, h("summary", { text: "Docente: assegna un compito" }), form);
-  }
-
-  // Le consegne non passano da Novaula (niente dati personali): si consegna su Google Classroom
-  function handIn(c) {
-    if (c.classroom_url) return h("div", { class: "row hand-in" },
-      h("a", { class: "btn primary", href: c.classroom_url, target: "_blank", rel: "noopener", text: "Consegna su Classroom ↗" }));
-    // senza link il docente vede una sola nota in cima alla scheda (handInNote)
-    return api.isTeacher() ? null : h("p", { class: "muted small hand-in", text: "Consegna il compito su Google Classroom, come indica il prof." });
-  }
-  function handInNote(c) {
-    return h("p", { class: "notice hand-in-note", text: c.classroom_url
-      ? "Gli studenti consegnano su Google Classroom: ogni compito ha il pulsante «Consegna su Classroom»."
-      : "Gli studenti consegnano su Google Classroom. Aggiungi il link del corso in 🗓️ Agenda e calendario: su ogni compito comparirà il pulsante «Consegna su Classroom»." });
-  }
-
   // Aiuti per avvisi.js
   function avCtx() {
     return { h: h, sb: api.client, teacher: api.isTeacher(), toast: toast, errText: errText, notice: notice, confirmBtn: confirmBtn, findClass: findClass, classes: classes };
@@ -860,9 +753,6 @@
     return { h: h, sb: api.client, toast: toast, errText: errText, notice: notice, confirmBtn: confirmBtn, findClass: findClass, classColor: classColor, classes: classes, route: route };
   }
   function shareUrl(c, tab) { return location.origin + location.pathname + "#/c/" + c.id + "/" + tab; }
-  function teacherActions(a) {
-    return h("div", { class: "row" }, confirmBtn("Elimina compito", "btn link danger", async function () { await api.deleteAssignment(a); route(); }));
-  }
 
   /* Chat */
   async function chatTab(c, box) {
@@ -957,7 +847,7 @@
   /* Area docente */
   function teacherPage() {
     if (api.isTeacher() && /^#\/docente\/valutazioni/.test(location.hash) && window.NovaulaValutazioni) {
-      setPage("Piano valutazioni");
+      setPage("Stampa verifiche");
       window.NovaulaValutazioni.page(app, vlCtx());
       return;
     }
@@ -983,23 +873,21 @@
       api.cleanup();
       nowBoard();
       app.appendChild(h("div", { class: "card" },
-        h("p", { text: "Hai effettuato l'accesso come docente. Nelle pagine delle classi trovi i pannelli gialli per pubblicare materiali, assegnare compiti e moderare la chat. Consegne, voti e assenze restano su Google Classroom e sul registro elettronico: Novaula non conserva dati personali degli studenti." }),
+        h("p", { text: "Hai effettuato l'accesso come docente. Nelle pagine delle classi trovi i pannelli gialli per pubblicare materiali e moderare la chat. Consegne, voti e assenze restano su Google Classroom e sul registro elettronico: Novaula non conserva dati personali degli studenti." }),
         h("div", { class: "row" },
           h("a", { class: "btn primary", href: "#/", text: "Vai alle classi" }),
           window.NovaulaAgenda && api.client ? h("a", { class: "btn", href: "#/docente/agenda", text: "🗓️ Agenda e calendario" }) : null,
           window.NovaulaOrarioPage ? h("a", { class: "btn", href: "#/docente/orario", text: "📅 Orario completo" }) : null,
           window.NovaulaRiunioni && api.client ? h("a", { class: "btn", href: "#/docente/riunioni", text: "🎥 Riunioni" }) : null,
-          window.NovaulaValutazioni && api.client ? h("a", { class: "btn", href: "#/docente/valutazioni", text: "📝 Piano valutazioni" }) : null,
+          window.NovaulaValutazioni && api.client ? h("a", { class: "btn", href: "#/docente/valutazioni", text: "🖨️ Stampa verifiche" }) : null,
           h("button", { class: "btn", type: "button", text: "Esci", onclick: async function () { await api.signOut(); route(); } })
         )
       ));
       if (window.NovaulaNotifiche && api.client) app.appendChild(h("div", { class: "card" }, window.NovaulaNotifiche.panel({ h: h, sb: api.client, toast: toast, errText: errText, owner: "docente", subscribe: async function (ep, p256dh, auth) {
         var r = await api.client.rpc("teacher_push_subscribe", { p_endpoint: ep, p_p256dh: p256dh, p_auth: auth }); if (r.error) throw r.error;
       } })));
-      if (window.NovaulaValutazioni && api.client) window.NovaulaValutazioni.week(app, vlCtx());
       if (window.NovaulaRiunioni && api.client) window.NovaulaRiunioni.board(app, rnCtx());
       if (window.NovaulaAvvisi && api.client) window.NovaulaAvvisi.board(app, avCtx());
-      if (window.NovaulaRiepilogo && api.client) window.NovaulaRiepilogo.board(app, { h: h, sb: api.client, findClass: findClass, notice: notice, errText: errText });
       app.appendChild(versionLine());
       var qbox = h("section", { class: "list" }, h("p", { class: "empty", text: "Caricamento delle domande…" }));
       app.appendChild(h("h2", { text: "Domande senza risposta" }));
@@ -1049,11 +937,15 @@
   /* ---------- Avvio ---------- */
   function route() {
     var parts = (location.hash || "#/").slice(2).split("/");
+    if (parts[0] === "orario") { location.replace("#/docente/orario" + (parts[1] ? "/" + parts[1] : "")); return; }
     if (parts[0] === "c") classPage(parts[1], parts[2]);
     else if (parts[0] === "docente") teacherPage();
     else if (parts[0] === "novita") novitaPage();
     else homePage();
     document.getElementById("teacherLink").textContent = api.isTeacher() ? "Docente ✓" : "Area docente";
+    // Orario a un tocco da ogni pagina (solo docente: l'orario è riservato)
+    var ol = document.getElementById("orarioLink");
+    if (ol) { ol.hidden = !(api.isTeacher() && window.NovaulaOrarioPage); ol.setAttribute("aria-current", /^#\/docente\/orario/.test(location.hash) ? "page" : "false"); }
     // sveglia delle riunioni: suona in qualunque pagina finché Novaula è aperto
     if (api.isTeacher() && api.client && window.NovaulaRiunioni) window.NovaulaRiunioni.alarm(rnCtx());
     window.scrollTo(0, 0);

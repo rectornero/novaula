@@ -8,6 +8,10 @@
 
   // Dalla più nuova. nome e motto solo per le versioni che hanno un nome.
   var NOVITA = [
+    { v: "3.9.0", data: "5 dicembre 2026", punti: [
+        "Novaula è più semplice: la scheda «Compiti» non c'è più (gli esercizi sono nel libro della classe e si consegna su Classroom), e «La tua settimana» mostra solo la prossima lezione, le date della scuola e il pulsante di Classroom.",
+        "Nella scheda «Verifiche» trovate simulazioni, testi e soluzioni; la data compare quando la verifica è svolta."
+      ] },
     { v: "3.8.3", data: "5 dicembre 2026", punti: [
         "Altri 13 capitoli dei libri riscritti, tra cui le Officine della 5F (sempre con la stessa squadra e la stessa startup) e i capitoli della 5G su SOAP e REST, che ora costruiscono passo passo un unico servizio per la biblioteca della scuola."
       ] },
