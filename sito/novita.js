@@ -8,6 +8,9 @@
 
   // Dalla più nuova. nome e motto solo per le versioni che hanno un nome.
   var NOVITA = [
+    { v: "3.8.3", data: "5 dicembre 2026", punti: [
+        "Altri 13 capitoli dei libri riscritti, tra cui le Officine della 5F (sempre con la stessa squadra e la stessa startup) e i capitoli della 5G su SOAP e REST, che ora costruiscono passo passo un unico servizio per la biblioteca della scuola."
+      ] },
     { v: "3.8.2", data: "4 dicembre 2026", punti: [
         "Altri 17 capitoli dei libri di classe sono riscritti con esempi svolti, definizioni ed errori comuni. I PDF ora pesano circa un terzo in meno e si scaricano prima anche dal telefono; nel libro della 5G il testo è più grande e si legge meglio."
       ] },

@@ -5,6 +5,13 @@ Every change to the app gets a new version here, newest first, and the same numb
 Versions follow MAJOR.MINOR.PATCH: MAJOR when the way students or the teacher use the app changes,
 MINOR for new features, PATCH for fixes. Each entry names any SQL in `aggiornamenti/` it needs.
 
+## 3.8.3 (5 Dec 2026): the next tier of book chapters
+Third content-quality pass on the class books (chapters that had 3 worked examples). No SQL needed.
+- 13 chapters rewritten: 5F ch. 9, 17, 24, 27 (Officine, still workshop-shaped), 18, 34; 5G ch. 12-14 (SOAP, REST and
+  REST client now follow one school-library service) and 28; 3E ch. 16 and 35; 1D/1E ch. 2.
+- The 5F Officine now follow the same MerendaGo team and prices in every chapter (ch. 21 aligned).
+- Books: 5F, 3E and 1D/1E version 1.4, 5G version 1.5 (12.6-16.3 MiB). Licensing cleared them.
+
 ## 3.8.2 (4 Dec 2026): more book chapters reworked, lighter files
 Second content-quality pass on the class books, weakest first. No SQL needed.
 - 17 more chapters rewritten (5F ch. 11, 13, 14, 28, 37; 5G ch. 9, 21, 26, 27, 29, 36; 3E ch. 17, 19, 23, 26, 28;
