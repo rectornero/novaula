@@ -1049,11 +1049,15 @@
   /* ---------- Avvio ---------- */
   function route() {
     var parts = (location.hash || "#/").slice(2).split("/");
+    if (parts[0] === "orario") { location.replace("#/docente/orario" + (parts[1] ? "/" + parts[1] : "")); return; }
     if (parts[0] === "c") classPage(parts[1], parts[2]);
     else if (parts[0] === "docente") teacherPage();
     else if (parts[0] === "novita") novitaPage();
     else homePage();
     document.getElementById("teacherLink").textContent = api.isTeacher() ? "Docente ✓" : "Area docente";
+    // Orario a un tocco da ogni pagina (solo docente: l'orario è riservato)
+    var ol = document.getElementById("orarioLink");
+    if (ol) { ol.hidden = !(api.isTeacher() && window.NovaulaOrarioPage); ol.setAttribute("aria-current", /^#\/docente\/orario/.test(location.hash) ? "page" : "false"); }
     // sveglia delle riunioni: suona in qualunque pagina finché Novaula è aperto
     if (api.isTeacher() && api.client && window.NovaulaRiunioni) window.NovaulaRiunioni.alarm(rnCtx());
     window.scrollTo(0, 0);
