@@ -3,7 +3,7 @@
    più il calendario dell'anno qui sotto (Lazio 2026/27 e scadenze nazionali) e le date aggiunte dal docente
    (tabella calendar_events, aggiornamenti/2026-10-29-agenda.sql). Niente timer e niente cron: legge solo quando si apre la pagina.
    app.js chiama:
-     window.NovaulaAgenda.today(contenitore, aiuti)        home del docente: «La tua giornata», con le spunte del giorno
+     window.NovaulaAgenda.today(contenitore, aiuti)        «La tua giornata» (ritirata dalla home in 3.9.0, resta disponibile)
      window.NovaulaAgenda.page(contenitore, aiuti)         pagina #/docente/agenda: giornata, calendario dell'anno, link Classroom
      window.NovaulaAgenda.student(contenitore, aiuti, c)   pagina della classe: «La tua settimana» per gli studenti
      window.NovaulaAgenda.share(aiuti, url, titolo, testo) pulsante «Condividi su Classroom» (solo link, nessun accesso a Google)
@@ -104,9 +104,9 @@
     var end = new Date(start); end.setDate(end.getDate() + 1);
     var r = await Promise.all([
       window.NovaulaOrarioData ? window.NovaulaOrarioData.load(sb) : [],
-      window.NovaulaValutazioni && window.NovaulaValutazioni.data ? window.NovaulaValutazioni.data(sb).catch(function () { return null; }) : null,
+      null, // il piano valutazioni non serve più qui (3.9.0: niente lista «La tua giornata»)
       sb.from("meetings").select("id, kind, title, class_id, starts_at, link").gte("starts_at", start.toISOString()).lt("starts_at", end.toISOString()).order("starts_at"),
-      sb.from("assignments").select("id, class_id, title, due_date, deck, test_id").gte("due_date", addDays(t, -3)).lte("due_date", t),
+      { data: [] }, // compiti ritirati in 3.9.0
       sb.from("calendar_events").select("*").gte("day", y + "-09-01").order("day"),
       sb.from("grade_settings").select("weights").eq("scope", "agenda").maybeSingle(),
       sb.from("lesson_log").select("*").eq("day", t),
@@ -319,8 +319,7 @@
     var h = x.h;
     root.appendChild(h("a", { class: "back", href: "#/docente", text: "← Area docente" }));
     root.appendChild(h("h1", { text: "Agenda e calendario" }));
-    var dayBox = h("div"), calBox = h("section", { class: "card ag-cal" }, h("p", { class: "small muted", text: "Caricamento del calendario…" }));
-    root.appendChild(dayBox);
+    var calBox = h("section", { class: "card ag-cal" }, h("p", { class: "small muted", text: "Caricamento del calendario…" }));
     root.appendChild(calBox);
     var ricBox = h("div"), fbBox = h("div");
     root.appendChild(fbBox);
@@ -330,9 +329,6 @@
     async function reload() {
       var T;
       try { T = await loadTeacher(x); } catch (e) { calBox.replaceChildren(x.notice("err", x.errText(e))); return; }
-      var dc = h("section", { class: "card ag" });
-      dayBox.replaceChildren(dc);
-      renderDay(dc, T, x);
       renderCalendar(calBox, T, x, reload);
       ricBox.replaceChildren(colloquiCard(T, x, reload));
       fbBox.replaceChildren(feedbackCard(x));
@@ -456,7 +452,7 @@
     var h = x.h;
     return h("section", { class: "card ag-gc" },
       h("h2", { text: "Google Classroom" }),
-      h("p", { class: "small muted", text: "Incolla il link del corso Classroom di ogni classe (si copia dalla barra del browser, inizia con https://classroom.google.com/c/). Gli studenti vedranno il pulsante «Classroom» nella pagina della classe; nei compiti e nelle verifiche trovi «Condividi su Classroom»." }),
+      h("p", { class: "small muted", text: "Incolla il link del corso Classroom di ogni classe (si copia dalla barra del browser, inizia con https://classroom.google.com/c/). Gli studenti vedranno il pulsante «Classroom» nella pagina della classe; nelle verifiche trovi «Condividi su Classroom»." }),
       (x.classes || []).map(function (c) {
         var inp = h("input", { type: "url", value: c.classroom_url || "", placeholder: "https://classroom.google.com/c/…", "aria-label": "Link Classroom di " + c.name });
         var btn = h("button", { class: "btn", type: "button", text: "Salva" });
@@ -493,63 +489,27 @@
     box.appendChild(card);
     var t = todayIso(), y = +t.slice(0, 4) - (+t.slice(5, 7) >= 9 ? 0 : 1);
     Promise.all([
-      x.tests(c.id).catch(function () { return []; }),
-      x.assignments(c.id).catch(function () { return []; }),
+      [], [],
       window.NovaulaOrarioData ? window.NovaulaOrarioData.load(x.sb).catch(function () { return []; }) : [],
-      x.topics ? x.topics(c.id).catch(function () { return []; }) : [],
-      x.materials ? x.materials(c.id).catch(function () { return []; }) : [],
       x.sb ? x.sb.from("calendar_events").select("day, until, title, kind, class_id, public").eq("public", true).gte("day", y + "-09-01").then(function (r) { return r.error ? [] : r.data || []; }, function () { return []; }) : []
     ]).then(function (r) {
-      var topics = window.NovaulaPista ? window.NovaulaPista(c.id, r[3]) : r[3], mats = {}; r[4].forEach(function (m) { mats[m.id] = m; });
-      r = [r[0], r[1], r[2], r[5]];
       var events = allEvents(r[3].filter(function (e) { return !e.class_id || e.class_id === c.id; }));
       var lines = [];
       var next = nextLesson(r[2].filter(function (l) { return l.class_id === c.id; }), events);
       if (next) lines.push(h("li", null, h("span", { class: "ag-ic", "aria-hidden": "true", text: "📍" }),
         h("p", null, "Prossima lezione: ", h("b", { text: (next.day === t ? "oggi" : next.day === addDays(t, 1) ? "domani" : short(next.day)) + " alle " + hhmm(next.r.starts) }), next.r.room ? " · aula " + next.r.room : "")));
-      r[0].filter(function (k) { return k.test_date && k.test_date >= t && k.test_date <= addDays(t, 21) && !k.done; })
-        .sort(function (a, b) { return a.test_date < b.test_date ? -1 : 1; }).forEach(function (k) {
-          var n = diffDays(t, k.test_date);
-          lines.push(h("li", { class: n <= 3 ? "warn" : null }, h("span", { class: "ag-ic", "aria-hidden": "true", text: "✍" }),
-            h("div", null, h("a", { href: "#/c/" + c.id + "/verifiche", text: "Verifica «" + k.title + "» " + inDays(n) + " (" + short(k.test_date) + ")" }),
-              n <= 7 ? revision(h, c, k, n, topics, mats, x) : null)));
-        });
-      r[1].filter(function (a) { return a.due_date && a.due_date >= t && a.due_date <= addDays(t, 7) && !a.deck && !a.test_id; })
-        .sort(function (a, b) { return a.due_date < b.due_date ? -1 : 1; }).forEach(function (a) {
-          var n = diffDays(t, a.due_date);
-          lines.push(h("li", { class: n <= 1 ? "warn" : null }, h("span", { class: "ag-ic", "aria-hidden": "true", text: "📝" }),
-            h("a", { href: "#/c/" + c.id + "/compiti", text: "Consegna «" + a.title + "» " + (n === 0 ? "entro oggi" : inDays(n)) })));
-        });
       var ev = events.filter(function (e) { return e.student && (e.until || e.day) >= t && forClass(e, c.id) && !weekendOnly(e); })[0];
       if (ev) lines.push(h("li", null, h("span", { class: "ag-ic", "aria-hidden": "true", text: ICON[ev.kind] }),
         h("p", null, ev.title + (covers(ev, t) ? " · oggi" : " " + inDays(diffDays(t, ev.day))) + " (" + dm(ev.day) + (ev.until ? "–" + dm(ev.until) : "") + ")" + (ev.src === "prassi" ? " · da confermare" : ""))));
       put(card, 
         h("div", { class: "ag-head" }, h("h2", { text: "La tua settimana" }),
           c.classroom_url ? h("a", { class: "btn ag-gc-btn", href: c.classroom_url, target: "_blank", rel: "noopener", text: "Google Classroom ↗" }) : null),
-        lines.length > (next ? 1 : 0) || ev ? h("ul", { class: "ag-ahead" }, lines) : h("p", { class: "small muted", text: "Niente verifiche o consegne nei prossimi giorni." }),
+        lines.length > (next ? 1 : 0) || ev ? h("ul", { class: "ag-ahead" }, lines) : h("p", { class: "small muted", text: "Nessuna data in arrivo." }),
         x.sb && !x.teacher ? feedbackForm(x, c) : null,
         x.teacher ? h("p", { class: "small muted", text: "Così la vedono gli studenti." }) : null);
     });
     return card;
   }
-  // Piano di ripasso: gli ultimi argomenti svolti, uno per sera fino alla vigilia, poi l'esercitazione
-  function revision(h, c, k, n, topics, mats, x) {
-    var done = topics.filter(function (tp) { return tp.done !== false; }).slice(-3);
-    var t = todayIso(), evenings = [];
-    for (var i = 0; i < n; i++) evenings.push(addDays(t, i));
-    if (!done.length || !evenings.length) return h("p", { class: "ag-sub", text: n <= 1 ? "Ripassa gli appunti e prova l'esercitazione nella scheda Verifiche." : "Ripassa un argomento per sera: " + n + " sere bastano se inizi oggi." });
-    var steps = [];
-    var last = evenings.length > 1 && k.practice_url ? evenings.pop() : null;
-    var use = done.slice(-evenings.length);
-    use.forEach(function (tp, j) {
-      var deck = (tp.material_ids || []).map(function (id) { return mats[id]; }).filter(Boolean)[0];
-      steps.push(h("li", null, h("b", { text: (evenings[j] === t ? "Oggi" : short(evenings[j])) + ": " }),
-        deck ? h("a", { href: x.openHref ? x.openHref(deck.url || deck.file_path, c.id, "programma", deck) : deck.url, target: "_blank", rel: "noopener", text: tp.title }) : tp.title));
-    });
-    if (last) steps.push(h("li", null, h("b", { text: short(last) + ": " }), h("a", { href: x.openHref ? x.openHref(k.practice_url, c.id, "verifiche", { url: k.practice_url, title: k.title }) : k.practice_url, target: "_blank", rel: "noopener", text: "esercitazione di prova" })));
-    return h("div", { class: "ag-rev" }, h("p", { class: "ag-sub", text: "Piano di ripasso:" }), h("ol", null, steps));
-  }
-
   function copy(x, text) {
     var done = function () { x.toast("Copiato."); };
     if (navigator.clipboard) navigator.clipboard.writeText(text).then(done, function () { x.toast("Non riesco a copiare: seleziona il testo a mano."); });
