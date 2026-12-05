@@ -20,6 +20,7 @@ Nothing is deleted from the database (no SQL needed); the old tables simply stop
   cartoleria). Students see a test's date only once it is done; the teacher still sets dates in the Verifiche tab.
 - Retired the weekly "Riepilogo" box (`riepilogo.js/.css` removed; the weekly summary was cancelled on 2026-11-29).
 - Service worker cache classe-v51.
+- Licensing cleared the release (audit 2026-12-05-3.9.0).
 
 ## 3.8.3 (5 Dec 2026): the next tier of book chapters
 Third content-quality pass on the class books (chapters that had 3 worked examples). No SQL needed.
