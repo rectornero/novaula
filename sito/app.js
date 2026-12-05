@@ -4,7 +4,7 @@
   "use strict";
 
   // Versione dell'app: ogni modifica la aumenta e la descrive in CHANGELOG.md
-  var VERSION = "3.8.2";
+  var VERSION = "3.8.3";
   var CFG = window.PIATTAFORMA_CONFIG || {};
   var DEMO = !CFG.SUPABASE_URL || !CFG.SUPABASE_ANON_KEY;
   var app = document.getElementById("app");
@@ -488,8 +488,8 @@
 
   /* Libri di classe in sito/contenuti/libri (fatti con strumenti fuori dal repo, vedi CHANGELOG 3.8.0) */
   var LIBRI = {
-    "5f": ["libro-5f", "Progetti, imprese, persone", 16],
-    "5g": ["libro-5g", "Servizi, reti, sicurezza", 15],
+    "5f": ["libro-5f", "Progetti, imprese, persone", 17],
+    "5g": ["libro-5g", "Servizi, reti, sicurezza", 16],
     "3g": ["libro-3e", "Il web, i dati, il sistema", 15],
     "1d": ["libro-1de", "Pensare, calcolare, programmare", 13],
     "1e": ["libro-1de", "Pensare, calcolare, programmare", 13]
