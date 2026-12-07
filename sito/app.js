@@ -491,6 +491,13 @@
     "1e": ["libro-1de", "Pensare, calcolare, programmare", 13]
   };
 
+  /* Lezioni del Nuovo percorso che hanno anche la versione da telefono (sito/contenuti/telefono/<slug>.html) */
+  var TELEFONO = ("gpoi-wbs").split(" ");
+  function phoneOf(m) {
+    var k = /(?:^|\/)contenuti\/percorso\/([\w-]+)\.html$/.exec((m.url || "").split("?")[0]);
+    return k && TELEFONO.indexOf(k[1]) >= 0 ? "contenuti/telefono/" + k[1] + ".html" : null;
+  }
+
   /* Programma svolto */
   async function programTab(c, box) {
     box.appendChild(h("p", { class: "empty", text: "Caricamento…" }));
@@ -537,10 +544,12 @@
           ),
           t.description && h("p", { class: "desc", text: t.description }),
           linked.length ? h("div", { class: "chips" }, linked.map(function (m) {
-            var dl = downloadOf(m), kind = kindOf(m);
+            var dl = downloadOf(m), kind = kindOf(m), tel = phoneOf(m);
             return h("span", { class: "chip-group" },
               h("a", { class: "chip", "data-kind": kind, href: openHref(m.url || api.materialUrl(m), c.id, "programma", m), target: "_blank", rel: "noopener", title: kind + ": " + m.title }, h("span", { class: "chip-kind", text: { Presentazione: "Slide", "Foglio di calcolo": "Foglio", Interattivo: "Attività" }[kind] || kind }), h("span", { text: m.title })),
-              dl && /\.pdf$/i.test(dl.name) && kind !== "PDF" ? h("a", { class: "chip chip-pdf", href: dl.href, download: dl.name, title: "Scarica il PDF di " + m.title, text: "PDF" }) : null
+              dl && /\.pdf$/i.test(dl.name) && kind !== "PDF" ? h("a", { class: "chip chip-pdf", href: dl.href, download: dl.name, title: "Scarica il PDF di " + m.title, text: "PDF" }) : null,
+              tel ? h("a", { class: "chip chip-pdf chip-tel", href: tel, target: "_blank", rel: "noopener", title: "Ripassa dal telefono: " + m.title, "aria-label": "Ripasso da telefono di " + m.title },
+                h("span", { class: "tel-ico", "aria-hidden": "true" }), h("span", { text: "Ripasso" })) : null
             );
           })) : null,
           teacher && h("div", { class: "row topic-tools" },
