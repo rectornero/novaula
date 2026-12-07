@@ -37,39 +37,43 @@ At the end of each session, ask: did anything here change what Nero would decide
 ## Database backups
 The free Supabase plan has no automatic backups. `.github/workflows/db-backup.yml` dumps the database (encrypted,
 kept 35 days as a run artifact) every Monday and Thursday, which also keeps the project from pausing over long breaks.
-It runs on GitHub Actions, so it costs no Netlify credits. Before every migration, run it by hand (Actions > Database
+It runs on GitHub Actions, at no cost. Before every migration, run it by hand (Actions > Database
 backup > Run workflow) and wait for it to finish. If the project paused anyway, restore it from the Supabase
 dashboard (or `restore_project`).
 
-## Cloudflare Pages copy
-`.github/workflows/cloudflare-pages.yml` publishes `sito/` to https://novaula.pages.dev (Cloudflare Pages free plan, no
-credits) on the same `[release]` commits, or by hand. It needs the repo secrets CLOUDFLARE_ACCOUNT_ID and
-CLOUDFLARE_API_TOKEN. Comparison: `/mnt/project-files/management/world-build/hosting-2026-12-04.md`.
+## Hosting: Cloudflare Pages only
+Novaula is hosted only on Cloudflare Pages, https://novaula.pages.dev (free plan, no cost). Netlify was retired on
+Nero's decision of 2026-12-07 (3.9.2). Comparison: `/mnt/project-files/management/world-build/hosting-2026-12-04.md`.
 
-## Netlify credits
-All of Nero's sites (laventina, artache, novaula, ai-ice, tzero) share one Netlify team, "overgame-director", with one
-credit balance: 1,000 credits a month plus bought packs. When it hits zero, every site is paused. Prices: production
-deploy 15 credits; compute and database compute 10 credits per GB-hour; bandwidth 20 credits per GB; web requests 2
-credits per 10,000; AI Gateway 180 credits per USD. Deploy Previews and branch deploys are free.
-
-- Merging to `main` does NOT deploy. Production publishes only when the newest commit on `main` has `[release]` in its
-  title (the `ignore` command in `netlify.toml`); every other push is skipped. Deploy Previews still build (free).
+- Production: `.github/workflows/cloudflare-pages.yml` publishes `sito/` when the newest commit on `main` has
+  `[release]` in its title, or by hand (Actions > Cloudflare Pages > Run workflow). Merging to `main` does NOT deploy.
+- Previews: `.github/workflows/cloudflare-preview.yml` publishes every pull request that changes `sito/` at
+  `https://<branch-name>.novaula.pages.dev` (lowercase, symbols become `-`, cut to 28 characters) and posts the link
+  as one comment on the PR. Previews are public URLs, like the site itself.
+- Both need the repo secrets CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN (Pages Edit only).
+- Merging through the GitHub REST API (`.../pulls/N/merge`) starts no push workflow: after such a merge of a release,
+  run Cloudflare Pages and Artache release post by hand. A git push of the release commit starts them on its own.
+- Licensing: Cloudflare Web Analytics and any other injected feature stay OFF in the Pages project
+  (`/mnt/project-files/management/licensing/notes/2026-12-04-cloudflare-pages.md`). Turning one on needs Licensing first.
+- `netlify.toml` + `netlify-addio/`: the old novaula.netlify.app gets one last deploy on the first release after 3.9.2
+  (a 301 redirect to pages.dev and a service worker that clears the old installed app), then Netlify never builds
+  again. Do not delete `netlify.toml` while the Netlify site is still linked to this repo: without it, Netlify would
+  build every push. Once Nero has deleted the Netlify site, both can go.
 - Release procedure: threads merge their PRs to `main` freely, never with `[release]` in a title. When Nero says
   "publish", or the batch he asked for is done, ONE session (normally the coordinator, or the thread it names) makes
   the release: fetch fresh `main`, check VERSION in `sito/app.js` and the CHANGELOG entry match the newest version, then
-  push one commit (or squash-merge one PR) titled `Novaula X.Y.Z [release]`. That is one deploy, 15 credits. Never put
-  `[release]` in a PR or commit title for anything else, and at most one release per school day. Ask Nero before
-  releasing while credits are low.
-- Always log wasted credits: any avoidable Netlify credit spend (an extra or unplanned production deploy, a runaway
-  job or poll, unapproved AI Gateway use) gets a row in `/mnt/project-files/management/netlify-audit/wasted-credits.md`
-  (date, what, credits, cause, prevention), with the running total updated, and you tell Nero in the same turn. Log
-  your own mistakes too, as soon as you notice them.
+  push one commit (or squash-merge one PR) titled `Novaula X.Y.Z [release]`. Never put `[release]` in a PR or commit
+  title for anything else. One release per batch.
+
+## Cost rules
+Nero's other sites (laventina, artache, ai-ice, tzero) still share the Netlify team "overgame-director" and its credit
+balance; Novaula no longer spends any. Supabase and GitHub Actions are on free plans.
+
 - No scheduled job or polling loop touches the database on every run. Gate it on a cheap check (such as a note of when
   there is next work), or use delayed or event-driven scheduling instead of polling. This also holds for Supabase
   pg_cron: `novaula-riunioni` is scheduled only for the next meeting alert, `novaula-paga` only at lesson end minutes
   from `timetable` (`aggiornamenti/2026-10-25-cron-risparmio.sql`), and `novaula-lezioni` (lesson-start alerts) is
   switched off at Nero's request (`aggiornamenti/2026-10-25-lezioni-spente.sql`).
 - Client polling (setInterval, refetch) is never faster than 60 seconds and skips hidden tabs; prefer Supabase Realtime.
-- No Netlify AI Gateway (or any other paid AI API) unless Nero approves it.
-- Before adding any schedule, polling loop, Netlify Function or production deploy, estimate its monthly credits and
-  say the number to Nero.
+- No paid AI API unless Nero approves it.
+- Before adding any schedule, polling loop or paid service, estimate its monthly cost and say the number to Nero.

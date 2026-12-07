@@ -1,11 +1,11 @@
-# Netlify pubblica la cartella "sito" dal ramo main, ma SOLO quando il commit in cima a main ha "[release]"
-# nel titolo (per esempio "Novaula 2.18.0 [release]"). Gli altri merge su main non pubblicano nulla.
-# Ogni pubblicazione in produzione costa 15 crediti del team Netlify (condivisi con gli altri siti di Nero):
-# i thread uniscono liberamente su main, poi un solo commit di rilascio pubblica tutto insieme.
+# Novaula non usa più Netlify (Nero, 7 dicembre 2026): il sito vive solo su https://novaula.pages.dev (Cloudflare Pages,
+# vedi .github/workflows/cloudflare-pages.yml).
+# Netlify pubblica un'ultima volta la cartella "netlify-addio" (rimando 301 a novaula.pages.dev e un service worker
+# che svuota la vecchia app installata), poi non pubblica più nulla. Codice d'uscita 0 = salta, 1 = pubblica:
+# - anteprime e rami: sempre saltati;
+# - produzione: solo con "[release]" nel titolo E se netlify-addio/ o questo file sono cambiati dall'ultima
+#   pubblicazione Netlify. Quindi solo il primo rilascio dopo questo cambio (15 crediti), poi mai più.
 [build]
-  publish = "sito"
+  publish = "netlify-addio"
   command = ""
-  # Codice d'uscita 0 = salta la pubblicazione, 1 = pubblica.
-  # Produzione: pubblica solo con "[release]" nel titolo dell'ultimo commit.
-  # Anteprime (Deploy Preview, rami; gratuite): pubblica solo se cambiano "sito" o questo file.
-  ignore = 'if [ "${CONTEXT:-production}" = production ]; then ! git log -1 --format=%s | grep -qF "[release]"; else git diff --quiet $CACHED_COMMIT_REF $COMMIT_REF -- sito/ netlify.toml; fi'
+  ignore = 'if [ "${CONTEXT:-production}" = production ] && git log -1 --format=%s | grep -qF "[release]"; then git diff --quiet $CACHED_COMMIT_REF $COMMIT_REF -- netlify.toml netlify-addio/; else exit 0; fi'

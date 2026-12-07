@@ -54,7 +54,7 @@ const work = {
   title: "Novaula",
   url: site,
   summary: `Class platform for an Italian technical high school (materials, programme, homework, tests, marks, help desk). Current version ${entry.version}.`,
-  tags: ["school", "supabase", "netlify"],
+  tags: ["school", "supabase", "cloudflare"],
 };
 
 async function api(method, path, payload) {
