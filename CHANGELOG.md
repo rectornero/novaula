@@ -9,7 +9,7 @@ MINOR for new features, PATCH for fixes. Each entry names any SQL in `aggiorname
 - Class books: 13 more chapters rewritten with a running case, 7 worked examples, more definitions and 3 new
   exercises each (5F processi, costi e preventivi, certificazioni, sicurezza; 5G web security, ping, socket, Kotlin,
   pubblicazione, XSS/CSRF, OAuth/JWT/passkey; 3E debugger, sistema operativo). 5G ch. 32 fact fix: foto.example and
-  bacheca.example are different sites. 1D/1E unchanged (v1.4).
+  bacheca.example are different sites. 1D/1E unchanged (v1.4). Licensing cleared both parts.
 - Exercise slides (Nuovo percorso): Nero found them cramped. Quiz answers in narrow columns now stack one per row
   instead of a 2x2 grid (no more words split mid-word or spilling off the slide), with slightly smaller buttons;
   long matching and ordering lists use lower rows. `strumenti/percorso/stretti.js` lists crowded exercise slides
