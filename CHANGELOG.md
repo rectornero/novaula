@@ -13,7 +13,7 @@ MINOR for new features, PATCH for fixes. Each entry names any SQL in `aggiorname
   responsive; 1D/1E flowchart, c-io, python-selezione, ergonomia).
 - Both passes of the 7 Dec slide content check are carried into the books (about 75 small fixes: e.g. the business-plan
   cash formula, the CWE Top 25 2025 table, the interpreter syntax-error wording, `ping 127.0.0.1`). Suggestions the
-  check left open for Nero are not applied. No SQL.
+  check left open for Nero are not applied. Licensing cleared it. No SQL.
 
 ## 3.9.2 (7 Dec 2026): Cloudflare only, Netlify retired
 Nero decided to stop using Netlify. Novaula now lives only at https://novaula.pages.dev.
