@@ -12,7 +12,8 @@ MINOR for new features, PATCH for fixes. Each entry names any SQL in `aggiorname
   from the content-checked decks, on the model Nero approved on 7 Dec (`gpoi-wbs`).
 - Programma: a «Ripasso» chip next to each lesson that has a phone version (`TELEFONO` list in `app.js`; no SQL).
 - `strumenti/telefono/controlla.js` checks the phone pages (360 px width, links, JS errors, every exercise solvable).
-- 5G, 3E and 1D/1E follow, one release per class. No SQL.
+- 5G, 3E and 1D/1E follow, one release per class. Licensing cleared it (full credits for the Pascal and Drucker
+  quotes, also fixed in the two decks). No SQL.
 
 ## 3.9.3 (7 Dec 2026): class books 5F v1.6, 5G v1.7, 3E v1.6, 1D/1E v1.5
 - Class books: 28 more chapters rewritten with a running case, 7 to 10 worked examples, more definitions and 3 new
