@@ -5,6 +5,37 @@ Every change to the app gets a new version here, newest first, and the same numb
 Versions follow MAJOR.MINOR.PATCH: MAJOR when the way students or the teacher use the app changes,
 MINOR for new features, PATCH for fixes. Each entry names any SQL in `aggiornamenti/` it needs.
 
+## 3.9.3 (7 Dec 2026): class books 5F v1.6, 5G v1.7, 3E v1.6, 1D/1E v1.5
+- Class books: 28 more chapters rewritten with a running case, 7 to 10 worked examples, more definitions and 3 new
+  exercises each (5F startup-pmi, analisi-mercato, ict-lean, avvio-progetto, gantt, officina-cpm, rischi-controllo,
+  business-plan, sviluppo-prodotto, progettazione-prodotto, test-avviamento; 5G android-layout, android-intent,
+  orientamento, password-hash, tls, wireshark, forense; 3E html, computer-vision, suono, progetti, software,
+  responsive; 1D/1E flowchart, c-io, python-selezione, ergonomia).
+- Both passes of the 7 Dec slide content check are carried into the books (about 75 small fixes: e.g. the business-plan
+  cash formula, the CWE Top 25 2025 table, the interpreter syntax-error wording, `ping 127.0.0.1`). Suggestions the
+  check left open for Nero are not applied. Licensing cleared it. No SQL.
+
+## 3.9.2 (7 Dec 2026): Cloudflare only, Netlify retired
+Nero decided to stop using Netlify. Novaula now lives only at https://novaula.pages.dev.
+- Production stays as before: a commit titled `Novaula X.Y.Z [release]` on `main` publishes to Cloudflare Pages.
+- Pull request previews move from Netlify to Cloudflare (`cloudflare-preview.yml`): every PR that changes `sito/` gets
+  `https://<branch>.novaula.pages.dev`, linked in one comment on the PR.
+- The old novaula.netlify.app gets one last deploy (folder `netlify-addio/`): every address redirects to the same page
+  on pages.dev, and a farewell service worker clears the old installed app and moves open tabs over. After that
+  Netlify never builds again.
+- Privacy page version 4: Cloudflare is the host; Netlify only redirects the old address until it is closed.
+- CLAUDE.md, README and SETUP describe the Cloudflare-only flow. No SQL.
+
+## 3.9.1 (7 Dec 2026): class books 5F v1.5, 5G v1.6, 3E v1.5, and roomier exercise slides
+- Class books: 13 more chapters rewritten with a running case, 7 worked examples, more definitions and 3 new
+  exercises each (5F processi, costi e preventivi, certificazioni, sicurezza; 5G web security, ping, socket, Kotlin,
+  pubblicazione, XSS/CSRF, OAuth/JWT/passkey; 3E debugger, sistema operativo). 5G ch. 32 fact fix: foto.example and
+  bacheca.example are different sites. 1D/1E unchanged (v1.4). Licensing cleared both parts.
+- Exercise slides (Nuovo percorso): Nero found them cramped. Quiz answers in narrow columns now stack one per row
+  instead of a 2x2 grid (no more words split mid-word or spilling off the slide), with slightly smaller buttons;
+  long matching and ordering lists use lower rows. `strumenti/percorso/stretti.js` lists crowded exercise slides
+  (227 before, none visibly crowded after). No SQL.
+
 ## 3.9.0 (5 Dec 2026): declutter, and Orario one tap away
 Nero asked to retire the scheduling features that got in the way and to make the timetable easier to reach.
 Nothing is deleted from the database (no SQL needed); the old tables simply stop being shown.

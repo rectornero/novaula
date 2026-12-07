@@ -8,6 +8,14 @@
 
   // Dalla più nuova. nome e motto solo per le versioni che hanno un nome.
   var NOVITA = [
+    { v: "3.9.3", data: "7 dicembre 2026", punti: [
+        "Altri 28 capitoli dei libri di classe riscritti (5F, 5G, 3E, 1D/1E), ognuno con un caso che si segue dall'inizio alla fine, più esempi svolti ed esercizi nuovi.",
+        "Nei libri sono entrate anche le correzioni fatte oggi alle slide: numeri ricalcolati, termini spiegati la prima volta che compaiono."
+      ] },
+    { v: "3.9.1", data: "7 dicembre 2026", punti: [
+        "Altri 13 capitoli dei libri di 5F, 5G e 3E riscritti, ognuno con un caso che si segue dall'inizio alla fine, più esempi svolti ed esercizi nuovi.",
+        "Esercizi delle slide più ariosi: nei quiz affiancati le risposte stanno una sotto l'altra e non escono più dalla slide."
+      ] },
     { v: "3.9.0", data: "5 dicembre 2026", punti: [
         "Novaula è più semplice: la scheda «Compiti» non c'è più (gli esercizi sono nel libro della classe e si consegna su Classroom), e «La tua settimana» mostra solo la prossima lezione, le date della scuola e il pulsante di Classroom.",
         "Nella scheda «Verifiche» trovate simulazioni, testi e soluzioni; la data compare quando la verifica è svolta."
