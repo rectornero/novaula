@@ -49,7 +49,8 @@ Nero's decision of 2026-12-07 (3.9.2). Comparison: `/mnt/project-files/managemen
   `[release]` in its title, or by hand (Actions > Cloudflare Pages > Run workflow). Merging to `main` does NOT deploy.
 - Previews: `.github/workflows/cloudflare-preview.yml` publishes every pull request that changes `sito/` at
   `https://<branch-name>.novaula.pages.dev` (lowercase, symbols become `-`, cut to 28 characters) and posts the link
-  as one comment on the PR. Previews are public URLs, like the site itself.
+  as one comment on the PR. Previews are public URLs (noindex) until the Pages access policy for previews is on, so
+  never share a preview link outside the studio before Licensing has cleared that PR (Licensing, 2026-12-07).
 - Both need the repo secrets CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN (Pages Edit only).
 - Merging through the GitHub REST API (`.../pulls/N/merge`) starts no push workflow: after such a merge of a release,
   run Cloudflare Pages and Artache release post by hand. A git push of the release commit starts them on its own.
