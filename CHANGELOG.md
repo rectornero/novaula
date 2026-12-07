@@ -5,6 +5,17 @@ Every change to the app gets a new version here, newest first, and the same numb
 Versions follow MAJOR.MINOR.PATCH: MAJOR when the way students or the teacher use the app changes,
 MINOR for new features, PATCH for fixes. Each entry names any SQL in `aggiornamenti/` it needs.
 
+## 3.9.2 (7 Dec 2026): Cloudflare only, Netlify retired
+Nero decided to stop using Netlify. Novaula now lives only at https://novaula.pages.dev.
+- Production stays as before: a commit titled `Novaula X.Y.Z [release]` on `main` publishes to Cloudflare Pages.
+- Pull request previews move from Netlify to Cloudflare (`cloudflare-preview.yml`): every PR that changes `sito/` gets
+  `https://<branch>.novaula.pages.dev`, linked in one comment on the PR.
+- The old novaula.netlify.app gets one last deploy (folder `netlify-addio/`): every address redirects to the same page
+  on pages.dev, and a farewell service worker clears the old installed app and moves open tabs over. After that
+  Netlify never builds again.
+- Privacy page version 4: Cloudflare is the host; Netlify only redirects the old address until it is closed.
+- CLAUDE.md, README and SETUP describe the Cloudflare-only flow. No SQL.
+
 ## 3.9.1 (7 Dec 2026): class books 5F v1.5, 5G v1.6, 3E v1.5, and roomier exercise slides
 - Class books: 13 more chapters rewritten with a running case, 7 worked examples, more definitions and 3 new
   exercises each (5F processi, costi e preventivi, certificazioni, sicurezza; 5G web security, ping, socket, Kotlin,

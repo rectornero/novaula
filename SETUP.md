@@ -29,12 +29,18 @@ SUPABASE_ANON_KEY: "eyJ...",
 
 (Or send them to Claude in the Management thread, and Claude will do this and test the live platform.)
 
-## 3. Put it online (Netlify)
+## 3. Put it online (Cloudflare Pages)
 
-1. Go to https://app.netlify.com/drop and sign up (free).
-2. Drag the whole `sito` folder onto the page. After a few seconds you get a link like `https://random-name.netlify.app`.
-3. Optional: **Site configuration → Change site name** to something easy, like `classi-prof.netlify.app`.
-4. To update the site later: **Deploys** tab → drag the `sito` folder again.
+Novaula is published by GitHub Actions (`.github/workflows/cloudflare-pages.yml`), free:
+
+1. Sign up at https://dash.cloudflare.com (free). Copy the **Account ID** (Workers & Pages, right sidebar).
+2. **My Profile → API Tokens → Create Token → Create Custom Token** with the single permission
+   Account → Cloudflare Pages → Edit.
+3. In the GitHub repo, **Settings → Secrets and variables → Actions**, add `CLOUDFLARE_ACCOUNT_ID` and
+   `CLOUDFLARE_API_TOKEN`.
+4. Run **Actions → Cloudflare Pages → Run workflow** once. The site appears at `https://novaula.pages.dev`; after that,
+   every commit on `main` titled `... [release]` publishes it again.
+5. Leave **Web Analytics** off in the Pages project (privacy, see `sito/privacy.html`).
 
 ## 4. Share it with students
 
@@ -53,6 +59,6 @@ Open the site, tap **Area docente**, and log in. In each class you then see yell
 
 - **Free-plan pause:** Supabase pauses a free project after 7 days with no activity (for example, during holidays). Students then see a connection error. Fix: open supabase.com and click **Restore project**.
 - **Limits:** 1 GB of files and 500 MB of data on the free plan. Homework files are capped at 20 MB each. Delete old hand-ins at the end of the year to free space.
-- **No accounts means no identity check.** Anyone with the link can read the chat and post under any name. You can delete messages; if it gets abused, change the site name on Netlify to get a new link.
+- **No accounts means no identity check.** Anyone with the link can read the chat and post under any name. You can delete messages; if it gets abused, rename the Cloudflare Pages project to get a new link.
 - **Privacy:** the platform stores students' names, chat messages and homework files. Check that this fits your school's privacy rules before using it with the classes.
 - The two claude.ai presentations linked for 3G and 5F only open for students if they are shared publicly. Exporting them to PDF and uploading them as files is more reliable.
