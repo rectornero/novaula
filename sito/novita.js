@@ -8,6 +8,10 @@
 
   // Dalla più nuova. nome e motto solo per le versioni che hanno un nome.
   var NOVITA = [
+    { v: "3.10.0", data: "8 dicembre 2026", punti: [
+        "Le lezioni di GPOI (5F) si possono ripassare dal telefono: nel Programma, accanto alle slide, tocca «Ripasso». La lezione è divisa in tappe brevi, con piccoli grafici, esempi svolti e domande per controllarti.",
+        "Ogni lezione da telefono ha anche i suoi esercizi da fare con un tocco, con le soluzioni. Le risposte restano solo sul tuo telefono."
+      ] },
     { v: "3.9.3", data: "7 dicembre 2026", punti: [
         "Altri 28 capitoli dei libri di classe riscritti (5F, 5G, 3E, 1D/1E), ognuno con un caso che si segue dall'inizio alla fine, più esempi svolti ed esercizi nuovi.",
         "Nei libri sono entrate anche le correzioni fatte oggi alle slide: numeri ricalcolati, termini spiegati la prima volta che compaiono."

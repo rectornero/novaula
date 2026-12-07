@@ -4,7 +4,7 @@
   "use strict";
 
   // Versione dell'app: ogni modifica la aumenta e la descrive in CHANGELOG.md
-  var VERSION = "3.9.3";
+  var VERSION = "3.10.0";
   var CFG = window.PIATTAFORMA_CONFIG || {};
   var DEMO = !CFG.SUPABASE_URL || !CFG.SUPABASE_ANON_KEY;
   var app = document.getElementById("app");
@@ -492,7 +492,7 @@
   };
 
   /* Lezioni del Nuovo percorso che hanno anche la versione da telefono (sito/contenuti/telefono/<slug>.html) */
-  var TELEFONO = ("gpoi-wbs").split(" ");
+  var TELEFONO = ("gpoi-officina-bmc gpoi-impresa gpoi-startup-pmi gpoi-mercato gpoi-analisi-mercato gpoi-officina-swot gpoi-processi gpoi-organizzazione gpoi-ict-lean gpoi-sostenibilita gpoi-project-management gpoi-avvio-progetto gpoi-wbs gpoi-officina-wbs gpoi-team gpoi-reticoli gpoi-gantt gpoi-officina-cpm gpoi-costi-preventivi gpoi-rischi-controllo gpoi-officina-preventivo gpoi-comunicazione-chiusura gpoi-business-plan gpoi-officina-pitch gpoi-industria40 gpoi-iiot gpoi-sviluppo-prodotto gpoi-progettazione-prodotto gpoi-test-avviamento gpoi-qualita-six-sigma gpoi-documenti-tecnici gpoi-document-management gpoi-certificazioni gpoi-sistemi-gestione gpoi-iso-9001 gpoi-iso-ambiente-sicurezza gpoi-sicurezza-figure gpoi-rischio-valutazione gpoi-vdt-elettrico").split(" ");
   function phoneOf(m) {
     var k = /(?:^|\/)contenuti\/percorso\/([\w-]+)\.html$/.exec((m.url || "").split("?")[0]);
     return k && TELEFONO.indexOf(k[1]) >= 0 ? "contenuti/telefono/" + k[1] + ".html" : null;

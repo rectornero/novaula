@@ -5,6 +5,15 @@ Every change to the app gets a new version here, newest first, and the same numb
 Versions follow MAJOR.MINOR.PATCH: MAJOR when the way students or the teacher use the app changes,
 MINOR for new features, PATCH for fixes. Each entry names any SQL in `aggiornamenti/` it needs.
 
+## 3.10.0 (8 Dec 2026): phone lessons for 5F GPOI
+- Every 5F GPOI lesson of the Nuovo percorso (39) now has a phone version in `sito/contenuti/telefono/`: a lesson page
+  rewritten for a narrow screen (short «tappe», small graphs, worked examples, «Controlla di aver capito») and its own
+  exercise page with tap-to-answer exercises and solutions (progress only in the browser's localStorage). Written
+  from the content-checked decks, on the model Nero approved on 7 Dec (`gpoi-wbs`).
+- Programma: a «Ripasso» chip next to each lesson that has a phone version (`TELEFONO` list in `app.js`; no SQL).
+- `strumenti/telefono/controlla.js` checks the phone pages (360 px width, links, JS errors, every exercise solvable).
+- 5G, 3E and 1D/1E follow, one release per class. No SQL.
+
 ## 3.9.3 (7 Dec 2026): class books 5F v1.6, 5G v1.7, 3E v1.6, 1D/1E v1.5
 - Class books: 28 more chapters rewritten with a running case, 7 to 10 worked examples, more definitions and 3 new
   exercises each (5F startup-pmi, analisi-mercato, ict-lean, avvio-progetto, gantt, officina-cpm, rischi-controllo,
