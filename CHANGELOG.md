@@ -5,6 +5,16 @@ Every change to the app gets a new version here, newest first, and the same numb
 Versions follow MAJOR.MINOR.PATCH: MAJOR when the way students or the teacher use the app changes,
 MINOR for new features, PATCH for fixes. Each entry names any SQL in `aggiornamenti/` it needs.
 
+## 3.9.3 (7 Dec 2026): class books 5F v1.6, 5G v1.7, 3E v1.6, 1D/1E v1.5
+- Class books: 28 more chapters rewritten with a running case, 7 to 10 worked examples, more definitions and 3 new
+  exercises each (5F startup-pmi, analisi-mercato, ict-lean, avvio-progetto, gantt, officina-cpm, rischi-controllo,
+  business-plan, sviluppo-prodotto, progettazione-prodotto, test-avviamento; 5G android-layout, android-intent,
+  orientamento, password-hash, tls, wireshark, forense; 3E html, computer-vision, suono, progetti, software,
+  responsive; 1D/1E flowchart, c-io, python-selezione, ergonomia).
+- Both passes of the 7 Dec slide content check are carried into the books (about 75 small fixes: e.g. the business-plan
+  cash formula, the CWE Top 25 2025 table, the interpreter syntax-error wording, `ping 127.0.0.1`). Suggestions the
+  check left open for Nero are not applied. No SQL.
+
 ## 3.9.2 (7 Dec 2026): Cloudflare only, Netlify retired
 Nero decided to stop using Netlify. Novaula now lives only at https://novaula.pages.dev.
 - Production stays as before: a commit titled `Novaula X.Y.Z [release]` on `main` publishes to Cloudflare Pages.
