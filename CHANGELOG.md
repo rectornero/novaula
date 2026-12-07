@@ -5,6 +5,16 @@ Every change to the app gets a new version here, newest first, and the same numb
 Versions follow MAJOR.MINOR.PATCH: MAJOR when the way students or the teacher use the app changes,
 MINOR for new features, PATCH for fixes. Each entry names any SQL in `aggiornamenti/` it needs.
 
+## 3.9.1 (7 Dec 2026): class books 5F v1.5, 5G v1.6, 3E v1.5, and roomier exercise slides
+- Class books: 13 more chapters rewritten with a running case, 7 worked examples, more definitions and 3 new
+  exercises each (5F processi, costi e preventivi, certificazioni, sicurezza; 5G web security, ping, socket, Kotlin,
+  pubblicazione, XSS/CSRF, OAuth/JWT/passkey; 3E debugger, sistema operativo). 5G ch. 32 fact fix: foto.example and
+  bacheca.example are different sites. 1D/1E unchanged (v1.4).
+- Exercise slides (Nuovo percorso): Nero found them cramped. Quiz answers in narrow columns now stack one per row
+  instead of a 2x2 grid (no more words split mid-word or spilling off the slide), with slightly smaller buttons;
+  long matching and ordering lists use lower rows. `strumenti/percorso/stretti.js` lists crowded exercise slides
+  (227 before, none visibly crowded after). No SQL.
+
 ## 3.9.0 (5 Dec 2026): declutter, and Orario one tap away
 Nero asked to retire the scheduling features that got in the way and to make the timetable easier to reach.
 Nothing is deleted from the database (no SQL needed); the old tables simply stop being shown.
