@@ -23,6 +23,7 @@ const RULES = [
   { id: "commons", re: /^contenuti\/percorso\/img\/([\w-]+\.(jpe?g|png)|CREDITI\.md)$/, what: "small reference images from Wikimedia Commons (free licenses, credited)", needs: ["contenuti/percorso/img/CREDITI.md"], credited: "contenuti/percorso/img/CREDITI.md" },
   { id: "sheets", re: /^contenuti\/(compiti|verifiche)\/[\w-]+\.pdf$/, what: "homework and tests written by Claude" },
   { id: "books", re: /^contenuti\/libri\/libro-[\w-]+\.pdf$/, what: "class books (PDF) written by Claude for Artache from the decks; photo credits on the last page, OFL fonts embedded (Licensing audit 2026-12-04-libri-v1.0)" },
+  { id: "phone", re: /^contenuti\/telefono\/[\w-]+\.(html|css|js)$/, what: "phone versions of the Nuovo percorso lessons, rewritten by Claude from the decks; same sources and credits as the decks" },
   { id: "materials", re: /^contenuti\/[\w-]+\.(pdf|html)$/, what: "class materials (see register)" },
 ];
 
