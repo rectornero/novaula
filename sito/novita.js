@@ -8,6 +8,10 @@
 
   // Dalla più nuova. nome e motto solo per le versioni che hanno un nome.
   var NOVITA = [
+    { v: "3.9.3", data: "7 dicembre 2026", punti: [
+        "Altri 28 capitoli dei libri di classe riscritti (5F, 5G, 3E, 1D/1E), ognuno con un caso che si segue dall'inizio alla fine, più esempi svolti ed esercizi nuovi.",
+        "Nei libri sono entrate anche le correzioni fatte oggi alle slide: numeri ricalcolati, termini spiegati la prima volta che compaiono."
+      ] },
     { v: "3.9.1", data: "7 dicembre 2026", punti: [
         "Altri 13 capitoli dei libri di 5F, 5G e 3E riscritti, ognuno con un caso che si segue dall'inizio alla fine, più esempi svolti ed esercizi nuovi.",
         "Esercizi delle slide più ariosi: nei quiz affiancati le risposte stanno una sotto l'altra e non escono più dalla slide."
