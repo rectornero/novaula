@@ -15,6 +15,17 @@ MINOR for new features, PATCH for fixes. Each entry names any SQL in `aggiorname
 - The engine ships gzipped (9 MB instead of 38 MB, under the 25 MiB Cloudflare file limit) and the page unpacks it.
 - Progress stays in the browser only. Art is stand-in until images are made. Not linked from the app yet.
 - Licence register: Godot (MIT), Oxanium, Nunito, JetBrains Mono (OFL), DejaVu Sans Mono; new audit rules. No SQL.
+## 3.10.1 (8 Dec 2026): offline handwriting tool for tests (Verifiche OCR)
+- New teacher tool in `strumenti/ocr/`, outside the site: it runs only on the teacher's PC (127.0.0.1, network
+  blocked in-process, launchers for Windows and macOS/Linux), with an Artache-branded Italian interface.
+- From the blank test (PDF or images) and a stack of phone photos it straightens each photo, recognises the page,
+  splits the stack into one paper per student, reads the name only in memory to propose the code from the teacher's
+  name → code list (the teacher confirms every match), blanks the name zone, finds the handwritten parts and writes
+  a PDF per code: the printed pages as they are, with typed answers in place of the handwriting and
+  `[lost in translation]` where the reader was unsure. Shuffled answers per question, «Cancella verifica».
+- Reading engine: manual, or TrOCR (MIT) offline once installed. No AI correction and no marks.
+- Licensing cleared the design with conditions (no names on disk, list in memory only, PDFs stay on the PC) and
+  reviews the PR before the first real run. Tests use synthetic handwriting only. The site itself is unchanged. No SQL.
 
 ## 3.10.0 (8 Dec 2026): phone lessons for 5F GPOI
 - Every 5F GPOI lesson of the Nuovo percorso (39) now has a phone version in `sito/contenuti/telefono/`: a lesson page

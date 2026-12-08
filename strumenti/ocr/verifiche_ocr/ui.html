@@ -1,0 +1,515 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Verifiche OCR · Artache</title>
+<link rel="icon" href="/static/favicon.png">
+<style>
+:root{
+  --paper:#faf8f3;--surface:#fff;--surface-2:#f3f0e8;--ink:#13224b;--ink-2:#3c4870;--muted:#6f7590;--line:#e6e1d6;
+  --red:#d7182a;--red-soft:#fbe7e9;--ok:#1d7a4a;--ok-soft:#e3f3ea;--warn:#8a5a00;--warn-soft:#fff3d6;--hl:#ffe9a8;
+  --shadow:0 1px 2px rgb(19 34 75 / .05),0 10px 28px -14px rgb(19 34 75 / .18);--radius:16px;
+  --display:Fraunces,"Iowan Old Style","Palatino Linotype",Georgia,serif;
+  --body:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Consolas,Menlo,monospace;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{
+  --paper:#0a1128;--surface:#111a36;--surface-2:#18234a;--ink:#f5f1e8;--ink-2:#c3c8dc;--muted:#8a92b2;--line:#243058;
+  --red:#ff4d5a;--red-soft:rgb(255 77 90 / .14);--ok:#58d39a;--ok-soft:rgb(88 211 154 / .12);--warn:#ffc561;--warn-soft:rgb(255 197 97 / .12);--hl:#6b5300;
+  --shadow:0 1px 2px rgb(0 0 0 / .3),0 10px 28px -14px rgb(0 0 0 / .6);color-scheme:dark}}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--paper);color:var(--ink);font:15.5px/1.55 var(--body);-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:var(--display);font-weight:500;letter-spacing:-.01em;margin:0}
+h2{font-size:1.45rem}h3{font-size:1.12rem}
+a{color:inherit}
+header.top{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:10px 24px;
+  background:color-mix(in srgb,var(--paper) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.logo{height:40px;width:auto;display:block}.logo.dark{display:none}
+@media (prefers-color-scheme:dark){.logo.light{display:none}.logo.dark{display:block}}
+.brand{display:flex;align-items:center;gap:12px;cursor:pointer}
+.brand .name{font-family:var(--display);font-size:1.25rem;border-left:1px solid var(--line);padding-left:12px}
+.spacer{flex:1}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:.8rem;font-weight:600;padding:4px 11px;border-radius:999px;background:var(--ok-soft);color:var(--ok);white-space:nowrap}
+.pill.warn{background:var(--warn-soft);color:var(--warn)}.pill.red{background:var(--red-soft);color:var(--red)}.pill.plain{background:var(--surface-2);color:var(--ink-2)}
+.dot{width:7px;height:7px;border-radius:50%;background:currentColor}
+main{max-width:1120px;margin:0 auto;padding:24px 24px 80px;display:flex;flex-direction:column;gap:20px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:22px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:14px}
+.hero{padding:30px;background:linear-gradient(135deg,var(--surface) 55%,var(--red-soft));position:relative;overflow:hidden}
+.hero h1{font-size:2rem;line-height:1.15;max-width:22ch}
+.hero p{margin:0;max-width:60ch;color:var(--ink-2)}
+.hero .swoosh{position:absolute;right:-60px;top:-40px;width:320px;height:320px;border:3px solid var(--red);border-radius:50%;opacity:.12;transform:rotate(-18deg) scaleY(.35)}
+.features{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.feature{background:var(--surface-2);border-radius:12px;padding:12px 14px;font-size:.92rem}
+.feature b{display:block;font-family:var(--display);font-weight:600;font-size:1rem;margin-bottom:2px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
+.tile{border:1px solid var(--line);border-radius:14px;padding:16px;background:var(--surface);display:flex;flex-direction:column;gap:6px;cursor:pointer;transition:transform .12s,box-shadow .12s}
+.tile:hover{transform:translateY(-2px);box-shadow:var(--shadow)}
+.tile .t{font-family:var(--display);font-size:1.1rem}
+.muted{color:var(--muted)}.small{font-size:.86rem}
+button,.btn{font:600 .95rem var(--body);min-height:42px;padding:8px 16px;border-radius:11px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:8px;transition:background .12s,border-color .12s}
+button:hover,.btn:hover{border-color:var(--ink-2)}
+button.primary,.btn.primary{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+button.primary:hover{background:var(--ink-2)}
+button.accent{background:var(--red);border-color:var(--red);color:#fff}
+button.danger{color:var(--red);border-color:var(--red);background:transparent}
+button.ghost{border-color:transparent;background:transparent}
+button:disabled{opacity:.45;cursor:default}
+input,select,textarea{font:inherit;padding:9px 12px;border:1px solid var(--line);border-radius:11px;background:var(--surface);color:var(--ink)}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--red);outline-offset:1px}
+textarea{width:100%;resize:vertical;line-height:1.5}
+label{display:flex;flex-direction:column;gap:5px;font-weight:600;font-size:.9rem}
+label.inline{flex-direction:row;align-items:center;gap:8px;font-weight:500}
+.drop{border:2px dashed var(--line);border-radius:14px;padding:26px;text-align:center;background:var(--surface-2);display:flex;flex-direction:column;gap:8px;align-items:center;cursor:pointer}
+.drop.over{border-color:var(--red);background:var(--red-soft)}
+.drop input{display:none}
+.steps{display:flex;flex-direction:column;gap:20px}
+.step{display:grid;grid-template-columns:44px minmax(0,1fr);gap:16px}
+.step .num{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font:600 1.1rem var(--display);background:var(--surface-2);color:var(--ink-2);border:1px solid var(--line)}
+.step.done .num{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.step .body{display:flex;flex-direction:column;gap:12px;min-width:0}
+.thumbs{display:flex;flex-wrap:wrap;gap:12px}
+.thumb{position:relative;width:150px;display:flex;flex-direction:column;gap:4px}
+.thumb img{width:150px;height:212px;object-fit:cover;object-position:top;border:1px solid var(--line);border-radius:10px;background:#fff}
+.zone{position:absolute;left:1px;right:1px;top:1px;background:rgb(215 24 42 / .22);border-bottom:2px solid var(--red);border-radius:10px 10px 0 0;font-size:.7rem;color:var(--red);font-weight:700;display:flex;align-items:flex-end;justify-content:center;pointer-events:none}
+.bar{height:8px;border-radius:99px;background:var(--surface-2);overflow:hidden}.bar>i{display:block;height:100%;background:var(--red);transition:width .3s}
+.group{border:1px solid var(--line);border-radius:14px;padding:14px;display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:14px;background:var(--surface)}
+.group .nm{max-width:100%;border-radius:8px;border:1px solid var(--line);background:#fff}
+.group .pgs{display:flex;gap:6px;flex-wrap:wrap}.group .pgs img{width:62px;height:88px;object-fit:cover;object-position:top;border:1px solid var(--line);border-radius:6px}
+.flags{margin:0;padding-left:18px;color:var(--warn);font-size:.86rem}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:9px 8px;border-top:1px solid var(--line);vertical-align:middle}th{font-size:.8rem;color:var(--muted);font-weight:600;border-top:0}
+.code{font:600 1.05rem var(--mono);letter-spacing:.08em}
+.page{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:start}
+.photo{position:relative}.photo img{width:100%;display:block;border:1px solid var(--line);border-radius:10px;background:#fff}
+.photo svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.region{display:flex;flex-direction:column;gap:6px;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2)}
+.region img{max-width:100%;border-radius:6px;background:#fff;border:1px solid var(--line)}
+.region .lbl{font:600 .8rem var(--body);color:var(--red)}
+.lostinfo{font-size:.82rem;color:var(--warn)}
+.answer{border-top:1px solid var(--line);padding:10px 0;white-space:pre-wrap}
+mark{background:var(--hl);color:inherit;padding:0 2px;border-radius:3px}
+.notice{margin:0;padding:11px 14px;border-radius:12px;background:var(--surface-2)}
+.notice.err{background:var(--red-soft);color:var(--red)}.notice.ok{background:var(--ok-soft);color:var(--ok)}
+details{border:1px solid var(--line);border-radius:14px;padding:14px 18px;background:var(--surface)}
+details summary{cursor:pointer;font-family:var(--display);font-size:1.08rem}
+details[open] summary{margin-bottom:10px}
+.guide ol{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px}
+footer{text-align:center;color:var(--muted);font-size:.82rem;padding:10px}
+@media (max-width:820px){.features{grid-template-columns:1fr}.page,.group{grid-template-columns:1fr}.step{grid-template-columns:1fr}.step .num{display:none}.hero h1{font-size:1.6rem}main{padding:16px}header.top{padding:10px 16px}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand" id="brand" title="Torna all'inizio">
+    <img class="logo light" src="/static/logo.png" alt="Artache">
+    <img class="logo dark" src="/static/logo-dark.png" alt="Artache">
+    <span class="name">Verifiche OCR</span>
+  </div>
+  <span class="spacer"></span>
+  <span id="net" class="pill"><span class="dot"></span>Tutto resta su questo computer</span>
+</header>
+<main id="app"><p class="muted">Caricamento…</p></main>
+<footer>Verifiche OCR · un progetto Artache · «With AI. By People.» · nessun dato lascia questo computer</footer>
+<script>
+"use strict";
+var G = "__GETTONE__";
+var app = document.getElementById("app");
+var ENGINES = [];
+document.getElementById("brand").onclick = function () { home(); };
+
+// ---------- piccoli attrezzi ----------
+function h(tag, attrs) {
+  var el = document.createElement(tag), kids = Array.prototype.slice.call(arguments, 2);
+  for (var k in attrs || {}) {
+    var v = attrs[k];
+    if (v == null || v === false) continue;
+    if (k === "text") el.textContent = v;
+    else if (k.slice(0, 2) === "on") el[k] = v;
+    else el.setAttribute(k, v === true ? "" : v);
+  }
+  (function add(l) { l.forEach(function (x) { if (x == null || x === false) return; if (Array.isArray(x)) add(x); else el.appendChild(typeof x === "string" ? document.createTextNode(x) : x); }); })(kids);
+  return el;
+}
+function api(method, path, body, raw) {
+  var opt = { method: method, headers: { "X-Gettone": G } };
+  if (raw !== undefined) { opt.body = raw; opt.headers["Content-Type"] = "application/octet-stream"; }
+  else if (body !== undefined) { opt.body = JSON.stringify(body); opt.headers["Content-Type"] = "application/json"; }
+  return fetch("/api/" + path, opt).then(function (r) {
+    return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) throw new Error(j.error || ("Errore " + r.status)); return j; });
+  });
+}
+function src(path) { return "/api/" + path + (path.indexOf("?") < 0 ? "?" : "&") + "g=" + encodeURIComponent(G); }
+function notice(text, kind) { return h("p", { class: "notice" + (kind ? " " + kind : ""), text: text }); }
+function enc(s) { return encodeURIComponent(s); }
+function pill(text, kind) { return h("span", { class: "pill " + (kind || "plain"), text: text }); }
+function fail(box) { return function (e) { box.replaceChildren(notice(e.message, "err")); }; }
+function lostCount(text) { return ((text || "").match(/\[lost in translation\]/g) || []).length; }
+function engineSelect() {
+  var best = ENGINES.filter(function (e) { return e.ok && e.name !== "manuale"; })[0];
+  return h("select", { "aria-label": "Lettura della scrittura" }, ENGINES.map(function (e) {
+    return h("option", { value: e.name, disabled: e.ok ? null : true, selected: best && e.name === best.name ? true : null,
+      text: e.label + (e.ok ? "" : " — " + e.why) });
+  }));
+}
+function dropZone(text, accept, multiple, onFiles) {
+  var input = h("input", { type: "file", accept: accept, multiple: multiple ? true : null });
+  var z = h("label", { class: "drop" }, h("b", { text: text }), h("span", { class: "small muted", text: "Trascina qui i file, oppure clicca per sceglierli" }), input);
+  input.onchange = function () { if (input.files.length) onFiles(Array.prototype.slice.call(input.files)); input.value = ""; };
+  z.ondragover = function (e) { e.preventDefault(); z.classList.add("over"); };
+  z.ondragleave = function () { z.classList.remove("over"); };
+  z.ondrop = function (e) { e.preventDefault(); z.classList.remove("over"); onFiles(Array.prototype.slice.call(e.dataTransfer.files)); };
+  return z;
+}
+function byName(a, b) { return a.name.localeCompare(b.name, undefined, { numeric: true }); }
+var ALPHABET = "ACDEFGHJKMNPQRTUVWXY34679";
+function randomCode(taken) {
+  for (;;) {
+    var a = new Uint32Array(4); crypto.getRandomValues(a);
+    var c = Array.prototype.map.call(a, function (x) { return ALPHABET[x % ALPHABET.length]; }).join("");
+    if (/\d/.test(c) && /[A-Z]/.test(c) && !(taken || {})[c]) return c;
+  }
+}
+function progress(text, a, b) {
+  return h("div", { style: "display:flex;flex-direction:column;gap:6px" }, h("span", { class: "small", text: text + ": " + a + " di " + b + "…" }),
+    h("div", { class: "bar" }, h("i", { style: "width:" + (b ? Math.round(100 * a / b) : 0) + "%" })));
+}
+
+// ---------- inizio ----------
+function guide() {
+  return h("details", { class: "guide" }, h("summary", { text: "Prima di cominciare: come fare le foto e tenere i dati al sicuro" }),
+    h("ol", null,
+      h("li", null, h("b", { text: "Foto senza cloud. " }), "Spegni il backup automatico delle foto (Google Foto, iCloud) oppure scatta in una cartella non sincronizzata. Passa le foto al computer con il cavo, poi cancellale dal telefono."),
+      h("li", null, h("b", { text: "Il foglio intero. " }), "Fotografa ogni foglio dall'alto, intero, con un po' di bordo intorno, su un piano più scuro del foglio (la cattedra, una cartellina). Così lo strumento lo raddrizza da solo."),
+      h("li", null, h("b", { text: "In ordine. " }), "Fotografa la pila così com'è: prima pagina, seconda, poi il compito dopo. Ogni volta che ricompare la prima pagina (quella col nome) comincia un altro studente."),
+      h("li", null, h("b", { text: "Codici, non nomi. " }), "Lo strumento usa codici casuali (per esempio K7Q2). La tabella nome → codice è tua: su carta, o in un file in una cartella non sincronizzata. Lo strumento la legge solo in memoria e non la salva."),
+      h("li", null, h("b", { text: "Il voto è tuo. " }), "La lettura automatica è una bozza: controlli e correggi il testo accanto alla foto. [lost in translation] segna i punti che il programma non è riuscito a leggere."),
+      h("li", null, h("b", { text: "Alla fine si cancella. " }), "Quando i voti sono sul registro e il tempo per i ricorsi è passato, usa «Cancella verifica»: foto, testi e PDF spariscono insieme.")));
+}
+function home() {
+  api("GET", "stato").then(function (s) {
+    ENGINES = s.engines;
+    var label = h("input", { placeholder: "Es. GPOI 5F – Verifica 2", maxlength: 80 });
+    var nq = h("input", { type: "number", min: 1, max: 40, value: 5, style: "width:90px" });
+    var msg = h("div");
+    app.replaceChildren(
+      h("section", { class: "card hero" }, h("div", { class: "swoosh" }),
+        h("h1", { text: "Dalla calligrafia al testo, senza che nulla lasci il computer." }),
+        h("p", { text: "Carica la verifica in bianco e le foto dei compiti: lo strumento li divide per studente, mette un codice al posto del nome e trascrive la scrittura a mano. Il PDF finale ha le domande stampate originali e le risposte battute: la calligrafia non c'è più." }),
+        h("div", { class: "features" },
+          h("div", { class: "feature" }, h("b", { text: "Offline" }), "La rete esterna è bloccata dal programma stesso."),
+          h("div", { class: "feature" }, h("b", { text: "Anonimo" }), "Codici casuali al posto dei nomi; i nomi restano tuoi."),
+          h("div", { class: "feature" }, h("b", { text: "Sotto controllo" }), "Ogni riga letta la confermi tu accanto alla foto."))),
+      guide(),
+      h("section", { class: "card" }, h("div", { class: "row" }, h("h2", { text: "Le tue verifiche" }), h("span", { class: "spacer" }), pill(s.tests.length + (s.tests.length === 1 ? " verifica" : " verifiche"))),
+        s.tests.length ? h("div", { class: "grid" }, s.tests.map(function (t) {
+          return h("div", { class: "tile", tabindex: 0, onclick: function () { open(t.id); }, onkeydown: function (e) { if (e.key === "Enter") open(t.id); } },
+            h("span", { class: "t", text: t.label }), h("span", { class: "small muted", text: t.questions + " domande · creata il " + t.created }));
+        })) : h("p", { class: "muted", text: "Ancora nessuna verifica: creane una qui sotto." })),
+      h("section", { class: "card" }, h("h2", { text: "Nuova verifica" }),
+        h("div", { class: "row" }, h("label", { style: "flex:1;min-width:240px" }, "Titolo (senza nomi di studenti)", label), h("label", null, "Domande", nq)),
+        h("div", { class: "row" }, h("button", { class: "primary", type: "button", text: "Crea la verifica", onclick: function () {
+          api("POST", "verifiche", { label: label.value, questions: +nq.value, header: 0.12 }).then(function (t) { open(t.id); }, fail(msg));
+        } })), msg),
+      h("p", { class: "small muted", text: "Cartella dei dati: " + s.root }));
+  }, fail(app));
+}
+
+// ---------- una verifica ----------
+function open(id) {
+  Promise.all([api("GET", "verifiche/" + enc(id)), api("GET", "stato")]).then(function (r) {
+    var d = r[0], s = r[1], t = d.test, base = "verifiche/" + enc(id);
+    ENGINES = s.engines;
+    var allChecked = d.students.length > 0 && d.students.every(function (x) { return x.confirmed; });
+    app.replaceChildren(
+      h("div", { class: "row" }, h("button", { class: "ghost", type: "button", text: "← Tutte le verifiche", onclick: home })),
+      h("section", { class: "card" }, h("div", { class: "row" }, h("h2", { text: t.label }), h("span", { class: "spacer" }), pill(t.questions + " domande"), pill(d.students.length + " compiti"))),
+      h("div", { class: "steps" },
+        step(1, d.template.length > 0, "La verifica in bianco", stepTemplate(id, base, d)),
+        step(2, s.elenco > 0, "L'elenco nomi → codici", stepList(id, s)),
+        step(3, d.students.length > 0, "Le foto dei compiti", stepPhotos(id, base, d)),
+        step(4, allChecked, "Lettura e controllo", stepStudents(id, base, d))),
+      h("section", { class: "card" }, h("h3", { text: "Quando hai finito" }),
+        h("div", { class: "row" }, h("button", { type: "button", text: "Risposte per domanda (mescolate, senza codici)", onclick: function () { byQuestion(id); } })),
+        deleteBox(id)));
+  }, fail(app));
+}
+function step(n, done, title, body) {
+  return h("section", { class: "step" + (done ? " done" : "") }, h("div", { class: "num", text: done ? "✓" : String(n) }),
+    h("div", { class: "card body" }, h("h3", { text: title }), body));
+}
+function stepTemplate(id, base, d) {
+  var msg = h("div"), t = d.test;
+  var pct = Math.round((t.header || 0.12) * 100);
+  var zone = h("div", { class: "zone", style: "height:" + pct + "%", text: "zona del nome" });
+  var out = h("span", { class: "small", text: pct + "%" });
+  var slider = h("input", { type: "range", min: 3, max: 40, value: pct, oninput: function () { zone.style.height = slider.value + "%"; out.textContent = slider.value + "%"; } });
+  return h("div", { style: "display:flex;flex-direction:column;gap:12px" },
+    h("p", { class: "muted small", text: "Il PDF o le immagini della verifica stampata, senza nessuno studente. Serve a riconoscere le pagine e a capire cosa è stampato e cosa è scritto a mano." }),
+    d.template.length ? [
+      h("div", { class: "thumbs" }, d.template.map(function (n, i) {
+        return h("div", { class: "thumb" }, h("img", { src: src(base + "/modello/" + n), alt: "Pagina " + (i + 1) }), i === 0 ? zone : null,
+          h("span", { class: "small muted", text: "Pagina " + (i + 1) }));
+      })),
+      h("div", { class: "row" }, h("label", { style: "flex:1;min-width:240px" }, "Zona del nome sulla pagina 1 (la parte che verrà oscurata)", h("div", { class: "row" }, slider, out)),
+        h("button", { type: "button", text: "Salva la zona", onclick: function () {
+          api("POST", base, { header: +slider.value / 100 }).then(function () { msg.replaceChildren(notice("Zona salvata.", "ok")); }, fail(msg));
+        } }))] : null,
+    dropZone(d.template.length ? "Sostituisci la verifica in bianco (PDF o immagini)" : "Carica la verifica in bianco (PDF o immagini)", ".pdf,image/*", true, function (files) {
+      files.sort(byName);
+      msg.replaceChildren(notice("Carico…"));
+      files.reduce(function (p, f, i) { return p.then(function () { return api("PUT", base + "/modello" + (i ? "?aggiungi=1" : ""), undefined, f); }); }, Promise.resolve())
+        .then(function () { open(id); }, fail(msg));
+    }), msg);
+}
+function stepList(id, s) {
+  var msg = h("div");
+  var names = h("textarea", { rows: 5, placeholder: "Un nome e cognome per riga" });
+  return h("div", { style: "display:flex;flex-direction:column;gap:12px" },
+    h("p", { class: "muted small", text: "Facoltativo. Un file CSV con solo «nome e cognome; codice» per riga (niente classe, date o numero del registro). Lo strumento lo tiene solo in memoria per proporti il codice di ogni compito e lo dimentica alla chiusura: il file resta dove l'hai messo." }),
+    s.elenco ? h("div", { class: "row" }, pill("Elenco in memoria: " + s.elenco + " studenti", "ok"),
+      h("button", { type: "button", text: "Dimentica l'elenco", onclick: function () { api("DELETE", "elenco").then(function () { open(id); }); } })) : null,
+    dropZone(s.elenco ? "Scegli un altro elenco (.csv)" : "Scegli il file dell'elenco (.csv)", ".csv,.txt,text/csv,text/plain", false, function (files) {
+      var fr = new FileReader();
+      fr.onload = function () { api("POST", "elenco", undefined, new Blob([fr.result])).then(function () { open(id); }, fail(msg)); };
+      fr.readAsText(files[0], "utf-8");
+    }),
+    h("details", null, h("summary", { text: "Non hai ancora l'elenco? Crealo qui con codici casuali" }),
+      h("div", { style: "display:flex;flex-direction:column;gap:10px" },
+        h("p", { class: "small muted", text: "Il file si crea qui nel browser e si scarica sul tuo computer: salvalo in una cartella non sincronizzata (non OneDrive, Google Drive, Dropbox o iCloud). Puoi riusarlo per tutte le verifiche della classe." }),
+        names, h("div", { class: "row" }, h("button", { class: "primary", type: "button", text: "Crea e scarica l'elenco", onclick: function () {
+          var taken = {}, rows = ["nome;codice"];
+          names.value.split(/\r?\n/).map(function (x) { return x.trim().replace(/[;,\t]/g, " "); }).filter(Boolean).forEach(function (n) {
+            var c = randomCode(taken); taken[c] = 1; rows.push(n + ";" + c);
+          });
+          if (rows.length < 2) { msg.replaceChildren(notice("Scrivi almeno un nome.", "err")); return; }
+          var blob = new Blob(["﻿" + rows.join("\r\n") + "\r\n"], { type: "text/csv" });
+          var url = URL.createObjectURL(blob), a = h("a", { href: url, download: "elenco-codici.csv" });
+          document.body.appendChild(a); a.click(); a.remove();
+          setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+          api("POST", "elenco", undefined, blob).then(function () { names.value = ""; open(id); }, fail(msg));
+        } })))), msg);
+}
+function stepPhotos(id, base, d) {
+  if (!d.template.length) return h("p", { class: "muted", text: "Prima carica la verifica in bianco (passo 1)." });
+  var msg = h("div"), eng = engineSelect(), area = h("div", { style: "display:flex;flex-direction:column;gap:12px" });
+  var zone = dropZone("Carica tutte le foto della pila (JPG o PNG)", "image/*", true, function (files) {
+    files.sort(byName);
+    var lid;
+    area.replaceChildren(progress("Carico le foto", 0, files.length));
+    api("POST", base + "/lotto").then(function (r) {
+      lid = r.id;
+      return files.reduce(function (p, f, i) { return p.then(function () { area.replaceChildren(progress("Carico le foto", i + 1, files.length)); return api("PUT", "lotti/" + lid + "/foto", undefined, f); }); }, Promise.resolve());
+    }).then(function () { return api("POST", "lotti/" + lid + "/dividi", { engine: eng.value }); })
+      .then(function () { poll(id, lid, area); }, fail(msg));
+  });
+  return h("div", { style: "display:flex;flex-direction:column;gap:12px" },
+    h("p", { class: "muted small", text: "Tutte le foto della classe insieme, in ordine (decide il nome del file, come le salva il telefono). Lo strumento le raddrizza, riconosce le pagine e comincia un nuovo compito a ogni prima pagina. Niente viene salvato finché non confermi i codici." }),
+    h("div", { class: "row" }, h("label", null, "Lettura del nome", eng)), zone, area, msg);
+}
+function poll(id, lid, area) {
+  api("GET", "lotti/" + lid).then(function (s) {
+    if (!s.done) { area.replaceChildren(progress("Raddrizzo e divido le foto", s.progress[0], s.progress[1])); setTimeout(function () { poll(id, lid, area); }, 1200); return; }
+    if (s.error) { area.replaceChildren(notice(s.error, "err")); return; }
+    review(id, lid, s, area);
+  }, fail(area));
+}
+function review(id, lid, s, area) {
+  var picks = [], msg = h("div");
+  var groups = s.groups.map(function (g) {
+    var ctl;
+    if (s.options.length) {
+      ctl = h("select", null, h("option", { value: "", text: "— scegli lo studente —" }),
+        s.options.map(function (o) { return h("option", { value: o.code, selected: o.code === g.proposal ? true : null, text: o.name + " · " + o.code }); }),
+        h("option", { value: "-", text: "Scarta queste foto" }));
+    } else {
+      ctl = h("input", { placeholder: "Codice (es. K7Q2)", maxlength: 8, style: "width:150px;text-transform:uppercase" });
+    }
+    picks.push(ctl);
+    var status = g.proposal ? pill("Proposto dall'elenco: controlla", "warn") : (s.options.length ? pill("Da scegliere", "red") : null);
+    return h("div", { class: "group" },
+      h("div", { style: "display:flex;flex-direction:column;gap:8px" },
+        h("div", { class: "row" }, h("b", { text: "Compito " + (g.n + 1) }), status),
+        g.has_name ? h("img", { class: "nm", src: src("lotti/" + lid + "/nome/" + g.n), alt: "Zona del nome (solo su questo schermo)" }) : h("span", { class: "small muted", text: "Nessuna pagina col nome." }),
+        h("div", { class: "pgs" }, g.pages.map(function (p, k) { return h("img", { src: src("lotti/" + lid + "/pagina/" + g.n + "/" + k), title: p < 0 ? "Non riconosciuta" : "Pagina " + (p + 1), alt: "" }); }))),
+      h("div", { style: "display:flex;flex-direction:column;gap:8px" },
+        h("label", null, "Codice di questo compito", ctl),
+        s.options.length ? null : h("button", { type: "button", class: "ghost", text: "Codice casuale", onclick: function () { ctl.value = randomCode(); } }),
+        g.flags.length ? h("ul", { class: "flags" }, g.flags.map(function (f) { return h("li", { text: f }); }))
+          : h("span", { class: "small muted", text: "Pagine: " + g.pages.map(function (p) { return p < 0 ? "?" : p + 1; }).join(", ") })));
+  });
+  area.replaceChildren(
+    notice(s.groups.length + " compiti trovati. Controlla ogni codice: il ritaglio del nome si vede solo qui e sparisce dopo la conferma.", "ok"),
+    h("div", { style: "display:flex;flex-direction:column;gap:12px" }, groups),
+    h("div", { class: "row" },
+      h("button", { class: "accent", type: "button", text: "Conferma e salva", onclick: function () {
+        var choices = {}, seen = {};
+        for (var i = 0; i < picks.length; i++) {
+          var v = (picks[i].value || "").trim().toUpperCase();
+          if (!v) { msg.replaceChildren(notice("Manca il codice del compito " + (i + 1) + ".", "err")); return; }
+          if (v === "-") continue;
+          if (seen[v]) { msg.replaceChildren(notice("Il codice " + v + " è stato scelto due volte.", "err")); return; }
+          seen[v] = 1; choices[i] = v;
+        }
+        api("POST", "lotti/" + lid + "/conferma", { choices: choices }).then(function () { open(id); }, fail(msg));
+      } }),
+      h("button", { type: "button", class: "danger", text: "Annulla e dimentica", onclick: function () { api("DELETE", "lotti/" + lid).then(function () { open(id); }); } })),
+    msg);
+}
+function stepStudents(id, base, d) {
+  var msg = h("div"), eng = engineSelect();
+  var own = h("input", { placeholder: "Codice", maxlength: 8, style: "width:120px;text-transform:uppercase" });
+  var rows = d.students.map(function (s) {
+    return h("tr", null, h("td", null, h("span", { class: "code", text: s.code })), h("td", { class: "small", text: s.pages.length + " pag." }),
+      h("td", null, s.regions ? pill(s.regions + " zone lette", "plain") : pill("da leggere", "warn"), " ", s.confirmed ? pill("controllato", "ok") : null, " ", s.typed_pdf ? pill("PDF pronto", "ok") : null),
+      h("td", { style: "text-align:right" }, h("button", { type: "button", text: "Apri", onclick: function () { student(id, s.code); } })));
+  });
+  return h("div", { style: "display:flex;flex-direction:column;gap:12px" },
+    d.students.length ? [
+      h("div", { class: "row" }, h("label", null, "Lettura della scrittura", eng),
+        h("button", { class: "primary", type: "button", text: "Leggi tutti quelli da leggere", onclick: function (e) {
+          var todo = d.students.filter(function (s) { return !s.regions; }); e.target.disabled = true;
+          todo.reduce(function (p, s, i) { return p.then(function () { msg.replaceChildren(progress("Leggo", i + 1, todo.length)); return api("POST", base + "/" + enc(s.code) + "/trascrivi", { engine: eng.value }); }); }, Promise.resolve())
+            .then(function () { open(id); }, fail(msg));
+        } }),
+        h("button", { type: "button", text: "Crea tutti i PDF trascritti", onclick: function () {
+          d.students.reduce(function (p, s, i) { return p.then(function () { msg.replaceChildren(progress("Creo i PDF", i + 1, d.students.length)); return api("POST", base + "/" + enc(s.code) + "/trascritto").catch(function () {}); }); }, Promise.resolve())
+            .then(function () { open(id); });
+        } })),
+      h("table", null, h("thead", null, h("tr", null, h("th", { text: "Codice" }), h("th", { text: "Foto" }), h("th", { text: "Stato" }), h("th"))), h("tbody", null, rows))]
+      : h("p", { class: "muted", text: "I compiti compaiono qui dopo aver confermato le foto (passo 3)." }),
+    h("details", null, h("summary", { text: "Aggiungi un compito a mano" }),
+      h("div", { class: "row" }, h("button", { type: "button", text: "Codice casuale", onclick: function () { addCode(id, null, msg); } }), own,
+        h("button", { type: "button", text: "Con questo codice", onclick: function () { addCode(id, own.value, msg); } }))),
+    msg);
+}
+function addCode(id, code, msg) {
+  api("POST", "verifiche/" + enc(id) + "/codici", { code: code || null }).then(function (r) { student(id, r.code); }, fail(msg));
+}
+function deleteBox(id) {
+  var inp = h("input", { placeholder: "Scrivi CANCELLA", style: "width:170px" });
+  return h("div", { class: "row" }, h("span", { class: "small muted", text: "Dopo il tempo per i ricorsi:" }), inp,
+    h("button", { class: "danger", type: "button", text: "Cancella verifica", onclick: function () {
+      if (inp.value.trim().toUpperCase() !== "CANCELLA") { inp.focus(); return; }
+      api("DELETE", "verifiche/" + enc(id)).then(home);
+    } }));
+}
+
+// ---------- un compito ----------
+function student(id, code) {
+  var base = "verifiche/" + enc(id) + "/" + enc(code);
+  Promise.all([api("GET", "verifiche/" + enc(id)), api("GET", base + "/testo"), api("GET", "stato")]).then(function (r) {
+    var t = r[0].test, s = r[0].students.filter(function (x) { return x.code === code; })[0], tr = r[1];
+    ENGINES = r[2].engines;
+    var msg = h("div"), eng = engineSelect(), boxes = {}, plain = {}, regions = tr.regions || {};
+    var pages = s.pages.map(function (p) {
+      var regs = regions[p], title = "Pagina " + p.slice(0, 3).replace(/^0+/, "");
+      if (!regs || !regs.length) {
+        var ta = h("textarea", { rows: 10, placeholder: regs ? "Nessuna scrittura trovata su questa pagina." : "Testo della pagina (trascritto da te)" });
+        ta.value = (tr.pages || {})[p] || ""; plain[p] = ta;
+        return h("div", { class: "card" }, h("h3", { text: title }),
+          h("div", { class: "page" }, h("div", { class: "photo" }, h("img", { src: src(base + "/foto/" + p), alt: "" })), ta));
+      }
+      var img = h("img", { src: src(base + "/foto/" + p), alt: "" });
+      var svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      img.onload = function () {
+        svg.setAttribute("viewBox", "0 0 " + img.naturalWidth + " " + img.naturalHeight);
+        regs.forEach(function (g, i) {
+          var b = g.box, rc = document.createElementNS(svg.namespaceURI, "rect"), tx = document.createElementNS(svg.namespaceURI, "text");
+          rc.setAttribute("x", b[0] - 6); rc.setAttribute("y", b[1] - 6); rc.setAttribute("width", b[2] - b[0] + 12); rc.setAttribute("height", b[3] - b[1] + 12);
+          rc.setAttribute("rx", 8); rc.setAttribute("fill", "rgba(215,24,42,.08)"); rc.setAttribute("stroke", "#d7182a"); rc.setAttribute("stroke-width", 3);
+          tx.setAttribute("x", b[0] - 4); tx.setAttribute("y", Math.max(24, b[1] - 12)); tx.setAttribute("fill", "#d7182a"); tx.setAttribute("font-size", 28); tx.setAttribute("font-weight", 700);
+          tx.textContent = String(i + 1);
+          svg.appendChild(rc); svg.appendChild(tx);
+        });
+      };
+      boxes[p] = [];
+      var list = regs.map(function (g, i) {
+        var ta = h("textarea", { rows: Math.max(2, (g.lines || []).length + 1) });
+        ta.value = g.text || "";
+        boxes[p].push({ ta: ta, g: g });
+        var lost = lostCount(g.text);
+        return h("div", { class: "region" }, h("span", { class: "lbl", text: "Zona " + (i + 1) }),
+          h("img", { src: src(base + "/foto/" + p + "/ritaglio?box=" + g.box.join(",")), alt: "" }), ta,
+          lost ? h("span", { class: "lostinfo", text: lost === 1 ? "1 punto non letto: guarda il ritaglio e scrivilo tu." : lost + " punti non letti: guarda il ritaglio e scrivili tu." }) : null);
+      });
+      return h("div", { class: "card" }, h("h3", { text: title }),
+        h("div", { class: "page" }, h("div", { class: "photo" }, img, svg), h("div", { style: "display:flex;flex-direction:column;gap:10px" }, list)));
+    });
+    var ans = tr.answers || {}, ansBoxes = {}, qList = [];
+    for (var i = 1; i <= t.questions; i++) {
+      var ta = h("textarea", { rows: 3 }); ta.value = ans[i] || ans[String(i)] || ""; ansBoxes[i] = ta;
+      qList.push(h("label", null, "Domanda " + i, ta));
+    }
+    var conf = h("input", { type: "checkbox", checked: tr.confirmed ? true : null });
+    function collect() {
+      var out = {}, txt = {}, a = {};
+      for (var p in boxes) {
+        out[p] = boxes[p].map(function (x) { return Object.assign({}, x.g, { text: x.ta.value }); });
+        txt[p] = out[p].map(function (x) { return x.text; }).filter(function (x) { return x.trim(); }).join("\n\n");
+      }
+      for (var q in plain) txt[q] = plain[q].value;
+      for (var k in ansBoxes) a[k] = ansBoxes[k].value;
+      return { regions: Object.assign({}, regions, out), pages: txt, answers: a, confirmed: conf.checked };
+    }
+    function save() { return api("POST", base + "/testo", collect()); }
+    var lostTotal = Object.keys(regions).reduce(function (n, p) { return n + regions[p].reduce(function (m, g) { return m + lostCount(g.text); }, 0); }, 0);
+    var hasRegions = Object.keys(regions).length > 0;
+    app.replaceChildren(
+      h("div", { class: "row" }, h("button", { class: "ghost", type: "button", text: "← " + t.label, onclick: function () { open(id); } })),
+      h("section", { class: "card" },
+        h("div", { class: "row" }, h("h2", null, "Compito ", h("span", { class: "code", text: code })), h("span", { class: "spacer" }),
+          pill(s.pages.length + " pagine"), lostTotal ? pill(lostTotal === 1 ? "1 punto non letto" : lostTotal + " punti non letti", "warn") : null, tr.confirmed ? pill("controllato", "ok") : null),
+        h("div", { class: "row" }, h("label", null, "Lettura della scrittura", eng),
+          h("button", { class: "primary", type: "button", text: hasRegions ? "Rileggi la scrittura" : "Leggi la scrittura", onclick: function (e) {
+            if (hasRegions && !confirm("Rileggere? Le correzioni fatte a mano su questo compito si perdono.")) return;
+            e.target.disabled = true; msg.replaceChildren(notice("Leggo…"));
+            api("POST", base + "/trascrivi", { engine: eng.value }).then(function () { student(id, code); }, fail(msg));
+          } }),
+          h("button", { type: "button", text: "Salva", onclick: function () { save().then(function () { msg.replaceChildren(notice("Salvato.", "ok")); }, fail(msg)); } })),
+        h("div", { class: "row" },
+          h("button", { class: "accent", type: "button", text: "Crea il PDF trascritto", onclick: function () {
+            save().then(function () { return api("POST", base + "/trascritto"); }).then(function () { student(id, code); }, fail(msg));
+          } }),
+          s.typed_pdf ? h("a", { class: "btn", href: src(base + "/trascritto"), text: "Scarica il PDF trascritto" }) : null,
+          h("button", { type: "button", text: "PDF delle foto", onclick: function () { api("POST", base + "/pdf").then(function () { location.href = src(base + "/pdf"); }, fail(msg)); } })),
+        msg),
+      h("div", { style: "display:flex;flex-direction:column;gap:20px" }, pages),
+      h("section", { class: "card" }, h("h3", { text: "Risposte per domanda" }),
+        h("p", { class: "small muted", text: "Servono per la vista «Risposte per domanda». «Dividi» usa i numeri a inizio riga (1), 2., Es. 3…)." }),
+        h("div", { class: "row" }, h("button", { type: "button", text: "Dividi il testo per domande", onclick: function () {
+          save().then(function () { return api("POST", base + "/dividi"); }).then(function (x) {
+            for (var k in ansBoxes) ansBoxes[k].value = (x.answers || {})[k] || "";
+          }, fail(msg));
+        } })), qList,
+        h("label", { class: "inline" }, conf, "Ho controllato: il testo è corretto e non contiene nomi o altri dati personali."),
+        h("div", { class: "row" }, h("button", { class: "primary", type: "button", text: "Salva e torna alla verifica", onclick: function () { save().then(function () { open(id); }, fail(msg)); } }),
+          h("button", { class: "danger", type: "button", text: "Togli questo compito", onclick: function () {
+            if (confirm("Togliere il compito " + code + " con le sue foto e il suo testo?")) api("DELETE", base).then(function () { open(id); });
+          } }))));
+  }, fail(app));
+}
+
+// ---------- risposte per domanda ----------
+function highlight(text, flags) {
+  var out = [], at = 0;
+  flags.forEach(function (f) { if (f[0] < at) return; out.push(text.slice(at, f[0])); out.push(h("mark", { title: f[2], text: text.slice(f[0], f[1]) })); at = f[1]; });
+  out.push(text.slice(at));
+  return out;
+}
+function byQuestion(id) {
+  api("GET", "verifiche/" + enc(id) + "/domande").then(function (d) {
+    app.replaceChildren(
+      h("div", { class: "row" }, h("button", { class: "ghost", type: "button", text: "← Torna alla verifica", onclick: function () { open(id); } })),
+      h("section", { class: "card" }, h("h2", { text: "Risposte per domanda" }),
+        h("p", { class: "muted", text: "Solo i compiti controllati (" + d.confirmed + " su " + d.total + "), mescolati e senza codice. In giallo le parole da guardare: potrebbero identificare qualcuno." })),
+      h("div", { style: "display:flex;flex-direction:column;gap:20px" }, d.questions.map(function (q) {
+        return h("section", { class: "card" }, h("h3", { text: "Domanda " + q.q + " · " + q.answers.length + " risposte" }),
+          q.answers.length ? q.answers.map(function (a) { return h("div", { class: "answer" }, highlight(a.text, a.flags)); }) : h("p", { class: "muted", text: "Nessuna risposta." }));
+      })));
+  }, fail(app));
+}
+home();
+</script>
+</body>
+</html>
