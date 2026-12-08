@@ -14,7 +14,9 @@ content credentials). The only third-party images are the credited Commons photo
 | `sito/fonts/bricolage-grotesque-*.woff2` | Bricolage Grotesque | OFL 1.1 | `sito/fonts/OFL.txt` |
 | `sito/fonts/dm-sans-*.woff2` | DM Sans | OFL 1.1 | `sito/fonts/OFL.txt` |
 | `sito/fonts/jetbrains-mono-*.woff2` | JetBrains Mono | OFL 1.1 | `sito/fonts/OFL.txt` |
-
+| `sito/giochi/netmasters-1/index.js`, `index.wasm.gz`, `index.audio*.worklet.js` | Godot Engine 4.5.1 web export template (unmodified, wasm gzipped for the 25 MiB file limit) | MIT (+ bundled third-party notices) | `sito/giochi/netmasters-1/godot.LICENSE.md` |
+| inside `sito/giochi/netmasters-1/index.pck` | Oxanium, Nunito, JetBrains Mono | OFL 1.1 | `sito/giochi/netmasters-1/OFL.txt` |
+| inside `sito/giochi/netmasters-1/index.pck` | DejaVu Sans Mono (unmodified, symbol fallback) | Bitstream Vera license / public domain | `sito/giochi/netmasters-1/dejavu.LICENSE.md` |
 | `sito/contenuti/percorso/img/*.jpg`, `*.png` | 7 small reference photos and a logo from Wikimedia Commons, used in the Nuovo percorso decks | public domain, CC0, CC BY 2.0, CC BY-SA 3.0 (per file) | `sito/contenuti/percorso/img/CREDITI.md` + caption on the slide |
 
 "QR Code" is a registered trademark of DENSO WAVE INCORPORATED.

@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Netmasters">
+<meta name="theme-color" content="#060b16">
+<title>Contrary Quest: Netmasters</title>
+<style>
+html, body, #canvas { margin: 0; padding: 0; border: 0; }
+body { color: #f4f1e8; background: #060b16; overflow: hidden; touch-action: none; font-family: system-ui, sans-serif; }
+#canvas { display: block; width: 100vw; height: 100vh; height: 100dvh; }
+#canvas:focus { outline: none; }
+#carica { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; background: #060b16; }
+#carica h1 { font-size: 15px; letter-spacing: .3em; color: #8fb3d9; margin: 0; font-weight: 600; }
+#carica h2 { font-size: clamp(40px, 9vw, 86px); margin: 0; color: #4aa3ff; letter-spacing: .02em; font-weight: 800; }
+#barra { width: min(420px, 70vw); height: 10px; border-radius: 6px; background: #16253d; overflow: hidden; }
+#barra div { height: 100%; width: 0; background: #ffcf4a; transition: width .2s; }
+#stato { color: #8f9bb3; font-size: 15px; text-align: center; padding: 0 20px; max-width: 560px; }
+#ruota { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; text-align: center; background: #060b16; font-size: 20px; padding: 30px; }
+@media (orientation: portrait) and (max-width: 820px) { body.avviato #ruota { display: flex; } }
+#home { position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%); background: #16253d; color: #f4f1e8; border: 1px solid #2e4a70; border-radius: 14px; padding: 10px 16px; font-size: 14px; display: none; max-width: 90vw; }
+</style>
+<link id="-gd-engine-icon" rel="icon" type="image/png" href="../../icons/icon-192.png" />
+<link rel="apple-touch-icon" href="../../icons/apple-touch-icon.png"/>
+
+<script>
+// Il motore di Godot (38 MB) supera i 25 MiB per file di Cloudflare Pages: lo pubblichiamo compresso (.wasm.gz, ~9 MB)
+// e lo scompattiamo qui, nel browser. Se il server lo scompatta già da solo, lo usiamo così com'è.
+(function () {
+  const fetchOriginale = window.fetch.bind(window);
+  window.fetch = async function (risorsa, opzioni) {
+    const url = typeof risorsa === 'string' ? risorsa : risorsa.url;
+    if (!url.endsWith('.wasm')) return fetchOriginale(risorsa, opzioni);
+    const r = await fetchOriginale(url + '.gz', opzioni);
+    if (!r.ok) return fetchOriginale(risorsa, opzioni);
+    const dati = new Uint8Array(await r.arrayBuffer());
+    let corpo = dati;
+    if (dati[0] === 0x1f && dati[1] === 0x8b) {
+      const s = new Blob([dati]).stream().pipeThrough(new DecompressionStream('gzip'));
+      corpo = new Uint8Array(await new Response(s).arrayBuffer());
+    }
+    return new Response(corpo, { status: 200, headers: { 'Content-Type': 'application/wasm' } });
+  };
+})();
+</script>
+</head>
+<body>
+<canvas id="canvas">Il tuo browser non supporta il gioco (serve WebGL 2).</canvas>
+<div id="carica"><h1>CONTRARY QUEST</h1><h2>NETMASTERS</h2><div id="barra"><div></div></div><div id="stato">Caricamento…</div></div>
+<div id="ruota">Gira il telefono in orizzontale per giocare.</div>
+<div id="home">Su iPhone: Condividi → «Aggiungi a schermata Home» per giocare a schermo intero.</div>
+<script src="index.js"></script>
+<script>
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":1436000,"index.wasm":38034280},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const engine = new Engine(GODOT_CONFIG);
+const barra = document.querySelector('#barra div');
+const stato = document.getElementById('stato');
+const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+if (ios && !navigator.standalone) { const h = document.getElementById('home'); h.style.display = 'block'; setTimeout(() => h.style.display = 'none', 9000); }
+const mancanti = Engine.getMissingFeatures({ threads: false });
+if (mancanti.length) {
+  stato.textContent = 'Questo browser non può avviare il gioco: ' + mancanti.join(', ') + '. Prova con Chrome, Edge, Firefox o Safari aggiornati.';
+} else if (!('DecompressionStream' in window)) {
+  stato.textContent = 'Questo browser è troppo vecchio per il gioco. Aggiornalo, oppure usa Chrome, Edge, Firefox o Safari 16.4+.';
+} else {
+  engine.startGame({
+    onProgress: (c, t) => { if (t > 0) barra.style.width = Math.min(100, c / t * 100) + '%'; },
+  }).then(() => { document.getElementById('carica').remove(); document.body.classList.add('avviato'); },
+          (e) => { stato.textContent = 'Errore di avvio: ' + e; });
+}
+</script>
+</body>
+</html>
+
