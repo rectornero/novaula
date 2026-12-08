@@ -14,7 +14,8 @@ MINOR for new features, PATCH for fixes. Each entry names any SQL in `aggiorname
   ambience and voices are synthesised in code. In-game keypad, so phones never open their keyboard.
 - The engine ships gzipped (9 MB instead of 38 MB, under the 25 MiB Cloudflare file limit) and the page unpacks it.
 - Progress stays in the browser only. Art is stand-in until images are made. Not linked from the app yet.
-- Licence register: Godot (MIT), Oxanium, Nunito, JetBrains Mono (OFL), DejaVu Sans Mono; new audit rules. No SQL.
+- Licence register: Godot (MIT), Oxanium, Nunito, JetBrains Mono (OFL), DejaVu Sans Mono; new audit rules. Licensing
+  cleared it (8 Dec: no Battle Network terms, own art and audio). No SQL.
 ## 3.10.1 (8 Dec 2026): offline handwriting tool for tests (Verifiche OCR)
 - New teacher tool in `strumenti/ocr/`, outside the site: it runs only on the teacher's PC (127.0.0.1, network
   blocked in-process, launchers for Windows and macOS/Linux), with an Artache-branded Italian interface.
