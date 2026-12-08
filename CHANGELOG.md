@@ -5,6 +5,17 @@ Every change to the app gets a new version here, newest first, and the same numb
 Versions follow MAJOR.MINOR.PATCH: MAJOR when the way students or the teacher use the app changes,
 MINOR for new features, PATCH for fixes. Each entry names any SQL in `aggiornamenti/` it needs.
 
+## 3.11.0 (8 Dec 2026): course game sample, Netmasters 1 «Il Faro»
+- New `sito/giochi/netmasters-1/`: a playable sample chapter of the 1D/1E course game «Contrary Quest: Netmasters»
+  (Godot 4.5.1, web export). Capitolo 4 «I numeri del Faro»: a 2D map of Portoluce, visual-novel dialogue with
+  keyboard-click voices, about 30 real exercises on binary, octal, hexadecimal, base conversions, #RRGGBB colours and
+  Unix permissions (fresh numbers for every player, targeted hints for typical mistakes, a worked example after 3
+  tries), 3-option choices, a knowledge-based battle and a notebook that explains every concept from zero. Music,
+  ambience and voices are synthesised in code. In-game keypad, so phones never open their keyboard.
+- The engine ships gzipped (9 MB instead of 38 MB, under the 25 MiB Cloudflare file limit) and the page unpacks it.
+- Progress stays in the browser only. Art is stand-in until images are made. Not linked from the app yet.
+- Licence register: Godot (MIT), Oxanium, Nunito, JetBrains Mono (OFL), DejaVu Sans Mono; new audit rules. No SQL.
+
 ## 3.10.0 (8 Dec 2026): phone lessons for 5F GPOI
 - Every 5F GPOI lesson of the Nuovo percorso (39) now has a phone version in `sito/contenuti/telefono/`: a lesson page
   rewritten for a narrow screen (short «tappe», small graphs, worked examples, «Controlla di aver capito») and its own
