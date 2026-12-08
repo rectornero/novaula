@@ -64,6 +64,16 @@ scegli tu dalla lista.
 - **«Cancella verifica»**, quando i voti sono sul registro e il tempo per i ricorsi è passato: foto, testi e PDF
   spariscono insieme.
 
+## Se sei un altro docente
+
+La tua scuola è titolare del trattamento: prima di usarlo con compiti veri, parlane con la scuola e con il suo
+Responsabile della protezione dei dati (DPO). Lo strumento non invia nulla, ma le foto dei compiti restano dati
+personali sul tuo computer.
+
+Il modello per la lettura automatica (TrOCR, licenza MIT) è stato addestrato su una raccolta di scritture a mano
+riservata a usi non commerciali: a scuola va bene; non va ridistribuito né venduto. Ogni installazione lo scarica da
+sé con «Installa lettura automatica».
+
 ## Per chi sviluppa
 
 ```
