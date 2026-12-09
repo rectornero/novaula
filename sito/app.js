@@ -4,7 +4,7 @@
   "use strict";
 
   // Versione dell'app: ogni modifica la aumenta e la descrive in CHANGELOG.md
-  var VERSION = "3.11.0";
+  var VERSION = "3.12.0";
   var CFG = window.PIATTAFORMA_CONFIG || {};
   var DEMO = !CFG.SUPABASE_URL || !CFG.SUPABASE_ANON_KEY;
   var app = document.getElementById("app");
@@ -344,8 +344,8 @@
 
   function nowBoard() {
     if (!api.isTeacher() || !window.NovaulaOrario) return;
-    // a fine giornata la paga del giorno sta sopra le lezioni, fino a mezzanotte
-    var stopPaga = window.NovaulaPaga && api.client ? window.NovaulaPaga(app, { h: h, sb: api.client }) : null;
+    // la paga sopra le lezioni: due contatori sempre visibili, calcolati al secondo sul telefono (paga.js)
+    var stopPaga = window.NovaulaPaga ? window.NovaulaPaga(app, { h: h, sb: api.client }) : null;
     var box = h("div");
     app.appendChild(box);
     var stopOrario = window.NovaulaOrario(box, { h: h, sb: api.client, findClass: findClass, classParts: classParts, classColor: classColor });

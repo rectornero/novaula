@@ -5,6 +5,21 @@ Every change to the app gets a new version here, newest first, and the same numb
 Versions follow MAJOR.MINOR.PATCH: MAJOR when the way students or the teacher use the app changes,
 MINOR for new features, PATCH for fixes. Each entry names any SQL in `aggiornamenti/` it needs.
 
+## 3.12.0 (9 Dec 2026): live wage counters, both always on screen
+No SQL needed. Nero asked for them on 7 Dec 2026, shaped them on the preview, and on 9 Dec asked to see all the
+counters at any time.
+- Two wage boxes above the lessons (home and Area docente), always shown together: side by side on PC and LIM,
+  one under the other on the phone. Both tick every second. They replace the end-of-day gold card.
+- **At school** (gold): the month's pay earned by lesson hours. Hourly rate = monthly pay / lesson hours in the month,
+  counting only school days: weekends, holidays, the Ponte dell'Immacolata, the Christmas and Easter holidays and the
+  summer are days off (Lazio calendar 2026/27, list at the top of `sito/paga.js`, to update every year). Bright new
+  gold while it rises during a lesson, the old gold with the passing shine while paused. After the last lesson it
+  shows the day's earnings with the coin rain.
+- **Always on** (night green): the month's pay spread over every hour of the month. It never stops.
+- Everything is computed on the device: the timetable already loaded for the lesson board, and the monthly pay from
+  `teacher_wage_today()` at most once every 30 days, then kept on the device. Ticking makes no network requests and
+  pauses in hidden tabs. The daily wage push (`novaula-paga`) is unchanged.
+
 ## 3.11.0 (8 Dec 2026): course game sample, Netmasters 1 «Il Faro»
 - New `sito/giochi/netmasters-1/`: a playable sample chapter of the 1D/1E course game «Contrary Quest: Netmasters»
   (Godot 4.5.1, web export). Capitolo 4 «I numeri del Faro»: a 2D map of Portoluce, visual-novel dialogue with
