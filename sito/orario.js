@@ -128,9 +128,10 @@
     box.appendChild(h("section", { class: "tt-hello" },
       h("p", { class: "eyebrow", text: "Orario del docente · a.s. " + schoolYear() }),
       h("h1", null, "Il mio ", h("span", { class: "mark", text: "orario" }))));
+    // la settimana intera in alto, poi il giorno scelto (Nero, 10/12/2026)
+    box.appendChild(weekBox);
     box.appendChild(head);
     box.appendChild(dayBox);
-    box.appendChild(weekBox);
     dayBox.appendChild(h("p", { class: "empty", text: "Caricamento dell'orario…" }));
 
     function schoolYear() { var d = new Date(), y = d.getMonth() >= 8 ? d.getFullYear() : d.getFullYear() - 1; return y + "/" + String(y + 1).slice(2); }
@@ -248,7 +249,7 @@
       cells.push(h("span", { class: "tt-wk-corner", "aria-hidden": "true" }));
       list.forEach(function (d, j) {
         cells.push(h("button", { type: "button", class: "tt-wk-day" + (d === day ? " sel" : "") + (d === wd ? " today" : ""), style: "grid-column:" + (j + 2),
-          "aria-pressed": String(d === day), onclick: function () { pick(d); window.scrollTo({ top: 0, behavior: "smooth" }); } },
+          "aria-pressed": String(d === day), onclick: function () { pick(d); head.scrollIntoView({ behavior: "smooth", block: "start" }); } },
           h("b", { text: cap(DAYS[d % 7]).slice(0, 3) }), d === wd && h("span", { text: "oggi" })));
       });
       for (var p = 1; p <= 7; p++) cells.push(h("span", { class: "tt-wk-hour", style: "grid-row:" + (p + 1) }, h("b", { text: p + "ª" }), h("span", { text: hhmm(BELLS[p - 1]) })));
@@ -275,7 +276,7 @@
         h("div", { class: "tt-week-head" },
           h("h2", { text: "Tutta la settimana" }),
           h("button", { class: "btn tt-print", type: "button", text: "🖨️ Stampa", onclick: function () { window.print(); } })),
-        h("p", { class: "muted small", text: hoursText(tot) + " di lezione a settimana. Tocca un giorno per aprirlo, una lezione per andare alla classe." }),
+        h("p", { class: "muted small", text: hoursText(tot) + " di lezione a settimana. Tocca un giorno per vederlo qui sotto, una lezione per andare alla classe." }),
         h("div", { class: "tt-week-scroll" }, grid),
         h("div", { class: "tt-totals" }, keys.map(function (k) {
           var e = perClass[k];
