@@ -705,17 +705,32 @@
   }
 
   /* Domande sulle slide */
+  // q.deck è «nome» per le lezioni classiche (contenuti/lezioni) e «percorso/nome» per il nuovo percorso
+  function deckPath(deck) { return "contenuti/" + (deck.indexOf("/") >= 0 ? deck : "lezioni/" + deck) + ".html"; }
   function deckLink(q, classId) {
-    return "contenuti/lezioni/" + q.deck + ".html?da=" + encodeURIComponent("c/" + classId + "/domande") + "#" + q.slide;
+    return deckPath(q.deck) + "?da=" + encodeURIComponent("c/" + classId + "/domande") + "#" + q.slide;
   }
+  // nome della lezione: dai materiali della classe, se no dal <title> della lezione stessa (una volta per lezione)
+  var deckTitleCache = {};
+  function deckTitle(deck, titles) {
+    if (titles[deck]) return Promise.resolve(titles[deck]);
+    if (!deckTitleCache[deck]) deckTitleCache[deck] = fetch(deckPath(deck)).then(function (r) { return r.ok ? r.text() : ""; }).then(function (t) {
+      var m = /<title>([^<]*)<\/title>/i.exec(t || ""), x = m ? m[1].replace(/\s*·\s*Novaula\s*$/, "").trim() : "";
+      return x && !/^Novaula\b/.test(x) ? x : "";
+    }).catch(function () { return ""; });
+    return deckTitleCache[deck];
+  }
+  function prettyDeck(deck) { var n = deck.split("/").pop().replace(/-/g, " "); return n.charAt(0).toUpperCase() + n.slice(1); }
   function questionCard(q, classId, titles, teacher) {
     var ta = teacher ? h("textarea", { rows: 2, maxlength: 2000, placeholder: "Scrivi la risposta (la vede tutta la classe)", "aria-label": "Risposta" }) : null;
     if (ta) ta.value = q.answer || "";
+    var lesson = h("b", { text: titles[q.deck] || prettyDeck(q.deck) });
+    if (!titles[q.deck]) deckTitle(q.deck, titles).then(function (t) { if (t) lesson.textContent = t; });
     return h("article", { class: "card question" + (q.answer ? " answered" : "") },
-      h("p", { class: "muted small" },
-        h("a", { href: deckLink(q, classId), target: "_blank", rel: "noopener", text: (titles[q.deck] || q.deck) + " · slide " + q.slide }),
-        " · " + fmtTime(q.created_at)),
-      q.slide_title && h("p", { class: "muted small", text: "«" + q.slide_title + "»" }),
+      h("a", { class: "q-where", href: deckLink(q, classId), target: "_blank", rel: "noopener", title: "Apri la lezione a questa slide" },
+        h("span", { class: "q-lesson" }, "📖 ", lesson),
+        h("span", { class: "q-slide", text: "Slide " + q.slide + (q.slide_title ? ": «" + q.slide_title + "»" : "") + " ↗" })),
+      h("p", { class: "muted small", text: fmtTime(q.created_at) }),
       h("p", null, h("b", { text: "Studente: " }), q.body),
       q.answer && !teacher && h("p", { class: "answer" }, h("b", { text: "Risposta del docente: " }), q.answer),
       teacher && h("div", { class: "stack" }, ta, h("div", { class: "row" },
@@ -728,7 +743,10 @@
   async function deckTitles(classId) {
     var titles = {};
     try {
-      (await api.materials(classId)).forEach(function (m) { var r = /contenuti\/lezioni\/([^/?#]+)\.html/.exec(m.url || ""); if (r) titles[r[1]] = m.title; });
+      (await api.materials(classId)).forEach(function (m) {
+        var r = /contenuti\/(lezioni|percorso)\/([^/?#]+)\.html/.exec(m.url || "");
+        if (r) titles[(r[1] === "percorso" ? "percorso/" : "") + r[2]] = m.title;
+      });
     } catch (e) {}
     return titles;
   }

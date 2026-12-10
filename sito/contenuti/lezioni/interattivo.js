@@ -8,6 +8,9 @@
   var LETTERS = "ABCDEFGHIJ";
   var PRINT = false, SLIDES = [], TITLE = "";
   var DECK = location.pathname.split("/").pop().replace(/\.html?$/, "");
+  // per le domande sulle slide: le lezioni del nuovo percorso hanno lo stesso nome di quelle classiche, quindi si salva
+  // anche la cartella («percorso/nome»), così l'Area docente apre la lezione giusta alla slide giusta
+  var QDECK = (location.pathname.split("/").slice(-2)[0] === "percorso" ? "percorso/" : "") + DECK;
 
   function h(tag, attrs, kids) {
     var e = document.createElement(tag);
@@ -580,10 +583,10 @@
         cl = c; demo = !c;
         if (!cls) { all = []; return badge(); }
         if (demo) {
-          try { all = JSON.parse(localStorage.getItem(KEY) || "[]").filter(function (q) { return q.class_id === cls && q.deck === DECK; }); } catch (e) { all = []; }
+          try { all = JSON.parse(localStorage.getItem(KEY) || "[]").filter(function (q) { return q.class_id === cls && q.deck === QDECK; }); } catch (e) { all = []; }
           return badge();
         }
-        return cl.sb.from("slide_questions").select("*").eq("class_id", cls).eq("deck", DECK).order("created_at").then(function (r) { all = r.data || []; badge(); });
+        return cl.sb.from("slide_questions").select("*").eq("class_id", cls).eq("deck", QDECK).order("created_at").then(function (r) { all = r.data || []; badge(); });
       });
     }
     function open() {
@@ -601,7 +604,7 @@
       var form = h("form", { class: "q-form" }, [body, h("button", { type: "submit", class: "ia-btn strong", text: "Invia al docente" }), msg]);
       form.addEventListener("submit", function (e) {
         e.preventDefault();
-        var row = { class_id: cls, deck: DECK, slide: n, slide_title: st || null, name: "Studente", body: body.value.trim() };
+        var row = { class_id: cls, deck: QDECK, slide: n, slide_title: st || null, name: "Studente", body: body.value.trim() };
         if (row.body.length < 3) { msg.textContent = "Scrivi la domanda."; return; }
         msg.textContent = "Invio…";
         send(row).then(function () { body.value = ""; msg.textContent = "Inviata! La vedrà il docente e tutta la classe."; return load(); })
