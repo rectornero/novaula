@@ -5,6 +5,22 @@ Every change to the app gets a new version here, newest first, and the same numb
 Versions follow MAJOR.MINOR.PATCH: MAJOR when the way students or the teacher use the app changes,
 MINOR for new features, PATCH for fixes. Each entry names any SQL in `aggiornamenti/` it needs.
 
+## 3.12.0 (10 Dec 2026): online tests, first one the 3E simulazione
+- New `sito/contenuti/verifiche/online/`: a test that students do in the browser. `verifica.js` + `verifica.css`
+  draw it from the data in the page: conversions, multiple choice (options shuffled per student), HTML/CSS
+  complete-the-code blanks, process scheduling with an interactive Gantt (tap a cell to place a bar, drag to extend,
+  drag the edges to resize, × to remove, red warning when two processes share a time unit) and open questions.
+- Students type only the anonymous code from the teacher's paper table, never a name (letters and digits only).
+  The version (A or B) is picked at random. Answers stay in the browser until the test is finished.
+- `3e-simulazione.html`: the 3E practice test, with different data from the real one. It sends nothing; «Correggi»
+  marks everything except the open questions, shows the right Gantt under the student's one and the guide for the
+  open questions, then offers the other version. `scheduler.js` computes FCFS, SJF with and without preemption and
+  Round Robin with the conventions of the «Processi e scheduling» slides.
+- The two real 3E versions (A: FCFS + SJF with preemption; B: SJF without preemption + Round Robin) and the
+  Italian correction keys are built by `strumenti/verifiche-online/build.js` from `3e-dati.js`. The real test is not
+  on the site yet; handing it in online waits for Licensing.
+- Verifiche tab: a test whose simulazione is an HTML page shows «Simulazione online». No SQL in the repo; the
+  3E test row is added in the database after the release.
 ## 3.11.0 (8 Dec 2026): course game sample, Netmasters 1 «Il Faro»
 - New `sito/giochi/netmasters-1/`: a playable sample chapter of the 1D/1E course game «Contrary Quest: Netmasters»
   (Godot 4.5.1, web export). Capitolo 4 «I numeri del Faro»: a 2D map of Portoluce, visual-novel dialogue with

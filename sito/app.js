@@ -4,7 +4,7 @@
   "use strict";
 
   // Versione dell'app: ogni modifica la aumenta e la descrive in CHANGELOG.md
-  var VERSION = "3.11.0";
+  var VERSION = "3.12.0";
   var CFG = window.PIATTAFORMA_CONFIG || {};
   var DEMO = !CFG.SUPABASE_URL || !CFG.SUPABASE_ANON_KEY;
   var app = document.getElementById("app");
@@ -683,7 +683,7 @@
             h("p", { class: "due", text: (t.done ? "Svolta" : "Da svolgere") + (showDate ? " · " + fmtDate(t.test_date) : "") }))),
         t.description && h("p", { class: "desc", text: t.description }),
         h("div", { class: "row actions" },
-          pdf(t.practice_url, "Simulazione (PDF)", "primary"),
+          /\.html?$/i.test(t.practice_url || "") ? h("a", { class: "btn primary", href: t.practice_url, target: "_blank", rel: "noopener", text: "Simulazione online" }) : pdf(t.practice_url, "Simulazione (PDF)", "primary"),
           f && pdf(f.test_url, "Verifica (PDF)"),
           f && pdf(f.solutions_url, "Soluzioni (PDF)"))
       );
