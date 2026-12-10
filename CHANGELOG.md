@@ -5,6 +5,20 @@ Every change to the app gets a new version here, newest first, and the same numb
 Versions follow MAJOR.MINOR.PATCH: MAJOR when the way students or the teacher use the app changes,
 MINOR for new features, PATCH for fixes. Each entry names any SQL in `aggiornamenti/` it needs.
 
+## 3.13.0 (10 Dec 2026): online tests are handed in, with the code only
+- Nero chose the route on 10 Dec: answers reach Novaula's database under the anonymous code, nothing else.
+  `aggiornamenti/2026-12-10-verifiche-online.sql` adds `verifiche_online_finestre` (one row per online test: title,
+  hand-in window, the key, teacher-only) and `verifiche_online` (test, code, version, answers, times; no IP, no
+  device data, no names). Students write only through `verifica_consegna`, which checks the window, the code
+  format, the size and at most 3 hand-ins per code. Only the teacher reads and deletes.
+- `aggiornamenti/2026-12-10-verifica-3e-chiave.sql` adds the 3E test and its key (run after the first file).
+- Area docente › «📝 Verifiche online» (`consegne.js`): open hand-ins for 1 or 2 hours, close them, the
+  student link, each hand-in next to the key with the closed parts already scored (the Gantt drawn against the
+  solution), the open answers with the marking guide and points that are not saved, print one hand-in, and
+  «Voti registrati: cancella» with a confirm. Area docente asks to delete hand-ins older than 30 days. No cron.
+- The real 3E test page is on the site at a secret name, without solutions. Hand-ins stay closed until the
+  teacher opens them. Open questions now warn «non scrivere nomi». Privacy page v5 has a «Verifiche online» row.
+- Novità entries for 3.12.0 and 3.13.0. Licensing conditions: `management/licensing/audits/2026-12-10-pr73-verifiche-online.md`.
 ## 3.12.0 (10 Dec 2026): online tests, first one the 3E simulazione
 - New `sito/contenuti/verifiche/online/`: a test that students do in the browser. `verifica.js` + `verifica.css`
   draw it from the data in the page: conversions, multiple choice (options shuffled per student), HTML/CSS

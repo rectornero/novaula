@@ -4,7 +4,7 @@
   "use strict";
 
   // Versione dell'app: ogni modifica la aumenta e la descrive in CHANGELOG.md
-  var VERSION = "3.12.0";
+  var VERSION = "3.13.0";
   var CFG = window.PIATTAFORMA_CONFIG || {};
   var DEMO = !CFG.SUPABASE_URL || !CFG.SUPABASE_ANON_KEY;
   var app = document.getElementById("app");
@@ -860,6 +860,11 @@
       window.NovaulaValutazioni.page(app, vlCtx());
       return;
     }
+    if (api.isTeacher() && /^#\/docente\/consegne/.test(location.hash) && window.NovaulaConsegne && api.client) {
+      setPage("Verifiche online");
+      window.NovaulaConsegne.page(app, vlCtx());
+      return;
+    }
     if (api.isTeacher() && /^#\/docente\/agenda/.test(location.hash) && window.NovaulaAgenda && api.client) {
       setPage("Agenda");
       window.NovaulaAgenda.page(app, agCtx());
@@ -889,6 +894,7 @@
           window.NovaulaOrarioPage ? h("a", { class: "btn", href: "#/docente/orario", text: "📅 Orario completo" }) : null,
           window.NovaulaRiunioni && api.client ? h("a", { class: "btn", href: "#/docente/riunioni", text: "🎥 Riunioni" }) : null,
           window.NovaulaValutazioni && api.client ? h("a", { class: "btn", href: "#/docente/valutazioni", text: "🖨️ Stampa verifiche" }) : null,
+          window.NovaulaConsegne && api.client ? h("a", { class: "btn", href: "#/docente/consegne", text: "📝 Verifiche online" }) : null,
           h("button", { class: "btn", type: "button", text: "Esci", onclick: async function () { await api.signOut(); route(); } })
         )
       ));
@@ -897,6 +903,7 @@
       } })));
       if (window.NovaulaRiunioni && api.client) window.NovaulaRiunioni.board(app, rnCtx());
       if (window.NovaulaAvvisi && api.client) window.NovaulaAvvisi.board(app, avCtx());
+      if (window.NovaulaConsegne && api.client) window.NovaulaConsegne.board(app, vlCtx());
       app.appendChild(versionLine());
       var qbox = h("section", { class: "list" }, h("p", { class: "empty", text: "Caricamento delle domande…" }));
       app.appendChild(h("h2", { text: "Domande senza risposta" }));
