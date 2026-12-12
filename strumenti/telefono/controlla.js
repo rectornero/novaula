@@ -23,7 +23,9 @@ const slugs = args.length ? args : fs.readdirSync(dir).filter(f => f.endsWith('.
       if (!fs.existsSync(file)) { dì(f, 'file mancante'); continue; }
       const html = fs.readFileSync(file, 'utf8');
       // link
-      for (const m of html.matchAll(/(?:href|src)="([^"]+)"/g)) {
+      // il codice mostrato come testo (pre, code) non conta come link
+      const vivo = html.replace(/<pre[\s\S]*?<\/pre>/g, '').replace(/<code[\s\S]*?<\/code>/g, '');
+      for (const m of vivo.matchAll(/(?:href|src)="([^"]+)"/g)) {
         const u = m[1];
         if (/^(https?:)?\/\//.test(u)) { dì(f, 'link esterno ' + u); continue; }
         if (u.startsWith('#') || u.startsWith('mailto:')) continue;
