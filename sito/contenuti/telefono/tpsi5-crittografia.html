@@ -1,0 +1,1205 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#141c30">
+<title>Crittografia, oggi e domani · da telefono · Novaula</title>
+<link rel="stylesheet" href="telefono.css">
+</head>
+<body data-accent="rosa">
+
+<div class="barra">
+  <div class="in">
+    <a class="btn" href="../percorso/tpsi5-crittografia.html" data-tieni aria-label="Apri le slide della lezione">Slide</a>
+    <p class="t">Crittografia, oggi e domani</p>
+    <button type="button" data-azione="tema" aria-label="Cambia tema chiaro o scuro"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 2a8 8 0 0 1 0 16z" fill="currentColor"/></svg></button>
+  </div>
+  <div class="prog" aria-hidden="true"><i></i></div>
+</div>
+
+<main>
+
+<header class="apertura">
+  <p class="kicker">TPSI · Cybersecurity · Lezione di approfondimento</p>
+  <h1>Crittografia, oggi e domani</h1>
+  <p class="lead">Come fanno due computer che non si sono mai visti a parlarsi in segreto su una rete che tutti possono ascoltare? E perché, a dicembre 2026, governi e grandi aziende chiedono di cambiare la crittografia di Internet prima possibile? Qui costruisci le risposte un passo alla volta, partendo da zero.</p>
+  <p class="meta"><span>Circa 48 minuti</span><span>14 tappe</span><span>6 domande per controllarti</span></p>
+</header>
+
+<section class="obiettivi" aria-labelledby="ob">
+  <h2 id="ob">Alla fine saprai</h2>
+  <ul class="punti">
+    <li>dire che cosa garantisce la crittografia e che cosa no</li>
+    <li>distinguere cifratura simmetrica, asimmetrica e hash</li>
+    <li>spiegare come TLS mette insieme i tre strumenti</li>
+    <li>spiegare che cos'è un computer quantistico e che cosa rischia la crittografia</li>
+    <li>leggere con spirito critico una notizia sulla crittografia «rotta»</li>
+  </ul>
+</section>
+
+<p class="nota"><b>Il caso che seguiamo.</b> Alice e Bob vogliono parlarsi in segreto. In crittografia, per tradizione, le due persone che comunicano si chiamano così. Intorno a loro c'è sempre qualcuno che ascolta la rete: l'attaccante. Tutti i numeri degli esempi sono piccoli apposta, per fare i conti a mano.</p>
+
+<details class="indice">
+  <summary>Indice della lezione</summary>
+  <ol>
+    <li><a href="#t1">La crittografia lavora già per te</a></li>
+    <li><a href="#t2">Algoritmo pubblico, chiave segreta</a></li>
+    <li><a href="#t3">Cifratura simmetrica</a></li>
+    <li><a href="#t4">Cifratura asimmetrica e RSA</a></li>
+    <li><a href="#t5">Hash e firma digitale</a></li>
+    <li><a href="#t6">Lo scambio di chiavi</a></li>
+    <li><a href="#t7">TLS: tutto insieme</a></li>
+    <li><a href="#t8">Quanto è sicura</a></li>
+    <li><a href="#t9">Che cos'è un computer quantistico</a></li>
+    <li><a href="#t10">Perché è veloce, ma solo a volte</a></li>
+    <li><a href="#t11">Che cosa rompe, e che cosa no</a></li>
+    <li><a href="#t12">La crittografia post-quantum</a></li>
+    <li><a href="#t13">La notizia di dicembre 2026</a></li>
+    <li><a href="#t14">Che cosa si fa, anche in Java</a></li>
+  </ol>
+</details>
+
+<!-- 1 -->
+<section class="tappa" id="t1">
+  <header><span class="n">Tappa 1</span><h2>La crittografia lavora già per te, molte volte al giorno</h2></header>
+  <p class="breve">Quasi tutto ciò che fai con il telefono è protetto da un algoritmo crittografico.</p>
+  <p>Hai già visto <b>che cosa</b> va protetto e <b>da chi</b>. Oggi vedi lo strumento che protegge quasi tutto il resto. Pensa alla tua giornata:</p>
+  <ul class="schede">
+    <li><span class="tit">Hai sbloccato il telefono</span><span class="sub">la memoria del telefono è cifrata con AES (tappa 3)</span></li>
+    <li><span class="tit">Hai scritto su WhatsApp</span><span class="sub">cifratura <i>end-to-end</i> con il protocollo Signal (tappa 7)</span></li>
+    <li><span class="tit">Hai aperto il registro elettronico</span><span class="sub">TLS: scambio di chiavi, certificato, AES (tappa 7)</span></li>
+    <li><span class="tit">Hai aggiornato un'app</span><span class="sub">firma digitale del produttore (tappa 5)</span></li>
+    <li><span class="tit">Hai pagato con la carta</span><span class="sub">un chip con chiavi segrete e firme</span></li>
+  </ul>
+  <h3>Che cosa sai già</h3>
+  <dl class="coppie">
+    <div><dt>La triade CIA</dt><dd>le tre proprietà da proteggere: <b>riservatezza</b> (legge solo chi è autorizzato), <b>integrità</b> (nessuno modifica i dati di nascosto), <b>disponibilità</b> (dati e servizi ci sono quando servono)</dd></div>
+    <div><dt>Gli attacchi in rete</dt><dd><b>intercettazione</b> o <i>sniffing</i> (copiare i dati che passano), <b>man in the middle</b> (l'attaccante si mette in mezzo tra due computer: legge e può modificare), furto di credenziali</dd></div>
+    <div><dt>Il web</dt><dd>il lucchetto di <b>HTTPS</b>, la versione protetta del web; le password nel database; i <b>cookie di sessione</b>, il «braccialetto» che il sito ti dà dopo l'accesso</dd></div>
+  </dl>
+  <p class="nota hl">Sul Wi-Fi di un bar chiunque può ascoltare. Per i dati in viaggio su una rete così, l'unica difesa è <b>cifrarli</b>.</p>
+  <h3>Le quattro garanzie</h3>
+  <p>Della triade CIA, la crittografia si occupa delle prime due, riservatezza e integrità. E ne aggiunge altre due:</p>
+  <ul class="schede">
+    <li><span class="tit">Riservatezza</span><span class="sub">Solo il destinatario può leggere? Strumento: la <b>cifratura</b>.</span></li>
+    <li><span class="tit">Integrità</span><span class="sub">Il messaggio è arrivato intatto? Strumenti: l'<b>hash</b> e il <b>MAC</b>.</span></li>
+    <li><span class="tit">Autenticità</span><span class="sub">Viene davvero da chi dice? Strumenti: la <b>firma</b>, il MAC, i <b>certificati</b>.</span></li>
+    <li><span class="tit">Non ripudio</span><span class="sub">Il mittente può negare di averlo scritto? No, se c'è la <b>firma digitale</b>.</span></li>
+  </ul>
+  <div class="def"><span class="et">MAC</span><b>Message Authentication Code</b>, codice di autenticazione del messaggio: un'impronta del messaggio (un hash, tappa 5) calcolata insieme a una chiave segreta. Solo chi ha la chiave può produrla o controllarla.</div>
+  <p class="nota"><b>Che cosa la crittografia non fa.</b> Non ferma un <i>malware</i> (un programma dannoso) sul PC, una password debole o chi ti convince a dargliela. E non tiene acceso un server sommerso di richieste: la disponibilità si protegge in altri modi.</p>
+</section>
+
+<!-- 2 -->
+<section class="tappa" id="t2">
+  <header><span class="n">Tappa 2</span><h2>Un algoritmo pubblico e una chiave segreta trasformano il messaggio</h2></header>
+  <p class="breve">Il metodo lo conoscono tutti. Il segreto è solo la chiave.</p>
+  <div class="def"><span class="et">Crittografia</span>L'insieme dei metodi che trasformano un messaggio in modo che solo chi ha la <b>chiave</b> possa leggerlo o verificarlo.</div>
+  <p>Ecco il viaggio di un messaggio cifrato:</p>
+  <ol class="catena">
+    <li><b>Testo in chiaro</b><span style="font-family:var(--mono)">ci vediamo alle 8</span></li>
+    <li class="qui"><b>Cifratura</b><span>algoritmo + chiave</span></li>
+    <li><b>Testo cifrato</b><span style="font-family:var(--mono)">x9#Qe…</span></li>
+    <li class="qui"><b>Decifratura</b><span>algoritmo + chiave</span></li>
+  </ol>
+  <dl class="coppie">
+    <div><dt>Algoritmo</dt><dd>la «ricetta»: la sequenza precisa di passi che trasforma il testo. È uguale per tutti.</dd></div>
+    <div><dt>Chiave</dt><dd>il dato segreto che l'algoritmo usa. Stessa ricetta, chiave diversa: testo cifrato completamente diverso.</dd></div>
+    <div><dt>Testo cifrato</dt><dd>il risultato: senza la chiave sembra una sequenza di simboli a caso.</dd></div>
+  </dl>
+  <div class="def"><span class="et">Bit</span>La cifra più piccola che usa un computer: vale solo <b>0</b> oppure <b>1</b>. Una chiave è un numero molto lungo scritto in bit: una chiave «di 128 bit» è una fila di 128 zeri e uni. Otto bit fanno un <b>byte</b>, quanto basta per una lettera.</div>
+  <h3>Il principio di Kerckhoffs</h3>
+  <div class="def"><span class="et">Principio di Kerckhoffs (1883)</span>Un sistema crittografico deve restare sicuro anche se il nemico conosce tutto l'algoritmo: il segreto è <b>solo la chiave</b>.</div>
+  <p>Lo scrisse Auguste Kerckhoffs, un esperto di cifrari dell'Ottocento, nel libro «La cryptographie militaire» (La crittografia militare). Nel Novecento lo ha ripreso Claude Shannon, il fondatore della teoria dell'informazione, la scienza che misura l'informazione in bit:</p>
+  <p class="cit">«Il nemico conosce il sistema.»<span>Claude Shannon, padre della teoria dell'informazione, «Communication Theory of Secrecy Systems», 1949</span></p>
+  <p>Per questo gli algoritmi buoni sono <b>pubblici</b>: migliaia di esperti li studiano per anni e cercano di romperli. Se resistono, ci si può fidare. AES, RSA e ML-KEM, che incontrerai più avanti, sono tutti pubblici.</p>
+  <ul class="errori">
+    <li><p class="no">«L'algoritmo deve restare segreto.»</p><p class="si">Segreta è solo la chiave. Diffida di chi vende una «cifratura segreta di nostra invenzione»: nessuno l'ha mai messa alla prova.</p></li>
+  </ul>
+</section>
+
+<!-- 3 -->
+<section class="tappa" id="t3">
+  <header><span class="n">Tappa 3</span><h2>Cifratura simmetrica: una sola chiave per chiudere e aprire</h2></header>
+  <p class="breve">È velocissima, ma la chiave va consegnata prima di parlarsi.</p>
+  <div class="def"><span class="et">Cifratura simmetrica</span>La <b>stessa</b> chiave serve per cifrare e per decifrare. Come la chiave di casa: chi ce l'ha, chiude e apre.</div>
+  <div class="esempio">
+    <p class="et">Esempio svolto</p>
+    <h3>Il cifrario di Cesare, chiave 3</h3>
+    <ol>
+      <li>Ogni lettera avanza di 3 posti nell'alfabeto: C → F, I → L, A → D, O → R.</li>
+      <li>Quindi <b style="font-family:var(--mono)">CIAO → FLDR</b>. Arrivati in fondo si ricomincia: X → A.</li>
+      <li>Per decifrare si torna indietro di 3. La chiave è il numero 3.</li>
+    </ol>
+    <p class="ris">l'idea è giusta, ma le chiavi possibili sono solo 25</p>
+  </div>
+  <figure class="fig">
+    <svg viewBox="0 0 360 128" role="img" aria-label="Due alfabeti uno sopra l'altro: quello di sotto è spostato di tre lettere. C diventa F, I diventa L, A diventa D, O diventa R.">
+<defs><marker id="ces-f" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="7" markerHeight="7" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="var(--accent)"/></marker></defs>
+<text x="4.0" y="13.0" font-size="11.5" class="m">in chiaro</text>
+<text x="4.0" y="123.0" font-size="11.5" class="m">cifrato (chiave 3)</text>
+<rect x="7.3" y="20" width="12.4" height="80" rx="4" class="acc-s" stroke-width="1"/>
+<path d="M13.5 44 V70" stroke="var(--accent)" stroke-width="1.6" marker-end="url(#ces-f)"/>
+<text x="13.5" y="37.0" font-size="12.5" text-anchor="middle" class="tn" style="font-family:var(--mono)">A</text>
+<text x="13.5" y="92.0" font-size="12.5" text-anchor="middle" class="tn" style="font-family:var(--mono)">D</text>
+<text x="26.8" y="37.0" font-size="12.5" text-anchor="middle" style="font-family:var(--mono)">B</text>
+<text x="26.8" y="92.0" font-size="12.5" text-anchor="middle" class="m" style="font-family:var(--mono)">E</text>
+<rect x="33.9" y="20" width="12.4" height="80" rx="4" class="acc-s" stroke-width="1"/>
+<path d="M40.1 44 V70" stroke="var(--accent)" stroke-width="1.6" marker-end="url(#ces-f)"/>
+<text x="40.1" y="37.0" font-size="12.5" text-anchor="middle" class="tn" style="font-family:var(--mono)">C</text>
+<text x="40.1" y="92.0" font-size="12.5" text-anchor="middle" class="tn" style="font-family:var(--mono)">F</text>
+<text x="53.4" y="37.0" font-size="12.5" text-anchor="middle" style="font-family:var(--mono)">D</text>
+<text x="53.4" y="92.0" font-size="12.5" text-anchor="middle" class="m" style="font-family:var(--mono)">G</text>
+<text x="66.7" y="37.0" font-size="12.5" text-anchor="middle" style="font-family:var(--mono)">E</text>
+<text x="66.7" y="92.0" font-size="12.5" text-anchor="middle" class="m" style="font-family:var(--mono)">H</text>
+<text x="80.0" y="37.0" font-size="12.5" text-anchor="middle" style="font-family:var(--mono)">F</text>
+<text x="80.0" y="92.0" font-size="12.5" text-anchor="middle" class="m" style="font-family:var(--mono)">I</text>
+<text x="93.3" y="37.0" font-size="12.5" text-anchor="middle" style="font-family:var(--mono)">G</text>
+<text x="93.3" y="92.0" font-size="12.5" text-anchor="middle" class="m" style="font-family:var(--mono)">J</text>
+<text x="106.6" y="37.0" font-size="12.5" text-anchor="middle" style="font-family:var(--mono)">H</text>
+<text x="106.6" y="92.0" font-size="12.5" text-anchor="middle" class="m" style="font-family:var(--mono)">K</text>
+<rect x="113.7" y="20" width="12.4" height="80" rx="4" class="acc-s" stroke-width="1"/>
+<path d="M119.9 44 V70" stroke="var(--accent)" stroke-width="1.6" marker-end="url(#ces-f)"/>
+<text x="119.9" y="37.0" font-size="12.5" text-anchor="middle" class="tn" style="font-family:var(--mono)">I</text>
+<text x="119.9" y="92.0" font-size="12.5" text-anchor="middle" class="tn" style="font-family:var(--mono)">L</text>
+<text x="133.2" y="37.0" font-size="12.5" text-anchor="middle" style="font-family:var(--mono)">J</text>
+<text x="133.2" y="92.0" font-size="12.5" text-anchor="middle" class="m" style="font-family:var(--mono)">M</text>
+<text x="146.5" y="37.0" font-size="12.5" text-anchor="middle" style="font-family:var(--mono)">K</text>
+<text x="146.5" y="92.0" font-size="12.5" text-anchor="middle" class="m" style="font-family:var(--mono)">N</text>
+<text x="159.8" y="37.0" font-size="12.5" text-anchor="middle" style="font-family:var(--mono)">L</text>
+<text x="159.8" y="92.0" font-size="12.5" text-anchor="middle" class="m" style="font-family:var(--mono)">O</text>
+<text x="173.1" y="37.0" font-size="12.5" text-anchor="middle" style="font-family:var(--mono)">M</text>
+<text x="173.1" y="92.0" font-size="12.5" text-anchor="middle" class="m" style="font-family:var(--mono)">P</text>
+<text x="186.4" y="37.0" font-size="12.5" text-anchor="middle" style="font-family:var(--mono)">N</text>
+<text x="186.4" y="92.0" font-size="12.5" text-anchor="middle" class="m" style="font-family:var(--mono)">Q</text>
+<rect x="193.5" y="20" width="12.4" height="80" rx="4" class="acc-s" stroke-width="1"/>
+<path d="M199.7 44 V70" stroke="var(--accent)" stroke-width="1.6" marker-end="url(#ces-f)"/>
+<text x="199.7" y="37.0" font-size="12.5" text-anchor="middle" class="tn" style="font-family:var(--mono)">O</text>
+<text x="199.7" y="92.0" font-size="12.5" text-anchor="middle" class="tn" style="font-family:var(--mono)">R</text>
+<text x="213.0" y="37.0" font-size="12.5" text-anchor="middle" style="font-family:var(--mono)">P</text>
+<text x="213.0" y="92.0" font-size="12.5" text-anchor="middle" class="m" style="font-family:var(--mono)">S</text>
+<text x="226.3" y="37.0" font-size="12.5" text-anchor="middle" style="font-family:var(--mono)">Q</text>
+<text x="226.3" y="92.0" font-size="12.5" text-anchor="middle" class="m" style="font-family:var(--mono)">T</text>
+<text x="239.6" y="37.0" font-size="12.5" text-anchor="middle" style="font-family:var(--mono)">R</text>
+<text x="239.6" y="92.0" font-size="12.5" text-anchor="middle" class="m" style="font-family:var(--mono)">U</text>
+<text x="252.9" y="37.0" font-size="12.5" text-anchor="middle" style="font-family:var(--mono)">S</text>
+<text x="252.9" y="92.0" font-size="12.5" text-anchor="middle" class="m" style="font-family:var(--mono)">V</text>
+<text x="266.2" y="37.0" font-size="12.5" text-anchor="middle" style="font-family:var(--mono)">T</text>
+<text x="266.2" y="92.0" font-size="12.5" text-anchor="middle" class="m" style="font-family:var(--mono)">W</text>
+<text x="279.5" y="37.0" font-size="12.5" text-anchor="middle" style="font-family:var(--mono)">U</text>
+<text x="279.5" y="92.0" font-size="12.5" text-anchor="middle" class="m" style="font-family:var(--mono)">X</text>
+<text x="292.8" y="37.0" font-size="12.5" text-anchor="middle" style="font-family:var(--mono)">V</text>
+<text x="292.8" y="92.0" font-size="12.5" text-anchor="middle" class="m" style="font-family:var(--mono)">Y</text>
+<text x="306.1" y="37.0" font-size="12.5" text-anchor="middle" style="font-family:var(--mono)">W</text>
+<text x="306.1" y="92.0" font-size="12.5" text-anchor="middle" class="m" style="font-family:var(--mono)">Z</text>
+<text x="319.4" y="37.0" font-size="12.5" text-anchor="middle" style="font-family:var(--mono)">X</text>
+<text x="319.4" y="92.0" font-size="12.5" text-anchor="middle" class="m" style="font-family:var(--mono)">A</text>
+<text x="332.7" y="37.0" font-size="12.5" text-anchor="middle" style="font-family:var(--mono)">Y</text>
+<text x="332.7" y="92.0" font-size="12.5" text-anchor="middle" class="m" style="font-family:var(--mono)">B</text>
+<text x="346.0" y="37.0" font-size="12.5" text-anchor="middle" style="font-family:var(--mono)">Z</text>
+<text x="346.0" y="92.0" font-size="12.5" text-anchor="middle" class="m" style="font-family:var(--mono)">C</text>
+</svg>
+    <figcaption><b>Cesare come due alfabeti sfasati.</b> Ogni lettera scende su quella tre posti più avanti. Evidenziate le quattro lettere di CIAO, che diventa FLDR.</figcaption>
+  </figure>
+  <div class="def"><span class="et">Forza bruta</span>Provare tutte le chiavi possibili, una dopo l'altra, finché una funziona. Con Cesare bastano 25 tentativi (la chiave 0, o 26, lascerebbe il testo com'è): pochi secondi, anche a mano.</div>
+  <p>Cesare ha un secondo difetto: ogni lettera è sostituita <b>sempre dalla stessa</b>. In italiano la lettera più frequente è la E, quindi la sua sostituta sarà la più frequente del testo cifrato. È l'<b>analisi delle frequenze</b>.</p>
+  <div class="def"><span class="et">AES (2001)</span><b>Advanced Encryption Standard</b>, lo standard di oggi. Cifra il messaggio a blocchi di 128 bit, con chiavi di 128, 192 o 256 bit, in molti «giri» di sostituzioni (un valore preso al posto di un altro) e permutazioni (valori rimescolati di posto). Ogni CPU moderna, il processore del computer, ha circuiti fatti apposta per eseguirlo.</div>
+  <p>AES è stato scelto con un concorso pubblico dal <b>NIST</b>, l'ente statunitense degli standard tecnici: un esempio concreto del principio di Kerckhoffs.</p>
+  <h3>Il problema della chiave</h3>
+  <p>Alice e Bob devono avere <b>la stessa chiave</b> prima di parlarsi. Come se la scambiano su una rete che tutti ascoltano? Se la mandano in chiaro, l'attaccante la legge.</p>
+  <p>E se le persone sono tante? Con <b>n</b> persone che vogliono parlarsi a due a due servono <b>n(n−1)/2</b> chiavi: ognuno ne ha una con ciascuno degli altri n−1, e si divide per 2 perché la chiave di Alice con Bob è la stessa di Bob con Alice.</p>
+  <figure class="fig">
+    <div class="barre" role="img" aria-label="Chiavi simmetriche necessarie: 2 persone 1 chiave, 5 persone 10, 10 persone 45, 25 persone 300">
+      <div class="r"><span class="l">2 persone</span><span class="b" style="--v:1;--max:300"><i></i></span><span class="v">1</span></div>
+      <div class="r"><span class="l">5 persone</span><span class="b" style="--v:10;--max:300"><i></i></span><span class="v">10</span></div>
+      <div class="r"><span class="l">10 persone</span><span class="b" style="--v:45;--max:300"><i></i></span><span class="v">45</span></div>
+      <div class="r forte"><span class="l">25 persone</span><span class="b" style="--v:300;--max:300"><i></i></span><span class="v">300</span></div>
+    </div>
+    <figcaption><b>Le chiavi crescono molto più in fretta delle persone.</b> Una classe di 25 ha già bisogno di 300 chiavi, tutte da consegnare in segreto.</figcaption>
+  </figure>
+  <h3>Dove si usa</h3>
+  <dl class="coppie">
+    <div><dt>Disco cifrato</dt><dd>BitLocker (Windows), FileVault (Mac), il telefono bloccato</dd></div>
+    <div><dt>Dati in viaggio</dt><dd>AES-GCM dentro TLS, il Wi-Fi protetto con WPA3</dd></div>
+    <div><dt>Archivi</dt><dd>zip e 7z con password (AES-256)</dd></div>
+  </dl>
+  <div class="def"><span class="et">Modalità GCM</span>AES cifra un blocco alla volta; la <b>modalità</b> è la regola che dice come cifrare un messaggio fatto di tanti blocchi. <b>GCM</b>, oltre a cifrare, aggiunge un'<b>etichetta di controllo</b> (in inglese <i>tag</i>) che rivela qualsiasi modifica. Riservatezza e integrità insieme.</div>
+  <details class="prova">
+    <summary><span class="et">Controlla di aver capito</span>In una classe di 25 ognuno vuole una chat cifrata in simmetrica con ciascun compagno. Perché servono 300 chiavi e non 25 × 25 = 625?</summary>
+    <div class="r">Ognuno ha 24 compagni, non 25: con se stesso non serve una chiave. E la chiave di Alice con Bob è la stessa di Bob con Alice, quindi le coppie contate due volte si dividono per 2: 25 × 24 / 2 = 300.</div>
+  </details>
+</section>
+
+<!-- 4 -->
+<section class="tappa" id="t4">
+  <header><span class="n">Tappa 4</span><h2>Cifratura asimmetrica: la chiave pubblica la dai a tutti, la privata non esce mai</h2></header>
+  <p class="breve">Due chiavi legate tra loro risolvono il problema della consegna.</p>
+  <div class="def"><span class="et">Cifratura asimmetrica</span>Ogni persona ha una <b>coppia</b> di chiavi, legate da un calcolo matematico: la <b>chiave pubblica</b>, che può conoscere chiunque, e la <b>chiave privata</b>, che resta solo al proprietario. Quello che fa una chiave, lo può controllare o disfare solo l'altra.</div>
+  <div class="due">
+    <div><span class="ico">✉</span><b>Per cifrare</b>Chiunque cifra con la pubblica di Bob; solo la privata di Bob decifra. Come una cassetta delle lettere: tutti imbucano, solo Bob apre.</div>
+    <div class="dopo-qui"><span class="ico">✎</span><b>Per firmare</b>Bob firma con la sua privata; chiunque verifica con la sua pubblica. Come un sigillo: lo ha solo Bob, tutti lo riconoscono.</div>
+  </div>
+  <p class="nota hl">Regola da ricordare: <b>«cifro per te con la tua pubblica, firmo io con la mia privata»</b>.</p>
+  <ul class="errori">
+    <li><p class="no">«Per cifrare si usa la chiave privata del destinatario.»</p><p class="si">Si cifra con la sua chiave <b>pubblica</b>; lui decifra con la privata. La privata del destinatario tu non ce l'hai, e non devi averla.</p></li>
+    <li><p class="no">«Per firmare si usa la chiave pubblica.»</p><p class="si">Si firma con la propria <b>privata</b>; gli altri verificano con la pubblica.</p></li>
+  </ul>
+  <h3>Su che cosa si regge</h3>
+  <div class="def"><span class="et">Funzione a senso unico</span>Un calcolo facile da fare, ma difficilissimo da invertire senza un'informazione segreta. <b>RSA</b> si basa sulla <b>fattorizzazione</b>: moltiplicare due numeri primi è immediato, ritrovarli partendo dal prodotto no.</div>
+  <p>Un <b>numero primo</b> si divide esattamente solo per 1 e per se stesso: 2, 3, 5, 7, 11, 13… <b>Fattorizzare</b> vuol dire scomporre un numero nei primi che, moltiplicati, lo danno: 15 = 3 × 5. RSA prende il nome dai suoi tre inventori, Rivest, Shamir e Adleman (1977).</p>
+  <div class="esempio">
+    <p class="et">Esempio svolto</p>
+    <h3>RSA in piccolo, con numeri da quaderno</h3>
+    <ol>
+      <li>Bob sceglie due primi: p = 5, q = 11. Il loro prodotto è <b>n = 55</b>.</li>
+      <li>Calcola un numero di servizio, φ («fi»): φ = (p−1)(q−1) = 4 × 10 = <b>40</b>.</li>
+      <li>Chiave pubblica: <b>e = 3</b>, che non ha divisori in comune con 40. Bob pubblica <b>(3, 55)</b>.</li>
+      <li>Chiave privata: <b>d = 27</b>, perché 3 × 27 = 81 = 2 × 40 + 1. Bob tiene segreto <b>(27, 55)</b>.</li>
+      <li>Alice cifra il messaggio m = 9 con la pubblica: 9³ mod 55 = 729 mod 55 = <b>14</b>.</li>
+      <li>Bob decifra con la privata: 14²⁷ mod 55 = <b>9</b> ✓</li>
+    </ol>
+    <p class="ris">chi conosce solo (3, 55) dovrebbe scomporre 55 in 5 × 11: facile qui, impossibile con una chiave di 2048 bit</p>
+  </div>
+  <div class="def"><span class="et">mod</span>Il resto della divisione. 729 mod 55 = 14, perché 729 = 13 × 55 + 14. Funziona come l'orologio: 15 mod 12 = 3, cioè le 15 sono le 3 del pomeriggio. E 9³ vuol dire 9 × 9 × 9 = 729.</div>
+  <p>14²⁷ mod 55 non si calcola a mano: 14²⁷ ha 31 cifre. Lo fa il computer:</p>
+<pre class="codice">// Java (java.math.BigInteger)
+BigInteger.valueOf(14)
+  .modPow(BigInteger.valueOf(27),
+          BigInteger.valueOf(55));
+// risultato: 9
+
+# Python
+pow(14, 27, 55)   # 9</pre>
+  <h3>Le curve ellittiche, e un difetto</h3>
+  <p>L'altra famiglia asimmetrica sono le <b>curve ellittiche</b> (ECC, <i>Elliptic Curve Cryptography</i>): stessa idea, ma un altro problema difficile (tappa 6), e chiavi molto più corte: <b>256 bit invece di 3072</b>. Sono in WhatsApp, in Signal e in TLS 1.3.</p>
+  <p class="nota">L'asimmetrica è <b>lenta</b>: centinaia di volte più di AES. Per questo non si usa per cifrare file o video, ma solo per <b>scambiare chiavi</b> e <b>firmare</b>.</p>
+  <details class="prova">
+    <summary><span class="et">Controlla di aver capito</span>Bob vuole mandare ad Alice un messaggio che solo lei possa leggere. Con quale chiave cifra? E con quale chiave Alice lo apre?</summary>
+    <div class="r">Bob cifra con la chiave <b>pubblica di Alice</b>, che chiunque può avere. Alice lo apre con la sua chiave <b>privata</b>, che ha solo lei. È la cassetta delle lettere di Alice.</div>
+  </details>
+</section>
+
+<!-- 5 -->
+<section class="tappa" id="t5">
+  <header><span class="n">Tappa 5</span><h2>L'hash è l'impronta di un file; la firma è l'impronta sigillata con la chiave privata</h2></header>
+  <p class="breve">L'hash controlla l'integrità; la firma aggiunge chi l'ha scritto.</p>
+  <div class="def"><span class="et">Funzione di hash</span>Un calcolo che, da qualsiasi dato (una parola, un file, un film), produce un'<b>impronta</b> di lunghezza fissa. <b>SHA-256</b>, la più usata, dà sempre 256 bit, scritti come 64 caratteri esadecimali.</div>
+  <p>Esadecimale vuol dire che si usano 16 simboli: le cifre da 0 a 9 e le lettere da a a f. Ogni simbolo vale 4 bit, quindi 64 simboli fanno 256 bit.</p>
+  <figure class="fig">
+    <svg viewBox="0 0 360 214" aria-hidden="true">
+<text x="4.0" y="18.0" font-size="12.5" class="tn">SHA-256 di «ciao»</text>
+<text x="26.0" y="40.0" font-size="14" text-anchor="middle" style="font-family:var(--mono)">b</text>
+<text x="46.5" y="40.0" font-size="14" text-anchor="middle" style="font-family:var(--mono)">1</text>
+<text x="67.0" y="40.0" font-size="14" text-anchor="middle" style="font-family:var(--mono)">3</text>
+<text x="87.5" y="40.0" font-size="14" text-anchor="middle" style="font-family:var(--mono)">3</text>
+<text x="108.0" y="40.0" font-size="14" text-anchor="middle" style="font-family:var(--mono)">a</text>
+<text x="128.5" y="40.0" font-size="14" text-anchor="middle" style="font-family:var(--mono)">0</text>
+<text x="149.0" y="40.0" font-size="14" text-anchor="middle" style="font-family:var(--mono)">c</text>
+<rect x="161.5" y="26.0" width="16" height="19" rx="4" class="acc-s" stroke-width="1"/>
+<text x="169.5" y="40.0" font-size="14" text-anchor="middle" class="tn" style="font-family:var(--mono)">0</text>
+<rect x="182.0" y="26.0" width="16" height="19" rx="4" class="acc-s" stroke-width="1"/>
+<text x="190.0" y="40.0" font-size="14" text-anchor="middle" class="tn" style="font-family:var(--mono)">e</text>
+<text x="210.5" y="40.0" font-size="14" text-anchor="middle" style="font-family:var(--mono)">9</text>
+<text x="231.0" y="40.0" font-size="14" text-anchor="middle" style="font-family:var(--mono)">b</text>
+<text x="251.5" y="40.0" font-size="14" text-anchor="middle" style="font-family:var(--mono)">e</text>
+<text x="272.0" y="40.0" font-size="14" text-anchor="middle" style="font-family:var(--mono)">e</text>
+<text x="292.5" y="40.0" font-size="14" text-anchor="middle" style="font-family:var(--mono)">3</text>
+<text x="313.0" y="40.0" font-size="14" text-anchor="middle" style="font-family:var(--mono)">b</text>
+<text x="333.5" y="40.0" font-size="14" text-anchor="middle" style="font-family:var(--mono)">e</text>
+<rect x="18.0" y="46.0" width="16" height="19" rx="4" class="acc-s" stroke-width="1"/>
+<text x="26.0" y="60.0" font-size="14" text-anchor="middle" class="tn" style="font-family:var(--mono)">2</text>
+<text x="46.5" y="60.0" font-size="14" text-anchor="middle" style="font-family:var(--mono)">0</text>
+<text x="67.0" y="60.0" font-size="14" text-anchor="middle" style="font-family:var(--mono)">1</text>
+<text x="87.5" y="60.0" font-size="14" text-anchor="middle" style="font-family:var(--mono)">6</text>
+<text x="108.0" y="60.0" font-size="14" text-anchor="middle" style="font-family:var(--mono)">3</text>
+<text x="128.5" y="60.0" font-size="14" text-anchor="middle" style="font-family:var(--mono)">d</text>
+<text x="149.0" y="60.0" font-size="14" text-anchor="middle" style="font-family:var(--mono)">2</text>
+<text x="169.5" y="60.0" font-size="14" text-anchor="middle" style="font-family:var(--mono)">a</text>
+<text x="190.0" y="60.0" font-size="14" text-anchor="middle" style="font-family:var(--mono)">d</text>
+<text x="210.5" y="60.0" font-size="14" text-anchor="middle" style="font-family:var(--mono)">3</text>
+<text x="231.0" y="60.0" font-size="14" text-anchor="middle" style="font-family:var(--mono)">1</text>
+<text x="251.5" y="60.0" font-size="14" text-anchor="middle" style="font-family:var(--mono)">d</text>
+<text x="272.0" y="60.0" font-size="14" text-anchor="middle" style="font-family:var(--mono)">6</text>
+<text x="292.5" y="60.0" font-size="14" text-anchor="middle" style="font-family:var(--mono)">2</text>
+<text x="313.0" y="60.0" font-size="14" text-anchor="middle" style="font-family:var(--mono)">4</text>
+<rect x="325.5" y="46.0" width="16" height="19" rx="4" class="acc-s" stroke-width="1"/>
+<text x="333.5" y="60.0" font-size="14" text-anchor="middle" class="tn" style="font-family:var(--mono)">8</text>
+<text x="26.0" y="80.0" font-size="14" text-anchor="middle" style="font-family:var(--mono)">d</text>
+<text x="46.5" y="80.0" font-size="14" text-anchor="middle" style="font-family:var(--mono)">b</text>
+<text x="67.0" y="80.0" font-size="14" text-anchor="middle" style="font-family:var(--mono)">2</text>
+<text x="87.5" y="80.0" font-size="14" text-anchor="middle" style="font-family:var(--mono)">9</text>
+<text x="108.0" y="80.0" font-size="14" text-anchor="middle" style="font-family:var(--mono)">2</text>
+<text x="128.5" y="80.0" font-size="14" text-anchor="middle" style="font-family:var(--mono)">a</text>
+<text x="149.0" y="80.0" font-size="14" text-anchor="middle" style="font-family:var(--mono)">a</text>
+<text x="169.5" y="80.0" font-size="14" text-anchor="middle" style="font-family:var(--mono)">6</text>
+<text x="190.0" y="80.0" font-size="14" text-anchor="middle" style="font-family:var(--mono)">d</text>
+<text x="210.5" y="80.0" font-size="14" text-anchor="middle" style="font-family:var(--mono)">c</text>
+<text x="231.0" y="80.0" font-size="14" text-anchor="middle" style="font-family:var(--mono)">b</text>
+<text x="251.5" y="80.0" font-size="14" text-anchor="middle" style="font-family:var(--mono)">1</text>
+<text x="272.0" y="80.0" font-size="14" text-anchor="middle" style="font-family:var(--mono)">e</text>
+<text x="292.5" y="80.0" font-size="14" text-anchor="middle" style="font-family:var(--mono)">e</text>
+<text x="313.0" y="80.0" font-size="14" text-anchor="middle" style="font-family:var(--mono)">0</text>
+<text x="333.5" y="80.0" font-size="14" text-anchor="middle" style="font-family:var(--mono)">8</text>
+<text x="26.0" y="100.0" font-size="14" text-anchor="middle" style="font-family:var(--mono)">7</text>
+<text x="46.5" y="100.0" font-size="14" text-anchor="middle" style="font-family:var(--mono)">a</text>
+<text x="67.0" y="100.0" font-size="14" text-anchor="middle" style="font-family:var(--mono)">2</text>
+<text x="87.5" y="100.0" font-size="14" text-anchor="middle" style="font-family:var(--mono)">a</text>
+<text x="108.0" y="100.0" font-size="14" text-anchor="middle" style="font-family:var(--mono)">a</text>
+<text x="128.5" y="100.0" font-size="14" text-anchor="middle" style="font-family:var(--mono)">5</text>
+<text x="149.0" y="100.0" font-size="14" text-anchor="middle" style="font-family:var(--mono)">0</text>
+<text x="169.5" y="100.0" font-size="14" text-anchor="middle" style="font-family:var(--mono)">e</text>
+<text x="190.0" y="100.0" font-size="14" text-anchor="middle" style="font-family:var(--mono)">0</text>
+<text x="210.5" y="100.0" font-size="14" text-anchor="middle" style="font-family:var(--mono)">f</text>
+<text x="231.0" y="100.0" font-size="14" text-anchor="middle" style="font-family:var(--mono)">c</text>
+<text x="251.5" y="100.0" font-size="14" text-anchor="middle" style="font-family:var(--mono)">7</text>
+<text x="272.0" y="100.0" font-size="14" text-anchor="middle" style="font-family:var(--mono)">5</text>
+<text x="292.5" y="100.0" font-size="14" text-anchor="middle" style="font-family:var(--mono)">a</text>
+<text x="313.0" y="100.0" font-size="14" text-anchor="middle" style="font-family:var(--mono)">e</text>
+<text x="333.5" y="100.0" font-size="14" text-anchor="middle" style="font-family:var(--mono)">2</text>
+<text x="4.0" y="122.0" font-size="12.5" class="tn">SHA-256 di «Ciao»</text>
+<text x="26.0" y="144.0" font-size="14" text-anchor="middle" style="font-family:var(--mono)">2</text>
+<text x="46.5" y="144.0" font-size="14" text-anchor="middle" style="font-family:var(--mono)">5</text>
+<text x="67.0" y="144.0" font-size="14" text-anchor="middle" style="font-family:var(--mono)">c</text>
+<text x="87.5" y="144.0" font-size="14" text-anchor="middle" style="font-family:var(--mono)">7</text>
+<text x="108.0" y="144.0" font-size="14" text-anchor="middle" style="font-family:var(--mono)">3</text>
+<text x="128.5" y="144.0" font-size="14" text-anchor="middle" style="font-family:var(--mono)">5</text>
+<text x="149.0" y="144.0" font-size="14" text-anchor="middle" style="font-family:var(--mono)">2</text>
+<rect x="161.5" y="130.0" width="16" height="19" rx="4" class="acc-s" stroke-width="1"/>
+<text x="169.5" y="144.0" font-size="14" text-anchor="middle" class="tn" style="font-family:var(--mono)">0</text>
+<rect x="182.0" y="130.0" width="16" height="19" rx="4" class="acc-s" stroke-width="1"/>
+<text x="190.0" y="144.0" font-size="14" text-anchor="middle" class="tn" style="font-family:var(--mono)">e</text>
+<text x="210.5" y="144.0" font-size="14" text-anchor="middle" style="font-family:var(--mono)">6</text>
+<text x="231.0" y="144.0" font-size="14" text-anchor="middle" style="font-family:var(--mono)">9</text>
+<text x="251.5" y="144.0" font-size="14" text-anchor="middle" style="font-family:var(--mono)">f</text>
+<text x="272.0" y="144.0" font-size="14" text-anchor="middle" style="font-family:var(--mono)">4</text>
+<text x="292.5" y="144.0" font-size="14" text-anchor="middle" style="font-family:var(--mono)">b</text>
+<text x="313.0" y="144.0" font-size="14" text-anchor="middle" style="font-family:var(--mono)">f</text>
+<text x="333.5" y="144.0" font-size="14" text-anchor="middle" style="font-family:var(--mono)">2</text>
+<rect x="18.0" y="150.0" width="16" height="19" rx="4" class="acc-s" stroke-width="1"/>
+<text x="26.0" y="164.0" font-size="14" text-anchor="middle" class="tn" style="font-family:var(--mono)">2</text>
+<text x="46.5" y="164.0" font-size="14" text-anchor="middle" style="font-family:var(--mono)">9</text>
+<text x="67.0" y="164.0" font-size="14" text-anchor="middle" style="font-family:var(--mono)">8</text>
+<text x="87.5" y="164.0" font-size="14" text-anchor="middle" style="font-family:var(--mono)">1</text>
+<text x="108.0" y="164.0" font-size="14" text-anchor="middle" style="font-family:var(--mono)">1</text>
+<text x="128.5" y="164.0" font-size="14" text-anchor="middle" style="font-family:var(--mono)">e</text>
+<text x="149.0" y="164.0" font-size="14" text-anchor="middle" style="font-family:var(--mono)">8</text>
+<text x="169.5" y="164.0" font-size="14" text-anchor="middle" style="font-family:var(--mono)">e</text>
+<text x="190.0" y="164.0" font-size="14" text-anchor="middle" style="font-family:var(--mono)">4</text>
+<text x="210.5" y="164.0" font-size="14" text-anchor="middle" style="font-family:var(--mono)">6</text>
+<text x="231.0" y="164.0" font-size="14" text-anchor="middle" style="font-family:var(--mono)">f</text>
+<text x="251.5" y="164.0" font-size="14" text-anchor="middle" style="font-family:var(--mono)">f</text>
+<text x="272.0" y="164.0" font-size="14" text-anchor="middle" style="font-family:var(--mono)">e</text>
+<text x="292.5" y="164.0" font-size="14" text-anchor="middle" style="font-family:var(--mono)">7</text>
+<text x="313.0" y="164.0" font-size="14" text-anchor="middle" style="font-family:var(--mono)">d</text>
+<rect x="325.5" y="150.0" width="16" height="19" rx="4" class="acc-s" stroke-width="1"/>
+<text x="333.5" y="164.0" font-size="14" text-anchor="middle" class="tn" style="font-family:var(--mono)">8</text>
+<text x="26.0" y="184.0" font-size="14" text-anchor="middle" style="font-family:var(--mono)">0</text>
+<text x="46.5" y="184.0" font-size="14" text-anchor="middle" style="font-family:var(--mono)">4</text>
+<text x="67.0" y="184.0" font-size="14" text-anchor="middle" style="font-family:var(--mono)">7</text>
+<text x="87.5" y="184.0" font-size="14" text-anchor="middle" style="font-family:var(--mono)">1</text>
+<text x="108.0" y="184.0" font-size="14" text-anchor="middle" style="font-family:var(--mono)">5</text>
+<text x="128.5" y="184.0" font-size="14" text-anchor="middle" style="font-family:var(--mono)">4</text>
+<text x="149.0" y="184.0" font-size="14" text-anchor="middle" style="font-family:var(--mono)">4</text>
+<text x="169.5" y="184.0" font-size="14" text-anchor="middle" style="font-family:var(--mono)">b</text>
+<text x="190.0" y="184.0" font-size="14" text-anchor="middle" style="font-family:var(--mono)">9</text>
+<text x="210.5" y="184.0" font-size="14" text-anchor="middle" style="font-family:var(--mono)">b</text>
+<text x="231.0" y="184.0" font-size="14" text-anchor="middle" style="font-family:var(--mono)">e</text>
+<text x="251.5" y="184.0" font-size="14" text-anchor="middle" style="font-family:var(--mono)">e</text>
+<text x="272.0" y="184.0" font-size="14" text-anchor="middle" style="font-family:var(--mono)">1</text>
+<text x="292.5" y="184.0" font-size="14" text-anchor="middle" style="font-family:var(--mono)">5</text>
+<text x="313.0" y="184.0" font-size="14" text-anchor="middle" style="font-family:var(--mono)">e</text>
+<text x="333.5" y="184.0" font-size="14" text-anchor="middle" style="font-family:var(--mono)">d</text>
+<text x="26.0" y="204.0" font-size="14" text-anchor="middle" style="font-family:var(--mono)">2</text>
+<text x="46.5" y="204.0" font-size="14" text-anchor="middle" style="font-family:var(--mono)">5</text>
+<text x="67.0" y="204.0" font-size="14" text-anchor="middle" style="font-family:var(--mono)">0</text>
+<text x="87.5" y="204.0" font-size="14" text-anchor="middle" style="font-family:var(--mono)">4</text>
+<text x="108.0" y="204.0" font-size="14" text-anchor="middle" style="font-family:var(--mono)">4</text>
+<text x="128.5" y="204.0" font-size="14" text-anchor="middle" style="font-family:var(--mono)">b</text>
+<text x="149.0" y="204.0" font-size="14" text-anchor="middle" style="font-family:var(--mono)">8</text>
+<text x="169.5" y="204.0" font-size="14" text-anchor="middle" style="font-family:var(--mono)">6</text>
+<text x="190.0" y="204.0" font-size="14" text-anchor="middle" style="font-family:var(--mono)">b</text>
+<text x="210.5" y="204.0" font-size="14" text-anchor="middle" style="font-family:var(--mono)">e</text>
+<text x="231.0" y="204.0" font-size="14" text-anchor="middle" style="font-family:var(--mono)">4</text>
+<text x="251.5" y="204.0" font-size="14" text-anchor="middle" style="font-family:var(--mono)">1</text>
+<text x="272.0" y="204.0" font-size="14" text-anchor="middle" style="font-family:var(--mono)">1</text>
+<text x="292.5" y="204.0" font-size="14" text-anchor="middle" style="font-family:var(--mono)">5</text>
+<text x="313.0" y="204.0" font-size="14" text-anchor="middle" style="font-family:var(--mono)">a</text>
+<text x="333.5" y="204.0" font-size="14" text-anchor="middle" style="font-family:var(--mono)">d</text>
+</svg>
+    <figcaption><b>Una lettera maiuscola cambia tutta l'impronta.</b> «c» e «C» nel computer differiscono per un solo bit, eppure su 256 bit dell'impronta ne cambiano 132, circa la metà. I 4 caratteri evidenziati coincidono solo per caso.</figcaption>
+  </figure>
+  <p>Quattro proprietà di una buona funzione di hash:</p>
+  <ul class="punti">
+    <li>stessa lunghezza qualsiasi sia l'input: 256 bit, per «ciao» come per un film;</li>
+    <li>una lettera diversa cambia tutto: è l'<b>effetto valanga</b>, che vedi nella figura;</li>
+    <li>non si torna indietro dall'impronta al testo;</li>
+    <li>trovare due input diversi con la stessa impronta (una <b>collisione</b>) è impraticabile.</li>
+  </ul>
+  <ul class="errori">
+    <li><p class="no">«L'hash è un tipo di cifratura.»</p><p class="si">L'hash non ha chiave e non si inverte; la cifratura ha una chiave e si decifra. L'hash serve a controllare, non a nascondere un testo da rileggere.</p></li>
+  </ul>
+  <p>Anche gli hash invecchiano: MD5 e SHA-1 sono considerati rotti per le firme, perché sono state trovate collisioni. Per SHA-1 lo ha mostrato nel 2017 l'attacco SHAttered di Google e del CWI, un istituto di ricerca olandese.</p>
+  <p class="nota"><b>E le password?</b> I siti salvano l'hash della password, non la password. Ma servono hash <b>lenti</b> e con il <b>salt</b>, cioè byte casuali aggiunti a ogni password prima dell'hash: ne parla la lezione su password e hash.</p>
+  <h3>La firma digitale</h3>
+  <div class="def"><span class="et">Firma digitale</span>L'hash di un documento, «sigillato» con la chiave privata di chi firma. Si firma l'impronta e non tutto il documento: l'impronta è corta, e l'asimmetrica è lenta.</div>
+  <ol class="catena">
+    <li><b>Documento</b><span>il contratto in PDF</span></li>
+    <li><b>Hash</b><span>SHA-256 del documento</span></li>
+    <li class="qui"><b>Firma</b><span>hash + chiave privata di chi firma</span></li>
+  </ol>
+  <div class="esempio">
+    <p class="et">Chi riceve verifica</p>
+    <h3>Tre passi</h3>
+    <ol>
+      <li>Calcola lui l'hash del documento ricevuto.</li>
+      <li>Con la chiave <b>pubblica</b> del mittente ricava l'hash firmato.</li>
+      <li>Se i due hash coincidono, il documento è intatto ed è stato firmato da chi ha la chiave privata.</li>
+    </ol>
+    <p class="ris">è la firma digitale di SPID (l'identità digitale per i servizi pubblici), della PEC (la posta elettronica certificata) e degli aggiornamenti del telefono</p>
+  </div>
+  <div class="def"><span class="et">Certificato digitale</span>Un documento elettronico che lega una chiave pubblica a un'identità, per esempio il nome di un sito. È firmato da un'<b>autorità di certificazione</b>, un ente di cui browser e sistemi operativi si fidano. Così sai che quella chiave pubblica è davvero di quel sito.</div>
+  <details class="prova">
+    <summary><span class="et">Controlla di aver capito</span>Un sito salva le password come hash SHA-256. Un attaccante ruba il database: può «decifrare» gli hash e rileggere le password?</summary>
+    <div class="r">Decifrare no: l'hash non ha chiave e non si inverte. Però può <b>indovinare</b>: calcola l'hash di milioni di password probabili e cerca quelle che coincidono. Per questo per le password servono hash lenti e il salt.</div>
+  </details>
+</section>
+
+<!-- 6 -->
+<section class="tappa" id="t6">
+  <header><span class="n">Tappa 6</span><h2>Diffie-Hellman: due persone creano un segreto comune parlando solo in pubblico</h2></header>
+  <p class="breve">È la soluzione al problema della chiave della tappa 3.</p>
+  <p>Nel 1976 Whitfield Diffie e Martin Hellman pubblicano la prima idea pubblica di crittografia a chiave pubblica: un modo per far nascere la <b>stessa chiave</b> in due posti, senza mai spedirla. Nel 2015 hanno ricevuto il Premio Turing, il «Nobel» dell'informatica.</p>
+  <h3>L'idea, con i colori</h3>
+  <figure class="fig">
+    <svg viewBox="0 0 360 268" role="img" aria-label="Alice e Bob partono dallo stesso giallo pubblico. Alice aggiunge il rosso segreto e ottiene arancio, Bob aggiunge il blu segreto e ottiene verde. Si scambiano arancio e verde in pubblico. Alice aggiunge rosso al verde, Bob aggiunge blu all'arancio: tutti e due ottengono lo stesso marrone.">
+<defs><marker id="dh-f" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="7" markerHeight="7" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="var(--muted)"/></marker></defs>
+<text x="58.0" y="16.0" font-size="13.5" text-anchor="middle" class="tn">Alice</text>
+<text x="180.0" y="16.0" font-size="13.5" text-anchor="middle" class="tn">In rete</text>
+<text x="302.0" y="16.0" font-size="13.5" text-anchor="middle" class="tn">Bob</text>
+<text x="180.0" y="30.0" font-size="11" text-anchor="middle" class="m">(tutti vedono)</text>
+<path d="M119 8 V262 M241 8 V262" class="linea" stroke-width="1" stroke-dasharray="3 4"/>
+<circle cx="180" cy="62" r="14" fill="#f2c230" stroke="var(--ink)" stroke-opacity=".25" stroke-width="1"/>
+<text x="180.0" y="92.0" font-size="11" text-anchor="middle" class="m">giallo pubblico</text>
+<circle cx="58" cy="62" r="10" fill="#d8402f" stroke="var(--ink)" stroke-opacity=".25" stroke-width="1"/>
+<text x="58.0" y="88.0" font-size="11" text-anchor="middle" class="m">rosso segreto</text>
+<circle cx="302" cy="62" r="10" fill="#2f6fde" stroke="var(--ink)" stroke-opacity=".25" stroke-width="1"/>
+<text x="302.0" y="88.0" font-size="11" text-anchor="middle" class="m">blu segreto</text>
+<circle cx="58" cy="128" r="14" fill="#ee8a2a" stroke="var(--ink)" stroke-opacity=".25" stroke-width="1"/>
+<text x="58.0" y="158.0" font-size="11" text-anchor="middle" class="m">giallo + rosso</text>
+<circle cx="302" cy="128" r="14" fill="#3f9a55" stroke="var(--ink)" stroke-opacity=".25" stroke-width="1"/>
+<text x="302.0" y="158.0" font-size="11" text-anchor="middle" class="m">giallo + blu</text>
+<circle cx="162" cy="140" r="11" fill="#ee8a2a" stroke="var(--ink)" stroke-opacity=".25" stroke-width="1"/>
+<circle cx="198" cy="140" r="11" fill="#3f9a55" stroke="var(--ink)" stroke-opacity=".25" stroke-width="1"/>
+<text x="180.0" y="118.0" font-size="11" text-anchor="middle" class="m">le miscele viaggiano</text>
+<path d="M76 128 L148 138" class="linea-f" stroke-width="1.5" marker-end="url(#dh-f)"/>
+<path d="M284 128 L212 138" class="linea-f" stroke-width="1.5" marker-end="url(#dh-f)"/>
+<path d="M166 152 L282 206" class="linea-f" stroke-width="1.5" marker-end="url(#dh-f)"/>
+<path d="M194 152 L78 206" class="linea-f" stroke-width="1.5" marker-end="url(#dh-f)"/>
+<circle cx="58" cy="214" r="14" fill="#7a4b2a" stroke="var(--ink)" stroke-opacity=".25" stroke-width="1"/>
+<text x="58.0" y="244.0" font-size="11" text-anchor="middle" class="m">verde + rosso</text>
+<circle cx="302" cy="214" r="14" fill="#7a4b2a" stroke="var(--ink)" stroke-opacity=".25" stroke-width="1"/>
+<text x="302.0" y="244.0" font-size="11" text-anchor="middle" class="m">arancio + blu</text>
+<text x="180.0" y="218.0" font-size="12.5" text-anchor="middle" class="tn">stesso colore</text>
+<text x="180.0" y="262.0" font-size="11" text-anchor="middle" class="m">nessuno lo ha spedito</text>
+<text x="58.0" y="262.0" font-size="12" text-anchor="middle" class="tn">marrone</text>
+<text x="302.0" y="262.0" font-size="12" text-anchor="middle" class="tn">marrone</text>
+</svg>
+    <figcaption><b>Lo stesso marrone nasce da due parti.</b> In rete passano solo il giallo e le due miscele. Per ottenere il marrone bisognerebbe separare il rosso o il blu da una miscela, ed è difficilissimo.</figcaption>
+  </figure>
+  <h3>Lo stesso, con i numeri</h3>
+  <div class="esempio">
+    <p class="et">Esempio svolto</p>
+    <h3>Numeri pubblici: p = 23 e g = 5</h3>
+    <ol>
+      <li>Alice sceglie un segreto, <b>a = 6</b>, e calcola 5⁶ mod 23 = <b>8</b>. Manda 8.</li>
+      <li>Bob sceglie un segreto, <b>b = 15</b>, e calcola 5¹⁵ mod 23 = <b>19</b>. Manda 19.</li>
+      <li>Alice prende il 19 di Bob e usa il suo segreto: 19⁶ mod 23 = <b>2</b>.</li>
+      <li>Bob prende l'8 di Alice e usa il suo segreto: 8¹⁵ mod 23 = <b>2</b>.</li>
+    </ol>
+    <p class="ris">tutti e due hanno la chiave 2, ma in rete sono passati solo 23, 5, 8 e 19</p>
+  </div>
+  <div class="due">
+    <div><b>Chi ascolta vede</b>23 e 5 (pubblici), 8 e 19 (le «miscele»)</div>
+    <div class="dopo-qui"><b>Chi ascolta non vede</b>6 e 15 (i segreti), e quindi nemmeno la chiave 2</div>
+  </div>
+  <div class="def"><span class="et">Logaritmo discreto</span>«Separare la miscela», con i numeri: sapendo che 5<sup>a</sup> mod 23 = 8, trovare a. Con numeri piccoli si prova: 5¹, 5², 5³… Con numeri di centinaia di cifre nessun computer di oggi ci riesce in tempi utili. È il problema difficile su cui si reggono Diffie-Hellman e, in una versione diversa, le curve ellittiche.</div>
+  <h3>Chiavi usa e getta</h3>
+  <p>Oggi si usa <b>ECDHE</b>: Diffie-Hellman (DH) sulle curve ellittiche (EC), in versione «effimera» (la E finale). Ogni connessione genera segreti <b>nuovi</b> e alla fine li butta.</p>
+  <div class="def"><span class="et">Forward secrecy</span>Segretezza «in avanti»: se un giorno qualcuno ruba la chiave privata del server, le conversazioni <b>passate</b> restano protette, perché le loro chiavi non esistono più.</div>
+  <details class="prova">
+    <summary><span class="et">Controlla di aver capito</span>Un attaccante registra oggi il tuo traffico con un sito che usa ECDHE. Fra un anno ruba la chiave privata del sito. Può leggere quello che ha registrato?</summary>
+    <div class="r">No. Con ECDHE la chiave di ogni connessione nasce da segreti usa e getta, che sono stati cancellati. La chiave privata del sito serve solo a provare la sua identità (tappa 7), non a ricostruire quelle chiavi: è la forward secrecy.</div>
+  </details>
+</section>
+
+<!-- 7 -->
+<section class="tappa" id="t7">
+  <header><span class="n">Tappa 7</span><h2>In ogni connessione HTTPS lavorano tutti insieme: scambio di chiavi, firma, cifratura simmetrica</h2></header>
+  <p class="breve">L'asimmetrica serve all'inizio; poi tutto viaggia in simmetrica.</p>
+  <div class="def"><span class="et">TLS</span><b>Transport Layer Security</b>: il protocollo, cioè l'insieme di regole, che protegge le connessioni su Internet. HTTPS è il web (HTTP) dentro TLS. La versione di oggi è <b>TLS 1.3</b>.</div>
+  <p>Quando apri un sito in HTTPS, browser e server fanno un breve «saluto» iniziale (in inglese <i>handshake</i>, stretta di mano). Succede in quattro passi:</p>
+  <ol class="catena">
+    <li><b>1 · Saluto</b><span>il browser propone gli algoritmi che conosce</span></li>
+    <li><b>2 · Chiavi</b><span>scambio di chiavi ECDHE, oggi anche ibrido con ML-KEM</span></li>
+    <li><b>3 · Identità</b><span>il server mostra il suo certificato firmato</span></li>
+    <li class="qui"><b>4 · Dati</b><span>tutta la pagina viaggia in AES-GCM, con la chiave comune</span></li>
+  </ol>
+  <p>Ogni strumento delle tappe precedenti ha il suo compito:</p>
+  <ul class="schede">
+    <li><span class="tit">Asimmetrica · crea la chiave di sessione</span><span class="sub">X25519, cioè ECDHE su una curva ellittica di nome Curve25519, oppure ML-KEM (tappa 12). La <b>chiave di sessione</b> è la chiave simmetrica che vale solo per questa connessione.</span></li>
+    <li><span class="tit">Firma · prova che il server è proprio quello</span><span class="sub">ECDSA, la firma sulle curve ellittiche, oppure RSA. Senza questa prova un man in the middle potrebbe fare lo scambio di chiavi al posto del server.</span></li>
+    <li><span class="tit">Simmetrica · cifra tutta la pagina, veloce</span><span class="sub">AES-128-GCM. Sui telefoni a volte ChaCha20, un'alternativa veloce anche senza i circuiti per AES.</span></li>
+    <li><span class="tit">Hash · ricava le chiavi e controlla il saluto</span><span class="sub">SHA-256: dalla chiave comune ricava le chiavi di lavoro e verifica che nessuno abbia alterato il saluto iniziale.</span></li>
+  </ul>
+  <div class="def"><span class="et">Crittografia ibrida</span>L'asimmetrica serve solo all'inizio, per mettersi d'accordo su una chiave; poi tutto il traffico viaggia in simmetrica. Il meglio dei due mondi: niente chiavi da consegnare prima, e la velocità di AES.</div>
+  <p class="nota hl">Lo stesso schema c'è in WhatsApp e Signal, nel Wi-Fi e nelle VPN (le reti private virtuali, «tunnel» cifrati attraverso Internet). In WhatsApp la cifratura è <b>end-to-end</b>, «da un capo all'altro»: le chiavi stanno solo sui telefoni, e neanche il server che inoltra i messaggi può leggerli.</p>
+</section>
+
+<!-- 8 -->
+<section class="tappa" id="t8">
+  <header><span class="n">Tappa 8</span><h2>La sicurezza si misura nel lavoro di chi attacca: ogni bit in più lo raddoppia</h2></header>
+  <p class="breve">Una chiave buona non si indovina in nessun tempo ragionevole.</p>
+  <p>Con 1 bit le chiavi possibili sono 2 (0 e 1); con 2 bit sono 4; con 3 bit sono 8. Ogni bit in più <b>raddoppia</b> le chiavi da provare. Con 128 bit sono 2¹²⁸.</p>
+  <p class="nota"><b>Come leggere i numeri enormi.</b> 10¹² vuol dire 1 seguito da 12 zeri: mille miliardi. 3,4 × 10³⁸ è un numero di 39 cifre.</p>
+  <figure class="fig">
+    <div class="barre" role="img" aria-label="Tentativi per la forza bruta, misurati in cifre: Cesare 25, 2 cifre; PIN di 4 cifre 10 000, 5 cifre; DES 7 per 10 alla 16, 17 cifre; AES-128 3,4 per 10 alla 38, 39 cifre">
+      <div class="r"><span class="l">Cesare</span><span class="b" style="--v:2;--max:39"><i></i></span><span class="v">2</span></div>
+      <div class="r"><span class="l">PIN 4 cifre</span><span class="b" style="--v:5;--max:39"><i></i></span><span class="v">5</span></div>
+      <div class="r"><span class="l">DES 56 bit</span><span class="b" style="--v:17;--max:39"><i></i></span><span class="v">17</span></div>
+      <div class="r forte"><span class="l">AES-128</span><span class="b" style="--v:39;--max:39"><i></i></span><span class="v">39</span></div>
+    </div>
+    <figcaption><b>Quante cifre ha il numero di tentativi.</b> Cesare: 25. PIN: 10 000. DES: 2⁵⁶ ≈ 7 × 10¹⁶. AES-128: 2¹²⁸ ≈ 3,4 × 10³⁸. Ogni cifra in più vuol dire dieci volte tanto lavoro.</figcaption>
+  </figure>
+  <div class="esempio">
+    <p class="et">Esempio svolto</p>
+    <h3>AES-128 contro mille miliardi di prove al secondo</h3>
+    <ol>
+      <li>Tentativi: 2¹²⁸ ≈ 3,4 × 10³⁸.</li>
+      <li>A 10¹² prove al secondo: 3,4 × 10³⁸ / 10¹² = 3,4 × 10²⁶ secondi.</li>
+      <li>Un anno ha circa 3,15 × 10⁷ secondi: 3,4 × 10²⁶ / 3,15 × 10⁷ ≈ <b>10¹⁹ anni</b>.</li>
+      <li>L'universo ha circa 1,4 × 10¹⁰ anni: servirebbe quasi un miliardo di volte la sua età.</li>
+    </ol>
+    <p class="ris">nessuno forza AES: si attaccano le password, i PC, le persone</p>
+  </div>
+  <p>Le chiavi corte però invecchiano. <b>DES</b>, il vecchio standard del 1977 con chiavi di 56 bit, fu forzato nel 1998 in 56 ore da una macchina da circa 250 000 dollari, costruita apposta da un'associazione per i diritti digitali. Per questo gli standard <b>cambiano</b>.</p>
+  <h3>Il problema difficile di RSA</h3>
+  <div class="esempio">
+    <p class="et">Prova tu, senza calcolatrice</p>
+    <h3>Avanti è facile, indietro no</h3>
+    <ol>
+      <li>Quanto fa <b>13 × 17</b>? In pochi secondi: <b>221</b>.</li>
+      <li>Ora al contrario: <b>391</b> è il prodotto di due numeri primi. Quali?</li>
+      <li>L'unico modo semplice è provare: si divide per 2? Per 3? Per 5, 7, 11, 13? … finché con 17 funziona: 391 = <b>17 × 23</b>.</li>
+    </ol>
+    <p class="ris">un verso è un calcolo, l'altro è una caccia per tentativi</p>
+  </div>
+  <p>Più il numero è lungo, più la caccia si allunga, e molto più in fretta del numero di cifre. Una chiave RSA-2048 è un numero di <b>617 cifre</b>.</p>
+  <p>Il record mondiale è un numero di <b>250 cifre</b>, scomposto nel 2020 con il metodo classico più veloce che si conosca, molto più furbo delle divisioni di prova: è servito un lavoro pari a circa <b>2700 anni</b> di un singolo processore. 617 cifre sono lontanissime da questo record.</p>
+  <p>Per questo le chiavi asimmetriche devono essere molto più lunghe di quelle simmetriche, a parità di sicurezza:</p>
+  <figure class="fig">
+    <div class="barre" role="img" aria-label="Lunghezza della chiave per la stessa sicurezza di AES-128: AES 128 bit, curve ellittiche 256 bit, RSA 3072 bit">
+      <div class="r"><span class="l">AES</span><span class="b" style="--v:128;--max:3072"><i></i></span><span class="v">128</span></div>
+      <div class="r"><span class="l">Curve ellit.</span><span class="b" style="--v:256;--max:3072"><i></i></span><span class="v">256</span></div>
+      <div class="r forte"><span class="l">RSA</span><span class="b" style="--v:3072;--max:3072"><i></i></span><span class="v">3072</span></div>
+    </div>
+    <figcaption><b>Bit di chiave per la stessa sicurezza di AES-128.</b> Per arrivare al livello di AES-256 servono 512 bit con le curve ellittiche e 15 360 con RSA.</figcaption>
+  </figure>
+  <p class="nota hl">Diffie-Hellman e le curve ellittiche si basano su problemi diversi, ma con la stessa idea: <b>facile in un verso, difficilissimo nell'altro</b>. Un computer quantistico fa paura proprio per questo: saprebbe fare il passo all'indietro <b>in fretta</b>. Prima, però, vediamo che cos'è.</p>
+</section>
+
+<!-- 9 -->
+<section class="tappa" id="t9">
+  <header><span class="n">Tappa 9</span><h2>Un computer quantistico non è un PC più veloce: è una macchina diversa</h2></header>
+  <p class="breve">Usa le regole della fisica delle particelle più piccole, al posto degli interruttori.</p>
+  <p>La <b>fisica quantistica</b> descrive come si comportano le cose piccolissime: atomi, elettroni, particelle di luce. Le sue regole sono molto diverse da quelle della vita di tutti i giorni. Un computer quantistico le usa per calcolare. Per capirlo, partiamo dal computer che conosci.</p>
+  <ol class="passi">
+    <li><b>Il bit è un interruttore.</b> Ogni computer di oggi, dal telefono al supercomputer, lavora con miliardi di bit. Un bit è acceso (1) o spento (0). Oppure è una moneta ferma sul tavolo: testa o croce, e lo vedi sempre.</li>
+    <li><b>Il qubit è una moneta che gira.</b> Finché gira non è né testa né croce: ha una certa probabilità di cadere in un modo o nell'altro. Quando lo leggi, «cade»: diventa 0 o 1, e la rotazione è finita.</li>
+    <li><b>Tanti qubit sono monete legate.</b> I qubit si possono collegare tra loro: leggerne uno ti dice qualcosa degli altri, come due monete che cadono sempre in modo coordinato. Con molti qubit legati, l'algoritmo lavora su tutte le combinazioni insieme.</li>
+  </ol>
+  <figure class="fig">
+    <svg viewBox="0 0 360 200" aria-hidden="true">
+<defs><marker id="qb-f" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="7" markerHeight="7" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="var(--accent)"/></marker></defs>
+<text x="84.0" y="16.0" font-size="14" text-anchor="middle" class="tn">Bit</text>
+<text x="266.0" y="16.0" font-size="14" text-anchor="middle" class="tn">Qubit</text>
+<path d="M176 6 V194" class="linea" stroke-width="1" stroke-dasharray="3 4"/>
+<rect x="22" y="36" width="56" height="56" rx="10" class="box" stroke-width="1.5"/>
+<text x="50.0" y="72.0" font-size="22" text-anchor="middle" class="tn m">0</text>
+<rect x="92" y="36" width="56" height="56" rx="10" class="acc"/>
+<text x="120.0" y="72.0" font-size="22" text-anchor="middle" class="tn su-acc">1</text>
+<text x="85.0" y="116.0" font-size="11.5" text-anchor="middle" class="m">o spento (0) o acceso (1),</text>
+<text x="85.0" y="132.0" font-size="11.5" text-anchor="middle" class="m">e lo vedi sempre</text>
+<text x="85.0" y="168.0" font-size="11.5" text-anchor="middle">come una moneta</text>
+<text x="85.0" y="184.0" font-size="11.5" text-anchor="middle">ferma sul tavolo</text>
+<ellipse cx="226" cy="64" rx="9" ry="28" class="acc-s" stroke-width="2"/>
+<path d="M204 42 A26 26 0 0 0 204 86" fill="none" stroke="var(--accent)" stroke-width="1.6" marker-end="url(#qb-f)"/>
+<path d="M248 86 A26 26 0 0 0 248 42" fill="none" stroke="var(--accent)" stroke-width="1.6" marker-end="url(#qb-f)"/>
+<text x="272.0" y="44.0" font-size="13" class="tn">0</text>
+<rect x="284" y="34" width="70" height="12" rx="3" class="box" stroke-width="1"/><rect x="284" y="34" width="49" height="12" rx="3" class="acc"/>
+<text x="272.0" y="76.0" font-size="13" class="tn">1</text>
+<rect x="284" y="66" width="70" height="12" rx="3" class="box" stroke-width="1"/><rect x="284" y="66" width="21" height="12" rx="3" class="acc"/>
+<text x="318.0" y="100.0" font-size="10.5" text-anchor="middle" class="m">70% · 30% (esempio)</text>
+<text x="266.0" y="132.0" font-size="11.5" text-anchor="middle" class="m">finché gira: né 0 né 1,</text>
+<text x="266.0" y="148.0" font-size="11.5" text-anchor="middle" class="m">solo probabilità</text>
+<text x="266.0" y="168.0" font-size="11.5" text-anchor="middle">quando lo leggi «cade»:</text>
+<text x="266.0" y="184.0" font-size="11.5" text-anchor="middle">esce 0 oppure 1</text>
+</svg>
+    <figcaption><b>Bit e qubit.</b> Il bit è sempre 0 o 1. Il qubit, finché non lo leggi, ha solo delle probabilità (qui, per esempio, 70% di uscire 0 e 30% di uscire 1). Quando lo leggi, esce un valore solo.</figcaption>
+  </figure>
+  <div class="def"><span class="et">Qubit</span>Il «bit quantistico», l'unità di informazione del computer quantistico.</div>
+  <div class="def"><span class="et">Sovrapposizione</span>Lo stato del qubit prima di essere letto: non ancora 0 o 1, ma una combinazione dei due, con le sue probabilità.</div>
+  <div class="def"><span class="et">Entanglement</span>In italiano «intreccio»: il legame tra qubit per cui leggerne uno dice qualcosa sugli altri.</div>
+  <p class="nota"><b>Attenzione alle immagini.</b> La moneta che gira aiuta, ma è imperfetta: un qubit non è una moneta, e la sua probabilità non vuol dire che noi non sappiamo com'è caduto. Anche le monete legate sono una semplificazione: l'entanglement non permette di mandare messaggi.</p>
+  <h3>Come sono fatti oggi</h3>
+  <dl class="coppie">
+    <div><dt>La macchina</dt><dd>circuiti raffreddati a quasi <b>−273 °C</b>, vicino alla temperatura più bassa possibile e più freddi dello spazio; oppure singoli atomi tenuti fermi con dei laser</dd></div>
+    <div><dt>Il problema</dt><dd>sono delicatissimi: basta una vibrazione o un po' di calore e sbagliano. Questo disturbo si chiama <b>rumore</b>.</dd></div>
+    <div><dt>Qubit fisici e logici</dt><dd>per avere <b>un</b> qubit affidabile (logico) ne servono <b>molti</b> veri (fisici) che si controllano a vicenda, come quando scrivi lo stesso numero tre volte per accorgerti se uno è sbagliato</dd></div>
+  </dl>
+  <p>Tieni a mente la differenza tra qubit fisici e logici: serve per capire la stima della tappa 11.</p>
+</section>
+
+<!-- 10 -->
+<section class="tappa" id="t10">
+  <header><span class="n">Tappa 10</span><h2>Il computer quantistico non prova tutte le risposte: fa cancellare da sole quelle sbagliate</h2></header>
+  <p class="breve">Il trucco si chiama interferenza, e funziona solo con certi problemi.</p>
+  <div class="esempio">
+    <p class="et">L'idea</p>
+    <h3>Le cuffie antirumore</h3>
+    <ol>
+      <li>Il rumore è un'onda. Le cuffie producono l'onda <b>opposta</b>: le due si sommano e si <b>annullano</b>. Senti silenzio.</li>
+      <li>Due onde uguali, invece, si sommano e si <b>rinforzano</b>. Questo fenomeno si chiama <b>interferenza</b>.</li>
+      <li>Un algoritmo quantistico fa lo stesso con le possibili risposte: le strade verso quelle sbagliate si annullano, quelle verso la giusta si rinforzano.</li>
+      <li>Alla fine si leggono i qubit: esce quasi sempre la risposta giusta.</li>
+    </ol>
+    <p class="ris">il computer quantistico non è un super PC, è una macchina che fa interferire le risposte</p>
+  </div>
+  <figure class="fig">
+    <svg viewBox="0 0 360 196" aria-hidden="true">
+<text x="4.0" y="20.0" font-size="12.5" class="tn">Onde opposte: si annullano</text>
+<path d="M6.0 56.0 L7.5 53.1 L8.9 50.3 L10.4 47.8 L11.9 45.6 L13.3 43.9 L14.8 42.7 L16.3 42.1 L17.7 42.1 L19.2 42.7 L20.7 43.9 L22.1 45.6 L23.6 47.8 L25.1 50.3 L26.5 53.1 L28.0 56.0 L29.5 58.9 L30.9 61.7 L32.4 64.2 L33.9 66.4 L35.3 68.1 L36.8 69.3 L38.3 69.9 L39.7 69.9 L41.2 69.3 L42.7 68.1 L44.1 66.4 L45.6 64.2 L47.1 61.7 L48.5 58.9 L50.0 56.0 L51.5 53.1 L52.9 50.3 L54.4 47.8 L55.9 45.6 L57.3 43.9 L58.8 42.7 L60.3 42.1 L61.7 42.1 L63.2 42.7 L64.7 43.9 L66.1 45.6 L67.6 47.8 L69.1 50.3 L70.5 53.1 L72.0 56.0 L73.5 58.9 L74.9 61.7 L76.4 64.2 L77.9 66.4 L79.3 68.1 L80.8 69.3 L82.3 69.9 L83.7 69.9 L85.2 69.3 L86.7 68.1 L88.1 66.4 L89.6 64.2 L91.1 61.7 L92.5 58.9 L94.0 56.0" fill="none" stroke="var(--accent)" stroke-width="2.2"/>
+<text x="110.0" y="61.0" font-size="18" text-anchor="middle" class="tn">+</text>
+<path d="M126.0 56.0 L127.5 58.9 L128.9 61.7 L130.4 64.2 L131.9 66.4 L133.3 68.1 L134.8 69.3 L136.3 69.9 L137.7 69.9 L139.2 69.3 L140.7 68.1 L142.1 66.4 L143.6 64.2 L145.1 61.7 L146.5 58.9 L148.0 56.0 L149.5 53.1 L150.9 50.3 L152.4 47.8 L153.9 45.6 L155.3 43.9 L156.8 42.7 L158.3 42.1 L159.7 42.1 L161.2 42.7 L162.7 43.9 L164.1 45.6 L165.6 47.8 L167.1 50.3 L168.5 53.1 L170.0 56.0 L171.5 58.9 L172.9 61.7 L174.4 64.2 L175.9 66.4 L177.3 68.1 L178.8 69.3 L180.3 69.9 L181.7 69.9 L183.2 69.3 L184.7 68.1 L186.1 66.4 L187.6 64.2 L189.1 61.7 L190.5 58.9 L192.0 56.0 L193.5 53.1 L194.9 50.3 L196.4 47.8 L197.9 45.6 L199.3 43.9 L200.8 42.7 L202.3 42.1 L203.7 42.1 L205.2 42.7 L206.7 43.9 L208.1 45.6 L209.6 47.8 L211.1 50.3 L212.5 53.1 L214.0 56.0" fill="none" stroke="var(--accent-ink)" stroke-width="2.2" stroke-dasharray="5 3"/>
+<text x="230.0" y="61.0" font-size="18" text-anchor="middle" class="tn">=</text>
+<path d="M246 56 H354" stroke="var(--ok)" stroke-width="2.6"/>
+<text x="300.0" y="90.0" font-size="11.5" text-anchor="middle" class="m">silenzio</text>
+<text x="4.0" y="116.0" font-size="12.5" class="tn">Onde uguali: si rinforzano</text>
+<path d="M6.0 152.0 L7.5 149.1 L8.9 146.3 L10.4 143.8 L11.9 141.6 L13.3 139.9 L14.8 138.7 L16.3 138.1 L17.7 138.1 L19.2 138.7 L20.7 139.9 L22.1 141.6 L23.6 143.8 L25.1 146.3 L26.5 149.1 L28.0 152.0 L29.5 154.9 L30.9 157.7 L32.4 160.2 L33.9 162.4 L35.3 164.1 L36.8 165.3 L38.3 165.9 L39.7 165.9 L41.2 165.3 L42.7 164.1 L44.1 162.4 L45.6 160.2 L47.1 157.7 L48.5 154.9 L50.0 152.0 L51.5 149.1 L52.9 146.3 L54.4 143.8 L55.9 141.6 L57.3 139.9 L58.8 138.7 L60.3 138.1 L61.7 138.1 L63.2 138.7 L64.7 139.9 L66.1 141.6 L67.6 143.8 L69.1 146.3 L70.5 149.1 L72.0 152.0 L73.5 154.9 L74.9 157.7 L76.4 160.2 L77.9 162.4 L79.3 164.1 L80.8 165.3 L82.3 165.9 L83.7 165.9 L85.2 165.3 L86.7 164.1 L88.1 162.4 L89.6 160.2 L91.1 157.7 L92.5 154.9 L94.0 152.0" fill="none" stroke="var(--accent)" stroke-width="2.2"/>
+<text x="110.0" y="157.0" font-size="18" text-anchor="middle" class="tn">+</text>
+<path d="M126.0 152.0 L127.5 149.1 L128.9 146.3 L130.4 143.8 L131.9 141.6 L133.3 139.9 L134.8 138.7 L136.3 138.1 L137.7 138.1 L139.2 138.7 L140.7 139.9 L142.1 141.6 L143.6 143.8 L145.1 146.3 L146.5 149.1 L148.0 152.0 L149.5 154.9 L150.9 157.7 L152.4 160.2 L153.9 162.4 L155.3 164.1 L156.8 165.3 L158.3 165.9 L159.7 165.9 L161.2 165.3 L162.7 164.1 L164.1 162.4 L165.6 160.2 L167.1 157.7 L168.5 154.9 L170.0 152.0 L171.5 149.1 L172.9 146.3 L174.4 143.8 L175.9 141.6 L177.3 139.9 L178.8 138.7 L180.3 138.1 L181.7 138.1 L183.2 138.7 L184.7 139.9 L186.1 141.6 L187.6 143.8 L189.1 146.3 L190.5 149.1 L192.0 152.0 L193.5 154.9 L194.9 157.7 L196.4 160.2 L197.9 162.4 L199.3 164.1 L200.8 165.3 L202.3 165.9 L203.7 165.9 L205.2 165.3 L206.7 164.1 L208.1 162.4 L209.6 160.2 L211.1 157.7 L212.5 154.9 L214.0 152.0" fill="none" stroke="var(--accent-ink)" stroke-width="2.2"/>
+<text x="230.0" y="157.0" font-size="18" text-anchor="middle" class="tn">=</text>
+<path d="M246.0 152.0 L247.8 146.2 L249.6 140.6 L251.4 135.5 L253.2 131.2 L255.0 127.8 L256.8 125.4 L258.6 124.2 L260.4 124.2 L262.2 125.4 L264.0 127.8 L265.8 131.2 L267.6 135.5 L269.4 140.6 L271.2 146.2 L273.0 152.0 L274.8 157.8 L276.6 163.4 L278.4 168.5 L280.2 172.8 L282.0 176.2 L283.8 178.6 L285.6 179.8 L287.4 179.8 L289.2 178.6 L291.0 176.2 L292.8 172.8 L294.6 168.5 L296.4 163.4 L298.2 157.8 L300.0 152.0 L301.8 146.2 L303.6 140.6 L305.4 135.5 L307.2 131.2 L309.0 127.8 L310.8 125.4 L312.6 124.2 L314.4 124.2 L316.2 125.4 L318.0 127.8 L319.8 131.2 L321.6 135.5 L323.4 140.6 L325.2 146.2 L327.0 152.0 L328.8 157.8 L330.6 163.4 L332.4 168.5 L334.2 172.8 L336.0 176.2 L337.8 178.6 L339.6 179.8 L341.4 179.8 L343.2 178.6 L345.0 176.2 L346.8 172.8 L348.6 168.5 L350.4 163.4 L352.2 157.8 L354.0 152.0" fill="none" stroke="var(--ok)" stroke-width="2.6"/>
+<text x="300.0" y="192.0" font-size="11.5" text-anchor="middle" class="m">più forte</text>
+</svg>
+    <figcaption><b>Interferenza.</b> Sopra: un'onda più la sua opposta dà una linea piatta, il silenzio delle cuffie. Sotto: due onde uguali danno un'onda alta il doppio. L'algoritmo «spegne» le risposte sbagliate e «alza» quella giusta.</figcaption>
+  </figure>
+  <ul class="errori">
+    <li><p class="no">«Prova tutte le soluzioni nello stesso istante e ti dà la migliore.»</p><p class="si">Alla fine leggi <b>un solo</b> risultato. Il trucco è l'interferenza, che rende molto probabile proprio quello giusto.</p></li>
+  </ul>
+  <p>Il trucco funziona solo se il problema ha una <b>regolarità nascosta</b>, uno schema che si ripete, da far emergere con l'interferenza. Ecco dove aiuta:</p>
+  <ul class="schede">
+    <li><span class="tit">Scomporre 391, o un numero di 617 cifre</span><span class="esito si">Sì, moltissimo</span><span class="sub">il problema nasconde uno schema che si ripete</span></li>
+    <li><span class="tit">Indovinare una chiave a caso (forza bruta)</span><span class="esito si">Un po'</span><span class="sub">servono meno tentativi, ma sempre tantissimi</span></li>
+    <li><span class="tit">Aprire Word, giocare, navigare</span><span class="esito no">No</span><span class="sub">il tuo PC resta migliore</span></li>
+  </ul>
+  <p class="nota"><b>Per i più curiosi.</b> L'algoritmo di Shor (tappa 11) trasforma la scomposizione in un'altra domanda: ogni quanti passi si ripete una certa sequenza di numeri? Questo «ogni quanti passi» si chiama <b>periodo</b>, come i 7 giorni della settimana. Per esempio, le potenze di 2 mod 15 sono 2, 4, 8, 1, 2, 4, 8, 1…: periodo 4. Trovare periodi è proprio ciò che l'interferenza sa fare bene.</p>
+  <p>Non sostituirà il tuo PC. È uno strumento speciale, utile per pochi problemi: tra questi, purtroppo, c'è quello su cui si regge RSA.</p>
+  <details class="prova">
+    <summary><span class="et">Controlla di aver capito</span>Se alla fine il computer quantistico legge un solo risultato, perché dovrebbe essere più veloce di un PC che prova le risposte una per una?</summary>
+    <div class="r">Perché, grazie all'interferenza, quel solo risultato è molto probabilmente quello giusto: le strade verso le risposte sbagliate si sono annullate. Il PC invece deve provarle davvero una dopo l'altra. Funziona però solo con problemi che nascondono uno schema che si ripete.</div>
+  </details>
+</section>
+
+<!-- 11 -->
+<section class="tappa" id="t11">
+  <header><span class="n">Tappa 11</span><h2>Un computer quantistico abbastanza grande romperebbe RSA e le curve ellittiche, ma non AES</h2></header>
+  <p class="breve">Shor fa cadere l'asimmetrica di oggi; contro Grover bastano chiavi lunghe.</p>
+  <div class="def"><span class="et">Algoritmo di Shor (1994)</span>Ideato dal matematico Peter Shor. Fa in fretta il «passo all'indietro» della tappa 8: secondo le stime scomporrebbe il numero di 617 cifre in meno di una settimana, invece che in tempi impossibili. Fa lo stesso con il logaritmo discreto e con le curve ellittiche. <b>RSA, Diffie-Hellman ed ECC cadono</b> del tutto.</div>
+  <div class="def"><span class="et">Algoritmo di Grover (1996)</span>Ideato dall'informatico Lov Grover. Rende più veloce la forza bruta, ma non abbastanza: in pratica <b>dimezza i bit</b> di sicurezza. Per una chiave AES-256 servono ancora circa 2¹²⁸ tentativi, cioè i tempi impossibili della tappa 8. <b>Basta usare chiavi lunghe.</b></div>
+  <ul class="schede">
+    <li><span class="tit">RSA, ECDHE, ECDSA</span><span class="esito no">da sostituire</span><span class="sub">si reggono su fattorizzazione e logaritmo discreto: proprio i problemi di Shor</span></li>
+    <li><span class="tit">AES-256, SHA-256</span><span class="esito si">restano</span><span class="sub">Grover le indebolisce, ma con 256 bit si resta tranquilli</span></li>
+  </ul>
+  <ul class="errori">
+    <li><p class="no">«Il computer quantistico rompe tutta la crittografia.»</p><p class="si">Rompe RSA ed ECC. AES-256 e SHA-256 restano, con chiavi lunghe.</p></li>
+  </ul>
+  <h3>Perché preoccuparsi già oggi</h3>
+  <div class="def"><span class="et">Harvest now, decrypt later</span>«Raccogli oggi, decifra domani». Chi intercetta e conserva oggi traffico cifrato con RSA o ECC potrà leggerlo quando avrà il computer quantistico. Per i segreti che devono durare 10 o 20 anni, il problema è <b>già adesso</b>.</div>
+  <ol class="catena">
+    <li><b>Oggi</b><span>l'attaccante copia e archivia traffico cifrato</span></li>
+    <li><b>Anni dopo</b><span>arriva un computer quantistico abbastanza grande</span></li>
+    <li class="qui"><b>Allora</b><span>Shor ricava le chiavi e il vecchio traffico si legge</span></li>
+  </ol>
+  <p>Quali dati devono restare segreti così a lungo? Per esempio i dati sanitari, i documenti di identità, i segreti industriali.</p>
+  <p class="nota"><b>A che punto siamo.</b> Oggi i computer quantistici hanno da centinaia a qualche migliaio di qubit fisici, con molto rumore. Per RSA-2048 le stime più recenti parlano di circa <b>un milione</b> di qubit fisici: è la stima di Craig Gidney, ricercatore di Google Quantum AI (maggio 2025), venti volte meno della sua stima del 2019. Una macchina così non esiste ancora, ma nessuno sa dire con certezza quando arriverà.</p>
+</section>
+
+<!-- 12 -->
+<section class="tappa" id="t12">
+  <header><span class="n">Tappa 12</span><h2>La crittografia post-quantum: nuovi algoritmi per i computer di oggi, che resistono anche al quantistico</h2></header>
+  <p class="breve">Si cambiano i problemi difficili, non i computer.</p>
+  <div class="def"><span class="et">Crittografia post-quantum</span>Algoritmi che girano sui computer normali di oggi, ma si basano su problemi che, per quanto se ne sa, neanche un computer quantistico sa risolvere in fretta.</div>
+  <p>Nell'agosto 2024 il NIST ha pubblicato i primi tre standard. <b>FIPS</b> è la sigla dei suoi standard ufficiali.</p>
+  <dl class="coppie">
+    <div><dt>FIPS 203 · ML-KEM</dt><dd>per <b>scambiare chiavi</b>; si basa sui reticoli strutturati</dd></div>
+    <div><dt>FIPS 204 · ML-DSA</dt><dd>per <b>firmare</b>; si basa sui reticoli strutturati</dd></div>
+    <div><dt>FIPS 205 · SLH-DSA</dt><dd>per firmare, come <b>riserva</b>; si basa solo sulle funzioni di hash, la matematica più studiata (in cambio, le firme sono grandi)</dd></div>
+  </dl>
+  <figure class="fig">
+    <svg viewBox="0 0 360 200" role="img" aria-label="Un reticolo di punti in due dimensioni, inclinato. Un punto spostato, segnato con una croce, sta vicino a uno degli incroci: quello cerchiato è il più vicino.">
+<circle cx="12" cy="116" r="3.2" class="okf" style="fill:var(--muted)"/>
+<circle cx="28" cy="150" r="3.2" class="okf" style="fill:var(--muted)"/>
+<circle cx="44" cy="184" r="3.2" class="okf" style="fill:var(--muted)"/>
+<circle cx="8" cy="14" r="3.2" class="okf" style="fill:var(--muted)"/>
+<circle cx="24" cy="48" r="3.2" class="okf" style="fill:var(--muted)"/>
+<circle cx="40" cy="82" r="3.2" class="okf" style="fill:var(--muted)"/>
+<circle cx="56" cy="116" r="3.2" class="okf" style="fill:var(--muted)"/>
+<circle cx="72" cy="150" r="3.2" class="okf" style="fill:var(--muted)"/>
+<circle cx="88" cy="184" r="3.2" class="okf" style="fill:var(--muted)"/>
+<circle cx="52" cy="14" r="3.2" class="okf" style="fill:var(--muted)"/>
+<circle cx="68" cy="48" r="3.2" class="okf" style="fill:var(--muted)"/>
+<circle cx="84" cy="82" r="3.2" class="okf" style="fill:var(--muted)"/>
+<circle cx="100" cy="116" r="3.2" class="okf" style="fill:var(--muted)"/>
+<circle cx="116" cy="150" r="3.2" class="okf" style="fill:var(--muted)"/>
+<circle cx="132" cy="184" r="3.2" class="okf" style="fill:var(--muted)"/>
+<circle cx="96" cy="14" r="3.2" class="okf" style="fill:var(--muted)"/>
+<circle cx="112" cy="48" r="3.2" class="okf" style="fill:var(--muted)"/>
+<circle cx="128" cy="82" r="3.2" class="okf" style="fill:var(--muted)"/>
+<circle cx="144" cy="116" r="3.2" class="okf" style="fill:var(--muted)"/>
+<circle cx="160" cy="150" r="3.2" class="okf" style="fill:var(--muted)"/>
+<circle cx="176" cy="184" r="3.2" class="okf" style="fill:var(--muted)"/>
+<circle cx="140" cy="14" r="3.2" class="okf" style="fill:var(--muted)"/>
+<circle cx="156" cy="48" r="3.2" class="okf" style="fill:var(--muted)"/>
+<circle cx="172" cy="82" r="3.2" class="okf" style="fill:var(--muted)"/>
+<circle cx="188" cy="116" r="3.2" class="okf" style="fill:var(--muted)"/>
+<circle cx="204" cy="150" r="3.2" class="okf" style="fill:var(--muted)"/>
+<circle cx="220" cy="184" r="3.2" class="okf" style="fill:var(--muted)"/>
+<circle cx="184" cy="14" r="3.2" class="okf" style="fill:var(--muted)"/>
+<circle cx="200" cy="48" r="3.2" class="okf" style="fill:var(--muted)"/>
+<circle cx="216" cy="82" r="3.2" class="okf" style="fill:var(--muted)"/>
+<circle cx="232" cy="116" r="3.2" class="okf" style="fill:var(--muted)"/>
+<circle cx="248" cy="150" r="3.2" class="okf" style="fill:var(--muted)"/>
+<circle cx="264" cy="184" r="3.2" class="okf" style="fill:var(--muted)"/>
+<circle cx="228" cy="14" r="3.2" class="okf" style="fill:var(--muted)"/>
+<circle cx="244" cy="48" r="3.2" class="okf" style="fill:var(--muted)"/>
+<circle cx="260" cy="82" r="3.2" class="okf" style="fill:var(--muted)"/>
+<circle cx="276" cy="116" r="3.2" class="okf" style="fill:var(--muted)"/>
+<circle cx="292" cy="150" r="3.2" class="okf" style="fill:var(--muted)"/>
+<circle cx="308" cy="184" r="3.2" class="okf" style="fill:var(--muted)"/>
+<circle cx="272" cy="14" r="3.2" class="okf" style="fill:var(--muted)"/>
+<circle cx="288" cy="48" r="3.2" class="okf" style="fill:var(--muted)"/>
+<circle cx="304" cy="82" r="3.2" class="okf" style="fill:var(--muted)"/>
+<circle cx="320" cy="116" r="3.2" class="okf" style="fill:var(--muted)"/>
+<circle cx="336" cy="150" r="3.2" class="okf" style="fill:var(--muted)"/>
+<circle cx="352" cy="184" r="3.2" class="okf" style="fill:var(--muted)"/>
+<circle cx="316" cy="14" r="3.2" class="okf" style="fill:var(--muted)"/>
+<circle cx="332" cy="48" r="3.2" class="okf" style="fill:var(--muted)"/>
+<circle cx="348" cy="82" r="3.2" class="okf" style="fill:var(--muted)"/>
+<circle cx="172" cy="82" r="11" fill="none" stroke="var(--ok)" stroke-width="2.4"/>
+<path d="M185 91 L172 82" stroke="var(--ok)" stroke-width="1.6" stroke-dasharray="3 3"/>
+<path d="M179 85 L191 97 M179 97 L191 85" stroke="var(--accent)" stroke-width="3"/>
+<rect x="197" y="89" width="104" height="20" rx="5" fill="var(--card)"/>
+<text x="201.0" y="103.0" font-size="12" class="tn">punto spostato</text>
+</svg>
+    <figcaption><b>Un reticolo in due dimensioni.</b> Dato il punto spostato, trovare l'incrocio più vicino è facile a occhio. Con centinaia di dimensioni, senza la chiave segreta, nessuno sa farlo in fretta.</figcaption>
+  </figure>
+  <div class="def"><span class="et">Il problema dei reticoli, in breve</span>Pensa a un foglio a quadretti: gli incroci formano una griglia, un <b>reticolo</b>. Ti do un punto spostato un po' a caso: qual è l'incrocio più vicino? Su due dimensioni è facile; su <b>centinaia</b> di dimensioni, senza la chiave segreta, nessuno conosce un modo veloce, nemmeno con un computer quantistico. È il problema <b>LWE</b> (<i>learning with errors</i>, «imparare con gli errori»): lo spostamento casuale è il «rumore».</div>
+  <p>«<b>Strutturati</b>» vuol dire che il reticolo ha una regolarità in più, che rende le chiavi più corte e i calcoli più veloci. Ricordalo: è proprio il punto della notizia della tappa 13.</p>
+  <h3>È già in uso</h3>
+  <ul class="punti">
+    <li>Chrome, Firefox e Cloudflare (la rete che protegge milioni di siti) usano come scelta predefinita lo scambio <b>ibrido</b> X25519 + ML-KEM.</li>
+    <li>Signal (PQXDH, 2023) e iMessage di Apple (PQ3, 2024) hanno i loro protocolli post-quantum.</li>
+    <li>Java ha ML-KEM e ML-DSA nella libreria standard da JDK 24 (2025).</li>
+  </ul>
+  <div class="def"><span class="et">Ibrido</span>Classico e post-quantum <b>insieme</b>, per esempio X25519 + ML-KEM. Per rompere la connessione bisogna rompere <b>entrambi</b>: se il nuovo algoritmo avesse un difetto nascosto, il vecchio protegge ancora.</div>
+  <p class="nota"><b>Perché la prudenza.</b> Il concorso del NIST è partito nel 2016 con 69 candidati. Uno dei finalisti, SIKE, basato su una matematica diversa, fu rotto nel 2022 con un normale PC in circa un'ora. Per questo si usa l'ibrido, e per questo nel marzo 2025 il NIST ha scelto anche <b>HQC</b> come riserva di ML-KEM: si basa sui codici correttori d'errore, la matematica che corregge i bit sbagliati nelle trasmissioni.</p>
+  <ul class="errori">
+    <li><p class="no">«Post-quantum vuol dire che serve un computer quantistico.»</p><p class="si">Gira sui computer di oggi; resiste anche agli attacchi quantistici.</p></li>
+  </ul>
+</section>
+
+<!-- 13 -->
+<section class="tappa" id="t13">
+  <header><span class="n">Tappa 13</span><h2>Dicembre 2026: un'AI trova un nuovo attacco teorico ai reticoli, e il mondo accelera la migrazione</h2></header>
+  <p class="breve">Nessuna cifratura in uso è stata rotta. È cambiata la fretta.</p>
+  <p>Ecco i fatti, come li hanno riportati le agenzie di stampa. La storia è recente: qualche dettaglio potrebbe ancora cambiare.</p>
+  <dl class="coppie">
+    <div><dt>fine nov</dt><dd>nel fine settimana girano voci: «un'AI ha rotto RSA-2048». <b>Falso</b>: nessuna fonte lo conferma.</dd></div>
+    <div><dt>30 nov</dt><dd>Anthropic, l'azienda dei modelli di intelligenza artificiale Claude, pubblica quattro articoli teorici sui reticoli, con risultati trovati da modelli Claude non ancora rilasciati e dimostrazioni verificate al computer.</dd></div>
+    <div><dt>30 nov</dt><dd>uno descrive un <b>algoritmo quantistico</b> che, in teoria, attacca i reticoli più regolari, quelli di ML-KEM e ML-DSA; con le chiavi usate oggi <b>non funziona</b> in pratica. Gli altri tre rafforzano la fiducia negli altri tipi di reticolo.</dd></div>
+    <div><dt>2-3 dic</dt><dd>la NSA (l'agenzia USA per la sicurezza delle comunicazioni) chiede ai sistemi di sicurezza nazionale USA di passare <b>subito</b> al post-quantum; Amazon, Anthropic, Apple, Cloudflare, Google, Microsoft, OpenAI e Oracle firmano un appello comune.</dd></div>
+    <div><dt>3 dic</dt><dd>il bitcoin, la moneta digitale più famosa, scende vicino ai minimi degli ultimi due anni.</dd></div>
+  </dl>
+  <p>«Dimostrazione verificata al computer» vuol dire che un programma ha controllato, passo per passo, che il ragionamento matematico sia corretto. Un comunicato congiunto dell'ufficio della Casa Bianca per la cybersicurezza, della NSA e della CISA (l'agenzia USA per la cybersicurezza delle infrastrutture) esclude, per quanto valutato finora, una minaccia immediata e generalizzata.</p>
+  <div class="def"><span class="et">Che cosa cambia davvero</span>Nessuna cifratura in uso oggi è stata rotta. È cambiata la <b>fretta</b>: se un'AI trova in pochi mesi idee nuove sui reticoli, gli anni di margine per migrare potrebbero essere meno di quanto si pensava.</div>
+  <p class="nota">Secondo gli autori, la scoperta <b>non riguarda RSA</b> e non tocca bitcoin ed Ethereum (un'altra moneta digitale) come sono usati oggi. I mercati hanno reagito alla paura, non a un attacco.</p>
+  <p class="ai">Questa lezione stessa è stata scritta con un modello Claude: è un buon caso per chiederti che cosa succede quando gli strumenti che trovano le falle sono gli stessi che le possono sfruttare.</p>
+  <h3>Come leggere una notizia così</h3>
+  <p>«Crittografia rotta» è quasi sempre un titolo. Prima di crederci, fatti tre domande:</p>
+  <ol class="passi">
+    <li><b>Chi lo dice?</b> C'è un articolo scientifico, un comunicato ufficiale (NIST, NSA, ACN, l'Agenzia per la cybersicurezza nazionale italiana) o solo un post? Le voci su RSA-2048 non avevano nessuna <b>fonte primaria</b>, cioè nessun documento originale da cui partivano.</li>
+    <li><b>Che cosa, esattamente?</b> Un algoritmo intero, certi parametri (le dimensioni delle chiavi), o un'implementazione, cioè un errore in un programma che usa l'algoritmo? «Reticoli strutturati» non è «tutta la crittografia».</li>
+    <li><b>Teorico o pratico?</b> «Asintotico» vuol dire che il vantaggio si vede solo per dimensioni enormi, molto più grandi di quelle usate oggi. Un attacco teorico è un <b>segnale</b>, non un'emergenza.</li>
+  </ol>
+  <ul class="errori">
+    <li><p class="no">«L'AI ha rotto la crittografia: i nostri dati sono già leggibili.»</p><p class="si">È stato trovato un attacco teorico a una famiglia di algoritmi, non pratico per quelli in uso; si accelera il passaggio a parametri e algoritmi più robusti.</p></li>
+    <li><p class="no">«Allora il post-quantum non serve, tanto lo rompono.»</p><p class="si">Si usa l'ibrido, si sceglie il livello di sicurezza più alto per i dati che devono durare, e si resta pronti a cambiare algoritmo.</p></li>
+  </ul>
+  <details class="prova">
+    <summary><span class="et">Controlla di aver capito</span>Un'agenzia titola: «Anthropic rilascia un algoritmo per decifrare la crittografia quantistica». Che cosa ti dicono le tre domande?</summary>
+    <div class="r">Chi lo dice: c'è una fonte primaria, gli articoli di Anthropic. Che cosa: un algoritmo quantistico contro i reticoli strutturati, non contro «la crittografia» in generale. Teorico o pratico: teorico, non funziona con le chiavi di oggi. Il titolo esagera: nessun dato è stato «decifrato».</div>
+  </details>
+</section>
+
+<!-- 14 -->
+<section class="tappa" id="t14">
+  <header><span class="n">Tappa 14</span><h2>La parola d'ordine è cripto-agilità, e nel codice si usano le librerie standard nel modo giusto</h2></header>
+  <p class="breve">Sapere dove usi la crittografia, poterla cambiare in fretta, e non inventarla mai.</p>
+  <div class="def"><span class="et">Cripto-agilità</span>La capacità di cambiare un algoritmo crittografico in fretta, senza riscrivere i programmi.</div>
+  <ol class="catena">
+    <li><b>Inventario</b><span>dove si usano RSA ed ECC: siti, VPN, firme, backup</span></li>
+    <li><b>Priorità</b><span>prima i dati che devono restare segreti più a lungo</span></li>
+    <li><b>Ibrido</b><span>classico + post-quantum, dove già si può</span></li>
+    <li class="qui"><b>Agilità</b><span>l'algoritmo sta in configurazione, non scritto nel codice</span></li>
+  </ol>
+  <p>L'Unione europea ha una tabella di marcia, pubblicata il 23 giugno 2025 dalla Commissione e dagli Stati membri che applicano insieme la direttiva NIS sulla cybersicurezza:</p>
+  <dl class="coppie">
+    <div><dt>Entro fine 2026</dt><dd>tutti gli Stati membri iniziano la transizione</dd></div>
+    <div><dt>Entro fine 2030</dt><dd>le infrastrutture ad alto rischio sono migrate</dd></div>
+    <div><dt>Entro il 2035</dt><dd>tutto il resto, per quanto possibile</dd></div>
+  </dl>
+  <p>In Italia coordina l'<b>ACN</b>, l'Agenzia per la Cybersicurezza Nazionale. La direttiva europea <b>NIS2</b> chiede già alle organizzazioni importanti di usare una crittografia adeguata. Gli Stati Uniti hanno date simili.</p>
+  <h3>Codice rigido e codice agile</h3>
+<pre class="codice">// rigido: per cambiare algoritmo
+// serve ricompilare
+Cipher.getInstance("RSA");
+
+// agile: l'algoritmo sta in
+// configurazione
+String alg = conf.get("kem");
+// alg vale "ML-KEM-768"
+KEM kem = KEM.getInstance(alg);</pre>
+  <ol class="passi">
+    <li>Nel codice rigido il nome «RSA» è scritto dentro il programma: per cambiarlo bisogna modificare il codice e ricompilarlo.</li>
+    <li>Nel codice agile <code>conf</code> è una mappa di testo (per esempio una <code>Map&lt;String, String&gt;</code>) letta da un file di configurazione: il nome dell'algoritmo arriva da lì.</li>
+    <li><code>KEM</code> (<i>Key Encapsulation Mechanism</i>) è il modo di lavorare di ML-KEM: chi si collega crea una chiave segreta e la «chiude» con la chiave pubblica dell'altro. La classe <code>KEM</code> esiste da Java 21; ML-KEM arriva con JDK 24.</li>
+  </ol>
+  <p class="nota hl">Quando cambia lo standard, si cambia una riga del file di configurazione, non il programma.</p>
+  <h3>In Java, nel modo giusto</h3>
+  <p>Regola d'oro: <b>non si scrive mai la propria crittografia</b>. Si usano le librerie standard, nel modo giusto. Ecco come si cifra un messaggio con AES-GCM:</p>
+<pre class="codice">import javax.crypto.*;
+import javax.crypto.spec.*;
+import java.security.SecureRandom;
+
+KeyGenerator kg =
+  KeyGenerator.getInstance("AES");
+kg.init(256);
+SecretKey chiave =
+  kg.generateKey();
+
+// nuovo a ogni messaggio
+byte[] iv = new byte[12];
+new SecureRandom().nextBytes(iv);
+
+Cipher c = Cipher.getInstance(
+  "AES/GCM/NoPadding");
+c.init(Cipher.ENCRYPT_MODE,
+  chiave,
+  new GCMParameterSpec(128, iv));
+byte[] cifrato = c.doFinal(
+  "ci vediamo alle 8".getBytes());</pre>
+  <ol class="passi">
+    <li><code>KeyGenerator</code> crea una chiave AES casuale di <b>256 bit</b>.</li>
+    <li>L'<b>IV</b> (vettore di inizializzazione) è fatto di 12 byte casuali, presi da <code>SecureRandom</code>. Non è segreto, ma rende diverso il cifrato ogni volta, anche con lo stesso messaggio: per questo va rifatto a <b>ogni messaggio</b>.</li>
+    <li><code>"AES/GCM/NoPadding"</code> chiede AES in modalità GCM. <i>NoPadding</i>: GCM non ha bisogno di «riempire» l'ultimo blocco fino a 16 byte.</li>
+    <li><code>GCMParameterSpec(128, iv)</code> passa l'IV e la lunghezza dell'etichetta di controllo: 128 bit.</li>
+    <li><code>getBytes()</code> trasforma il testo in byte; <code>doFinal</code> cifra e attacca in fondo l'etichetta.</li>
+  </ol>
+  <p>L'IV si manda insieme al cifrato: chi riceve ne ha bisogno per decifrare, e non è segreto. L'importante è non riusarlo mai con la stessa chiave. Se qualcuno cambia anche un solo byte del cifrato, la decifratura fallisce con <code>AEADBadTagException</code>, l'eccezione di Java per un'etichetta di controllo sbagliata.</p>
+  <figure class="fig">
+    <svg viewBox="0 0 360 156" role="img" aria-label="Tre quadrati di otto per otto blocchi. A sinistra un cuore. Al centro, cifrato in ECB, il cuore si vede ancora con altri colori. A destra, cifrato in GCM, solo rumore.">
+<text x="60.0" y="14.0" font-size="12" text-anchor="middle" class="tn">Immagine</text>
+<rect x="12" y="24" width="11" height="11" rx="1.5" fill="var(--soft)"/>
+<rect x="24" y="24" width="11" height="11" rx="1.5" fill="var(--bad)"/>
+<rect x="36" y="24" width="11" height="11" rx="1.5" fill="var(--bad)"/>
+<rect x="48" y="24" width="11" height="11" rx="1.5" fill="var(--soft)"/>
+<rect x="60" y="24" width="11" height="11" rx="1.5" fill="var(--soft)"/>
+<rect x="72" y="24" width="11" height="11" rx="1.5" fill="var(--bad)"/>
+<rect x="84" y="24" width="11" height="11" rx="1.5" fill="var(--bad)"/>
+<rect x="96" y="24" width="11" height="11" rx="1.5" fill="var(--soft)"/>
+<rect x="12" y="36" width="11" height="11" rx="1.5" fill="var(--bad)"/>
+<rect x="24" y="36" width="11" height="11" rx="1.5" fill="var(--bad)"/>
+<rect x="36" y="36" width="11" height="11" rx="1.5" fill="var(--bad)"/>
+<rect x="48" y="36" width="11" height="11" rx="1.5" fill="var(--bad)"/>
+<rect x="60" y="36" width="11" height="11" rx="1.5" fill="var(--bad)"/>
+<rect x="72" y="36" width="11" height="11" rx="1.5" fill="var(--bad)"/>
+<rect x="84" y="36" width="11" height="11" rx="1.5" fill="var(--bad)"/>
+<rect x="96" y="36" width="11" height="11" rx="1.5" fill="var(--bad)"/>
+<rect x="12" y="48" width="11" height="11" rx="1.5" fill="var(--bad)"/>
+<rect x="24" y="48" width="11" height="11" rx="1.5" fill="var(--bad)"/>
+<rect x="36" y="48" width="11" height="11" rx="1.5" fill="var(--bad)"/>
+<rect x="48" y="48" width="11" height="11" rx="1.5" fill="var(--bad)"/>
+<rect x="60" y="48" width="11" height="11" rx="1.5" fill="var(--bad)"/>
+<rect x="72" y="48" width="11" height="11" rx="1.5" fill="var(--bad)"/>
+<rect x="84" y="48" width="11" height="11" rx="1.5" fill="var(--bad)"/>
+<rect x="96" y="48" width="11" height="11" rx="1.5" fill="var(--bad)"/>
+<rect x="12" y="60" width="11" height="11" rx="1.5" fill="var(--bad)"/>
+<rect x="24" y="60" width="11" height="11" rx="1.5" fill="var(--bad)"/>
+<rect x="36" y="60" width="11" height="11" rx="1.5" fill="var(--bad)"/>
+<rect x="48" y="60" width="11" height="11" rx="1.5" fill="var(--bad)"/>
+<rect x="60" y="60" width="11" height="11" rx="1.5" fill="var(--bad)"/>
+<rect x="72" y="60" width="11" height="11" rx="1.5" fill="var(--bad)"/>
+<rect x="84" y="60" width="11" height="11" rx="1.5" fill="var(--bad)"/>
+<rect x="96" y="60" width="11" height="11" rx="1.5" fill="var(--bad)"/>
+<rect x="12" y="72" width="11" height="11" rx="1.5" fill="var(--soft)"/>
+<rect x="24" y="72" width="11" height="11" rx="1.5" fill="var(--bad)"/>
+<rect x="36" y="72" width="11" height="11" rx="1.5" fill="var(--bad)"/>
+<rect x="48" y="72" width="11" height="11" rx="1.5" fill="var(--bad)"/>
+<rect x="60" y="72" width="11" height="11" rx="1.5" fill="var(--bad)"/>
+<rect x="72" y="72" width="11" height="11" rx="1.5" fill="var(--bad)"/>
+<rect x="84" y="72" width="11" height="11" rx="1.5" fill="var(--bad)"/>
+<rect x="96" y="72" width="11" height="11" rx="1.5" fill="var(--soft)"/>
+<rect x="12" y="84" width="11" height="11" rx="1.5" fill="var(--soft)"/>
+<rect x="24" y="84" width="11" height="11" rx="1.5" fill="var(--soft)"/>
+<rect x="36" y="84" width="11" height="11" rx="1.5" fill="var(--bad)"/>
+<rect x="48" y="84" width="11" height="11" rx="1.5" fill="var(--bad)"/>
+<rect x="60" y="84" width="11" height="11" rx="1.5" fill="var(--bad)"/>
+<rect x="72" y="84" width="11" height="11" rx="1.5" fill="var(--bad)"/>
+<rect x="84" y="84" width="11" height="11" rx="1.5" fill="var(--soft)"/>
+<rect x="96" y="84" width="11" height="11" rx="1.5" fill="var(--soft)"/>
+<rect x="12" y="96" width="11" height="11" rx="1.5" fill="var(--soft)"/>
+<rect x="24" y="96" width="11" height="11" rx="1.5" fill="var(--soft)"/>
+<rect x="36" y="96" width="11" height="11" rx="1.5" fill="var(--soft)"/>
+<rect x="48" y="96" width="11" height="11" rx="1.5" fill="var(--bad)"/>
+<rect x="60" y="96" width="11" height="11" rx="1.5" fill="var(--bad)"/>
+<rect x="72" y="96" width="11" height="11" rx="1.5" fill="var(--soft)"/>
+<rect x="84" y="96" width="11" height="11" rx="1.5" fill="var(--soft)"/>
+<rect x="96" y="96" width="11" height="11" rx="1.5" fill="var(--soft)"/>
+<rect x="12" y="108" width="11" height="11" rx="1.5" fill="var(--soft)"/>
+<rect x="24" y="108" width="11" height="11" rx="1.5" fill="var(--soft)"/>
+<rect x="36" y="108" width="11" height="11" rx="1.5" fill="var(--soft)"/>
+<rect x="48" y="108" width="11" height="11" rx="1.5" fill="var(--soft)"/>
+<rect x="60" y="108" width="11" height="11" rx="1.5" fill="var(--soft)"/>
+<rect x="72" y="108" width="11" height="11" rx="1.5" fill="var(--soft)"/>
+<rect x="84" y="108" width="11" height="11" rx="1.5" fill="var(--soft)"/>
+<rect x="96" y="108" width="11" height="11" rx="1.5" fill="var(--soft)"/>
+<text x="60.0" y="134.0" font-size="11" text-anchor="middle" class="m">1 quadratino</text>
+<text x="60.0" y="148.0" font-size="11" text-anchor="middle" class="m">= 1 blocco</text>
+<text x="180.0" y="14.0" font-size="12" text-anchor="middle" class="tn">Cifrata in ECB</text>
+<rect x="132" y="24" width="11" height="11" rx="1.5" fill="var(--accent-soft)"/>
+<rect x="144" y="24" width="11" height="11" rx="1.5" fill="var(--accent-ink)"/>
+<rect x="156" y="24" width="11" height="11" rx="1.5" fill="var(--accent-ink)"/>
+<rect x="168" y="24" width="11" height="11" rx="1.5" fill="var(--accent-soft)"/>
+<rect x="180" y="24" width="11" height="11" rx="1.5" fill="var(--accent-soft)"/>
+<rect x="192" y="24" width="11" height="11" rx="1.5" fill="var(--accent-ink)"/>
+<rect x="204" y="24" width="11" height="11" rx="1.5" fill="var(--accent-ink)"/>
+<rect x="216" y="24" width="11" height="11" rx="1.5" fill="var(--accent-soft)"/>
+<rect x="132" y="36" width="11" height="11" rx="1.5" fill="var(--accent-ink)"/>
+<rect x="144" y="36" width="11" height="11" rx="1.5" fill="var(--accent-ink)"/>
+<rect x="156" y="36" width="11" height="11" rx="1.5" fill="var(--accent-ink)"/>
+<rect x="168" y="36" width="11" height="11" rx="1.5" fill="var(--accent-ink)"/>
+<rect x="180" y="36" width="11" height="11" rx="1.5" fill="var(--accent-ink)"/>
+<rect x="192" y="36" width="11" height="11" rx="1.5" fill="var(--accent-ink)"/>
+<rect x="204" y="36" width="11" height="11" rx="1.5" fill="var(--accent-ink)"/>
+<rect x="216" y="36" width="11" height="11" rx="1.5" fill="var(--accent-ink)"/>
+<rect x="132" y="48" width="11" height="11" rx="1.5" fill="var(--accent-ink)"/>
+<rect x="144" y="48" width="11" height="11" rx="1.5" fill="var(--accent-ink)"/>
+<rect x="156" y="48" width="11" height="11" rx="1.5" fill="var(--accent-ink)"/>
+<rect x="168" y="48" width="11" height="11" rx="1.5" fill="var(--accent-ink)"/>
+<rect x="180" y="48" width="11" height="11" rx="1.5" fill="var(--accent-ink)"/>
+<rect x="192" y="48" width="11" height="11" rx="1.5" fill="var(--accent-ink)"/>
+<rect x="204" y="48" width="11" height="11" rx="1.5" fill="var(--accent-ink)"/>
+<rect x="216" y="48" width="11" height="11" rx="1.5" fill="var(--accent-ink)"/>
+<rect x="132" y="60" width="11" height="11" rx="1.5" fill="var(--accent-ink)"/>
+<rect x="144" y="60" width="11" height="11" rx="1.5" fill="var(--accent-ink)"/>
+<rect x="156" y="60" width="11" height="11" rx="1.5" fill="var(--accent-ink)"/>
+<rect x="168" y="60" width="11" height="11" rx="1.5" fill="var(--accent-ink)"/>
+<rect x="180" y="60" width="11" height="11" rx="1.5" fill="var(--accent-ink)"/>
+<rect x="192" y="60" width="11" height="11" rx="1.5" fill="var(--accent-ink)"/>
+<rect x="204" y="60" width="11" height="11" rx="1.5" fill="var(--accent-ink)"/>
+<rect x="216" y="60" width="11" height="11" rx="1.5" fill="var(--accent-ink)"/>
+<rect x="132" y="72" width="11" height="11" rx="1.5" fill="var(--accent-soft)"/>
+<rect x="144" y="72" width="11" height="11" rx="1.5" fill="var(--accent-ink)"/>
+<rect x="156" y="72" width="11" height="11" rx="1.5" fill="var(--accent-ink)"/>
+<rect x="168" y="72" width="11" height="11" rx="1.5" fill="var(--accent-ink)"/>
+<rect x="180" y="72" width="11" height="11" rx="1.5" fill="var(--accent-ink)"/>
+<rect x="192" y="72" width="11" height="11" rx="1.5" fill="var(--accent-ink)"/>
+<rect x="204" y="72" width="11" height="11" rx="1.5" fill="var(--accent-ink)"/>
+<rect x="216" y="72" width="11" height="11" rx="1.5" fill="var(--accent-soft)"/>
+<rect x="132" y="84" width="11" height="11" rx="1.5" fill="var(--accent-soft)"/>
+<rect x="144" y="84" width="11" height="11" rx="1.5" fill="var(--accent-soft)"/>
+<rect x="156" y="84" width="11" height="11" rx="1.5" fill="var(--accent-ink)"/>
+<rect x="168" y="84" width="11" height="11" rx="1.5" fill="var(--accent-ink)"/>
+<rect x="180" y="84" width="11" height="11" rx="1.5" fill="var(--accent-ink)"/>
+<rect x="192" y="84" width="11" height="11" rx="1.5" fill="var(--accent-ink)"/>
+<rect x="204" y="84" width="11" height="11" rx="1.5" fill="var(--accent-soft)"/>
+<rect x="216" y="84" width="11" height="11" rx="1.5" fill="var(--accent-soft)"/>
+<rect x="132" y="96" width="11" height="11" rx="1.5" fill="var(--accent-soft)"/>
+<rect x="144" y="96" width="11" height="11" rx="1.5" fill="var(--accent-soft)"/>
+<rect x="156" y="96" width="11" height="11" rx="1.5" fill="var(--accent-soft)"/>
+<rect x="168" y="96" width="11" height="11" rx="1.5" fill="var(--accent-ink)"/>
+<rect x="180" y="96" width="11" height="11" rx="1.5" fill="var(--accent-ink)"/>
+<rect x="192" y="96" width="11" height="11" rx="1.5" fill="var(--accent-soft)"/>
+<rect x="204" y="96" width="11" height="11" rx="1.5" fill="var(--accent-soft)"/>
+<rect x="216" y="96" width="11" height="11" rx="1.5" fill="var(--accent-soft)"/>
+<rect x="132" y="108" width="11" height="11" rx="1.5" fill="var(--accent-soft)"/>
+<rect x="144" y="108" width="11" height="11" rx="1.5" fill="var(--accent-soft)"/>
+<rect x="156" y="108" width="11" height="11" rx="1.5" fill="var(--accent-soft)"/>
+<rect x="168" y="108" width="11" height="11" rx="1.5" fill="var(--accent-soft)"/>
+<rect x="180" y="108" width="11" height="11" rx="1.5" fill="var(--accent-soft)"/>
+<rect x="192" y="108" width="11" height="11" rx="1.5" fill="var(--accent-soft)"/>
+<rect x="204" y="108" width="11" height="11" rx="1.5" fill="var(--accent-soft)"/>
+<rect x="216" y="108" width="11" height="11" rx="1.5" fill="var(--accent-soft)"/>
+<text x="180.0" y="134.0" font-size="11" text-anchor="middle" class="m">blocchi uguali,</text>
+<text x="180.0" y="148.0" font-size="11" text-anchor="middle" class="m">cifrati uguali</text>
+<text x="300.0" y="14.0" font-size="12" text-anchor="middle" class="tn">Cifrata in GCM</text>
+<rect x="252" y="24" width="11" height="11" rx="1.5" fill="var(--accent-soft)"/>
+<rect x="264" y="24" width="11" height="11" rx="1.5" fill="var(--accent-ink)"/>
+<rect x="276" y="24" width="11" height="11" rx="1.5" fill="var(--muted)"/>
+<rect x="288" y="24" width="11" height="11" rx="1.5" fill="var(--accent)"/>
+<rect x="300" y="24" width="11" height="11" rx="1.5" fill="var(--accent)"/>
+<rect x="312" y="24" width="11" height="11" rx="1.5" fill="var(--soft)"/>
+<rect x="324" y="24" width="11" height="11" rx="1.5" fill="var(--accent)"/>
+<rect x="336" y="24" width="11" height="11" rx="1.5" fill="var(--accent-soft)"/>
+<rect x="252" y="36" width="11" height="11" rx="1.5" fill="var(--soft)"/>
+<rect x="264" y="36" width="11" height="11" rx="1.5" fill="var(--accent)"/>
+<rect x="276" y="36" width="11" height="11" rx="1.5" fill="var(--soft)"/>
+<rect x="288" y="36" width="11" height="11" rx="1.5" fill="var(--accent-ink)"/>
+<rect x="300" y="36" width="11" height="11" rx="1.5" fill="var(--accent)"/>
+<rect x="312" y="36" width="11" height="11" rx="1.5" fill="var(--accent)"/>
+<rect x="324" y="36" width="11" height="11" rx="1.5" fill="var(--muted)"/>
+<rect x="336" y="36" width="11" height="11" rx="1.5" fill="var(--muted)"/>
+<rect x="252" y="48" width="11" height="11" rx="1.5" fill="var(--accent)"/>
+<rect x="264" y="48" width="11" height="11" rx="1.5" fill="var(--accent-ink)"/>
+<rect x="276" y="48" width="11" height="11" rx="1.5" fill="var(--accent)"/>
+<rect x="288" y="48" width="11" height="11" rx="1.5" fill="var(--soft)"/>
+<rect x="300" y="48" width="11" height="11" rx="1.5" fill="var(--muted)"/>
+<rect x="312" y="48" width="11" height="11" rx="1.5" fill="var(--accent)"/>
+<rect x="324" y="48" width="11" height="11" rx="1.5" fill="var(--soft)"/>
+<rect x="336" y="48" width="11" height="11" rx="1.5" fill="var(--accent)"/>
+<rect x="252" y="60" width="11" height="11" rx="1.5" fill="var(--accent-ink)"/>
+<rect x="264" y="60" width="11" height="11" rx="1.5" fill="var(--soft)"/>
+<rect x="276" y="60" width="11" height="11" rx="1.5" fill="var(--accent)"/>
+<rect x="288" y="60" width="11" height="11" rx="1.5" fill="var(--soft)"/>
+<rect x="300" y="60" width="11" height="11" rx="1.5" fill="var(--soft)"/>
+<rect x="312" y="60" width="11" height="11" rx="1.5" fill="var(--muted)"/>
+<rect x="324" y="60" width="11" height="11" rx="1.5" fill="var(--accent)"/>
+<rect x="336" y="60" width="11" height="11" rx="1.5" fill="var(--accent-ink)"/>
+<rect x="252" y="72" width="11" height="11" rx="1.5" fill="var(--accent)"/>
+<rect x="264" y="72" width="11" height="11" rx="1.5" fill="var(--soft)"/>
+<rect x="276" y="72" width="11" height="11" rx="1.5" fill="var(--accent-ink)"/>
+<rect x="288" y="72" width="11" height="11" rx="1.5" fill="var(--accent-soft)"/>
+<rect x="300" y="72" width="11" height="11" rx="1.5" fill="var(--muted)"/>
+<rect x="312" y="72" width="11" height="11" rx="1.5" fill="var(--accent-ink)"/>
+<rect x="324" y="72" width="11" height="11" rx="1.5" fill="var(--soft)"/>
+<rect x="336" y="72" width="11" height="11" rx="1.5" fill="var(--accent)"/>
+<rect x="252" y="84" width="11" height="11" rx="1.5" fill="var(--soft)"/>
+<rect x="264" y="84" width="11" height="11" rx="1.5" fill="var(--accent-soft)"/>
+<rect x="276" y="84" width="11" height="11" rx="1.5" fill="var(--soft)"/>
+<rect x="288" y="84" width="11" height="11" rx="1.5" fill="var(--accent-ink)"/>
+<rect x="300" y="84" width="11" height="11" rx="1.5" fill="var(--accent)"/>
+<rect x="312" y="84" width="11" height="11" rx="1.5" fill="var(--soft)"/>
+<rect x="324" y="84" width="11" height="11" rx="1.5" fill="var(--soft)"/>
+<rect x="336" y="84" width="11" height="11" rx="1.5" fill="var(--accent-ink)"/>
+<rect x="252" y="96" width="11" height="11" rx="1.5" fill="var(--accent-soft)"/>
+<rect x="264" y="96" width="11" height="11" rx="1.5" fill="var(--accent)"/>
+<rect x="276" y="96" width="11" height="11" rx="1.5" fill="var(--soft)"/>
+<rect x="288" y="96" width="11" height="11" rx="1.5" fill="var(--accent)"/>
+<rect x="300" y="96" width="11" height="11" rx="1.5" fill="var(--soft)"/>
+<rect x="312" y="96" width="11" height="11" rx="1.5" fill="var(--accent)"/>
+<rect x="324" y="96" width="11" height="11" rx="1.5" fill="var(--soft)"/>
+<rect x="336" y="96" width="11" height="11" rx="1.5" fill="var(--accent-ink)"/>
+<rect x="252" y="108" width="11" height="11" rx="1.5" fill="var(--muted)"/>
+<rect x="264" y="108" width="11" height="11" rx="1.5" fill="var(--soft)"/>
+<rect x="276" y="108" width="11" height="11" rx="1.5" fill="var(--muted)"/>
+<rect x="288" y="108" width="11" height="11" rx="1.5" fill="var(--accent-soft)"/>
+<rect x="300" y="108" width="11" height="11" rx="1.5" fill="var(--muted)"/>
+<rect x="312" y="108" width="11" height="11" rx="1.5" fill="var(--soft)"/>
+<rect x="324" y="108" width="11" height="11" rx="1.5" fill="var(--muted)"/>
+<rect x="336" y="108" width="11" height="11" rx="1.5" fill="var(--accent-soft)"/>
+<text x="300.0" y="134.0" font-size="11" text-anchor="middle" class="m">IV casuale:</text>
+<text x="300.0" y="148.0" font-size="11" text-anchor="middle" class="m">solo rumore</text>
+</svg>
+    <figcaption><b>Perché non ECB.</b> In modalità ECB ogni blocco è cifrato da solo, sempre allo stesso modo: blocchi uguali danno cifrati uguali, e la forma si vede ancora. È il famoso «pinguino cifrato in ECB». Con GCM e un IV casuale resta solo rumore.</figcaption>
+  </figure>
+  <ul class="errori">
+    <li><p class="no"><code>"AES/ECB/PKCS5Padding"</code>, o solo <code>"AES"</code>, che in Java vuol dire ECB: blocchi uguali danno cifrati uguali.</p><p class="si"><code>"AES/GCM/NoPadding"</code>: cifra e controlla l'integrità.</p></li>
+    <li><p class="no">IV fisso, oppure chiave scritta nel codice.</p><p class="si">IV casuale a ogni messaggio; chiave da <code>SecureRandom</code> (tramite <code>KeyGenerator</code>) o da un archivio sicuro.</p></li>
+    <li><p class="no"><code>new Random()</code> per generare chiavi.</p><p class="si"><code>SecureRandom</code>: imprevedibile anche per chi conosce il codice. <code>Random</code> va bene per un gioco, non per un segreto.</p></li>
+  </ul>
+</section>
+
+<section class="riepilogo tappa" id="riepilogo" aria-labelledby="rp">
+  <h2 id="rp">Che cosa porti a casa</h2>
+  <ul class="punti">
+    <li>Riservatezza, integrità, autenticità, non ripudio; segreta è solo la chiave.</li>
+    <li>Simmetrica (AES): veloce, ma la chiave va scambiata.</li>
+    <li>Asimmetrica (RSA, ECC): pubblica per cifrare e verificare, privata per decifrare e firmare.</li>
+    <li>L'hash è un'impronta che non si inverte; la firma è l'impronta sigillata con la privata.</li>
+    <li>TLS e WhatsApp: scambio di chiavi + firma + AES.</li>
+    <li>Il quantistico rompe RSA ed ECC: si passa a ML-KEM e ML-DSA, in modo ibrido.</li>
+    <li>Dicembre 2026: nessuna rottura pratica, ma più fretta di migrare.</li>
+  </ul>
+</section>
+
+<p class="nota"><b>Per il progetto:</b> prima la teoria, poi costruisci il tuo cifratore in Java, scrivi la relazione e la discuti: pratica, scritto e orale. Trovi tutto negli esercizi (19).</p>
+
+<p class="nota hl"><b>All'esame:</b> la notizia di dicembre 2026 è un buon collegamento tra TPSI ed educazione civica (disinformazione e reazioni dei mercati). Sappi raccontarla con le tre domande della tappa 13: chi lo dice, che cosa esattamente, teorico o pratico.</p>
+
+<section class="box" aria-labelledby="gl">
+  <h2 id="gl" style="font-size:20px">Glossario</h2>
+  <dl class="glossario">
+    <dt>Crittografia</dt><dd>metodi che rendono un messaggio leggibile o verificabile solo da chi ha la chiave</dd>
+    <dt>Algoritmo</dt><dd>sequenza precisa di passi; in crittografia è pubblico</dd>
+    <dt>Chiave</dt><dd>il dato segreto che apre e chiude</dd>
+    <dt>Bit e byte</dt><dd>cifra 0 o 1; un byte sono 8 bit</dd>
+    <dt>Riservatezza, integrità</dt><dd>legge solo chi deve; nessuno modifica di nascosto</dd>
+    <dt>Autenticità, non ripudio</dt><dd>viene davvero da chi dice; chi ha firmato non può negarlo</dd>
+    <dt>MAC</dt><dd>impronta calcolata con una chiave segreta</dd>
+    <dt>Principio di Kerckhoffs</dt><dd>l'algoritmo può essere noto, segreta è solo la chiave</dd>
+    <dt>Forza bruta</dt><dd>provare tutte le chiavi possibili</dd>
+    <dt>AES</dt><dd>standard di cifratura simmetrica</dd>
+    <dt>GCM</dt><dd>modalità di AES che cifra e controlla l'integrità con un'etichetta</dd>
+    <dt>IV</dt><dd>vettore di inizializzazione: byte casuali, non segreti, nuovi a ogni messaggio</dd>
+    <dt>Chiave pubblica e privata</dt><dd>la coppia dell'asimmetrica: una si dà a tutti, l'altra non esce mai</dd>
+    <dt>RSA / ECC</dt><dd>cifratura asimmetrica classica: fattorizzazione / curve ellittiche</dd>
+    <dt>Funzione a senso unico</dt><dd>facile da calcolare, difficilissima da invertire</dd>
+    <dt>mod</dt><dd>il resto della divisione</dd>
+    <dt>Hash</dt><dd>impronta di lunghezza fissa, non invertibile</dd>
+    <dt>Effetto valanga</dt><dd>un bit diverso nell'input cambia circa metà dell'impronta</dd>
+    <dt>Collisione</dt><dd>due input diversi con la stessa impronta</dd>
+    <dt>Firma digitale</dt><dd>hash sigillato con la chiave privata</dd>
+    <dt>Certificato digitale</dt><dd>lega una chiave pubblica a un'identità; lo firma un'autorità di certificazione</dd>
+    <dt>Diffie-Hellman</dt><dd>creare una chiave comune parlando in pubblico</dd>
+    <dt>Logaritmo discreto</dt><dd>da 5<sup>a</sup> mod p, ritrovare a: il problema difficile di DH</dd>
+    <dt>ECDHE</dt><dd>scambio di chiavi effimero sulle curve ellittiche</dd>
+    <dt>Forward secrecy</dt><dd>le sessioni passate restano protette</dd>
+    <dt>TLS</dt><dd>il protocollo che protegge le connessioni; HTTPS = web + TLS</dd>
+    <dt>Crittografia ibrida</dt><dd>asimmetrica per la chiave, simmetrica per i dati</dd>
+    <dt>End-to-end</dt><dd>le chiavi stanno solo sui dispositivi di chi parla</dd>
+    <dt>Qubit</dt><dd>bit quantistico: 0 e 1 con delle probabilità, finché non lo leggi</dd>
+    <dt>Sovrapposizione, entanglement</dt><dd>lo stato del qubit prima della lettura; il legame tra qubit</dd>
+    <dt>Interferenza</dt><dd>onde che si annullano o si rinforzano</dd>
+    <dt>Shor / Grover</dt><dd>algoritmi quantistici: rompe RSA ed ECC / dimezza i bit di AES</dd>
+    <dt>Harvest now, decrypt later</dt><dd>raccogli oggi, decifra domani</dd>
+    <dt>Post-quantum</dt><dd>crittografia per i computer di oggi che resiste al quantistico</dd>
+    <dt>Reticolo, LWE</dt><dd>griglia di punti; il problema dei reticoli con il «rumore»</dd>
+    <dt>ML-KEM / ML-DSA</dt><dd>scambio di chiavi e firma post-quantum</dd>
+    <dt>SLH-DSA</dt><dd>firma post-quantum di riserva, basata solo sugli hash</dd>
+    <dt>NIST / FIPS</dt><dd>ente USA degli standard / i suoi standard ufficiali</dd>
+    <dt>Cripto-agilità</dt><dd>poter cambiare algoritmo in fretta</dd>
+    <dt>ECB</dt><dd>modalità da evitare: blocchi uguali, cifrati uguali</dd>
+  </dl>
+</section>
+
+<nav class="dopo" aria-label="Dopo la lezione">
+  <a class="prim" href="tpsi5-crittografia-esercizi.html" data-tieni><span>Esercizi da telefono<small>20 esercizi, con le soluzioni</small></span></a>
+  <a href="../percorso/tpsi5-crittografia.html" data-tieni><span>Le slide della lezione<small>la versione per la LIM</small></span></a>
+</nav>
+<p class="nota">Prossima lezione: Claude Code, un agente AI per programmare.</p>
+
+</main>
+<script src="telefono.js"></script>
+</body>
+</html>
