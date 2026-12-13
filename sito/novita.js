@@ -8,6 +8,14 @@
 
   // Dalla più nuova. nome e motto solo per le versioni che hanno un nome.
   var NOVITA = [
+    { v: "3.13.0", data: "10 dicembre 2026", punti: [
+        "Le verifiche online si consegnano dal browser con il codice anonimo che ti dà il professore su un foglietto: niente nome e cognome. Solo il professore legge le risposte, e dopo la correzione vengono cancellate.",
+        "Nelle domande aperte non scrivere nomi, né il tuo né quelli dei compagni."
+      ] },
+    { v: "3.12.0", data: "10 dicembre 2026", punti: [
+        "3E: in Verifiche c'è la simulazione online della verifica su numeri, sistema operativo, HTML e CSS e processi. Il diagramma di Gantt si disegna con il dito o con il mouse, e alla fine «Correggi» mostra le soluzioni.",
+        "La simulazione non invia niente: le risposte restano sul tuo dispositivo."
+      ] },
     { v: "3.10.0", data: "8 dicembre 2026", punti: [
         "Le lezioni di GPOI (5F) si possono ripassare dal telefono: nel Programma, accanto alle slide, tocca «Ripasso». La lezione è divisa in tappe brevi, con piccoli grafici, esempi svolti e domande per controllarti.",
         "Ogni lezione da telefono ha anche i suoi esercizi da fare con un tocco, con le soluzioni. Le risposte restano solo sul tuo telefono."

@@ -188,6 +188,7 @@
     /* 5. Domande aperte */
     r.aperte = r.aperte || [];
     var c5 = section(wrap, "5. Domande aperte", V.punti.aperte, "Rispondi con frasi complete, con parole tue. Ogni domanda vale " + punti(V.punti.aperte / d.aperte.length) + ".");
+    c5.appendChild(h("p", { class: "nota small", text: "Non scrivere nomi, né il tuo né quelli dei compagni: rispondi solo alla domanda." }));
     d.aperte.forEach(function (q, i) {
       var ta = h("textarea", { "aria-label": "Risposta " + (i + 1), maxlength: 4000 });
       ta.value = r.aperte[i] || "";
@@ -352,6 +353,7 @@
     } else if (stato.consegnata) {
       c.appendChild(h("h2", { text: "Consegnata ✓" }));
       c.appendChild(h("p", { text: "La verifica del codice " + stato.codice + " è arrivata al professore. Puoi chiudere la pagina." }));
+      c.appendChild(h("div", { class: "row" }, h("button", { class: "btn", type: "button", text: "Un altro studente su questo computer", onclick: function () { clear(); stato = null; start(); } })));
     } else {
       var msg = h("p", { class: "err", role: "alert" });
       var conferma = h("div", { class: "row", hidden: true },
@@ -359,8 +361,7 @@
         h("button", { class: "btn primary", type: "button", text: "Sì, consegna", onclick: async function (e) {
           e.target.disabled = true; msg.textContent = "Invio in corso…";
           try {
-            if (typeof V.consegna !== "function") throw new Error("Consegna online non ancora attiva: chiedi al professore.");
-            await V.consegna({ verifica: V.id, codice: stato.codice, variante: stato.variante, risposte: stato.risposte, inizio: stato.inizio });
+            await consegna();
             stato.consegnata = true; stato.risposte = {}; save(); render(); window.scrollTo(0, 0);
           } catch (err) { msg.textContent = (err && err.message) || "Invio non riuscito: riprova tra poco, le risposte restano salvate."; e.target.disabled = false; }
         } }));
@@ -371,6 +372,23 @@
       c.appendChild(msg);
     }
     return c;
+  }
+
+  // Consegna: una sola chiamata alla funzione verifica_consegna di Supabase (solo codice, versione, risposte, orari).
+  async function consegna() {
+    var cfg = window.PIATTAFORMA_CONFIG || {};
+    if (!cfg.SUPABASE_URL || !cfg.SUPABASE_ANON_KEY) throw new Error("Consegna online non attiva: chiedi al professore.");
+    var res;
+    try {
+      res = await fetch(cfg.SUPABASE_URL + "/rest/v1/rpc/verifica_consegna", {
+        method: "POST", headers: { "Content-Type": "application/json", apikey: cfg.SUPABASE_ANON_KEY },
+        body: JSON.stringify({ p_verifica: V.id, p_codice: stato.codice, p_variante: stato.variante, p_risposte: stato.risposte, p_iniziata: stato.inizio })
+      });
+    } catch (e) { throw new Error("Nessuna connessione: riprova tra poco, le risposte restano salvate."); }
+    if (!res.ok) {
+      var m = ""; try { m = (await res.json()).message || ""; } catch (e) {}
+      throw new Error(m || "Invio non riuscito: riprova tra poco, le risposte restano salvate.");
+    }
   }
 
   function correggi() {

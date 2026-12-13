@@ -40,7 +40,7 @@ function page(conf, withSolver) {
   <footer>Novaula · nessun nome, nessun dato personale: solo il codice del foglietto.</footer>
 </main>
 <script>window.VERIFICA = ${JSON.stringify(conf)};</script>
-${withSolver ? '<script src="scheduler.js"></script>\n' : ""}<script src="verifica.js"></script>
+${withSolver ? '<script src="scheduler.js"></script>\n' : '<script src="../../../config.js"></script>\n'}<script src="verifica.js"></script>
 </body>
 </html>
 `;
@@ -57,6 +57,24 @@ if (hashArg) {
   const f = `3e-verifica-${hashArg}.html`;
   fs.writeFileSync(path.join(SITO, f), page(Object.assign({ id: "3e-2026-12-" + hashArg, titolo: "Verifica: " + TITOLO, modo: "verifica", varianti: strip(D.VERIFICA) }, base), false));
   console.log("scritto sito/contenuti/verifiche/online/" + f);
+  // La chiave va nel database (la legge solo il docente), mai nel sito.
+  const chiave = { url: "contenuti/verifiche/online/" + f, punti: D.PUNTI, regole: D.REGOLE, varianti: {} };
+  for (const [k, v] of Object.entries(D.VERIFICA)) {
+    const procs = v.processi.tabella.map((x, i) => ({ nome: "P" + (i + 1), arrivo: x[0], durata: x[1] }));
+    chiave.varianti[k] = Object.assign({}, v, { soluzioni_gantt: v.processi.gantt.map(a => {
+      const tl = S.schedule(procs, a, 2), tm = S.tempi(procs, tl);
+      return { algo: a, timeline: tl, attese: tm.map(x => x.attesa), media: tm.reduce((s, x) => s + x.attesa, 0) / procs.length };
+    }) });
+  }
+  const id = "3e-2026-12-" + hashArg, q = s => "'" + String(s).replace(/'/g, "''") + "'";
+  const sql = `-- Novaula 3.13.0 · la verifica online della 3E e la sua chiave (solo docente). Dopo 2026-12-10-verifiche-online.sql.
+-- Le consegne restano chiuse finché il docente non le apre dall'Area docente.
+insert into verifiche_online_finestre (verifica, titolo, chiave)
+values (${q(id)}, ${q("3E · " + TITOLO)}, ${q(JSON.stringify(chiave))}::jsonb)
+on conflict (verifica) do update set titolo = excluded.titolo, chiave = excluded.chiave, aggiornata = now();
+`;
+  fs.writeFileSync(path.join(ROOT, "aggiornamenti/2026-12-10-verifica-3e-chiave.sql"), sql);
+  console.log("scritto aggiornamenti/2026-12-10-verifica-3e-chiave.sql");
 }
 // Anteprima della verifica vera fuori dal sito (per il docente)
 fs.writeFileSync(path.join(OUT, "anteprima-verifica.html"),
