@@ -8,6 +8,9 @@
 
   // Dalla più nuova. nome e motto solo per le versioni che hanno un nome.
   var NOVITA = [
+    { v: "3.14.0", data: "14 dicembre 2026", punti: [
+        "5G: in Materiali c'è «La mia prima app Kotlin, senza Android Studio», il diario di uno studente che arriva a un'app vera sul telefono partendo da un PC di laboratorio senza strumenti: tutte le ricerche su Google, comprese quelle a vuoto, e il codice completo, anche in PDF."
+      ] },
     { v: "3.13.0", data: "10 dicembre 2026", punti: [
         "Le verifiche online si consegnano dal browser con il codice anonimo che ti dà il professore su un foglietto: niente nome e cognome. Solo il professore legge le risposte, e dopo la correzione vengono cancellate.",
         "Nelle domande aperte non scrivere nomi, né il tuo né quelli dei compagni."

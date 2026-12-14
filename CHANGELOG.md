@@ -5,6 +5,18 @@ Every change to the app gets a new version here, newest first, and the same numb
 Versions follow MAJOR.MINOR.PATCH: MAJOR when the way students or the teacher use the app changes,
 MINOR for new features, PATCH for fixes. Each entry names any SQL in `aggiornamenti/` it needs.
 
+## 3.14.0 (14 Dec 2026): 5G Materiali, «La mia prima app Kotlin, senza Android Studio»
+- Nero asked on 14 Dec for a 5G example document: a student's notes on the Google searches that led to a first
+  Kotlin app on a lab PC with no Android Studio or Gradle. New `sito/contenuti/kotlin-senza-android-studio.html`
+  (+ `.pdf`, printed from the page): eight searches in order, the dead ends (Android Studio zip in the lab, online
+  APK builders, MIT App Inventor), Kotlin Playground for the logic (and why `import android...` fails there), then a
+  hand-written 10-file project built to an APK by GitHub Actions, installing it on the phone, and Codespaces as plan B.
+  Every concept is explained; notebook look, light and dark, phone layout.
+- The code is real: the project was built on GitHub Actions on 14 Dec (AGP 9.4.0 with built-in Kotlin, Gradle 9.9.4,
+  Java 21, compileSdk 36, minSdk 24: BUILD SUCCESSFUL in 1m 27s) and the Playground snippets were run with kotlinc 2.5.0.
+- Shown in Materiali for 5G through a `materials` row (class `5g`, url + pdf_url), added after the release. No SQL file.
+- Service worker cache `classe-v58`.
+
 ## 3.13.0 (10 Dec 2026): online tests are handed in, with the code only
 - Nero chose the route on 10 Dec: answers reach Novaula's database under the anonymous code, nothing else.
   `aggiornamenti/2026-12-10-verifiche-online.sql` adds `verifiche_online_finestre` (one row per online test: title,
