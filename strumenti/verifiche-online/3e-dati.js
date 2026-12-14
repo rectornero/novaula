@@ -5,7 +5,7 @@
    - le chiavi di correzione in PDF (cartella condivisa, mai nel sito).
    Tutta la teoria viene dalle slide del Nuovo percorso 3E: tpsi-numerazione, tpsi-html, tpsi-css, tpsi-box-model,
    tpsi-sistema-operativo, tpsi-so-tipi, tpsi-processi. Livello: medio-facile.
-   Bilanciamento: ogni verifica ha 6 conversioni, 8 domande sul sistema operativo, 8 spazi di HTML e CSS,
+   Bilanciamento: ogni verifica ha 6 conversioni (4 in base 2, una da/verso base 8 e una da/verso base 16; Nero 2026-12-14), 8 domande sul sistema operativo, 8 spazi di HTML e CSS,
    due Gantt (uno senza prelazione, uno con), due domande aperte. Versione A: FCFS + SJF con prelazione;
    versione B: SJF senza prelazione + Round Robin. Totale 40 punti, voto = punti ÷ 4. */
 
@@ -25,7 +25,7 @@ function so(q, opzioni, ok) { return { q: q, opzioni: opzioni, ok: ok }; }
 
 var VERIFICA = {
   A: {
-    conversioni: [conv("13", 10, 2), conv("45", 10, 2), conv("200", 10, 2), conv("1011", 2, 10), conv("110101", 2, 10), conv("10011010", 2, 10)],
+    conversioni: [conv("13", 10, 2), conv("45", 10, 2), conv("87", 10, 8), conv("1011", 2, 10), conv("110101", 2, 10), conv("3C", 16, 10)],
     so: [
       so("Che cos'è il kernel?", ["Il nucleo del sistema operativo: sempre in memoria, è l'unico che parla direttamente con l'hardware", "La finestra nera in cui si scrivono i comandi", "Il programma che disegna il desktop e le finestre", "Un componente della CPU che esegue i calcoli"], 0),
       so("Un programma Java, in user mode, deve scrivere in un file. Come fa?", ["Scrive direttamente sui blocchi del disco", "Chiede al kernel con una chiamata di sistema", "Passa da solo in ring 0 e scrive", "Chiede la password dell'amministratore"], 1),
@@ -57,7 +57,7 @@ var VERIFICA = {
     ]
   },
   B: {
-    conversioni: [conv("11", 10, 2), conv("52", 10, 2), conv("180", 10, 2), conv("1101", 2, 10), conv("101011", 2, 10), conv("11001001", 2, 10)],
+    conversioni: [conv("11", 10, 2), conv("52", 10, 2), conv("94", 10, 16), conv("1101", 2, 10), conv("101011", 2, 10), conv("146", 8, 10)],
     so: [
       so("Che cos'è la shell?", ["Il nucleo che comanda l'hardware", "L'interfaccia con cui si danno ordini al sistema, grafica o a riga di comando", "Una parte della RAM riservata al sistema", "Il driver della scheda video"], 1),
       so("Che cosa può fare la CPU in kernel mode?", ["Solo leggere la memoria del programma che sta eseguendo", "Eseguire istruzioni privilegiate e accedere a tutta la memoria", "Solo aprire le finestre", "Niente: è la modalità di risparmio energetico"], 1),
@@ -92,7 +92,7 @@ var VERIFICA = {
 
 var SIMULAZIONE = {
   A: {
-    conversioni: [conv("9", 10, 2), conv("37", 10, 2), conv("150", 10, 2), conv("1110", 2, 10), conv("100110", 2, 10), conv("10110011", 2, 10)],
+    conversioni: [conv("9", 10, 2), conv("37", 10, 2), conv("70", 10, 8), conv("1110", 2, 10), conv("100110", 2, 10), conv("2D", 16, 10)],
     so: [
       so("Il sistema operativo si può vedere in due modi. Quali?", ["Come macchina estesa e come gestore di risorse", "Come linguaggio di programmazione e come compilatore", "Come hardware e come firmware", "Come browser e come server"], 0),
       so("Quale parte del sistema operativo decide quale processo usa la CPU?", ["Il file system", "Lo scheduler", "Il driver della stampante", "La shell"], 1),
@@ -124,7 +124,7 @@ var SIMULAZIONE = {
     ]
   },
   B: {
-    conversioni: [conv("14", 10, 2), conv("41", 10, 2), conv("210", 10, 2), conv("1001", 2, 10), conv("110011", 2, 10), conv("11100101", 2, 10)],
+    conversioni: [conv("14", 10, 2), conv("41", 10, 2), conv("75", 10, 16), conv("1001", 2, 10), conv("110011", 2, 10), conv("132", 8, 10)],
     so: [
       so("Perché un file si chiama «astrazione»?", ["Perché è scritto in un linguaggio astratto", "Perché il programma vede una sequenza di byte con un nome, mentre il disco ha blocchi numerati", "Perché non occupa spazio", "Perché si può aprire solo dalla shell"], 1),
       so("Un utente amministratore apre la calcolatrice. In quale modalità gira la calcolatrice?", ["Kernel mode, perché l'utente è amministratore", "Ring 0", "User mode, come tutte le applicazioni", "Dipende dal disco"], 2),

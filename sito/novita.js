@@ -8,6 +8,9 @@
 
   // Dalla più nuova. nome e motto solo per le versioni che hanno un nome.
   var NOVITA = [
+    { v: "3.15.1", data: "14 dicembre 2026", punti: [
+        "3E, verifica online e simulazione: tra le conversioni ora ce n'è anche una in base 8 e una in base 16."
+      ] },
     { v: "3.15.0", data: "14 dicembre 2026", punti: [
         "3E, verifica online e simulazione: c'è una calcolatrice, e sotto ogni conversione lo schema da riempire (le divisioni con i resti, o la tabella con potenze, pesi e cifre).",
         "Ogni domanda ha un aiuto «💡»: si usa una volta e costa metà dei punti di quella domanda.",
