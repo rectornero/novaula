@@ -5,6 +5,13 @@ Every change to the app gets a new version here, newest first, and the same numb
 Versions follow MAJOR.MINOR.PATCH: MAJOR when the way students or the teacher use the app changes,
 MINOR for new features, PATCH for fixes. Each entry names any SQL in `aggiornamenti/` it needs.
 
+## 3.15.1 (14 Dec 2026): base 8 and 16 in the 3E online conversions
+- Nero chose on 14 Dec to add octal and hex now that the workspace handles any base. Each version (real test and
+  simulazione) keeps four binary conversions and swaps two: version A has base 10 → 8 and 16 → 10, version B has
+  base 10 → 16 and 8 → 10. Same level, as in the 3E numerazione deck; the recap paper already covers both.
+- `aggiornamenti/2026-12-14-verifica-3e-chiave.sql` regenerated with the new key and hints (still to run after
+  `2026-12-14-verifiche-aiuti.sql`). Keys in PDF updated in the shared folder. Service worker cache `classe-v60`.
+
 ## 3.15.0 (14 Dec 2026): online tests get a calculator, conversion workspaces, paid hints and a recap paper
 - Nero asked on 14 Dec. The 3E simulazione and the real test page (same secret link, still closed) now have:
   - a calculator (🧮, bottom right): + − × ÷ and brackets, keyboard too, no `eval`;
