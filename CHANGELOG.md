@@ -15,6 +15,8 @@ MINOR for new features, PATCH for fixes. Each entry names any SQL in `aggiorname
 - The code is real: the project was built on GitHub Actions on 14 Dec (AGP 9.4.0 with built-in Kotlin, Gradle 9.9.4,
   Java 21, compileSdk 36, minSdk 24: BUILD SUCCESSFUL in 1m 27s) and the Playground snippets were run with kotlinc 2.5.0.
 - Shown in Materiali for 5G through a `materials` row (class `5g`, url + pdf_url), added after the release. No SQL file.
+- Licensing cleared it on 14 Dec (`management/licensing/audits/2026-12-14-pr75-kotlin.md`): the GitHub account is
+  optional (Kotlin Playground needs none) and students are told to keep their e-mail private in commits.
 - Service worker cache `classe-v58`.
 
 ## 3.13.0 (10 Dec 2026): online tests are handed in, with the code only
