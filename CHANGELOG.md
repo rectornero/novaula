@@ -5,6 +5,29 @@ Every change to the app gets a new version here, newest first, and the same numb
 Versions follow MAJOR.MINOR.PATCH: MAJOR when the way students or the teacher use the app changes,
 MINOR for new features, PATCH for fixes. Each entry names any SQL in `aggiornamenti/` it needs.
 
+## 3.15.0 (14 Dec 2026): online tests get a calculator, conversion workspaces, paid hints and a recap paper
+- Nero asked on 14 Dec. The 3E simulazione and the real test page (same secret link, still closed) now have:
+  - a calculator (🧮, bottom right): + − × ÷ and brackets, keyboard too, no `eval`;
+  - a workspace under every conversion, which the student fills: a division ladder for base 10 → base b (more rows
+    than needed, so it doesn't give away the length) and a three-row table for base b → base 10 (power b^n, its value,
+    the digit), one column per digit. Any base works (A–F for 16). The workspace gives no points;
+  - one hint «💡» per question, costing half of that question's points (conversion, multiple choice, code blank −0.5;
+    Gantt −2, on the Gantt's points; open question −2); a question's points never go below zero.
+- Shared scoring in `sito/contenuti/verifiche/online/correzione.js`, used by the simulazione, the marking page and
+  `strumenti/verifiche-online/build.js` (which also writes every hint from the solutions; open questions have a
+  hand-written `spunto`). Conversions in `3e-dati.js` are now a list of `{ x, da, a }`.
+- In the real test the hint text is not in the page: `verifica_aiuto` (new, `aggiornamenti/2026-12-14-verifiche-aiuti.sql`)
+  returns it only while hand-ins are open and records code + question in `verifiche_online_aiuti` (no names, teacher
+  reads and deletes, cleared with the hand-ins and after 30 days). Then `aggiornamenti/2026-12-14-verifica-3e-chiave.sql`
+  updates the key with the hints. Run both after the release, in that order.
+- Marking page: hints used per code (server record plus what the page sent), deducted automatically, open-question
+  points typed by the teacher minus the hint cost, the student's workspace shown in one line, and codes that asked
+  for hints without handing in are listed.
+- Recap paper `sito/contenuti/verifiche/online/3e-ripasso.pdf` (8 pages, source `strumenti/verifiche-online/ripasso-3e.html`):
+  everything the test asks, with a «Controlla» check after each part and solutions at the end; linked from the
+  simulazione.
+- Service worker cache `classe-v59`.
+
 ## 3.14.0 (14 Dec 2026): 5G Materiali, «La mia prima app Kotlin, senza Android Studio»
 - Nero asked on 14 Dec for a 5G example document: a student's notes on the Google searches that led to a first
   Kotlin app on a lab PC with no Android Studio or Gradle. New `sito/contenuti/kotlin-senza-android-studio.html`

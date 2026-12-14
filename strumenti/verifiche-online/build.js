@@ -6,6 +6,7 @@
 const fs = require("fs"), path = require("path");
 const D = require("./3e-dati.js");
 const S = require("../../sito/contenuti/verifiche/online/scheduler.js");
+const C = require("../../sito/contenuti/verifiche/online/correzione.js");
 const ROOT = path.join(__dirname, "../..");
 const SITO = path.join(ROOT, "sito/contenuti/verifiche/online");
 const OUT = process.env.OUT || "/tmp/verifiche-online";
@@ -14,12 +15,26 @@ fs.mkdirSync(OUT, { recursive: true });
 const args = process.argv.slice(2), hashArg = args.indexOf("--verifica") >= 0 ? args[args.indexOf("--verifica") + 1] : null;
 const TITOLO = "Numeri, sistema operativo, HTML e CSS, processi";
 
+// Soluzioni dei Gantt e aiuti, calcolati una volta per versione
+function completa(varianti) {
+  const out = JSON.parse(JSON.stringify(varianti));
+  for (const v of Object.values(out)) {
+    const procs = v.processi.tabella.map((x, i) => ({ nome: "P" + (i + 1), arrivo: x[0], durata: x[1] }));
+    v.soluzioni_gantt = v.processi.gantt.map(a => {
+      const tl = S.schedule(procs, a, 2), tm = S.tempi(procs, tl);
+      return { algo: a, timeline: tl, attese: tm.map(x => x.attesa), media: tm.reduce((s, x) => s + x.attesa, 0) / procs.length };
+    });
+    v.suggerimenti = C.suggerimenti(v);
+  }
+  return out;
+}
 function strip(varianti) {
   const v = JSON.parse(JSON.stringify(varianti));
   Object.values(v).forEach(x => {
     x.so.forEach(q => delete q.ok);
     x.web.forEach(w => delete w.accetta);
-    x.aperte.forEach(a => delete a.guida);
+    x.aperte.forEach(a => { delete a.guida; delete a.spunto; });
+    delete x.soluzioni_gantt; delete x.suggerimenti;
   });
   return v;
 }
@@ -40,7 +55,8 @@ function page(conf, withSolver) {
   <footer>Novaula · nessun nome, nessun dato personale: solo il codice del foglietto.</footer>
 </main>
 <script>window.VERIFICA = ${JSON.stringify(conf)};</script>
-${withSolver ? '<script src="scheduler.js"></script>\n' : '<script src="../../../config.js"></script>\n'}<script src="verifica.js"></script>
+${withSolver ? '<script src="scheduler.js"></script>\n' : '<script src="../../../config.js"></script>\n'}<script src="correzione.js"></script>
+<script src="verifica.js"></script>
 </body>
 </html>
 `;
@@ -49,7 +65,7 @@ ${withSolver ? '<script src="scheduler.js"></script>\n' : '<script src="../../..
 // Simulazione: con le soluzioni (si corregge da sola)
 const base = { classe: "3E · TPSI", punti: D.PUNTI, regole: D.REGOLE };
 fs.writeFileSync(path.join(SITO, "3e-simulazione.html"),
-  page(Object.assign({ id: "3e-2026-12-simulazione", titolo: "Simulazione: " + TITOLO, modo: "pratica", varianti: D.SIMULAZIONE }, base), true));
+  page(Object.assign({ id: "3e-2026-12-simulazione", titolo: "Simulazione: " + TITOLO, modo: "pratica", ripasso: "3e-ripasso.pdf", varianti: completa(D.SIMULAZIONE) }, base), true));
 console.log("scritto sito/contenuti/verifiche/online/3e-simulazione.html");
 
 // Verifica vera: senza soluzioni, nome segreto; solo su richiesta
@@ -59,22 +75,17 @@ if (hashArg) {
   console.log("scritto sito/contenuti/verifiche/online/" + f);
   // La chiave va nel database (la legge solo il docente), mai nel sito.
   const chiave = { url: "contenuti/verifiche/online/" + f, punti: D.PUNTI, regole: D.REGOLE, varianti: {} };
-  for (const [k, v] of Object.entries(D.VERIFICA)) {
-    const procs = v.processi.tabella.map((x, i) => ({ nome: "P" + (i + 1), arrivo: x[0], durata: x[1] }));
-    chiave.varianti[k] = Object.assign({}, v, { soluzioni_gantt: v.processi.gantt.map(a => {
-      const tl = S.schedule(procs, a, 2), tm = S.tempi(procs, tl);
-      return { algo: a, timeline: tl, attese: tm.map(x => x.attesa), media: tm.reduce((s, x) => s + x.attesa, 0) / procs.length };
-    }) });
-  }
+  chiave.varianti = completa(D.VERIFICA);
   const id = "3e-2026-12-" + hashArg, q = s => "'" + String(s).replace(/'/g, "''") + "'";
-  const sql = `-- Novaula 3.13.0 · la verifica online della 3E e la sua chiave (solo docente). Dopo 2026-12-10-verifiche-online.sql.
+  const sql = `-- Novaula 3.15.0 · la verifica online della 3E, la sua chiave e gli aiuti (solo docente e funzione verifica_aiuto).
+-- Dopo 2026-12-10-verifiche-online.sql e 2026-12-14-verifiche-aiuti.sql.
 -- Le consegne restano chiuse finché il docente non le apre dall'Area docente.
 insert into verifiche_online_finestre (verifica, titolo, chiave)
 values (${q(id)}, ${q("3E · " + TITOLO)}, ${q(JSON.stringify(chiave))}::jsonb)
 on conflict (verifica) do update set titolo = excluded.titolo, chiave = excluded.chiave, aggiornata = now();
 `;
-  fs.writeFileSync(path.join(ROOT, "aggiornamenti/2026-12-10-verifica-3e-chiave.sql"), sql);
-  console.log("scritto aggiornamenti/2026-12-10-verifica-3e-chiave.sql");
+  fs.writeFileSync(path.join(ROOT, "aggiornamenti/2026-12-14-verifica-3e-chiave.sql"), sql);
+  console.log("scritto aggiornamenti/2026-12-14-verifica-3e-chiave.sql");
 }
 // Anteprima della verifica vera fuori dal sito (per il docente)
 fs.writeFileSync(path.join(OUT, "anteprima-verifica.html"),
@@ -99,23 +110,34 @@ function passi(procs, algo) {
   const tl = S.schedule(procs, algo, 2), seg = S.segmenti(tl);
   return seg.map(s => (s.p == null ? "CPU libera" : procs[s.p].nome) + " " + s.inizio + "–" + s.fine).join(" · ");
 }
+function passiConv(c) {
+  if (c.da === 10) {
+    let x = +c.x, p = [];
+    while (x > 0) { p.push(`${x} ÷ ${c.a} = ${Math.floor(x / c.a)} r ${(x % c.a).toString(c.a).toUpperCase()}`); x = Math.floor(x / c.a); }
+    return p.join("; ");
+  }
+  const n = c.x.length;
+  return c.x.split("").map((d, i) => [C.digitVal(d), Math.pow(c.da, n - 1 - i)]).filter(x => x[0]).map(x => (x[0] === 1 ? "" : x[0] + "×") + x[1]).join(" + ") + " = " + parseInt(c.x, c.da);
+}
 function chiave(nome, varianti, simul) {
   let h = `<section class="cover"><p class="k">Novaula · 3E TPSI · ${simul ? "Simulazione" : "Verifica"} online</p><h1>Soluzioni e griglia di correzione</h1><p class="sub">${TITOLO}</p>
 <p>Punteggio: conversioni ${D.PUNTI.conversioni}, sistema operativo ${D.PUNTI.so}, HTML e CSS ${D.PUNTI.web}, processi ${D.PUNTI.processi} (ogni Gantt 4, ogni attesa media 1), domande aperte ${D.PUNTI.aperte}. Totale 40: <b>voto = punti ÷ 4</b>.
-Le versioni sono assegnate a caso; ognuna ha un Gantt senza prelazione e uno con prelazione. Le risposte multiple compaiono in ordine diverso per ogni studente: qui sono nell'ordine originale.</p></section>`;
+Le versioni sono assegnate a caso; ognuna ha un Gantt senza prelazione e uno con prelazione.
+<b>Aiuti:</b> uno per domanda, costa metà dei punti di quella domanda (conversione, risposta multipla, spazio: −0,5; Gantt: −2, solo sui punti del Gantt; domanda aperta: −2); i punti della domanda non scendono sotto zero. La pagina del docente li toglie da sola; qui sotto il testo di ogni aiuto. Le risposte multiple compaiono in ordine diverso per ogni studente: qui sono nell'ordine originale.</p></section>`;
+  const sugg = {};
   for (const [k, v] of Object.entries(varianti)) {
+    sugg[k] = C.suggerimenti(completa({ x: v }).x);
     h += `<section><h2>Versione ${k}</h2>`;
-    h += `<h3>1. Conversioni (1 punto ciascuna)</h3><table class="t"><tr><th>Testo</th><th>Risultato</th><th>Controllo</th></tr>`;
-    v.conversioni.d2b.forEach(x => h += `<tr><td>${x}<sub>10</sub></td><td><b>${x.toString(2)}<sub>2</sub></b></td><td>${x.toString(2).split("").reverse().map((b, i) => b === "1" ? Math.pow(2, i) : 0).filter(Boolean).reverse().join(" + ")} = ${x}</td></tr>`);
-    v.conversioni.b2d.forEach(x => h += `<tr><td>${x}<sub>2</sub></td><td><b>${parseInt(x, 2)}<sub>10</sub></b></td><td>${x.split("").reverse().map((b, i) => b === "1" ? Math.pow(2, i) : 0).filter(Boolean).reverse().join(" + ")}</td></tr>`);
-    h += `</table><p class="n">Zeri a sinistra accettati (00001101 = 1101). Errore tipico: resti letti dall'alto invece che dal basso.</p>`;
+    h += `<h3>1. Conversioni (1 punto ciascuna)</h3><table class="t"><tr><th>Testo</th><th>Risultato</th><th>Passaggi</th><th>Aiuto (−0,5)</th></tr>`;
+    v.conversioni.forEach((c, i) => h += `<tr><td>${c.x}<sub>${c.da}</sub> → base ${c.a}</td><td><b>${C.giusta(c)}<sub>${c.a}</sub></b></td><td>${passiConv(c)}</td><td class="n">${esc(sugg[k]["c" + i])}</td></tr>`);
+    h += `</table><p class="n">Zeri a sinistra accettati (00001101 = 1101), maiuscole e minuscole uguali per le cifre A–F. Lo schema dei passaggi non dà punti. Errore tipico: resti letti dall'alto invece che dal basso.</p>`;
     h += `<h3>2. Sistema operativo (1 punto ciascuna)</h3><ol>`;
-    v.so.forEach(q => h += `<li>${esc(q.q)}<br><b>${esc(q.opzioni[q.ok])}</b></li>`);
+    v.so.forEach((q, i) => h += `<li>${esc(q.q)}<br><b>${esc(q.opzioni[q.ok])}</b> <span class="n">· aiuto: ${esc(sugg[k]["s" + i])}</span></li>`);
     h += `</ol><h3>3. HTML e CSS (1 punto per spazio)</h3>`;
     let n = 0;
     v.web.forEach(w => {
       h += `<p>${esc(w.intro)}</p><pre>${esc(w.codice).replace(/⟦(\d+)⟧/g, (m, i) => `<b class="sp">[${+i + 1}] ${esc(w.accetta[+i - n][0])}</b>`)}</pre><ol start="${n + 1}">`;
-      w.aiuti.forEach((a, j) => h += `<li>${esc(a)}: <b>${w.accetta[j].map(esc).join("</b> oppure <b>")}</b></li>`);
+      w.aiuti.forEach((a, j) => h += `<li>${esc(a)}: <b>${w.accetta[j].map(esc).join("</b> oppure <b>")}</b> <span class="n">· aiuto: ${esc(sugg[k]["w" + (n + j)])}</span></li>`);
       h += `</ol>`; n += w.aiuti.length;
     });
     h += `<p class="n">Maiuscole e spazi non contano. Mezzo punto se l'idea è giusta ma c'è un errore di scrittura (per esempio css/stile.css senza ../, oppure &lt;/p&gt;&lt;/strong&gt; nell'ordine sbagliato vale 0: l'annidamento è il punto dell'esercizio).</p>`;
@@ -124,7 +146,7 @@ Le versioni sono assegnate a caso; ognuna ha un Gantt senza prelazione e uno con
     v.processi.gantt.forEach((algo, gi) => {
       const tl = S.schedule(procs, algo, 2), tm = S.tempi(procs, tl), media = tm.reduce((a, x) => a + x.attesa, 0) / 4;
       h += `<h4>${String.fromCharCode(65 + gi)}) ${ALGO[algo]}</h4><p class="n">${esc(D.REGOLE[algo])}</p>${ganttHtml(procs, tl, v.processi.celle)}
-<p><b>Ordine:</b> ${passi(procs, algo)}</p>
+<p><b>Ordine:</b> ${passi(procs, algo)}</p><p class="n">Aiuto (−2): ${esc(sugg[k]["g" + gi])}</p>
 <table class="t"><tr><th></th>${procs.map(p => `<th>${p.nome}</th>`).join("")}<th>Media</th></tr>
 <tr><td>Fine</td>${tm.map(x => `<td>${x.fine}</td>`).join("")}<td></td></tr>
 <tr><td>Completamento (fine − creazione)</td>${tm.map(x => `<td>${x.completamento}</td>`).join("")}<td>${fmt(tm.reduce((a, x) => a + x.completamento, 0) / 4)}</td></tr>
@@ -132,7 +154,7 @@ Le versioni sono assegnate a caso; ognuna ha un Gantt senza prelazione e uno con
     });
     h += `<p class="n">Gantt: 4 punti × (unità di tempo giuste ÷ unità totali), arrotondato al mezzo punto. Un'unità è giusta se lavora il processo giusto, e uno solo. Attesa media: 1 punto se giusta; se è sbagliata solo perché viene da un Gantt sbagliato ma il calcolo è coerente, 0,5. Errori tipici: dimenticare la prelazione all'arrivo di un processo più corto; in Round Robin rimettere in coda il processo interrotto prima di chi arriva nello stesso istante; attesa calcolata come inizio − creazione anche quando il processo è stato interrotto.</p>`;
     h += `<h3>5. Domande aperte (4 punti ciascuna)</h3>`;
-    v.aperte.forEach((a, i) => h += `<p><b>${i + 1}. ${esc(a.q)}</b></p><ul>${a.guida.map(g => `<li>${esc(g)}</li>`).join("")}</ul>`);
+    v.aperte.forEach((a, i) => h += `<p><b>${i + 1}. ${esc(a.q)}</b></p><ul>${a.guida.map(g => `<li>${esc(g)}</li>`).join("")}</ul><p class="n">Aiuto (−2): ${esc(a.spunto)}</p>`);
     h += `<p class="n">Ogni punto vale 1 se è detto con parole proprie e senza errori; 0,5 se è accennato o con un'imprecisione.</p></section>`;
   }
   const html = `<!DOCTYPE html><html lang="it"><head><meta charset="utf-8"><title>${nome}</title><style>
