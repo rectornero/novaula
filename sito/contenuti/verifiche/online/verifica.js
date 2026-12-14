@@ -6,7 +6,7 @@
    Le risposte restano nel browser (localStorage) finché la prova non è consegnata o ricominciata. */
 (function () {
   "use strict";
-  var V = window.VERIFICA, S = window.NovaulaScheduler, PRATICA = V.modo === "pratica";
+  var V = window.VERIFICA, S = window.NovaulaScheduler, C = window.NovaulaCorrezione, PRATICA = V.modo === "pratica";
   var KEY = "novaula-verifica:" + V.id;
   var app = document.getElementById("app");
   var stato = load();
@@ -69,7 +69,7 @@
       var c = input.value.trim().toUpperCase();
       if (!/^[A-Z0-9-]{2,10}$/.test(c)) { msg.textContent = "Il codice ha solo lettere e cifre, senza spazi (da 2 a 10 caratteri). Non scrivere il tuo nome."; return; }
       var varianti = Object.keys(V.varianti);
-      stato = { codice: c, variante: varianti[Math.floor(Math.random() * varianti.length)], seme: Math.floor(Math.random() * 1e9), risposte: {}, inizio: new Date().toISOString() };
+      stato = { codice: c, variante: varianti[Math.floor(Math.random() * varianti.length)], seme: Math.floor(Math.random() * 1e9), risposte: {}, aiuti: {}, inizio: new Date().toISOString() };
       save(); render();
     });
     app.appendChild(intro());
@@ -84,7 +84,8 @@
       h("h1", { text: V.titolo }),
       h("div", { class: "row", style: "margin-top:8px" },
         PRATICA ? h("span", { class: "badge pratica", text: "Simulazione" }) : h("span", { class: "badge", text: "Verifica" }),
-        h("span", { class: "muted small", text: "Cinque esercizi, " + tot + " punti in tutto: il voto è punti ÷ " + tot / 10 + "." })));
+        h("span", { class: "muted small", text: "Cinque esercizi, " + tot + " punti in tutto: il voto è punti ÷ " + tot / 10 + "." }),
+        V.ripasso ? h("a", { class: "btn small", href: V.ripasso, target: "_blank", rel: "noopener", text: "📄 Ripasso in PDF" }) : null));
   }
 
   /* ---------- La prova ---------- */
@@ -93,9 +94,12 @@
   function render() {
     app.textContent = "";
     var d = V.varianti[stato.variante], r = stato.risposte;
+    if (!stato.consegnata) calcolatrice();
     var R = rng(stato.seme);
     app.appendChild(intro());
     app.appendChild(h("p", { class: "muted small", style: "margin-top:6px" }, "Codice ", h("b", { text: stato.codice }), " · versione " + stato.variante + " · le risposte si salvano da sole su questo dispositivo."));
+    if (!stato.consegnata && !corr) app.appendChild(h("p", { class: "nota small" }, h("b", { text: "Strumenti. " }),
+      "In basso a destra c'è la calcolatrice. Ogni domanda ha un aiuto «💡»: si può usare una volta sola e costa metà dei punti di quella domanda (i punti non vanno mai sotto zero). Usalo solo se sei bloccato."));
     if (stato.consegnata) { app.appendChild(fine()); return; }
     if (corr) app.appendChild(h("section", { class: "card" }, h("h2", { text: "Risultato: " + fmt(corr.totale) + " su " + fmt(corr.max) + " punti" }),
       h("p", { class: "muted", text: corr.righe.join(" · ") + ". In fondo alla pagina: riprova o prova l'altra versione." })));
@@ -103,21 +107,20 @@
     app.appendChild(wrap);
 
     /* 1. Conversioni */
-    r.conv = r.conv || { d2b: [], b2d: [] };
-    var n = d.conversioni.d2b.length + d.conversioni.b2d.length;
-    var c1 = section(wrap, "1. Conversioni", V.punti.conversioni, "Converti ogni numero. Scrivi solo il risultato: i passaggi falli su un foglio (divisioni per 2 e resti letti dal basso; oppure la somma dei pesi 1, 2, 4, 8, 16…).");
-    var grid = h("div", { class: "conv" });
-    d.conversioni.d2b.forEach(function (x, i) { grid.appendChild(convField(x + "", "10", "2", r.conv.d2b, i, corr && corr.conv.d2b[i])); });
-    d.conversioni.b2d.forEach(function (x, i) { grid.appendChild(convField(x, "2", "10", r.conv.b2d, i, corr && corr.conv.b2d[i])); });
-    c1.appendChild(grid);
-    if (n !== V.punti.conversioni) c1.appendChild(h("p", { class: "muted small", text: "Ogni conversione vale " + punti(V.punti.conversioni / n) + "." }));
+    r.conv = Array.isArray(r.conv) ? r.conv : [];
+    r.lav = r.lav || {};
+    var c1 = section(wrap, "1. Conversioni", V.punti.conversioni, "Converti ogni numero e scrivi il risultato nel riquadro «Risultato». Sotto ogni numero c'è lo schema per i passaggi: riempilo tu, aiuta a non sbagliare ma non dà punti. Ogni conversione vale " + punti(V.punti.conversioni / d.conversioni.length) + ".");
+    c1.appendChild(h("p", { class: "nota small" }, h("b", { text: "Due metodi. " }),
+      "Da base 10 a un'altra base: dividi per la base, scrivi quoziente e resto, continua con il quoziente finché arriva a 0, poi leggi i resti dal basso verso l'alto. ",
+      "Da un'altra base a base 10: sotto ogni cifra scrivi il valore della sua potenza, moltiplica per la cifra e somma. Nelle basi oltre 10 le cifre A, B, C, D, E, F valgono 10, 11, 12, 13, 14, 15."));
+    d.conversioni.forEach(function (cv, i) { c1.appendChild(convBlock(cv, i, r, corr && corr.conv[i])); });
 
     /* 2. Sistema operativo */
     r.so = r.so || [];
     var c2 = section(wrap, "2. Il sistema operativo", V.punti.so, "Per ogni domanda scegli una sola risposta. Ogni risposta giusta vale " + punti(V.punti.so / d.so.length) + "; quella sbagliata o vuota 0.");
     d.so.forEach(function (q, i) {
       var order = shuffle(q.opzioni.map(function (_, k) { return k; }), R);
-      var box = h("fieldset", { class: "mc", style: "border:0;padding:0;margin:0" }, h("legend", { class: "q", text: (i + 1) + ". " + q.q }));
+      var box = h("fieldset", { class: "mc", style: "border:0;padding:0;margin:0" }, h("legend", { class: "q", text: (i + 1) + ". " + q.q }), h("div", null, hintBtn("s" + i)), hintBox("s" + i));
       order.forEach(function (k) {
         var inp = h("input", { type: "radio", name: "so" + i, value: k });
         if (r.so[i] === k) inp.checked = true;
@@ -148,7 +151,7 @@
       c3.appendChild(pre);
       var ol = h("ol", { class: "aiuti", start: nb + 1 });
       w.aiuti.forEach(function (a, j) {
-        var li = h("li", { text: a });
+        var li = h("li", null, a, " ", hintBtn("w" + (nb + j)), hintBox("w" + (nb + j)));
         if (corr && w.accetta) li.appendChild(h("span", { class: corr.web[nb + j] ? "ok-mark" : "bad-mark", text: (corr.web[nb + j] ? "  ✓ " : "  ✗ soluzione: ") + (corr.web[nb + j] ? "" : w.accetta[j][0]) }));
         ol.appendChild(li);
       });
@@ -170,6 +173,8 @@
     P.gantt.forEach(function (algo, gi) {
       c4.appendChild(h("h3", { text: String.fromCharCode(65 + gi) + ") " + nomeAlgo(algo) }));
       c4.appendChild(h("p", { class: "regola small", text: V.regole[algo] }));
+      c4.appendChild(h("div", null, hintBtn("g" + gi)));
+      var hb = hintBox("g" + gi); if (hb) c4.appendChild(hb);
       r.proc.residui[gi] = r.proc.residui[gi] || [];
       c4.appendChild(tabella(procs, r.proc.residui[gi]));
       r.proc.gantt[gi] = r.proc.gantt[gi] || [[], [], [], []];
@@ -181,7 +186,7 @@
       c4.appendChild(h("div", { class: "media" }, h("label", null, "Tempo di attesa medio:", med,
         h("span", { class: "muted small", text: "attesa di un processo = (fine − creazione) − durata; poi fai la media dei quattro" }))));
       if (corr) c4.appendChild(h("p", { class: "sol" },
-        h("b", { text: "Gantt: " + fmt(corr.proc[gi].punti) + " su " + fmt(V.punti.processi / P.gantt.length - 1) + " punti (" + corr.proc[gi].giuste + " unità giuste su " + corr.proc[gi].totale + "). " }),
+        h("b", { text: "Gantt: " + fmt(corr.proc[gi].punti) + " su " + fmt(V.punti.processi / P.gantt.length - 1) + " punti (" + corr.proc[gi].giuste + " unità giuste su " + corr.proc[gi].totale + (corr.proc[gi].punti !== corr.proc[gi].lordi ? ", aiuto tolto" : "") + "). " }),
         "Attese: " + corr.proc[gi].attese.map(function (a, i) { return "P" + (i + 1) + " " + a; }).join(", ") + "; media " + fmt(corr.proc[gi].mediaGiusta) + ". Nella riga verde la soluzione, in rosso le unità sbagliate."));
     });
 
@@ -193,9 +198,10 @@
       var ta = h("textarea", { "aria-label": "Risposta " + (i + 1), maxlength: 4000 });
       ta.value = r.aperte[i] || "";
       ta.addEventListener("input", function () { r.aperte[i] = ta.value; save(); });
-      c5.appendChild(h("p", null, h("b", { text: (i + 1) + ". " }), q.q));
+      c5.appendChild(h("p", null, h("b", { text: (i + 1) + ". " }), q.q, " ", hintBtn("a" + i)));
+      var hb5 = hintBox("a" + i); if (hb5) c5.appendChild(hb5);
       c5.appendChild(ta);
-      if (corr && q.guida) c5.appendChild(h("div", { class: "sol" }, h("b", { text: "Che cosa doveva esserci (correggi da solo):" }),
+      if (corr && q.guida) c5.appendChild(h("div", { class: "sol" }, h("b", { text: "Che cosa doveva esserci (correggi da solo" + (hintText("a" + i) ? ", poi togli " + punti(C.costo(d, V.punti, "a" + i)) + " per l'aiuto" : "") + "):" }),
         h("ul", { style: "margin:4px 0 0;padding-left:20px" }, q.guida.map(function (g) { return h("li", { text: g }); }))));
     });
 
@@ -208,15 +214,149 @@
     parent.appendChild(c);
     return c;
   }
-  function convField(x, from, to, arr, i, ok) {
-    var inp = h("input", { type: "text", inputmode: "numeric", autocomplete: "off", "aria-label": x + " in base " + to, value: arr[i] || "" });
-    inp.addEventListener("input", function () { arr[i] = inp.value; save(); });
-    if (corr) inp.className = ok ? "is-ok" : "is-bad";
-    var lab = h("label", null, h("span", null, x, h("sub", { text: from })), " = ", inp, h("sub", { text: to }));
-    if (corr && !ok) lab.appendChild(h("span", { class: "bad-mark small", text: " " + convert(x, from) }));
-    return lab;
+  /* Una conversione: il numero, lo schema dei passaggi (lo riempie lo studente), il risultato */
+  function cell(arr, k, label, cls) {
+    var inp = h("input", { type: "text", autocomplete: "off", spellcheck: "false", autocapitalize: "characters", class: cls || "", "aria-label": label, value: arr[k] || "" });
+    inp.addEventListener("input", function () { arr[k] = inp.value; save(); });
+    return inp;
   }
-  function convert(x, from) { return from === "10" ? (+x).toString(2) : String(parseInt(x, 2)); }
+  function convBlock(cv, i, r, ok) {
+    var lav = r.lav["c" + i] = r.lav["c" + i] || {}, box = h("div", { class: "cv" });
+    var inp = h("input", { type: "text", autocomplete: "off", spellcheck: "false", autocapitalize: "characters", class: "cv-res", "aria-label": cv.x + " in base " + cv.a, value: r.conv[i] || "" });
+    inp.addEventListener("input", function () { r.conv[i] = inp.value; save(); });
+    if (corr) inp.className = "cv-res " + (ok ? "is-ok" : "is-bad");
+    box.appendChild(h("div", { class: "cv-head" },
+      h("span", { class: "cv-n" }, String.fromCharCode(97 + i) + ") ", h("b", null, cv.x, h("sub", { text: String(cv.da) })), " in base " + cv.a),
+      hintBtn("c" + i)));
+    add(box, hintBox("c" + i));
+    if (cv.da === 10) {
+      // scala delle divisioni: righe in più, così lo schema non dice quante cifre ha il risultato
+      var giusto = parseInt(cv.x, 10).toString(cv.a).length, righe = giusto + 2;
+      lav.d = lav.d || []; lav.q = lav.q || []; lav.r = lav.r || [];
+      var t = h("table", { class: "ladder" }, h("tr", null, h("th", { text: "Numero" }), h("th"), h("th", { text: "Quoziente" }), h("th", { text: "Resto" })));
+      for (var k = 0; k < righe; k++) t.appendChild(h("tr", null,
+        h("td", null, k === 0 ? h("b", { class: "mono", text: cv.x }) : cell(lav.d, k, "Numero, riga " + (k + 1))),
+        h("td", { class: "op", text: "÷ " + cv.a + " =" }),
+        h("td", null, cell(lav.q, k, "Quoziente, riga " + (k + 1))),
+        h("td", { class: "resto" }, cell(lav.r, k, "Resto, riga " + (k + 1)))));
+      box.appendChild(h("div", { class: "cv-work" }, t, h("p", { class: "muted small cv-arrow", text: "↑ leggi i resti dal basso verso l'alto" })));
+    } else {
+      var n = cv.x.length;
+      lav.v = lav.v || []; lav.c = lav.c || [];
+      var tb = h("table", { class: "pesi" }), r1 = h("tr", null, h("th", { text: "Potenza" })), r2 = h("tr", null, h("th", { text: "Valore (peso)" })), r3 = h("tr", null, h("th", { text: "Cifra" }));
+      for (var j = 0; j < n; j++) {
+        r1.appendChild(h("td", { class: "pot" }, String(cv.da), h("sup", { text: String(n - 1 - j) })));
+        r2.appendChild(h("td", null, cell(lav.v, j, "Valore di " + cv.da + " alla " + (n - 1 - j))));
+        r3.appendChild(h("td", null, cell(lav.c, j, "Cifra sotto " + cv.da + " alla " + (n - 1 - j), "cifra")));
+      }
+      add(tb, [r1, r2, r3]);
+      box.appendChild(h("div", { class: "cv-work" }, h("div", { class: "gantt-wrap" }, tb),
+        h("p", { class: "muted small", text: "Somma i valori moltiplicati per la loro cifra (le cifre 0 non contano)." })));
+    }
+    var res = h("label", { class: "cv-out" }, "Risultato: ", h("span", { class: "mono" }, cv.x, h("sub", { text: String(cv.da) }), " = "), inp, h("sub", { text: String(cv.a) }));
+    if (corr && !ok) res.appendChild(h("span", { class: "bad-mark small", text: " soluzione: " + C.giusta(cv) }));
+    box.appendChild(res);
+    return box;
+  }
+
+  /* ---------- Aiuti: uno per domanda, costano metà dei punti della domanda ---------- */
+  function hintText(id) { return stato.aiuti && stato.aiuti[id]; }
+  function hintBox(id) {
+    var t = hintText(id);
+    return t ? h("p", { class: "hint-box", "data-hint": id }, h("b", { text: "💡 Aiuto (−" + punti(C.costo(V.varianti[stato.variante], V.punti, id)) + "): " }), t) : null;
+  }
+  function hintBtn(id) {
+    if (stato.consegnata || hintText(id)) return null;
+    if (corr) return null;
+    var c = C.costo(V.varianti[stato.variante], V.punti, id);
+    var wrap = h("span", { class: "hint" });
+    var b = h("button", { class: "btn small hint-btn", type: "button", text: "💡 Aiuto (−" + punti(c) + ")", onclick: function () {
+      wrap.textContent = "";
+      var msg = h("span", { class: "err small", role: "alert" });
+      add(wrap, [h("span", { class: "small", text: "Costa " + punti(c) + " di questa domanda. Sicuro? " }),
+        h("button", { class: "btn small primary", type: "button", text: "Sì, usa l'aiuto", onclick: async function (e) {
+          e.target.disabled = true;
+          try {
+            var t = await prendiAiuto(id);
+            stato.aiuti = stato.aiuti || {}; stato.aiuti[id] = t;
+            stato.risposte.aiuti = Object.keys(stato.aiuti);
+            save(); var y = window.scrollY; render(); window.scrollTo(0, y);
+          } catch (err) { e.target.disabled = false; msg.textContent = (err && err.message) || "Aiuto non disponibile ora."; }
+        } }),
+        h("button", { class: "btn small", type: "button", text: "No", onclick: function () { wrap.replaceWith(hintBtn(id)); } }), msg]);
+    } });
+    wrap.appendChild(b);
+    return wrap;
+  }
+  async function prendiAiuto(id) {
+    var dv = V.varianti[stato.variante];
+    if (PRATICA) return dv.suggerimenti[id];
+    // verifica vera: l'aiuto lo dà il server, che segna chi l'ha chiesto (solo il codice), così il costo è sicuro
+    var cfg = window.PIATTAFORMA_CONFIG || {};
+    if (!cfg.SUPABASE_URL || !cfg.SUPABASE_ANON_KEY) throw new Error("Aiuti non attivi: chiedi al professore.");
+    var res;
+    try {
+      res = await fetch(cfg.SUPABASE_URL + "/rest/v1/rpc/verifica_aiuto", {
+        method: "POST", headers: { "Content-Type": "application/json", apikey: cfg.SUPABASE_ANON_KEY },
+        body: JSON.stringify({ p_verifica: V.id, p_codice: stato.codice, p_variante: stato.variante, p_domanda: id })
+      });
+    } catch (e) { throw new Error("Nessuna connessione: riprova tra poco."); }
+    var j = null; try { j = await res.json(); } catch (e) {}
+    if (!res.ok) throw new Error((j && j.message) || "Aiuto non disponibile ora.");
+    return j;
+  }
+
+  /* ---------- Calcolatrice ---------- */
+  function calcolatrice() {
+    if (document.querySelector(".calc-fab")) return;
+    var expr = "", last = "";
+    var disp = h("output", { class: "calc-disp", "aria-live": "polite" }), memo = h("div", { class: "calc-memo" });
+    function show() { disp.textContent = expr || last || "0"; }
+    function press(k) {
+      if (k === "C") { expr = ""; last = ""; memo.textContent = ""; }
+      else if (k === "⌫") expr = expr.slice(0, -1);
+      else if (k === "=") {
+        if (!expr) return;
+        try { var v = calc(expr); memo.textContent = expr + " ="; last = fmtCalc(v); expr = ""; }
+        catch (e) { memo.textContent = "Espressione non valida"; }
+      } else {
+        if (!expr && last && /[+−×÷]/.test(k)) expr = last;
+        expr += k;
+      }
+      show();
+    }
+    var keys = ["C", "(", ")", "⌫", "7", "8", "9", "÷", "4", "5", "6", "×", "1", "2", "3", "−", "0", ",", "=", "+"];
+    var pad = h("div", { class: "calc-keys" }, keys.map(function (k) {
+      return h("button", { type: "button", class: "calc-k" + (/[+−×÷=]/.test(k) ? " op" : "") + (k === "=" ? " eq" : ""), text: k, onclick: function () { press(k); } });
+    }));
+    var panel = h("div", { class: "calc", role: "dialog", "aria-label": "Calcolatrice", hidden: true },
+      h("div", { class: "calc-top" }, h("b", { text: "Calcolatrice" }), h("button", { type: "button", class: "calc-x", "aria-label": "Chiudi", text: "×", onclick: function () { panel.hidden = true; } })),
+      memo, disp, pad, h("p", { class: "calc-tip", text: "÷ dà anche i decimali: per il resto fai quoziente intero × base e sottrai." }));
+    panel.addEventListener("keydown", function (e) {
+      var m = { "*": "×", "x": "×", "/": "÷", ":": "÷", "-": "−", "+": "+", ".": ",", ",": ",", "Enter": "=", "=": "=", "Backspace": "⌫", "Escape": "C", "(": "(", ")": ")" };
+      var k = /^[0-9]$/.test(e.key) ? e.key : m[e.key];
+      if (k) { e.preventDefault(); press(k); }
+    });
+    var fab = h("button", { type: "button", class: "calc-fab", text: "🧮 Calcolatrice", onclick: function () { panel.hidden = !panel.hidden; if (!panel.hidden) panel.querySelector(".calc-k").focus(); } });
+    document.body.appendChild(panel);
+    document.body.appendChild(fab);
+    show();
+  }
+  function fmtCalc(v) { return String(Math.round(v * 1e9) / 1e9).replace(".", ","); }
+  // niente eval: piccolo analizzatore di + − × ÷ e parentesi
+  function calc(s) {
+    var t = s.replace(/,/g, ".").replace(/−/g, "-").replace(/×/g, "*").replace(/÷/g, "/"), i = 0;
+    function peek() { return t[i]; }
+    function number() { var m = /^\d+(\.\d+)?|^\.\d+/.exec(t.slice(i)); if (!m) throw 0; i += m[0].length; return parseFloat(m[0]); }
+    function factor() {
+      if (peek() === "-") { i++; return -factor(); }
+      if (peek() === "(") { i++; var v = sum(); if (peek() !== ")") throw 0; i++; return v; }
+      return number();
+    }
+    function term() { var v = factor(); while (peek() === "*" || peek() === "/") { var o = t[i++], w = factor(); if (o === "/" && w === 0) throw 0; v = o === "*" ? v * w : v / w; } return v; }
+    function sum() { var v = term(); while (peek() === "+" || peek() === "-") { var o = t[i++], w = term(); v = o === "+" ? v + w : v - w; } return v; }
+    var v = sum(); if (i !== t.length || !isFinite(v)) throw 0; return v;
+  }
   function nomeAlgo(a) { return { fcfs: "FCFS, senza prelazione", sjf: "SJF senza prelazione", srtf: "SJF con prelazione", rr: "Round Robin, quanto q = 2" }[a]; }
 
   function tabella(procs, res) {
@@ -347,8 +487,8 @@
         c.appendChild(h("ul", null, corr.righe.map(function (x) { return h("li", { text: x }); })));
         var altra = Object.keys(V.varianti).filter(function (k) { return k !== stato.variante; })[0];
         c.appendChild(h("div", { class: "row" },
-          h("button", { class: "btn", type: "button", text: "Riprova la stessa versione", onclick: function () { corr = null; stato.risposte = {}; save(); render(); window.scrollTo(0, 0); } }),
-          altra ? h("button", { class: "btn primary", type: "button", text: "Prova la versione " + altra, onclick: function () { corr = null; stato.variante = altra; stato.seme = Math.floor(Math.random() * 1e9); stato.risposte = {}; save(); render(); window.scrollTo(0, 0); } }) : null));
+          h("button", { class: "btn", type: "button", text: "Riprova la stessa versione", onclick: function () { corr = null; stato.risposte = {}; stato.aiuti = {}; save(); render(); window.scrollTo(0, 0); } }),
+          altra ? h("button", { class: "btn primary", type: "button", text: "Prova la versione " + altra, onclick: function () { corr = null; stato.variante = altra; stato.seme = Math.floor(Math.random() * 1e9); stato.risposte = {}; stato.aiuti = {}; save(); render(); window.scrollTo(0, 0); } }) : null));
       }
     } else if (stato.consegnata) {
       c.appendChild(h("h2", { text: "Consegnata ✓" }));
@@ -392,37 +532,17 @@
   }
 
   function correggi() {
-    var d = V.varianti[stato.variante], r = stato.risposte, out = { conv: { d2b: [], b2d: [] }, web: [], proc: [], righe: [] };
-    var nConv = d.conversioni.d2b.length + d.conversioni.b2d.length, pc = 0;
-    d.conversioni.d2b.forEach(function (x, i) { var ok = norm(r.conv && r.conv.d2b[i]).replace(/^0+(?=.)/, "") === x.toString(2); out.conv.d2b[i] = ok; if (ok) pc++; });
-    d.conversioni.b2d.forEach(function (x, i) { var ok = num(r.conv && r.conv.b2d[i]) === parseInt(x, 2); out.conv.b2d[i] = ok; if (ok) pc++; });
-    var pConv = pc * V.punti.conversioni / nConv;
-    var ps = d.so.filter(function (q, i) { return r.so && r.so[i] === q.ok; }).length, pSo = ps * V.punti.so / d.so.length;
-    var acc = []; d.web.forEach(function (w) { acc = acc.concat(w.accetta); });
-    var pw = 0; acc.forEach(function (a, k) { var v = norm(r.web && r.web[k]); var ok = a.some(function (x) { return norm(x) === v; }); out.web[k] = ok; if (ok) pw++; });
-    var pWeb = pw * V.punti.web / acc.length;
-    var P = d.processi, procs = P.tabella.map(function (x, i) { return { nome: "P" + (i + 1), arrivo: x[0], durata: x[1] }; });
-    var pGantt = V.punti.processi / P.gantt.length - 1, pProc = 0;
-    P.gantt.forEach(function (algo, gi) {
-      var tl = S.schedule(procs, algo, 2), tm = S.tempi(procs, tl), bars = (r.proc && r.proc.gantt[gi]) || [[], [], [], []];
-      var giuste = 0, tot = Math.max(tl.length, 1);
-      for (var t = 0; t < tl.length; t++) {
-        var who = []; bars.forEach(function (rb, row) { if (rb.some(function (b) { return b[0] <= t && t < b[1]; })) who.push(row); });
-        if (who.length === (tl[t] == null ? 0 : 1) && (tl[t] == null || who[0] === tl[t])) giuste++;
-      }
-      // niente barre oltre la fine
-      var extra = 0; bars.forEach(function (rb) { rb.forEach(function (b) { extra += Math.max(0, b[1] - Math.max(b[0], tl.length)); }); });
-      giuste = Math.max(0, giuste - extra);
-      var media = tm.reduce(function (a, x) { return a + x.attesa; }, 0) / procs.length;
-      var mOk = num(r.proc && r.proc.media[gi]) !== null && Math.abs(num(r.proc.media[gi]) - media) < 0.01;
-      var punti = Math.round(giuste / tot * pGantt * 2) / 2;
-      out.proc[gi] = { timeline: tl, giuste: giuste, totale: tot, punti: punti, media: mOk, mediaGiusta: media, attese: tm.map(function (x) { return x.attesa; }) };
-      pProc += punti + (mOk ? 1 : 0);
+    var d = V.varianti[stato.variante], g = C.grade(d, V.punti, stato.risposte, Object.keys(stato.aiuti || {}));
+    var out = { conv: g.conv, web: g.web, proc: [], righe: [] };
+    d.soluzioni_gantt.forEach(function (s, gi) {
+      var G = g.gantt[gi];
+      out.proc[gi] = { timeline: s.timeline, giuste: G.giuste, totale: G.totale, punti: G.punti, lordi: G.lordi, media: g.media[gi], mediaGiusta: s.media, attese: s.attese };
     });
-    out.totale = pConv + pSo + pWeb + pProc;
+    out.totale = g.chiuse;
     out.max = V.punti.conversioni + V.punti.so + V.punti.web + V.punti.processi;
-    out.righe = ["Conversioni: " + fmt(pConv) + " su " + V.punti.conversioni, "Sistema operativo: " + fmt(pSo) + " su " + V.punti.so,
-      "HTML e CSS: " + fmt(pWeb) + " su " + V.punti.web, "Processi: " + fmt(pProc) + " su " + V.punti.processi, "Domande aperte: da correggere con la traccia, " + V.punti.aperte + " punti"];
+    out.righe = ["Conversioni: " + fmt(g.parti.conversioni) + " su " + V.punti.conversioni, "Sistema operativo: " + fmt(g.parti.so) + " su " + V.punti.so,
+      "HTML e CSS: " + fmt(g.parti.web) + " su " + V.punti.web, "Processi: " + fmt(g.parti.processi) + " su " + V.punti.processi, "Domande aperte: da correggere con la traccia, " + V.punti.aperte + " punti"];
+    if (g.aiuti) out.righe.push("Aiuti usati: " + g.aiuti + " (già tolti dai punti)");
     return out;
   }
 

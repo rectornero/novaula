@@ -8,6 +8,11 @@
 
   // Dalla più nuova. nome e motto solo per le versioni che hanno un nome.
   var NOVITA = [
+    { v: "3.15.0", data: "14 dicembre 2026", punti: [
+        "3E, verifica online e simulazione: c'è una calcolatrice, e sotto ogni conversione lo schema da riempire (le divisioni con i resti, o la tabella con potenze, pesi e cifre).",
+        "Ogni domanda ha un aiuto «💡»: si usa una volta e costa metà dei punti di quella domanda.",
+        "Nella simulazione c'è il ripasso in PDF, con gli esercizi «Controlla» e le soluzioni."
+      ] },
     { v: "3.14.0", data: "14 dicembre 2026", punti: [
         "5G: in Materiali c'è «La mia prima app Kotlin, senza Android Studio», il diario di uno studente che arriva a un'app vera sul telefono partendo da un PC di laboratorio senza strumenti: tutte le ricerche su Google, comprese quelle a vuoto, e il codice completo, anche in PDF."
       ] },

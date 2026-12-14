@@ -20,11 +20,12 @@ var REGOLE = {
   rr: "Round Robin con quanto q = 2: ogni processo usa la CPU per al massimo 2 unità, poi, se non ha finito, torna in fondo alla coda. Chi arriva nello stesso istante in cui scade il quanto entra in coda prima del processo interrotto."
 };
 
+function conv(x, da, a) { return { x: String(x), da: da, a: a }; }
 function so(q, opzioni, ok) { return { q: q, opzioni: opzioni, ok: ok }; }
 
 var VERIFICA = {
   A: {
-    conversioni: { d2b: [13, 45, 200], b2d: ["1011", "110101", "10011010"] },
+    conversioni: [conv("13", 10, 2), conv("45", 10, 2), conv("200", 10, 2), conv("1011", 2, 10), conv("110101", 2, 10), conv("10011010", 2, 10)],
     so: [
       so("Che cos'è il kernel?", ["Il nucleo del sistema operativo: sempre in memoria, è l'unico che parla direttamente con l'hardware", "La finestra nera in cui si scrivono i comandi", "Il programma che disegna il desktop e le finestre", "Un componente della CPU che esegue i calcoli"], 0),
       so("Un programma Java, in user mode, deve scrivere in un file. Come fa?", ["Scrive direttamente sui blocchi del disco", "Chiede al kernel con una chiamata di sistema", "Passa da solo in ring 0 e scrive", "Chiede la password dell'amministratore"], 1),
@@ -48,13 +49,15 @@ var VERIFICA = {
     processi: { tabella: [[0, 6], [1, 3], [3, 6], [4, 2]], gantt: ["fcfs", "srtf"], celle: 20 },
     aperte: [
       { q: "Un programma Java scrive «ciao» in un file. Spiega che cosa sono user mode e kernel mode, e descrivi il percorso dalla riga di Java fino al disco.",
+        spunto: "Parla di quattro cose: che cosa non può fare un'app in user mode, che cosa può fare il kernel in kernel mode, la chiamata di sistema che fa passare dall'uno all'altro, e chi scrive davvero sul disco prima del ritorno in user mode.",
         guida: ["User mode: la modalità limitata delle applicazioni; vedono solo la propria memoria, niente istruzioni privilegiate (1 punto).", "Kernel mode: la modalità con tutti i permessi, in cui gira il kernel; può parlare con le periferiche (1 punto).", "Il programma non tocca il disco: fa una chiamata di sistema (write, WriteFile) e la CPU passa in kernel mode a un ingresso fissato dal kernel (1 punto).", "Il kernel controlla i permessi, il file system e il driver scrivono sul disco, poi la CPU torna in user mode con il risultato o un errore (1 punto)."] },
       { q: "Spiega la differenza tra un selettore di classe e un selettore id in CSS: come si scrivono nell'HTML e nel CSS, quante volte si possono usare in una pagina. Fai un esempio per ciascuno.",
+        spunto: "Confronta class=\"…\" con id=\"…\" nell'HTML e il punto con il cancelletto nel CSS; poi chiediti: la stessa classe può stare su tre paragrafi? E lo stesso id?",
         guida: ["Classe: attributo class=\"nome\" nell'HTML, selettore .nome nel CSS (1 punto).", "Id: attributo id=\"nome\" nell'HTML, selettore #nome nel CSS (1 punto).", "La stessa classe si usa su tanti elementi; un id è unico nella pagina (1 punto).", "Un esempio corretto per ciascuno, con regola CSS ed elemento HTML (1 punto)."] }
     ]
   },
   B: {
-    conversioni: { d2b: [11, 52, 180], b2d: ["1101", "101011", "11001001"] },
+    conversioni: [conv("11", 10, 2), conv("52", 10, 2), conv("180", 10, 2), conv("1101", 2, 10), conv("101011", 2, 10), conv("11001001", 2, 10)],
     so: [
       so("Che cos'è la shell?", ["Il nucleo che comanda l'hardware", "L'interfaccia con cui si danno ordini al sistema, grafica o a riga di comando", "Una parte della RAM riservata al sistema", "Il driver della scheda video"], 1),
       so("Che cosa può fare la CPU in kernel mode?", ["Solo leggere la memoria del programma che sta eseguendo", "Eseguire istruzioni privilegiate e accedere a tutta la memoria", "Solo aprire le finestre", "Niente: è la modalità di risparmio energetico"], 1),
@@ -78,8 +81,10 @@ var VERIFICA = {
     processi: { tabella: [[0, 4], [1, 6], [2, 3], [5, 2]], gantt: ["sjf", "rr"], celle: 18 },
     aperte: [
       { q: "Spiega che cosa sono il kernel e la shell, con un esempio di ciascuno in Windows. Poi spiega perché, se va in crash un'app, si chiude solo lei, mentre un errore in un driver può fermare tutto il computer.",
+        spunto: "Pensa a chi comanda l'hardware e a da dove dai i comandi (cmd, PowerShell, Esplora risorse). Per il crash: in quale modalità gira un'app e in quale un driver?",
         guida: ["Kernel: il nucleo, sempre in memoria, l'unico che comanda l'hardware; in Windows ntoskrnl.exe o semplicemente «il kernel di Windows» (1 punto).", "Shell: l'interfaccia per dare ordini, grafica (Esplora risorse) o testuale (cmd, PowerShell) (1 punto).", "L'app gira in user mode: se sbaglia, la CPU genera un'eccezione e il kernel chiude solo quel processo (1 punto).", "Il driver gira in kernel mode: nessuno sopra lo può fermare, il sistema si blocca (schermata di errore, kernel panic; esempio CrowdStrike facoltativo) (1 punto)."] },
       { q: "Spiega i quattro strati del box model, dall'interno verso l'esterno, e la differenza tra box-sizing: content-box e border-box, con un esempio di calcolo.",
+        spunto: "Dall'interno: contenuto, poi lo spazio interno, poi la cornice, poi lo spazio esterno. Per il calcolo prova width 300, padding 20, bordo 5 con le due regole.",
         guida: ["Gli strati in ordine: contenuto, padding, bordo, margine (1 punto).", "Che cosa è ciascuno: padding spazio interno, bordo la cornice, margine spazio esterno trasparente (1 punto).", "content-box: width misura solo il contenuto, padding e bordo si aggiungono; border-box: width comprende padding e bordo (1 punto).", "Un esempio numerico corretto, per esempio width 300, padding 20, bordo 5: 350 con content-box, 300 con border-box (1 punto)."] }
     ]
   }
@@ -87,7 +92,7 @@ var VERIFICA = {
 
 var SIMULAZIONE = {
   A: {
-    conversioni: { d2b: [9, 37, 150], b2d: ["1110", "100110", "10110011"] },
+    conversioni: [conv("9", 10, 2), conv("37", 10, 2), conv("150", 10, 2), conv("1110", 2, 10), conv("100110", 2, 10), conv("10110011", 2, 10)],
     so: [
       so("Il sistema operativo si può vedere in due modi. Quali?", ["Come macchina estesa e come gestore di risorse", "Come linguaggio di programmazione e come compilatore", "Come hardware e come firmware", "Come browser e come server"], 0),
       so("Quale parte del sistema operativo decide quale processo usa la CPU?", ["Il file system", "Lo scheduler", "Il driver della stampante", "La shell"], 1),
@@ -111,13 +116,15 @@ var SIMULAZIONE = {
     processi: { tabella: [[0, 5], [2, 4], [3, 1], [5, 3]], gantt: ["fcfs", "srtf"], celle: 16 },
     aperte: [
       { q: "Descrivi i cinque stati di un processo. Che cosa fa passare un processo da Esecuzione a Pronto? E da Esecuzione ad Attesa?",
+        spunto: "Gli stati cominciano con N, P, E, A, T. Per i due passaggi pensa al quanto di tempo che scade e a un processo che aspetta dati dal disco.",
         guida: ["I cinque stati: Nuovo, Pronto, Esecuzione, Attesa, Terminato (1 punto).", "Che cosa vuol dire ciascuno, per esempio Pronto = ha tutto tranne la CPU (1 punto).", "Esecuzione → Pronto: scade il quanto, lo scheduler toglie la CPU (1 punto).", "Esecuzione → Attesa: il processo chiede I/O o aspetta un evento (un tasto, il disco) (1 punto)."] },
       { q: "Che differenza c'è tra head e body in una pagina HTML? Scrivi lo scheletro minimo di una pagina, con doctype, charset e title.",
+        spunto: "Una delle due parti parla al browser e non si vede, l'altra è quello che vede il visitatore. Lo scheletro parte da <!DOCTYPE html> e ha meta charset e title dentro la head.",
         guida: ["head: informazioni sulla pagina per il browser, non si vedono nella pagina (1 punto).", "body: tutto ciò che il visitatore vede (1 punto).", "Scheletro con <!DOCTYPE html>, html lang, head, body nell'ordine giusto (1 punto).", "meta charset=\"utf-8\" e title dentro la head (1 punto)."] }
     ]
   },
   B: {
-    conversioni: { d2b: [14, 41, 210], b2d: ["1001", "110011", "11100101"] },
+    conversioni: [conv("14", 10, 2), conv("41", 10, 2), conv("210", 10, 2), conv("1001", 2, 10), conv("110011", 2, 10), conv("11100101", 2, 10)],
     so: [
       so("Perché un file si chiama «astrazione»?", ["Perché è scritto in un linguaggio astratto", "Perché il programma vede una sequenza di byte con un nome, mentre il disco ha blocchi numerati", "Perché non occupa spazio", "Perché si può aprire solo dalla shell"], 1),
       so("Un utente amministratore apre la calcolatrice. In quale modalità gira la calcolatrice?", ["Kernel mode, perché l'utente è amministratore", "Ring 0", "User mode, come tutte le applicazioni", "Dipende dal disco"], 2),
@@ -141,8 +148,10 @@ var SIMULAZIONE = {
     processi: { tabella: [[0, 3], [1, 5], [3, 2], [4, 4]], gantt: ["sjf", "rr"], celle: 16 },
     aperte: [
       { q: "Confronta il kernel monolitico e il microkernel: che cosa gira dentro il kernel, che cosa succede se un driver sbaglia, un sistema vero per ciascuno.",
+        spunto: "Chiediti dove stanno i driver e il file system nei due casi, e che cosa si ferma se un driver sbaglia. Esempi: Linux da una parte, QNX o Minix 3 dall'altra.",
         guida: ["Monolitico: scheduler, memoria, file system, driver e rete tutti dentro il kernel (1 punto).", "Microkernel: nel kernel solo il minimo (scheduler, memoria, messaggi); file system e driver sono processi fuori (1 punto).", "Driver che sbaglia: nel monolitico può cadere tutto; nel microkernel si riavvia solo il driver; il monolitico è più veloce (1 punto).", "Esempi: Linux (anche Android) monolitico; QNX o Minix 3 microkernel (1 punto)."] },
       { q: "Perché il contenuto (HTML) e l'aspetto (CSS) si tengono separati? Che vantaggio dà un foglio di stile esterno collegato da tutte le pagine del sito?",
+        spunto: "Una parte dice che cosa è ogni pezzo, l'altra come appare. Pensa a cambiare il colore dei titoli in 30 pagine: con un solo file .css collegato da tutte, quanti file tocchi?",
         guida: ["HTML dice che cosa è ogni pezzo, CSS come appare (1 punto).", "Separati, si cambia l'aspetto senza toccare il contenuto (stampa, telefono, tema scuro) (1 punto).", "Un solo file .css collegato con <link> nella head da tutte le pagine (1 punto).", "Si cambia una riga e cambiano tutte le pagine; il file si scarica una volta e resta in cache (1 punto)."] }
     ]
   }
