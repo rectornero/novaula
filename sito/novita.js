@@ -10,6 +10,7 @@
   var NOVITA = [
     { v: "3.19.0", data: "15 dicembre 2026", punti: [
         "La rotta di oggi: modelli pronti per l'ora e per le due ore (con lezione frontale, racconto di bordo, turno, Punto nave, senza computer), da cambiare come vuole la classe e da avviare sulla LIM, una tappa alla volta con il suo timer.",
+        "Il kit di carta: per le ore senza computer si stampano le pagine del diario, le carte dei semi (domande e progetti per partire, diverse per ogni classe), le carte del cerchio di idee e la scaletta del turno.",
         "Punto nave: un foglio da incollare sul quaderno per dire dove sei arrivato, la prova che porti e il voto che proponi. Poi un colloquio di due minuti al banco: il voto lo decide il prof e lo scrive sul registro.",
         "Nella scheda Orizzonte arrivano gli Attrezzi di bordo. C'è anche il Turno di insegnamento: vuoi spiegare alla classe una cosa che hai scoperto? Preparalo in quattro passi (il gancio, l'idea, provate voi, la domanda che resta), scegli quanto dura e avvialo sulla LIM, un passo alla volta con il suo timer.",
         "La scaletta del turno si può stampare per il quaderno. I turni restano solo sul tuo dispositivo: niente nomi, niente voti, nulla va online."

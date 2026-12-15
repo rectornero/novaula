@@ -14,6 +14,10 @@ MINOR for new features, PATCH for fixes. Each entry names any SQL in `aggiorname
   minutes, reorder, add steps, say who leads (no names). It runs on the LIM step by step with timers. The Cerchio di
   idee step draws random groups by register number right on screen. A printable plan goes on the board for paper
   hours.
+- «Il kit di carta» (`#/c/<class>/orizzonte/kit`), for hours without computers. It prints diary pages (four
+  entries per A4 with the six diary icons and the next step), 12 «semi» seed cards picked per class (1st year
+  Informatica, 3E TPSI, 5F GPOI, 5G TPSI), 12 idea-circle prompt cards, a blank teaching-turn sheet, and the Punto
+  nave sheets.
 - «Punto nave» (in-itinere marks without judging, Nero 2026-12-15, Licensing pre-check
   `management/licensing/notes/2026-12-15-punto-nave-pre-check.md`): a LIM step and a printable notebook sheet
   (two per A4, no name field). Students write where they are, the proof they bring, the mark they propose and why

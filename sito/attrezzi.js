@@ -97,6 +97,7 @@
   function pagina(c, box, sub, aiuti) {
     x = aiuti;
     if (/^rotta/.test(sub || "")) return rottaPagina(c, box, sub);
+    if (/^kit/.test(sub || "")) return kitPagina(c, box);
     var id = (sub || "").split("~")[1];
     if (id) { var t = uno(id); if (t && t.cid === c.id) return editor(c, box, t); }
     return elenco(c, box);
@@ -570,6 +571,94 @@
       h("footer", null, "«Più basso il voto, più grande il tuo mondo.»")));
   }
 
+
+  /* =====================================================================
+     KIT DI CARTA: tutto da stampare per le ore senza computer (e per chi preferisce la carta)
+     ===================================================================== */
+  var CARTE_CERCHIO = [
+    ["🫳", "Rubami un'idea", "Prendi in prestito un'idea dal progetto di un compagno e di' come la useresti nel tuo."],
+    ["🙃", "E se fosse il contrario?", "Capovolgi la domanda del compagno. Cosa si scopre?"],
+    ["🐾", "Il passo più piccolo", "Proponi il passo più piccolo che si può fare già domani."],
+    ["🎁", "Una fonte in regalo", "Regala un link, un libro, un video, una persona da cui imparare."],
+    ["🧒", "Spiegamelo semplice", "Racconta il tuo progetto come a un bambino di otto anni."],
+    ["🔨", "Cosa si può rompere?", "Dove potrebbe non funzionare? Come lo metti alla prova?"],
+    ["✏️", "Disegnalo", "In trenta secondi disegna l'idea del compagno. Ha capito giusto?"],
+    ["❓", "La domanda curiosa", "Fai la domanda che nessuno ha ancora fatto."],
+    ["🔗", "Incroci", "Trovate un punto in cui due progetti del cerchio si toccano."],
+    ["👥", "Chi lo userebbe?", "A chi servirebbe davvero? Come lo sai?"],
+    ["🧱", "Il muro", "Dove ti sei bloccato? Il cerchio propone tre strade diverse."],
+    ["✅", "La prova", "Come potresti mostrarlo alla classe? Una demo, un oggetto, un turno?"]
+  ];
+  var SEMI = {
+    primo: ["Come fa un computer a contare solo con 0 e 1?", "Cosa succede davvero quando premi un tasto?", "Come si nasconde un messaggio segreto dentro un'immagine?", "Quanto «pesa» una foto? E un film? Perché così tanto?",
+      "Come fa Internet a portare un messaggio dall'altra parte del mondo in un secondo?", "Costruisci con Calc il bilancio di una gita di classe.", "Disegna il diagramma di flusso del tuo videogioco preferito.", "Come si inventa una password che nessuno indovina ma che tu ricordi?",
+      "Programma un gioco di indovinelli con Flowgorithm o Scratch.", "Come funziona un QR code? Prova a leggerne uno a mano.", "Cosa c'è dentro un PC? Smontane uno, con la guida, e racconta.", "Come ragiona un'app che riconosce le canzoni?"],
+    tpsi3: ["Come fa il sistema operativo a far girare tante app insieme?", "Cosa succede tra il clic su un link e la pagina che appare?", "Costruisci una pagina web che racconta una tua passione.", "Inventa il tuo cifrario segreto, poi prova a romperlo.",
+      "Perché i programmatori amano l'esadecimale?", "Pianifica con un Gantt un evento vero: una gita, un torneo, una festa.", "Cosa può vedere chi sta sulla tua stessa rete Wi-Fi?", "Scrivi un programma che risolve un problema vero di casa tua.",
+      "Dove finisce un file quando lo cancelli?", "Con Arduino (anche su Tinkercad) accendi un LED con un sensore.", "Caccia al bug: perché un programma si blocca?", "Accendi un piccolo server web sul tuo PC e guarda cosa riceve."],
+    gpoi: ["Scrivi il Project Charter di un progetto vero: un concerto, un'app, una festa.", "Scomponi con una WBS un progetto che ti piace, fino ai pacchetti di lavoro.", "Quanto costa davvero un'app? Prepara un preventivo credibile.", "Qual è il percorso critico per organizzare la cena di fine anno?",
+      "Fate uno sprint Agile di una settimana su un vostro progetto.", "Disegna il Business Model Canvas di un'idea tua.", "Intervista chi gestisce progetti al lavoro (con domande preparate prima).", "Cosa può andare storto nel tuo progetto? Costruisci il registro dei rischi.",
+      "Studia un progetto famoso che è fallito: perché è andata così?", "Sicurezza sul lavoro in un'azienda informatica: cosa serve davvero?", "Quanto costa un'ora di lavoro di uno sviluppatore? Fai i conti.", "Prepara il pitch di due minuti del tuo progetto."],
+    tpsi5: ["Crea la tua prima app Android con Kotlin.", "Come si attacca una password, e come la si difende? (solo su sistemi tuoi)", "Costruisci un'API REST e un piccolo client che la usa.", "Una chat con i socket: due PC che si parlano.",
+      "Cosa succede in una connessione HTTPS? Osservala con Wireshark sulla tua rete.", "Disegna il flusso di un accesso con token.", "Impacchetta un tuo programma con Docker e fallo girare ovunque.", "SQL injection e XSS: come nascono e come si chiudono, su un sito di prova tuo.",
+      "Progetta un servizio distribuito: cosa succede se un server cade?", "Costruisci un bot che ti aiuta a studiare.", "Come si dimostra chi ha scritto un messaggio? La firma digitale.", "Il tuo portfolio web, da mostrare dopo il diploma."]
+  };
+  function semiDi(c) {
+    var p = x.classParts(c), code = String(p[0]).toLowerCase(), sub = String(p[1] || "").toLowerCase();
+    if (/gpoi/.test(sub)) return SEMI.gpoi;
+    if (/^5/.test(code)) return SEMI.tpsi5;
+    if (/^[34]/.test(code)) return SEMI.tpsi3;
+    return SEMI.primo;
+  }
+  var STAMPABILI = [
+    { id: "diario", ico: "📓", nome: "Pagine di diario", riga: "Quattro voci per pagina, con le sei icone del diario e il prossimo passo.", fai: function (c) { stampaDiario(c); } },
+    { id: "semi", ico: "🌱", nome: "Carte dei semi", riga: "Dodici domande e progetti per partire, scelti per questa classe. Da ritagliare e pescare.", fai: function (c) { stampaCarte(c, "Semi di orizzonte", semiDi(c).map(function (t, i) { return ["🌱", "Seme " + (i + 1), t]; })); } },
+    { id: "cerchio", ico: "💡", nome: "Carte del cerchio di idee", riga: "Dodici carte per far girare le idee nei cerchi: una a testa, a caso.", fai: function (c) { stampaCarte(c, "Carte del cerchio di idee", CARTE_CERCHIO); } },
+    { id: "turno", ico: "🎤", nome: "Scaletta del turno in bianco", riga: "I quattro passi del turno di insegnamento, da compilare a mano.", fai: function (c) { stampa(c, nuovo(c.id)); } },
+    { id: "punto", ico: "📍", nome: "Fogli «Punto nave»", riga: "Per i voti in itinere: due fogli per pagina, senza nome.", fai: function (c) { stampaPunto(c); } }
+  ];
+
+  function kitPagina(c, box) {
+    var h = x.h;
+    box.appendChild(h("a", { class: "back oz-back", href: "#/c/" + c.id + "/orizzonte", text: "← Orizzonte" }));
+    box.appendChild(h("section", { class: "oz-hero at-hero" },
+      h("p", { class: "oz-eyebrow", text: "Attrezzi di bordo · " + x.classParts(c)[0] }),
+      h("h2", { class: "oz-motto", text: "Il kit di carta." }),
+      h("p", { class: "oz-lede", text: "Niente computer oggi? Il viaggio continua sul quaderno. Stampa quello che serve: diario, carte dei semi e del cerchio, scaletta del turno, Punto nave. Su Novaula si copia dopo, solo se vuoi." })));
+    box.appendChild(h("div", { class: "at-kit" }, STAMPABILI.map(function (k) {
+      return h("article", { class: "card at-kit-item" },
+        h("span", { class: "at-pass-ico", "aria-hidden": "true", text: k.ico }),
+        h("div", null, h("h3", { text: k.nome }), h("p", { class: "small", text: k.riga })),
+        h("button", { type: "button", class: "btn", onclick: function () { k.fai(c); } }, h("span", { "aria-hidden": "true", text: "🖨️ " }), "Stampa"));
+    })));
+    box.appendChild(h("p", { class: "muted small at-note", text: "Per la rotta dell'ora senza computer: «La rotta di oggi» → «Senza computer» → Stampa per la lavagna." }));
+  }
+
+  function stampaDiario(c) {
+    var h = x.h;
+    function linee(k) { var a = []; for (var i = 0; i < k; i++) a.push(h("span", { class: "oz-line" })); return h("div", { class: "oz-lines" }, a); }
+    function voce() {
+      return h("section", { class: "at-dv" },
+        h("p", { class: "at-dv-top" }, h("b", { text: "Data: ____ / ____" }),
+          ["🧪 Ho provato", "🔎 Ho scoperto", "🛠️ Ho costruito", "❓ Mi chiedo", "🍂 Ho lasciato perdere", "🧱 Mi sono bloccato"].map(function (t) { return h("span", { text: "☐ " + t }); })),
+        linee(5),
+        h("p", { class: "at-dv-next", text: "Prossimo passo: ____________________________________________" }));
+    }
+    stampaFoglio(h("div", { class: "at-sheet at-sheet-diario", "aria-hidden": "true" },
+      h("header", null, h("p", { class: "oz-sheet-k", text: "Novaula · " + x.classParts(c)[0] + " · Diario di progetto" }),
+        h("p", { class: "at-dv-oriz", text: "Il mio orizzonte: ______________________________________________" })),
+      voce(), voce(), voce(), voce(),
+      h("footer", null, "Senza nome: il diario è tuo. Se vuoi, copialo su Novaula con la chiave del tuo diario.")));
+  }
+  function stampaCarte(c, titolo, carte) {
+    var h = x.h;
+    stampaFoglio(h("div", { class: "at-sheet at-sheet-carte", "aria-hidden": "true" },
+      h("p", { class: "oz-sheet-k", text: "Novaula · " + x.classParts(c)[0] + " · " + titolo + " · da ritagliare" }),
+      h("div", { class: "at-cards" }, carte.map(function (k) {
+        return h("div", { class: "at-pc" }, h("span", { class: "at-pc-i", text: k[0] }), h("b", { text: k[1] }), h("p", { text: k[2] }));
+      }))));
+  }
+
   /* ---------- Scaletta da stampare ---------- */
   function stampa(c, t) {
     var h = x.h, ora = 0;
@@ -603,6 +692,7 @@
      orizzonti.js chiama pagina(c, box, sub, aiuti) quando gestisce(sub) è vero. */
   var ELENCO = [
     { id: "rotta", ico: "🧭", title: "La rotta di oggi", line: "Come va l'ora: modelli pronti (un'ora, due ore, lezione frontale, turno, senza computer) da avviare sulla LIM." },
+    { id: "kit", ico: "🖨️", title: "Il kit di carta", line: "Tutto da stampare per le ore senza computer: diario, carte dei semi e del cerchio, scaletta del turno, Punto nave." },
     { id: "turno", ico: "🎤", title: "Turno di insegnamento", line: "Prepara in quattro passi la tua spiegazione alla classe e portala sulla LIM, con il timer di ogni passo." }
   ];
   function list(c) {
