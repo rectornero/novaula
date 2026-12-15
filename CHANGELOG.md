@@ -31,7 +31,7 @@ MINOR for new features, PATCH for fixes. Each entry names any SQL in `aggiorname
   Postgres 16): tables orizzonti_classi, orizzonti_diari, orizzonti_voci, biblioteca_pagine, biblioteca_versioni and
   their RPCs, per-class rate limit. Until it runs, diaries and pages stay on the device with examples, an
   «Anteprima» notice and the class word «orizzonte»; the page switches to the database by itself once the tables
-  exist. Service worker cache `classe-v61`.
+  exist. Service worker cache `classe-v62`.
 
 ## 3.15.1 (14 Dec 2026): base 8 and 16 in the 3E online conversions
 - Nero chose on 14 Dec to add octal and hex now that the workspace handles any base. Each version (real test and

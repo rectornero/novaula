@@ -372,9 +372,11 @@
         h("span", { class: "code", text: p[0] }),
         h("span", { class: "subject", text: p[1] }),
         c.id === last && h("span", { class: "tag", text: "Ultima aperta" }),
+        OZ && OZ.on(c.id) && h("span", { class: "tag oz-class-tag", text: "🧭 Orizzonti" }),
         h("span", { class: "go", "aria-hidden": "true", text: "→" })
       );
     }));
+    if (OZ && OZ.banner) app.appendChild(OZ.banner({ h: h, classes: classes, classParts: classParts, classColor: classColor }));
     app.appendChild(grid);
     if (window.NovaulaAvvisi && api.client) window.NovaulaAvvisi.badges(grid, avCtx());
     app.appendChild(h("p", { class: "tip", text: "Consiglio: aggiungi Novaula alla schermata Home del telefono per aprirla come un'app." }));

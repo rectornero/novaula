@@ -662,7 +662,21 @@
   }
 
   /* ---------- Interfaccia per app.js ---------- */
+  // Riquadro in home: il nuovo metodo si vede subito, con un tasto per ogni classe che lo usa
+  function banner(a) {
+    var h = a.h, cls = a.classes.filter(function (c) { return on(c.id); });
+    if (!cls.length) return null;
+    return h("section", { class: "oz-banner", style: "--cc:" + a.classColor(cls[0]) },
+      h("p", { class: "oz-eyebrow", text: "Novità · il gioco dell'imparare" }),
+      h("h2", { class: "oz-motto", text: "Più basso il voto, più grande il tuo mondo." }),
+      h("p", { class: "oz-lede", text: "Niente lezioni dalla cattedra: ognuno sceglie il proprio orizzonte, tiene il diario del suo progetto e scrive la Biblioteca della classe." }),
+      h("div", { class: "row oz-banner-go" }, cls.map(function (c) {
+        return h("a", { class: "btn oz-banner-btn", href: "#/c/" + c.id + "/orizzonte" }, "🧭 " + a.classParts(c)[0] + " · entra →");
+      })));
+  }
+
   window.NovaulaOrizzonti = {
+    banner: banner,
     on: on,
     tabs: [["orizzonte", "Orizzonte"], ["diari", "Diari"], ["biblioteca", "Biblioteca"], ["aiuto", "Aiuto"], ["chat", "Chat"]],
     // le schede di sempre restano raggiungibili dalla Biblioteca
