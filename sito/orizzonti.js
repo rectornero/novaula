@@ -382,7 +382,10 @@
       return href ? h("a", { class: "oz-moment oz-act", href: href }, inner) : h("button", { type: "button", class: "oz-moment oz-act", onclick: onclick }, inner);
     }
     box.appendChild(h("h2", { class: "oz-h", text: "Da fare oggi" }));
+    var rotta = null;
+    try { rotta = A && A.list ? (A.list(c) || []).filter(function (t) { return t.id === "rotta"; })[0] : null; } catch (e) { rotta = null; }
     box.appendChild(h("section", { class: "oz-moments oz-acts", "aria-label": "Da fare oggi" },
+      rotta ? tile(rotta.ico || "🧭", rotta.title || "Rotta di oggi", rotta.line || "Il programma di quest'ora, passo per passo sulla LIM.", rotta.href || url("orizzonte/rotta")) : null,
       tile("🔎", "Esplora", "Cerca tra lezioni, libro, materiali e pagine della classe.", url("biblioteca")),
       tile("✍️", "Scrivi una pagina", "Hai capito qualcosa? Mettilo nella Biblioteca per tutti.", url("biblioteca/nuova")),
       tile("👀", "Sbircia i diari", "Guarda dove stanno andando gli altri: idee, fonti, blocchi.", url("diari")),
