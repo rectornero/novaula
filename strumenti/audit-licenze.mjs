@@ -19,6 +19,8 @@ const RULES = [
   { id: "supabase-js", re: /^vendor\/supabase\.js$/, what: "supabase-js, MIT", needs: ["vendor/supabase.LICENSE.md"] },
   { id: "qrcode", re: /^vendor\/qrcode\.js$/, what: "qrcode-generator, MIT (notice in file header)", header: /Licensed under the MIT license/ },
   { id: "icons", re: /^icons\/.+\.(png|svg)$/, what: "app icons made by Claude", c2pa: true },
+  { id: "orizzonti-art", re: /^img\/orizzonti\/([\w-]+\.webp|CREDITI\.md)$/, what: "Orizzonti sky art, generated with Gemini (Nano Banana) from Claude's own text prompts, no third-party input (register C10)", needs: ["img/orizzonti/CREDITI.md"], credited: "img/orizzonti/CREDITI.md" },
+  { id: "orizzonti-decks", re: /^contenuti\/orizzonti\/[\w-]+-primo-giorno\.(html|pdf)$/, what: "Orizzonti day-one decks written by Claude: own text, C10 sky art, repo OFL fonts, facts only (register C11, Licensing audit 2026-12-15-orizzonti-primo-giorno)" },
   { id: "decks", re: /^contenuti\/(lezioni|percorso)\/[\w-]+\.(html|pdf|xlsx|css|js)$/, what: "lesson decks (classic and Nuovo percorso) and starter files written by Claude" },
   { id: "commons", re: /^contenuti\/percorso\/img\/([\w-]+\.(jpe?g|png)|CREDITI\.md)$/, what: "small reference images from Wikimedia Commons (free licenses, credited)", needs: ["contenuti/percorso/img/CREDITI.md"], credited: "contenuti/percorso/img/CREDITI.md" },
   { id: "sheets", re: /^contenuti\/(compiti|verifiche)\/[\w-]+\.pdf$/, what: "homework and tests written by Claude" },

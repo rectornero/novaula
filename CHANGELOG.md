@@ -5,6 +5,45 @@ Every change to the app gets a new version here, newest first, and the same numb
 Versions follow MAJOR.MINOR.PATCH: MAJOR when the way students or the teacher use the app changes,
 MINOR for new features, PATCH for fixes. Each entry names any SQL in `aggiornamenti/` it needs.
 
+## 3.17.0 (15 Dec 2026): the Orizzonti method in every class, and a new look
+- New look (redesign thread, PR #80, merged here): the home is now a full-screen sky over the sea (dawn by day,
+  starry night in dark mode, art made with Gemini Nano Banana), and the classes are boarding passes on a dark sea.
+  Class pages open under a wide sky header, and their sections sit in a sea-blue deck bar that becomes a bottom dock
+  on phones. New palette: sea ink, dawn sky, sun gold, coral. The teacher area is unchanged.
+- Nero's January 2027 shift to student-led learning (plan: https://claude.ai/artifact/7gvVgerqeaPLmsYd5tXQ3z).
+  Started as a 1D/1E sample; Nero asked at 08:50 UTC to "restructure it completely" (Area docente unchanged), so every
+  class now gets the new tabs (`CLASSI = null` in orizzonti.js; a list brings back a sample). 3E, 5F and 5G also show
+  the credito scolastico table (d.lgs. 62/2017 allegato A, top of band only with condotta ≥ 9, L. 150/2024) on the
+  Orizzonte tab and the printable page. Home shows an Orizzonti banner and a tag on each class card. The tabs: **Orizzonte** (the game in simple words, the horizon motto, marks as a goal each
+  student chooses and proves, what to do when stuck, and the printable A4 page «Il mio orizzonte», filled by hand,
+  nothing saved), **Diari** (open, unsigned project logs: tried / found / built / wondering / dropped / stuck; only
+  the holder of the diary's random word key can write), **Biblioteca** (search plus shelves for the existing
+  lessons, class book, materials and tests, all untouched, and pages written by the class: unsigned, anyone can
+  improve them, every version kept, the teacher can hide one), then Aiuto and Chat. Old routes still work and sit
+  under Biblioteca. New files `sito/orizzonti.js`, `sito/orizzonti.css`.
+- LIM tools (`lim.js`): new «Cerchi di idee» tab draws random groups by register number (never names), group
+  size 2 to 8, skips absent numbers, links to the timer; nothing saved. Also opens from the Orizzonte tab.
+- No marks, goals or names are stored. Text boxes refuse emails and phone numbers and remind not to write names.
+- Licensing conditions (audit `management/licensing/audits/2026-12-15-pr79-orizzonti.md`), built with the
+  recommended class-only option while Nero decides C1 on the desk: diaries and class pages are read only with a
+  «parola della classe» the teacher sets on the Orizzonte tab (no table SELECT for anon, reads through RPCs);
+  «⚑ Segnala» on diaries, entries, pages and single versions hides them until the teacher looks; the teacher can hide
+  any single page version; hidden items are deleted after 30 days and everything from before 1 September of the
+  current school year is no longer read and is deleted inside writes (no cron), plus `orizzonti_fine_anno()` to run
+  by 31 August; C4 wording and the CC BY-SA 4.0 line on every writing screen; keys and class word as salted bcrypt.
+  privacy.html v6 has a section on text written by the class. Re-check fixes: a page is shown only through a
+  visible version (never the page row's own text), class word at least 8 characters, «Esci da questo dispositivo»
+  clears the class word and diary keys on shared PCs.
+- `aggiornamenti/2026-12-15-orizzonti.sql` (NOT run yet, after Licensing + a DB backup; tested twice on a local
+  Postgres 16): tables orizzonti_classi, orizzonti_diari, orizzonti_voci, biblioteca_pagine, biblioteca_versioni and
+  their RPCs, per-class rate limit. Until it runs, diaries and pages stay on the device with examples, an
+  «Anteprima» notice and the class word «orizzonte»; the page switches to the database by itself once the tables
+  exist. Service worker cache `classe-v63`. Released together with 3.16.0 (5F online test) in one Cloudflare release.
+- Day-one decks, one per class (HTML player + PDF, in `contenuti/orizzonti/`): 1D/1E «il primo giorno», 3E
+  «esploratori» (IT exploration), 5F «al comando», 5G «costruttori» (building apps and games by oneself). The 6 is
+  framed as a brave choice («Il 6 è un eroe che vuole viaggiare»), on Nero's word of 15 Dec. Materials rows:
+  `aggiornamenti/2026-12-15-orizzonti-primo-giorno.sql` (inserts only).
+
 ## 3.16.0 (15 Dec 2026): a 5F online test built on a Project Charter: WBS, PERT, CPM and Gantt
 - Nero asked on 15 Dec for an online test per class in the 3E format (interactive parts, paid hints, recap sheet,
   two versions), 5F first: "with deliverables, starting from the Project Charter and activities… Gantt, PERT, CPM,
