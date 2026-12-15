@@ -18,7 +18,7 @@ content credentials). The only third-party images are the credited Commons photo
 | inside `sito/giochi/netmasters-1/index.pck` | Oxanium, Nunito, JetBrains Mono | OFL 1.1 | `sito/giochi/netmasters-1/OFL.txt` |
 | inside `sito/giochi/netmasters-1/index.pck` | DejaVu Sans Mono (unmodified, symbol fallback) | Bitstream Vera license / public domain | `sito/giochi/netmasters-1/dejavu.LICENSE.md` |
 | `sito/contenuti/percorso/img/*.jpg`, `*.png` | 7 small reference photos and a logo from Wikimedia Commons, used in the Nuovo percorso decks | public domain, CC0, CC BY 2.0, CC BY-SA 3.0 (per file) | `sito/contenuti/percorso/img/CREDITI.md` + caption on the slide |
-| `sito/img/orizzonti/*.webp` | Orizzonti sky backgrounds (dawn, night), AI-generated with Google Gemini (Nano Banana) from Claude's own text prompts, no third-party images as input | own work (generated output, Google terms); register C10 | `sito/img/orizzonti/CREDITI.md` |
+| `sito/img/orizzonti/*.webp` | Orizzonti sky backgrounds (dawn, night), AI-generated with Google Gemini (Nano Banana) from Claude's own text prompts, no third-party images as input | AI-generated, no third-party input; Google claims no ownership of the output; no copyright or licence claimed (register C10) | `sito/img/orizzonti/CREDITI.md` |
 
 "QR Code" is a registered trademark of DENSO WAVE INCORPORATED.
 
