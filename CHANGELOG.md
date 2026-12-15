@@ -5,7 +5,7 @@ Every change to the app gets a new version here, newest first, and the same numb
 Versions follow MAJOR.MINOR.PATCH: MAJOR when the way students or the teacher use the app changes,
 MINOR for new features, PATCH for fixes. Each entry names any SQL in `aggiornamenti/` it needs.
 
-## 3.16.0 (15 Dec 2026): the Orizzonti method in every class, and a new look
+## 3.17.0 (15 Dec 2026): the Orizzonti method in every class, and a new look
 - New look (redesign thread, PR #80, merged here): the home is now a full-screen sky over the sea (dawn by day,
   starry night in dark mode, art made with Gemini Nano Banana), and the classes are boarding passes on a dark sea.
   Class pages open under a wide sky header, and their sections sit in a sea-blue deck bar that becomes a bottom dock
@@ -38,7 +38,28 @@ MINOR for new features, PATCH for fixes. Each entry names any SQL in `aggiorname
   Postgres 16): tables orizzonti_classi, orizzonti_diari, orizzonti_voci, biblioteca_pagine, biblioteca_versioni and
   their RPCs, per-class rate limit. Until it runs, diaries and pages stay on the device with examples, an
   «Anteprima» notice and the class word «orizzonte»; the page switches to the database by itself once the tables
-  exist. Service worker cache `classe-v62`.
+  exist. Service worker cache `classe-v63`. Released together with 3.16.0 (5F online test) in one Cloudflare release.
+
+## 3.16.0 (15 Dec 2026): a 5F online test built on a Project Charter: WBS, PERT, CPM and Gantt
+- Nero asked on 15 Dec for an online test per class in the 3E format (interactive parts, paid hints, recap sheet,
+  two versions), 5F first: "with deliverables, starting from the Project Charter and activities… Gantt, PERT, CPM,
+  WBS, to be built on that". The student gets a signed Charter and the activity table, then builds:
+  - the WBS: drag each activity under the deliverable (work package) it produces; codes 1.1, 1.2… appear by themselves;
+  - PERT: the expected duration of the one uncertain activity, then the activity-on-node network, drawn by tapping two
+    nodes for each arrow (nodes can be dragged into place);
+  - CPM: ES, EF, LS, LF and slack per activity, project length and critical path;
+  - the Gantt: one bar per activity, drawn and dragged on a day grid.
+  Plus two open questions (a delay against the slack, and one on why or how). 40 points, mark = points ÷ 4.
+- Scoring is automatic for everything but the open questions, with carried-forward errors: a wrong but whole expected
+  duration is also tried in the CPM and Gantt, and the higher score counts. Network: arrows right minus arrows wrong.
+- Same engine as the 3E test: `verifica.js` hands project tests (`tipo: "progetto"`) to the new `progetto.js`
+  (calculations, scoring, hints) and `progetto-ui.js` (student parts and the teacher's detail in Area docente →
+  Verifiche online). Hints keep the same price rule and the same `verifica_aiuto` function; no new SQL.
+- Live: the simulazione (`contenuti/verifiche/online/5f-simulazione.html`, two cases), its recap sheet
+  `5f-ripasso.pdf`, and the real test at its secret link (two other cases, no solutions in the page; Nero, 15 Dec:
+  "Now! With the new release"). Its key goes in the database with `aggiornamenti/2026-12-15-verifica-5f-chiave.sql`
+  (teacher-only, read by `verifica_aiuto` for hints); hand-ins stay closed until Nero opens them in Area docente.
+  Service worker cache `classe-v61`.
 
 ## 3.15.1 (14 Dec 2026): base 8 and 16 in the 3E online conversions
 - Nero chose on 14 Dec to add octal and hex now that the workspace handles any base. Each version (real test and

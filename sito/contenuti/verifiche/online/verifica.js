@@ -106,6 +106,9 @@
     var wrap = h("div", { class: corr ? "locked" : "" });
     app.appendChild(wrap);
 
+    // Verifiche di progetto (5F: Charter → WBS, PERT, CPM, Gantt): le parti sono in progetto-ui.js
+    if (d.tipo === "progetto") { window.NovaulaProgettoUI.studente(ctx(wrap)); app.appendChild(fine()); return; }
+
     /* 1. Conversioni */
     r.conv = Array.isArray(r.conv) ? r.conv : [];
     r.lav = r.lav || {};
@@ -209,6 +212,10 @@
     app.appendChild(fine());
   }
 
+  function ctx(wrap) {
+    return { wrap: wrap, d: V.varianti[stato.variante], r: stato.risposte, V: V, stato: stato, corr: corr, h: h, add: add, section: section,
+      hintBtn: hintBtn, hintBox: hintBox, hintText: hintText, save: save, punti: punti, fmt: fmt };
+  }
   function section(parent, title, pt, intro) {
     var c = h("section", { class: "card" }, h("h2", null, title, h("span", { class: "pt", text: pt + " punti" })), intro ? h("p", { class: "muted", text: intro }) : null);
     parent.appendChild(c);
@@ -265,12 +272,12 @@
     var t = hintText(id);
     return t ? h("p", { class: "hint-box", "data-hint": id }, h("b", { text: "💡 Aiuto (−" + punti(C.costo(V.varianti[stato.variante], V.punti, id)) + "): " }), t) : null;
   }
-  function hintBtn(id) {
+  function hintBtn(id, corto) {
     if (stato.consegnata || hintText(id)) return null;
     if (corr) return null;
     var c = C.costo(V.varianti[stato.variante], V.punti, id);
     var wrap = h("span", { class: "hint" });
-    var b = h("button", { class: "btn small hint-btn", type: "button", text: "💡 Aiuto (−" + punti(c) + ")", onclick: function () {
+    var b = h("button", { class: "btn small hint-btn", type: "button", title: "Aiuto: costa " + punti(c), text: corto ? "💡 −" + fmt(c) : "💡 Aiuto (−" + punti(c) + ")", onclick: function () {
       wrap.textContent = "";
       var msg = h("span", { class: "err small", role: "alert" });
       add(wrap, [h("span", { class: "small", text: "Costa " + punti(c) + " di questa domanda. Sicuro? " }),
@@ -283,7 +290,7 @@
             save(); var y = window.scrollY; render(); window.scrollTo(0, y);
           } catch (err) { e.target.disabled = false; msg.textContent = (err && err.message) || "Aiuto non disponibile ora."; }
         } }),
-        h("button", { class: "btn small", type: "button", text: "No", onclick: function () { wrap.replaceWith(hintBtn(id)); } }), msg]);
+        h("button", { class: "btn small", type: "button", text: "No", onclick: function () { wrap.replaceWith(hintBtn(id, corto)); } }), msg]);
     } });
     wrap.appendChild(b);
     return wrap;
@@ -532,6 +539,7 @@
   }
 
   function correggi() {
+    if (V.varianti[stato.variante].tipo === "progetto") return window.NovaulaProgettoUI.correggi(ctx(null));
     var d = V.varianti[stato.variante], g = C.grade(d, V.punti, stato.risposte, Object.keys(stato.aiuti || {}));
     var out = { conv: g.conv, web: g.web, proc: [], righe: [] };
     d.soluzioni_gantt.forEach(function (s, gi) {

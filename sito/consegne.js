@@ -67,7 +67,7 @@
         .filter(function (c, i, all) { return all.indexOf(c) === i; });
       if (senza.length) c.appendChild(h("p", { class: "notice hand-in-note small", text: "Hanno chiesto aiuti ma non hanno consegnato: " + senza.join(", ") + ". Se un codice non è sul tuo foglietto, qualcuno ha provato a prendere aiuti gratis." }));
       if (subs.length) {
-        var maxChiuse = K.punti ? K.punti.conversioni + K.punti.so + K.punti.web + K.punti.processi : 32;
+        var maxChiuse = K.punti ? Object.keys(K.punti).reduce(function (a, k) { return k === "aperte" ? a : a + K.punti[k]; }, 0) : 32;
         var list = h("div", { class: "stack" });
         subs.forEach(function (s) {
           // aiuti: quelli segnati dal server per questo codice, più quelli che la pagina ha messo nella consegna
@@ -101,6 +101,8 @@
     function aiuto(id) { return usati.indexOf(id) >= 0 ? h("span", { class: "co-hint", text: " 💡 aiuto −" + fmt(C.costo(v, P, id)) }) : null; }
     if (usati.length) out.appendChild(h("p", { class: "muted small", text: "Aiuti usati: " + usati.length + ". Ogni aiuto costa metà dei punti della sua domanda, già tolti nei punti qui sotto (per le aperte, dal punteggio che scrivi tu)." }));
 
+    if (v.tipo === "progetto") window.NovaulaProgettoUI.docente(h, out, s, v, g, P, usati, mark, aiuto, sec);
+    else {
     sec("1. Conversioni", g.parti.conversioni, P.conversioni);
     out.appendChild(h("ul", null, v.conversioni.map(function (c, i) {
       var lav = (r.lav || {})["c" + i] || {}, passi = "";
@@ -141,6 +143,8 @@
       var m = r.proc && r.proc.media ? r.proc.media[gi] : "";
       out.appendChild(h("p", null, "Attesa media: «" + (m || "") + "»", mark(g.media[gi]), g.media[gi] ? null : h("span", { class: "muted", text: " (giusta: " + fmt(sg.media) + "; se è coerente con il suo Gantt vale 0,5)" })));
     });
+
+    }
 
     sec("5. Domande aperte", null);
     var aperte = [];
