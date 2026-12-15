@@ -39,6 +39,10 @@ MINOR for new features, PATCH for fixes. Each entry names any SQL in `aggiorname
   their RPCs, per-class rate limit. Until it runs, diaries and pages stay on the device with examples, an
   «Anteprima» notice and the class word «orizzonte»; the page switches to the database by itself once the tables
   exist. Service worker cache `classe-v63`. Released together with 3.16.0 (5F online test) in one Cloudflare release.
+- Day-one decks, one per class (HTML player + PDF, in `contenuti/orizzonti/`): 1D/1E «il primo giorno», 3E
+  «esploratori» (IT exploration), 5F «al comando», 5G «costruttori» (building apps and games by oneself). The 6 is
+  framed as a brave choice («Il 6 è un eroe che vuole viaggiare»), on Nero's word of 15 Dec. Materials rows:
+  `aggiornamenti/2026-12-15-orizzonti-primo-giorno.sql` (inserts only).
 
 ## 3.16.0 (15 Dec 2026): a 5F online test built on a Project Charter: WBS, PERT, CPM and Gantt
 - Nero asked on 15 Dec for an online test per class in the 3E format (interactive parts, paid hints, recap sheet,
