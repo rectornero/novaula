@@ -5,6 +5,19 @@ Every change to the app gets a new version here, newest first, and the same numb
 Versions follow MAJOR.MINOR.PATCH: MAJOR when the way students or the teacher use the app changes,
 MINOR for new features, PATCH for fixes. Each entry names any SQL in `aggiornamenti/` it needs.
 
+## 3.18.0 (15 Dec 2026): online tests for 1D, 1E and 5G
+- Same format as the 3E and 5F online tests: two balanced versions assigned at random, interactive exercises,
+  paid hints (one per item, half its points, never below 0), a recap PDF with self-checks, students type only the
+  anonymous code from the teacher's paper table. New shared engine «a sezioni» (`sezioni.js`, `sezioni-ui.js`):
+  cards to drag into groups, multiple choice, base conversions with the working grid, Calc or Python code with gaps,
+  truth tables, steps to put in order, numeric answers, open questions. Area docente shows each hand-in item by item.
+- 1D «Il computer, i numeri binari e Calc» (parts of the computer, bit and byte, decimal and binary, Calc formulas);
+  1E «Numeri, logica e sistema operativo» (bases 2, 8, 16, truth tables, software, the operating system);
+  5G «Sicurezza informatica» (attacks, the six principles, defences, brute-force counts, SQL injection and XSS in
+  Python, big data). Simulazioni with solutions on each class page; the real tests are at secret links, with hand-ins
+  closed until the teacher opens them. Keys: `aggiornamenti/2026-12-15-verifica-1d-chiave.sql`, `-1e-`, `-5g-`.
+  Builder `strumenti/verifiche-online/build-sezioni.js`. Cache `classe-v65`.
+
 ## 3.17.1 (15 Dec 2026): clearer 3E and 5G day-one slides
 - The 3E and 5G day-one decks explain Linux, server, browser, bit and web services on the slides themselves, not only
   in the speaker notes (Licensing's note, rule: never mention a concept without explaining it). Cache `classe-v64`.
