@@ -400,11 +400,15 @@
 
     // 4. Cosa succede a bordo
     var feed = [];
-    voci.slice(0, 40).forEach(function (v) {
-      var d = diari.filter(function (dd) { return dd.id === v.diario_id; })[0]; if (!d) return;
+    // Mai niente di nascosto o segnalato nel riepilogo, nemmeno per il docente: la sua sessione va sulla LIM (Licensing F1).
+    // Le pagine non dicono se la loro ultima versione è nascosta: per il docente restano fuori dal riepilogo (sono in Biblioteca).
+    var teacherView = x.api.isTeacher();
+    voci.slice(0, 60).forEach(function (v) {
+      if (v.nascosta || v.segnalata) return;
+      var d = diari.filter(function (dd) { return dd.id === v.diario_id; })[0]; if (!d || d.nascosto || d.segnalato) return;
       feed.push({ at: v.created_at, ico: TIPI[v.tipo][0], k: TIPI[v.tipo][1] + " · " + d.titolo, t: v.testo, href: url("diari/" + d.id) });
     });
-    pagine.forEach(function (p) { feed.push({ at: p.updated_at, ico: "📄", k: "Pagina della classe" + (p.versione > 1 ? " · versione " + p.versione : ""), t: p.titolo, href: url("biblioteca/" + p.id) }); });
+    if (!teacherView) pagine.forEach(function (p) { if (p.nascosta || p.segnalata) return; feed.push({ at: p.updated_at, ico: "📄", k: "Pagina della classe" + (p.versione > 1 ? " · versione " + p.versione : ""), t: p.titolo, href: url("biblioteca/" + p.id) }); });
     (mats || []).slice(0, 6).forEach(function (m) {
       var u = m.url || (m.pdf_url || "");
       feed.push({ at: m.created_at, ico: "📚", k: "Nuovo in Biblioteca", t: m.title, href: u ? x.openHref(u, c.id, "orizzonte", m) : url("biblioteca"), ext: !!u });
