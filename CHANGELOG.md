@@ -5,6 +5,20 @@ Every change to the app gets a new version here, newest first, and the same numb
 Versions follow MAJOR.MINOR.PATCH: MAJOR when the way students or the teacher use the app changes,
 MINOR for new features, PATCH for fixes. Each entry names any SQL in `aggiornamenti/` it needs.
 
+## 3.19.0 (15 Dec 2026): «Turno di insegnamento», the first Orizzonti tool
+- New «Attrezzi di bordo» (ship's tools) box on every class's Orizzonte tab: practical tools for student-led
+  learning, not slides. First tool: «Turno di insegnamento» (`#/c/<class>/orizzonte/turno`). A student who wants to
+  teach the class plans the turn in four steps (the hook, the idea, «provate voi», the question that stays), picks
+  10 to 60 minutes (split across the steps automatically, then editable), notes what they need and where they
+  learned it, and ticks a short before-the-turn checklist. «Parti da un esempio» starts from a ready sample.
+- «Avvia sulla LIM» opens the turn full-screen on a night-sea background: one step at a time in large type, a timer
+  per step that chimes at zero and then counts overtime (it never moves on by itself), space = start/pause, arrows =
+  steps, screen kept awake. It ends with «Due stelle e un desiderio» prompts for spoken feedback. The run sheet can
+  also be printed for the notebook.
+- No personal data: turns stay only on the device (localStorage `novaula-turni`), nothing goes online, and the
+  usual check blocks emails, phone numbers, names and target marks. No SQL. New files `sito/attrezzi.js`,
+  `sito/attrezzi.css`. Cache `classe-v66`.
+
 ## 3.18.0 (15 Dec 2026): online tests for 1D, 1E and 5G
 - Same format as the 3E and 5F online tests: two balanced versions assigned at random, interactive exercises,
   paid hints (one per item, half its points, never below 0), a recap PDF with self-checks, students type only the

@@ -8,6 +8,10 @@
 
   // Dalla più nuova. nome e motto solo per le versioni che hanno un nome.
   var NOVITA = [
+    { v: "3.19.0", data: "15 dicembre 2026", punti: [
+        "Nella scheda Orizzonte arrivano gli Attrezzi di bordo. Il primo è il Turno di insegnamento: vuoi spiegare alla classe una cosa che hai scoperto? Preparalo in quattro passi (il gancio, l'idea, provate voi, la domanda che resta), scegli quanto dura e avvialo sulla LIM, un passo alla volta con il suo timer.",
+        "La scaletta del turno si può stampare per il quaderno. I turni restano solo sul tuo dispositivo: niente nomi, niente voti, nulla va online."
+      ] },
     { v: "3.18.0", data: "15 dicembre 2026", punti: [
         "1D, 1E e 5G: arriva la verifica online, come quella della 3E e della 5F. Nella pagina della classe trovi la simulazione con le soluzioni e il ripasso in PDF con gli esercizi «Controlla».",
         "Esercizi nuovi: carte da trascinare nei gruppi, tabelle di verità, passi da mettere in ordine, formule e codice da completare. Gli aiuti costano metà dei punti della domanda."
