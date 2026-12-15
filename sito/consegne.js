@@ -102,6 +102,7 @@
     if (usati.length) out.appendChild(h("p", { class: "muted small", text: "Aiuti usati: " + usati.length + ". Ogni aiuto costa metà dei punti della sua domanda, già tolti nei punti qui sotto (per le aperte, dal punteggio che scrivi tu)." }));
 
     if (v.tipo === "progetto") window.NovaulaProgettoUI.docente(h, out, s, v, g, P, usati, mark, aiuto, sec);
+    else if (v.tipo === "sezioni") window.NovaulaSezioniUI.docente(h, out, s, v, g, P, usati, mark, aiuto, sec);
     else {
     sec("1. Conversioni", g.parti.conversioni, P.conversioni);
     out.appendChild(h("ul", null, v.conversioni.map(function (c, i) {
@@ -146,7 +147,7 @@
 
     }
 
-    sec("5. Domande aperte", null);
+    sec("Domande aperte", null);
     var aperte = [];
     v.aperte.forEach(function (q, i) {
       var inp = h("input", { type: "number", min: 0, max: P.aperte / v.aperte.length, step: 0.5, value: "", style: "width:5em", "aria-label": "Punti domanda " + (i + 1) });

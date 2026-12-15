@@ -7,7 +7,10 @@
   var PREZZO = 0.5;
   // Le verifiche di progetto (5F: WBS, PERT, CPM, Gantt) hanno le loro regole in progetto.js
   var PRJ = typeof module !== "undefined" && module.exports ? require("./progetto.js") : root.NovaulaProgetto;
-  function prj(v) { return v && v.tipo === "progetto"; }
+  var SEZ = typeof module !== "undefined" && module.exports ? require("./sezioni.js") : root.NovaulaSezioni;
+  // per le verifiche «a sezioni» (5G, 1D, 1E…) le regole sono in sezioni.js
+  function prj(v) { return v && (v.tipo === "progetto" || v.tipo === "sezioni"); }
+  function mod(v) { return v.tipo === "sezioni" ? SEZ : PRJ; }
 
   function norm(s) { return String(s == null ? "" : s).toLowerCase().replace(/\s+/g, " ").trim().replace(/;$/, "").replace(/\s*([<>\/="])\s*/g, "$1"); }
   function num(s) { var x = parseFloat(String(s == null ? "" : s).replace(",", ".").trim()); return isNaN(x) ? null : x; }
@@ -29,7 +32,7 @@
 
   /* Le domande della versione v, con i punti di ognuna e il costo del suo aiuto */
   function domande(v, P) {
-    if (prj(v)) return PRJ.domande(v, P);
+    if (prj(v)) return mod(v).domande(v, P);
     var out = [];
     v.conversioni.forEach(function (_, i) { out.push({ id: "c" + i, punti: P.conversioni / v.conversioni.length }); });
     v.so.forEach(function (_, i) { out.push({ id: "s" + i, punti: P.so / v.so.length }); });
@@ -43,7 +46,7 @@
 
   /* Correzione delle parti chiuse. v ha le soluzioni (ok, accetta, soluzioni_gantt). usati = id degli aiuti chiesti. */
   function grade(v, P, r, usati) {
-    if (prj(v)) return PRJ.grade(v, P, r, usati);
+    if (prj(v)) return mod(v).grade(v, P, r, usati);
     r = r || {}; usati = usati || [];
     function paga(id, p) { return usati.indexOf(id) >= 0 ? Math.max(0, p - costo(v, P, id)) : p; }
     var g = { conv: [], so: [], web: [], gantt: [], media: [], parti: {}, aiuti: 0 };
@@ -83,7 +86,7 @@
   /* Gli aiuti di una versione, costruiti dalle soluzioni (li usa build.js). Uno per domanda. */
   function sup(n) { return String(n).split("").map(function (d) { return "⁰¹²³⁴⁵⁶⁷⁸⁹"[+d]; }).join(""); }
   function suggerimenti(v) {
-    if (prj(v)) return PRJ.suggerimenti(v);
+    if (prj(v)) return mod(v).suggerimenti(v);
     var s = {};
     v.conversioni.forEach(function (c, i) {
       if (c.da === 10) {

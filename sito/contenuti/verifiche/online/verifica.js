@@ -84,7 +84,7 @@
       h("h1", { text: V.titolo }),
       h("div", { class: "row", style: "margin-top:8px" },
         PRATICA ? h("span", { class: "badge pratica", text: "Simulazione" }) : h("span", { class: "badge", text: "Verifica" }),
-        h("span", { class: "muted small", text: "Cinque esercizi, " + tot + " punti in tutto: il voto è punti ÷ " + tot / 10 + "." }),
+        h("span", { class: "muted small", text: (V.esercizi || "Cinque") + " esercizi, " + tot + " punti in tutto: il voto è punti ÷ " + tot / 10 + "." }),
         V.ripasso ? h("a", { class: "btn small", href: V.ripasso, target: "_blank", rel: "noopener", text: "📄 Ripasso in PDF" }) : null));
   }
 
@@ -108,6 +108,8 @@
 
     // Verifiche di progetto (5F: Charter → WBS, PERT, CPM, Gantt): le parti sono in progetto-ui.js
     if (d.tipo === "progetto") { window.NovaulaProgettoUI.studente(ctx(wrap)); app.appendChild(fine()); return; }
+    // Verifiche «a sezioni» (5G, 1D, 1E…): le parti sono in sezioni-ui.js
+    if (d.tipo === "sezioni") { window.NovaulaSezioniUI.studente(ctx(wrap)); app.appendChild(fine()); return; }
 
     /* 1. Conversioni */
     r.conv = Array.isArray(r.conv) ? r.conv : [];
@@ -540,6 +542,7 @@
 
   function correggi() {
     if (V.varianti[stato.variante].tipo === "progetto") return window.NovaulaProgettoUI.correggi(ctx(null));
+    if (V.varianti[stato.variante].tipo === "sezioni") return window.NovaulaSezioniUI.correggi(ctx(null));
     var d = V.varianti[stato.variante], g = C.grade(d, V.punti, stato.risposte, Object.keys(stato.aiuti || {}));
     var out = { conv: g.conv, web: g.web, proc: [], righe: [] };
     d.soluzioni_gantt.forEach(function (s, gi) {
