@@ -330,8 +330,104 @@
   /* =====================================================================
      Scheda ORIZZONTE: il gioco in parole semplici + pagina da stampare
      ===================================================================== */
-  function orizzonteTab(c, box) {
+  /* Scheda ORIZZONTE = la plancia di ogni giorno: il tuo diario, le cose da fare, cosa succede a bordo.
+     Le regole del gioco stanno dietro un link («Come si gioca», #/c/<id>/orizzonte/guida). */
+  async function orizzonteTab(c, box, sub) {
+    var h = x.h, code = x.classParts(c)[0], A = window.NovaulaAttrezzi;
+    if (sub === "guida") return guidaTab(c, box);
+    if (sub && A && A.pagina && (!A.gestisce || A.gestisce(sub))) return A.pagina(c, box, sub, Object.assign({ datiPersonali: datiPersonali }, x));
+    var ax = Object.assign({ datiPersonali: datiPersonali }, x);
+    box.appendChild(h("p", { class: "empty", text: "Caricamento…" }));
+    await detect().catch(function () {});
+    var aperto = dentro(c.id), diari = [], voci = [], pagine = [], mats = [];
+    try { mats = await x.api.materials(c.id); } catch (e) { mats = []; }
+    if (aperto) {
+      try { diari = await dati.diari(c.id); voci = await dati.voci(c.id, diari.map(function (d) { return d.id; })); pagine = await dati.pagine(c.id); }
+      catch (e) { box.textContent = ""; return errore(c, box, e); }
+    }
+    box.textContent = "";
+    if (aperto) avvisoLocale(box);
+    var url = function (t) { return "#/c/" + c.id + "/" + t; };
+
+    box.appendChild(h("header", { class: "oz-deck-head" },
+      h("div", null,
+        h("p", { class: "oz-eyebrow", text: "A bordo · " + code + " · " + new Date().toLocaleDateString("it-IT", { weekday: "long", day: "numeric", month: "long" }) }),
+        h("h2", { class: "oz-deck-title", text: "Oggi, dove vuoi arrivare?" })),
+      h("a", { class: "oz-guide-link", href: url("orizzonte/guida") }, h("span", { "aria-hidden": "true", text: "📜 " }), "Come si gioca")));
+
+    // 1. Il tuo diario: scrivi subito
+    var chiavi = mieChiavi(), mio = diari.filter(function (d) { return chiavi[d.id]; })[0];
+    var diarioBox = h("section", { class: "oz-today card" });
+    box.appendChild(diarioBox);
+    if (!aperto) {
+      diarioBox.appendChild(h("h3", { text: "📓 Il tuo diario" }));
+      cancello(c, diarioBox, "Scrivi la parola della classe che ti ha dato il prof: si aprono diari e pagine della classe, e questo dispositivo se la ricorda.");
+    } else if (mio) {
+      var mie = voci.filter(function (v) { return v.diario_id === mio.id; }), ult = mie[0];
+      diarioBox.appendChild(h("div", { class: "oz-today-head" },
+        h("div", null, h("p", { class: "oz-diary-k", text: "Il tuo diario · " + mie.length + (mie.length === 1 ? " voce" : " voci") }), h("h3", { text: "📓 " + mio.titolo }),
+          ult ? h("p", { class: "oz-last" }, h("span", { text: "Ultima volta: " }), h("span", { "aria-hidden": "true", text: TIPI[ult.tipo][0] + " " }), ult.testo.length > 120 ? ult.testo.slice(0, 120) + "…" : ult.testo) : h("p", { class: "muted small", text: "Ancora nessuna voce: inizia da quello che hai provato oggi." })),
+        h("a", { class: "btn", href: url("diari/" + mio.id), text: "Apri il diario →" })));
+      diarioBox.appendChild(vocePerDiario(c, mio, chiavi[mio.id]));
+    } else {
+      diarioBox.appendChild(h("h3", { text: "📓 Inizia oggi il tuo diario" }));
+      diarioBox.appendChild(h("p", { class: "muted small", text: "Una domanda che ti incuriosisce basta per partire. Il diario non ha nome: ti diamo una chiave da scrivere sul quaderno." }));
+      diarioBox.appendChild(nuovoDiarioForm(c));
+      diarioBox.appendChild(chiaveForm(c));
+    }
+
+    // 2. Le cose da fare oggi
+    function tile(ico, t, line, href, onclick) {
+      var inner = [h("span", { class: "oz-ico", "aria-hidden": "true", text: ico }), h("h3", { text: t }), h("p", { text: line })];
+      return href ? h("a", { class: "oz-moment oz-act", href: href }, inner) : h("button", { type: "button", class: "oz-moment oz-act", onclick: onclick }, inner);
+    }
+    box.appendChild(h("h2", { class: "oz-h", text: "Da fare oggi" }));
+    var rotta = null;
+    try { rotta = A && A.list ? (A.list(c) || []).filter(function (t) { return t.id === "rotta"; })[0] : null; } catch (e) { rotta = null; }
+    box.appendChild(h("section", { class: "oz-moments oz-acts", "aria-label": "Da fare oggi" },
+      rotta ? tile(rotta.ico || "🧭", rotta.title || "Rotta di oggi", rotta.line || "Il programma di quest'ora, passo per passo sulla LIM.", rotta.href || url("orizzonte/rotta")) : null,
+      tile("🔎", "Esplora", "Cerca tra lezioni, libro, materiali e pagine della classe.", url("biblioteca")),
+      tile("✍️", "Scrivi una pagina", "Hai capito qualcosa? Mettilo nella Biblioteca per tutti.", url("biblioteca/nuova")),
+      tile("👀", "Sbircia i diari", "Guarda dove stanno andando gli altri: idee, fonti, blocchi.", url("diari")),
+      window.NovaulaLimOpen ? tile("💡", "Cerchio di idee", "La LIM forma gruppi a caso per scambiarvi idee.", null, function () {
+        window.NovaulaLimOpen(c.id, "cerchi", { h: h, findClass: x.findClass, classParts: x.classParts, classColor: x.classColor, classIds: function () { return [c.id]; } });
+      }) : null,
+      tile("🧱", "Mi sono bloccato", mio ? "Scrivilo nel diario e scegli un passo più piccolo." : "Scrivilo nel diario: è il primo passo per ripartire.", mio ? url("diari/" + mio.id) : url("diari")),
+      tile("🖨️", "Il mio orizzonte", "Stampa la pagina dell'obiettivo da incollare sul quaderno.", null, function () { stampa(c); })));
+
+    // 3. Gli attrezzi (turni di insegnamento e gli altri strumenti)
+    if (A && A.riquadro) { try { var r = A.riquadro(c, ax); if (r) box.appendChild(r); } catch (e) { /* un attrezzo rotto non blocca la plancia */ } }
+
+    // 4. Cosa succede a bordo
+    var feed = [];
+    // Mai niente di nascosto o segnalato nel riepilogo, nemmeno per il docente: la sua sessione va sulla LIM (Licensing F1).
+    // Le pagine non dicono se la loro ultima versione è nascosta: per il docente restano fuori dal riepilogo (sono in Biblioteca).
+    var teacherView = x.api.isTeacher();
+    voci.slice(0, 60).forEach(function (v) {
+      if (v.nascosta || v.segnalata) return;
+      var d = diari.filter(function (dd) { return dd.id === v.diario_id; })[0]; if (!d || d.nascosto || d.segnalato) return;
+      feed.push({ at: v.created_at, ico: TIPI[v.tipo][0], k: TIPI[v.tipo][1] + " · " + d.titolo, t: v.testo, href: url("diari/" + d.id) });
+    });
+    if (!teacherView) pagine.forEach(function (p) { if (p.nascosta || p.segnalata) return; feed.push({ at: p.updated_at, ico: "📄", k: "Pagina della classe" + (p.versione > 1 ? " · versione " + p.versione : ""), t: p.titolo, href: url("biblioteca/" + p.id) }); });
+    (mats || []).slice(0, 6).forEach(function (m) {
+      var u = m.url || (m.pdf_url || "");
+      feed.push({ at: m.created_at, ico: "📚", k: "Nuovo in Biblioteca", t: m.title, href: u ? x.openHref(u, c.id, "orizzonte", m) : url("biblioteca"), ext: !!u });
+    });
+    feed.sort(function (a, b) { return String(b.at).localeCompare(String(a.at)); });
+    box.appendChild(h("h2", { class: "oz-h", text: "A bordo, ultimamente" }));
+    box.appendChild(feed.length ? h("ul", { class: "oz-feed card" }, feed.slice(0, 8).map(function (f) {
+      return h("li", null, h("a", Object.assign({ href: f.href }, f.ext ? { target: "_blank", rel: "noopener" } : {}),
+        h("span", { class: "oz-feed-ico", "aria-hidden": "true", text: f.ico }),
+        h("span", { class: "oz-feed-txt" }, h("span", { class: "oz-feed-k", text: f.k + " · " + x.fmtDate(f.at) }), h("span", { text: f.t.length > 110 ? f.t.slice(0, 110) + "…" : f.t }))));
+    })) : h("p", { class: "empty", text: "Ancora tutto calmo: la prima voce può essere la tua." }));
+
+    if (x.api.isTeacher()) box.appendChild(parolaDocente(c));
+  }
+
+  // La guida: regole del gioco, voto-obiettivo, credito, «se ti blocchi». Dietro il link «Come si gioca».
+  function guidaTab(c, box) {
     var h = x.h, code = x.classParts(c)[0], prima = /^1/.test(code);
+    box.appendChild(h("a", { class: "back oz-back", href: "#/c/" + c.id + "/orizzonte", text: "← Torna a bordo" }));
     box.appendChild(h("section", { class: "oz-hero" },
       h("p", { class: "oz-eyebrow", text: "Il gioco dell'imparare · " + code }),
       h("h2", { class: "oz-motto", text: "Più basso il voto, più grande il tuo mondo." }),
@@ -368,8 +464,6 @@
       h("div", { class: "row oz-actions" },
         h("button", { type: "button", class: "btn primary", onclick: function () { stampa(c); } }, h("span", { "aria-hidden": "true", text: "🖨️ " }), "Stampa «Il mio orizzonte»"),
         limBtn)));
-
-    if (x.api.isTeacher()) box.appendChild(parolaDocente(c));
 
     box.appendChild(h("section", { class: "oz-stuck card" },
       h("h3", { text: "Se ti blocchi" }),
@@ -715,7 +809,7 @@
       box.classList.add("oz");
       if (tab === "diari") return diariTab(c, box, sub);
       if (tab === "biblioteca") return bibliotecaTab(c, box, sub);
-      return orizzonteTab(c, box);
+      return orizzonteTab(c, box, sub);
     }
   };
 })();

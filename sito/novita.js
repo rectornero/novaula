@@ -8,6 +8,9 @@
 
   // Dalla più nuova. nome e motto solo per le versioni che hanno un nome.
   var NOVITA = [
+    { v: "3.19.0", data: "15 dicembre 2026", punti: [
+        "La scheda Orizzonte è la tua plancia di ogni giorno: scrivi subito nel tuo diario, trovi le cose da fare oggi e vedi cosa succede a bordo. Le regole del gioco sono dietro «Come si gioca»."
+      ] },
     { v: "3.18.0", data: "15 dicembre 2026", punti: [
         "1D, 1E e 5G: arriva la verifica online, come quella della 3E e della 5F. Nella pagina della classe trovi la simulazione con le soluzioni e il ripasso in PDF con gli esercizi «Controlla».",
         "Esercizi nuovi: carte da trascinare nei gruppi, tabelle di verità, passi da mettere in ordine, formule e codice da completare. Gli aiuti costano metà dei punti della domanda."

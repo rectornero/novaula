@@ -5,6 +5,17 @@ Every change to the app gets a new version here, newest first, and the same numb
 Versions follow MAJOR.MINOR.PATCH: MAJOR when the way students or the teacher use the app changes,
 MINOR for new features, PATCH for fixes. Each entry names any SQL in `aggiornamenti/` it needs.
 
+## 3.19.0 (15 Dec 2026): the Orizzonte tab becomes the daily deck
+- Nero, 15 Dec: "Orizzonte tab feels like an introduction tab with no links: if it's the home, it must be full with
+  your daily things you can do, not be a guide". The tab is now a daily action page: «Oggi, dove vuoi arrivare?»,
+  your own diary with the write box right there (or start one / enter with your key, or the class word first),
+  six action tiles (Esplora, Scrivi una pagina, Sbircia i diari, Cerchio di idee on the LIM, Mi sono bloccato,
+  Il mio orizzonte print page), and «A bordo, ultimamente», the latest class diary entries, class pages and new
+  materials, each a link. The rules, the goal/6 card, the credito table and «Se ti blocchi» moved to
+  #/c/<id>/orizzonte/guida behind a small «Come si gioca» link. Sub-routes that `window.NovaulaAttrezzi.gestisce(sub)`
+  claims open that tool inside the tab, and `NovaulaAttrezzi.riquadro(c, ax)` is drawn after the actions (tools
+  thread, next release). No SQL. Cache `classe-v66`.
+
 ## 3.18.0 (15 Dec 2026): online tests for 1D, 1E and 5G
 - Same format as the 3E and 5F online tests: two balanced versions assigned at random, interactive exercises,
   paid hints (one per item, half its points, never below 0), a recap PDF with self-checks, students type only the
