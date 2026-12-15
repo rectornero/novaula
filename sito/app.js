@@ -341,6 +341,7 @@
     if (stopChat) { stopChat(); stopChat = null; }
     if (stopAvvisi) { stopAvvisi(); stopAvvisi = null; }
     app.textContent = "";
+    document.body.dataset.view = "";
   }
   function loading() { app.appendChild(h("p", { class: "empty", text: "Caricamento…" })); }
   function findClass(id) { return classes.filter(function (c) { return c.id === id; })[0]; }
@@ -355,32 +356,54 @@
     stopChat = function () { if (stopPaga) stopPaga(); if (stopOrario) stopOrario(); };
   }
 
+  // Orizzonti: la home è il «Porto». Cielo a tutto schermo, il titolo grande sull'orizzonte,
+  // le classi sono carte d'imbarco sul mare.
+  var SHIP_SVG = '<svg viewBox="0 0 64 40" aria-hidden="true"><path d="M30 2v26M30 4l18 22H30M28 8L14 26h14" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M6 30h52l-7 8H14z" fill="currentColor"/></svg>';
+  function ship(cls) { var s = h("span", { class: cls || "ship" }); s.innerHTML = SHIP_SVG; return s; }
   function homePage() {
     setPage("");
+    document.body.dataset.view = "porto";
     nowBoard();
     if (api.isTeacher() && api.client && window.NovaulaRiunioni) window.NovaulaRiunioni.strip(app, rnCtx());
     var today = new Date().toLocaleDateString("it-IT", { weekday: "long", day: "numeric", month: "long" });
     var last = store("last-class");
-    app.appendChild(h("section", { class: "hello" },
-      h("p", { class: "eyebrow", text: today }),
-      h("h1", null, "Ciao! ", h("span", { class: "mark", text: "Scegli la tua classe" })),
-      h("p", { class: "lede", text: "Lezioni, libro della classe, verifiche e la chat della classe. Senza account e senza dati personali, da telefono o PC." })
+    app.appendChild(h("section", { class: "porto" },
+      h("div", { class: "porto-text" },
+        h("p", { class: "porto-kicker" }, h("span", { text: today }), h("span", { class: "dot", "aria-hidden": "true", text: "·" }), h("span", { text: "Porto di partenza" })),
+        h("h1", { class: "porto-title" }, "Dove si salpa ", h("em", { text: "oggi?" })),
+        h("p", { class: "porto-lede", text: "Ogni classe è una nave e ogni lezione una rotta. Scegli la tua e prendi il largo: lezioni, libro, verifiche e la chat della classe, senza account e senza dati personali." }),
+        h("button", { class: "porto-cta", type: "button", onclick: function () { document.getElementById("rotte").scrollIntoView({ behavior: "smooth" }); } }, h("span", { text: "Scegli la tua rotta" }), h("span", { "aria-hidden": "true", text: "↓" }))
+      ),
+      h("div", { class: "porto-horizon", "aria-hidden": "true" }, ship("ship sailing"))
     ));
-    var grid = h("div", { class: "classes" }, classes.map(function (c) {
+    var passes = h("div", { class: "passes" }, classes.map(function (c, i) {
       var p = classParts(c);
-      return h("a", { class: "class-btn", style: "--cc:" + classColor(c), href: "#/c/" + c.id + "/" + (OZ && OZ.on(c.id) ? "orizzonte" : "programma"), "data-class": c.id },
-        h("span", { class: "code", text: p[0] }),
-        h("span", { class: "subject", text: p[1] }),
-        c.id === last && h("span", { class: "tag", text: "Ultima aperta" }),
-        OZ && OZ.on(c.id) && h("span", { class: "tag oz-class-tag", text: "🧭 Orizzonti" }),
-        h("span", { class: "go", "aria-hidden": "true", text: "→" })
+      return h("a", { class: "pass", style: "--cc:" + classColor(c), href: "#/c/" + c.id + "/" + (OZ && OZ.on(c.id) ? "orizzonte" : "programma"), "data-class": c.id },
+        h("span", { class: "pass-stub" },
+          h("span", { class: "pass-label", text: "Classe" }),
+          h("span", { class: "code", text: p[0] })),
+        h("span", { class: "pass-body" },
+          h("span", { class: "pass-label", text: "Rotta" }),
+          h("span", { class: "subject", text: p[1] }),
+          h("span", { class: "pass-route", "aria-hidden": "true" }, h("span", { class: "pin" }), h("span", { class: "line" }), ship("ship mini"), h("span", { class: "pin end" })),
+          h("span", { class: "pass-foot" },
+            h("span", { class: "pass-gate", text: "Molo " + (i + 1) }),
+            c.id === last ? h("span", { class: "tag", text: "Ultima aperta" }) : null,
+            OZ && OZ.on(c.id) ? h("span", { class: "tag oz-class-tag", text: "🧭 Orizzonti" }) : null,
+            h("span", { class: "go", text: "Imbarco →" })))
       );
     }));
-    if (OZ && OZ.banner) app.appendChild(OZ.banner({ h: h, classes: classes, classParts: classParts, classColor: classColor }));
-    app.appendChild(grid);
-    if (window.NovaulaAvvisi && api.client) window.NovaulaAvvisi.badges(grid, avCtx());
-    app.appendChild(h("p", { class: "tip", text: "Consiglio: aggiungi Novaula alla schermata Home del telefono per aprirla come un'app." }));
-    app.appendChild(versionLine());
+    app.appendChild(h("section", { class: "rotte", id: "rotte" },
+      h("header", { class: "rotte-head" },
+        h("p", { class: "porto-kicker", text: "Le navi in porto" }),
+        h("h2", { text: "Scegli la tua rotta" })),
+      OZ && OZ.banner ? OZ.banner({ h: h, classes: classes, classParts: classParts, classColor: classColor }) : null,
+      passes,
+      h("footer", { class: "molo" },
+        h("p", { class: "tip", text: "Consiglio: aggiungi Novaula alla schermata Home del telefono per aprirla come un'app." }),
+        versionLine())
+    ));
+    if (window.NovaulaAvvisi && api.client) window.NovaulaAvvisi.badges(passes, avCtx());
   }
 
   function classPage(id, tab, sub) {
@@ -394,10 +417,14 @@
     setPage(c.name);
     store("last-class", id);
     var p = classParts(c);
-    app.appendChild(h("header", { class: "class-head", style: "--cc:" + classColor(c) },
+    document.body.dataset.view = "nave";
+    var TABS = (oz ? OZ.tabs : []).concat([["programma", "Programma"], ["materiali", "Materiali"], ["verifiche", "Verifiche"], ["aiuto", "Aiuto"], ["chat", "Chat"], ["domande", "Chat"]]);
+    var here = TABS.filter(function (t) { return t[0] === tab; })[0];
+    app.appendChild(h("header", { class: "class-head nave-head", style: "--cc:" + classColor(c) },
       h("div", { class: "class-top" },
-        h("a", { class: "back", href: "#/", text: "← Tutte le classi" }),
+        h("a", { class: "back", href: "#/", text: "← Porto" }),
         c.classroom_url ? h("a", { class: "btn classroom-link", href: c.classroom_url, target: "_blank", rel: "noopener", text: "Classroom ↗" }) : null),
+      h("p", { class: "porto-kicker" }, h("span", { text: "A bordo" }), h("span", { class: "dot", "aria-hidden": "true", text: "·" }), h("span", { text: here ? here[1] : "" })),
       h("h1", null, h("span", { class: "code", text: p[0] }), " ", h("span", { class: "subject", text: p[1] }))
     ));
     if (window.NovaulaAvvisi && api.client) {
@@ -407,7 +434,7 @@
     }
     var tabList = oz ? OZ.tabs : [["programma", "Programma"], ["materiali", "Materiali"], ["verifiche", "Verifiche"], ["aiuto", "Aiuto"], ["chat", "Chat"]];
     var curTab = oz ? OZ.shelfOf(tab) : tab === "domande" ? "chat" : tab;
-    app.appendChild(h("nav", { class: "tabs" + (oz ? " tabs-oz" : ""), style: "--cc:" + classColor(c), "aria-label": "Sezioni" }, tabList.map(function (t) {
+    app.appendChild(h("nav", { class: "tabs deck" + (oz ? " tabs-oz" : ""), style: "--cc:" + classColor(c), "aria-label": "Sezioni" }, tabList.map(function (t) {
       return h("a", { href: "#/c/" + id + "/" + t[0], "aria-current": t[0] === curTab ? "page" : null }, icon(t[0]), h("span", { text: t[1] }));
     })));
     if (oz && curTab === "biblioteca" && tab !== "biblioteca") app.appendChild(h("a", { class: "back oz-shelf-back", href: "#/c/" + id + "/biblioteca", text: "← Biblioteca" }));
