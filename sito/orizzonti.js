@@ -330,7 +330,9 @@
   /* =====================================================================
      Scheda ORIZZONTE: il gioco in parole semplici + pagina da stampare
      ===================================================================== */
-  function orizzonteTab(c, box) {
+  function orizzonteTab(c, box, sub) {
+    var A = window.NovaulaAttrezzi, ax = A ? Object.assign({ datiPersonali: datiPersonali }, x) : null;
+    if (A && A.gestisce(sub)) return A.pagina(c, box, sub, ax);
     var h = x.h, code = x.classParts(c)[0], prima = /^1/.test(code);
     box.appendChild(h("section", { class: "oz-hero" },
       h("p", { class: "oz-eyebrow", text: "Il gioco dell'imparare · " + code }),
@@ -348,6 +350,8 @@
         var inner = [h("span", { class: "oz-ico", "aria-hidden": "true", text: m[0] }), h("h3", { text: m[1] }), h("p", { text: m[2] })];
         return m[3] ? h("a", { class: "oz-moment", href: "#/c/" + c.id + "/" + m[3] }, inner) : h("div", { class: "oz-moment" }, inner);
       })));
+
+    if (A) box.appendChild(A.riquadro(c, ax));
 
     var limBtn = window.NovaulaLimOpen ? h("button", { type: "button", class: "btn", onclick: function () {
       window.NovaulaLimOpen(c.id, "cerchi", { h: h, findClass: x.findClass, classParts: x.classParts, classColor: x.classColor, classIds: function () { return [c.id]; } });
@@ -715,7 +719,7 @@
       box.classList.add("oz");
       if (tab === "diari") return diariTab(c, box, sub);
       if (tab === "biblioteca") return bibliotecaTab(c, box, sub);
-      return orizzonteTab(c, box);
+      return orizzonteTab(c, box, sub);
     }
   };
 })();
