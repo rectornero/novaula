@@ -17,10 +17,19 @@ MINOR for new features, PATCH for fixes. Each entry names any SQL in `aggiorname
 - LIM tools (`lim.js`): new «Cerchi di idee» tab draws random groups by register number (never names), group
   size 2 to 8, skips absent numbers, links to the timer; nothing saved. Also opens from the Orizzonte tab.
 - No marks, goals or names are stored. Text boxes refuse emails and phone numbers and remind not to write names.
-- `aggiornamenti/2026-12-15-orizzonti.sql` (NOT run yet, after Licensing + a DB backup): tables orizzonti_diari,
-  orizzonti_voci, biblioteca_pagine, biblioteca_versioni, write RPCs with a per-class rate limit, key stored only
-  as SHA-256. Until it runs, diaries and pages stay on the device with examples and a «Anteprima» notice; the page
-  switches to the database by itself once the tables exist. Service worker cache `classe-v61`.
+- Licensing conditions (audit `management/licensing/audits/2026-12-15-pr79-orizzonti.md`), built with the
+  recommended class-only option while Nero decides C1 on the desk: diaries and class pages are read only with a
+  «parola della classe» the teacher sets on the Orizzonte tab (no table SELECT for anon, reads through RPCs);
+  «⚑ Segnala» on diaries, entries, pages and single versions hides them until the teacher looks; the teacher can hide
+  any single page version; hidden items are deleted after 30 days and everything from before 1 September of the
+  current school year is no longer read and is deleted inside writes (no cron), plus `orizzonti_fine_anno()` to run
+  by 31 August; C4 wording and the CC BY-SA 4.0 line on every writing screen; keys and class word as salted bcrypt.
+  privacy.html v6 has a section on text written by the class.
+- `aggiornamenti/2026-12-15-orizzonti.sql` (NOT run yet, after Licensing + a DB backup; tested twice on a local
+  Postgres 16): tables orizzonti_classi, orizzonti_diari, orizzonti_voci, biblioteca_pagine, biblioteca_versioni and
+  their RPCs, per-class rate limit. Until it runs, diaries and pages stay on the device with examples, an
+  «Anteprima» notice and the class word «orizzonte»; the page switches to the database by itself once the tables
+  exist. Service worker cache `classe-v61`.
 
 ## 3.15.1 (14 Dec 2026): base 8 and 16 in the 3E online conversions
 - Nero chose on 14 Dec to add octal and hex now that the workspace handles any base. Each version (real test and

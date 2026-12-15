@@ -68,6 +68,7 @@
   }
   function ok(r) { if (r.error) throw r.error; return r.data; }
 
+  var PAGINA_ESEMPIO = "# L'idea\nOgni carta ha un numero di puntini: 1, 2, 4, 8, 16. Ognuno è il doppio di quello prima.\n\n# Come si gioca\n- Carta girata verso l'alto = 1, girata verso il basso = 0.\n- Per fare 5 giri la carta da 4 e quella da 1: 00101.\n- Con 5 carte arrivi fino a 31.\n\n# Prova tu\nQuanto fa 10110? **Suggerimento:** somma solo le carte girate.\n\nPer capire meglio: https://it.wikipedia.org/wiki/Sistema_numerico_binario";
   function seed(cid) {
     var d1 = uid(), d2 = uid(), p1 = uid();
     return {
@@ -86,10 +87,11 @@
       ],
       pagine: [
         { id: p1, class_id: cid, titolo: "Contare in binario con le carte", versione: 2, nascosta: false, created_at: ago(3), updated_at: ago(1), esempio: true,
-          testo: "# L'idea\nOgni carta ha un numero di puntini: 1, 2, 4, 8, 16. Ognuno è il doppio di quello prima.\n\n# Come si gioca\n- Carta girata verso l'alto = 1, girata verso il basso = 0.\n- Per fare 5 giri la carta da 4 e quella da 1: 00101.\n- Con 5 carte arrivi fino a 31.\n\n# Prova tu\nQuanto fa 10110? **Suggerimento:** somma solo le carte girate.\n\nPer capire meglio: https://it.wikipedia.org/wiki/Sistema_numerico_binario" }
+          testo: PAGINA_ESEMPIO }
       ],
       versioni: [
-        { id: uid(), pagina_id: p1, versione: 1, titolo: "Contare in binario", testo: "Ogni carta ha 1, 2, 4, 8, 16 puntini. Girata = 1.", created_at: ago(3) }
+        { id: uid(), pagina_id: p1, versione: 1, titolo: "Contare in binario", testo: "Ogni carta ha 1, 2, 4, 8, 16 puntini. Girata = 1.", created_at: ago(3) },
+        { id: uid(), pagina_id: p1, versione: 2, titolo: "Contare in binario con le carte", testo: PAGINA_ESEMPIO, created_at: ago(1) }
       ]
     };
   }
@@ -98,24 +100,47 @@
     if (!db) { db = seed(cid); local(k, db); }
     return { db: db, save: function () { local(k, db); } };
   }
+  // Parola della classe (Licensing C1): diari e pagine li legge solo chi la conosce. Il docente la sceglie e la dice
+  // in classe; ogni dispositivo la ricorda. In anteprima (solo dispositivo) la parola è «orizzonte».
+  var PAROLA_ANTEPRIMA = "orizzonte";
+  function parola(cid) { return (local("orizzonti-parole") || {})[cid] || ""; }
+  function salvaParola(cid, w) { var m = local("orizzonti-parole") || {}; if (w) m[cid] = w; else delete m[cid]; local("orizzonti-parole", m); }
+  function localParola(cid) { return local("orizzonti-parola-" + cid) || PAROLA_ANTEPRIMA; }
+  function stessa(a, b) { return pulisci(a) === pulisci(b) && pulisci(a).length > 0; }
+  function porta(cid) { if (!x.api.isTeacher() && !stessa(parola(cid), localParola(cid))) throw new Error("Parola della classe non valida"); }
+  var TAB = { orizzonti_diari: "diari", orizzonti_voci: "voci", biblioteca_pagine: "pagine", biblioteca_versioni: "versioni" };
+  function flag(r, tabella) { return tabella === "orizzonti_diari" ? "nascosto" : "nascosta"; }
+
   var dati = {
+    entra: async function (cid, w) {
+      if (await detect() === "db") return !!ok(await x.api.client.rpc("oz_entra", { cid: cid, parola: w }));
+      return stessa(w, localParola(cid));
+    },
+    impostaParola: async function (cid, w) {
+      if (await detect() === "db") return ok(await x.api.client.rpc("oz_parola_imposta", { cid: cid, parola: w }));
+      if (pulisci(w).length < 6) throw new Error("Parola troppo corta (almeno 6 lettere o cifre)");
+      local("orizzonti-parola-" + cid, w);
+    },
     diari: async function (cid) {
-      if (await detect() === "db") return ok(await x.api.client.from("orizzonti_diari").select("id,class_id,titolo,orizzonte,nascosto,created_at,updated_at").eq("class_id", cid).order("updated_at", { ascending: false }).limit(200));
+      if (await detect() === "db") return ok(await x.api.client.rpc("oz_diari", { cid: cid, parola: parola(cid) }));
+      porta(cid);
       return LS(cid).db.diari.filter(function (d) { return !d.nascosto || x.api.isTeacher(); }).sort(function (a, b) { return a.updated_at < b.updated_at ? 1 : -1; });
     },
     voci: async function (cid, ids) {
-      if (!ids.length) return [];
-      if (await detect() === "db") return ok(await x.api.client.from("orizzonti_voci").select("*").in("diario_id", ids).order("created_at", { ascending: false }).limit(2000));
+      if (await detect() === "db") return ok(await x.api.client.rpc("oz_voci", { cid: cid, parola: parola(cid) })).filter(function (v) { return ids.indexOf(v.diario_id) >= 0; });
+      porta(cid);
       return LS(cid).db.voci.filter(function (v) { return ids.indexOf(v.diario_id) >= 0 && (!v.nascosta || x.api.isTeacher()); }).sort(function (a, b) { return a.created_at < b.created_at ? 1 : -1; });
     },
     creaDiario: async function (cid, titolo, orizzonte, chiave) {
-      if (await detect() === "db") return ok(await x.api.client.rpc("diario_crea", { cid: cid, titolo: titolo, orizzonte: orizzonte, chiave: chiave }));
+      if (await detect() === "db") return ok(await x.api.client.rpc("diario_crea", { cid: cid, parola: parola(cid), titolo: titolo, orizzonte: orizzonte, chiave: chiave }));
+      porta(cid);
       var s = LS(cid), now = new Date().toISOString(), id = uid();
       s.db.diari.push({ id: id, class_id: cid, titolo: titolo, orizzonte: orizzonte || null, chiave: pulisci(chiave), nascosto: false, created_at: now, updated_at: now });
       s.save(); return id;
     },
     trovaDiario: async function (cid, chiave) {
-      if (await detect() === "db") return ok(await x.api.client.rpc("diario_trova", { cid: cid, chiave: chiave }));
+      if (await detect() === "db") return ok(await x.api.client.rpc("diario_trova", { cid: cid, parola: parola(cid), chiave: chiave }));
+      porta(cid);
       var d = LS(cid).db.diari.filter(function (d) { return d.chiave && d.chiave === pulisci(chiave) && !d.nascosto; })[0];
       return d ? d.id : null;
     },
@@ -127,25 +152,43 @@
       s.db.voci.push({ id: uid(), diario_id: did, tipo: tipo, testo: testo, link: link || null, created_at: now });
       d.updated_at = now; s.save();
     },
+    // Docente: nasconde o mostra di nuovo (mostrare toglie anche la segnalazione). Ciò che è nascosto da 30 giorni si cancella.
     nascondi: async function (cid, tabella, id, val) {
-      if (await detect() === "db") {
-        var col = tabella === "orizzonti_diari" ? "nascosto" : "nascosta", patch = {}; patch[col] = val;
-        return ok(await x.api.client.from(tabella).update(patch).eq("id", id));
-      }
-      var s = LS(cid), list = { orizzonti_diari: s.db.diari, orizzonti_voci: s.db.voci, biblioteca_pagine: s.db.pagine }[tabella];
-      list.forEach(function (r) { if (r.id === id) { if (tabella === "orizzonti_diari") r.nascosto = val; else r.nascosta = val; } });
+      var f = flag(null, tabella), patch = {};
+      patch[f] = val; patch[f + "_at"] = val ? new Date().toISOString() : null;
+      patch[tabella === "orizzonti_diari" ? "segnalato" : "segnalata"] = false;
+      if (await detect() === "db") return ok(await x.api.client.from(tabella).update(patch).eq("id", id));
+      var s = LS(cid);
+      s.db[TAB[tabella]].forEach(function (r) { if (r.id === id) Object.assign(r, patch); });
+      s.save();
+    },
+    // Chiunque nella classe: nasconde subito, finché il docente non guarda (Licensing C3)
+    segnala: async function (cid, tabella, id) {
+      if (await detect() === "db") return ok(await x.api.client.rpc("oz_segnala", { cid: cid, parola: parola(cid), tabella: tabella, rid: id }));
+      porta(cid);
+      var f = flag(null, tabella), s = LS(cid);
+      s.db[TAB[tabella]].forEach(function (r) { if (r.id === id) { r[f] = true; r[f + "_at"] = new Date().toISOString(); r[tabella === "orizzonti_diari" ? "segnalato" : "segnalata"] = true; } });
       s.save();
     },
     pagine: async function (cid) {
-      if (await detect() === "db") return ok(await x.api.client.from("biblioteca_pagine").select("*").eq("class_id", cid).order("updated_at", { ascending: false }).limit(500));
-      return LS(cid).db.pagine.filter(function (p) { return !p.nascosta || x.api.isTeacher(); }).sort(function (a, b) { return a.updated_at < b.updated_at ? 1 : -1; });
+      if (await detect() === "db") return ok(await x.api.client.rpc("oz_pagine", { cid: cid, parola: parola(cid) }));
+      porta(cid);
+      var s = LS(cid), T = x.api.isTeacher();
+      // come nel database: la pagina mostra la sua ultima versione non nascosta
+      return s.db.pagine.filter(function (p) { return !p.nascosta || T; }).map(function (p) {
+        var v = s.db.versioni.filter(function (v) { return v.pagina_id === p.id && (!v.nascosta || T); }).sort(function (a, b) { return b.versione - a.versione; })[0];
+        return v && v.versione !== p.versione ? Object.assign({}, p, { titolo: v.titolo, testo: v.testo, versione: v.versione, updated_at: v.created_at }) : p;
+      }).sort(function (a, b) { return a.updated_at < b.updated_at ? 1 : -1; });
     },
     versioni: async function (cid, pid) {
-      if (await detect() === "db") return ok(await x.api.client.from("biblioteca_versioni").select("*").eq("pagina_id", pid).order("versione", { ascending: false }).limit(100));
-      return LS(cid).db.versioni.filter(function (v) { return v.pagina_id === pid; }).sort(function (a, b) { return b.versione - a.versione; });
+      if (await detect() === "db") return ok(await x.api.client.rpc("oz_versioni", { cid: cid, parola: parola(cid), pid: pid }));
+      porta(cid);
+      var T = x.api.isTeacher();
+      return LS(cid).db.versioni.filter(function (v) { return v.pagina_id === pid && (!v.nascosta || T); }).sort(function (a, b) { return b.versione - a.versione; });
     },
     salvaPagina: async function (cid, pid, titolo, testo) {
-      if (await detect() === "db") return ok(await x.api.client.rpc("pagina_salva", { pid: pid || null, cid: cid, titolo: titolo, testo: testo }));
+      if (await detect() === "db") return ok(await x.api.client.rpc("pagina_salva", { pid: pid || null, cid: cid, parola: parola(cid), titolo: titolo, testo: testo }));
+      porta(cid);
       var s = LS(cid), now = new Date().toISOString();
       if (!pid) {
         pid = uid();
@@ -154,9 +197,7 @@
       } else {
         var p = s.db.pagine.filter(function (p) { return p.id === pid; })[0];
         if (!p) throw new Error("Pagina sconosciuta");
-        // conserva la versione corrente prima di cambiarla (se non c'è già)
-        if (!s.db.versioni.some(function (v) { return v.pagina_id === pid && v.versione === p.versione; }))
-          s.db.versioni.push({ id: uid(), pagina_id: pid, versione: p.versione, titolo: p.titolo, testo: p.testo, created_at: p.updated_at });
+        if (p.nascosta) throw new Error("Questa pagina è nascosta finché il docente non la guarda");
         p.versione++; p.titolo = titolo; p.testo = testo; p.updated_at = now;
         s.db.versioni.push({ id: uid(), pagina_id: pid, versione: p.versione, titolo: titolo, testo: testo, created_at: now });
       }
@@ -174,6 +215,55 @@
     box.appendChild(x.h("p", { class: "oz-local" },
       x.h("b", { text: "Anteprima. " }),
       "Diari e pagine restano solo su questo dispositivo, con alcuni esempi. Diventano condivisi con la classe quando il metodo sarà attivato."));
+  }
+
+  /* ---------- Parola della classe: il cancello davanti a diari e pagine ---------- */
+  function dentro(cid) { return x.api.isTeacher() || !!parola(cid); }
+  function cancello(c, box, msg) {
+    var h = x.h, err = h("div");
+    var form = h("form", { class: "row oz-form" },
+      h("input", { type: "text", name: "w", required: true, "aria-label": "Parola della classe", placeholder: "La parola della classe", autocomplete: "off", autocapitalize: "none", spellcheck: "false" }),
+      h("button", { class: "btn primary", type: "submit", text: "Entra" }));
+    form.addEventListener("submit", async function (e) {
+      e.preventDefault();
+      var w = form.w.value.trim();
+      try {
+        if (!(await dati.entra(c.id, w))) { err.replaceChildren(x.notice("err", "Non è la parola giusta. Chiedila al prof.")); return; }
+        salvaParola(c.id, w); x.route();
+      } catch (e2) { err.replaceChildren(x.notice("err", x.errText(e2))); }
+    });
+    box.appendChild(h("section", { class: "oz-gate card" },
+      h("h2", { text: "🔒 Solo per la classe" }),
+      h("p", { text: msg || "Diari e pagine scritti dalla classe li legge solo la classe. Scrivi la parola della classe che ti ha dato il prof: questo dispositivo se la ricorda." }),
+      mode === "locale" ? h("p", { class: "oz-local small" }, h("b", { text: "Anteprima: " }), "la parola è «" + localParola(c.id) + "».") : null,
+      form, err));
+  }
+  // Se la parola salvata non vale più (il prof l'ha cambiata), si torna al cancello
+  function errore(c, box, e) {
+    box.textContent = "";
+    if (/Parola della classe/i.test((e && e.message) || "")) { salvaParola(c.id, null); return cancello(c, box, "La parola della classe è cambiata: chiedi al prof quella nuova."); }
+    box.appendChild(x.notice("err", x.errText(e)));
+  }
+  // Licensing C4: regole per scrivere e licenza dei testi della classe
+  function regole() {
+    return x.h("p", { class: "oz-ground small", text: "Scrivi con parole tue. Le citazioni brevi vanno con autore, opera e anno. Immagini solo con licenza libera, come link. Niente foto di persone, niente nomi, niente dati personali." });
+  }
+  function licenza(c) {
+    var h = x.h;
+    return h("p", { class: "oz-license small muted" }, "I testi sono della classe e sono pubblicati con licenza ",
+      h("a", { href: "https://creativecommons.org/licenses/by-sa/4.0/", target: "_blank", rel: "noopener license", text: "CC BY-SA 4.0" }),
+      " (https://creativecommons.org/licenses/by-sa/4.0/), attribuiti a \"la classe " + x.classParts(c)[0] + "\". Chi vuole togliere un proprio testo lo chiede al docente.");
+  }
+  function segnalaBtn(c, tabella, id, label) {
+    if (x.api.isTeacher()) return null;
+    return x.confirmBtn(label || "⚑ Segnala", "btn link oz-flag", async function () {
+      await dati.segnala(c.id, tabella, id);
+      x.toast("Grazie: resta nascosto finché il prof non lo guarda.");
+      x.route();
+    });
+  }
+  function tagSegnalato(r) {
+    return x.api.isTeacher() && (r.segnalato || r.segnalata) ? x.h("span", { class: "oz-tag warn", text: "Segnalato" }) : null;
   }
 
   /* ---------- Testo semplice delle pagine: # titolo, - elenco, **grassetto**, link https ---------- */
@@ -241,6 +331,8 @@
         h("button", { type: "button", class: "btn primary", onclick: function () { stampa(c); } }, h("span", { "aria-hidden": "true", text: "🖨️ " }), "Stampa «Il mio orizzonte»"),
         limBtn)));
 
+    if (x.api.isTeacher()) box.appendChild(parolaDocente(c));
+
     box.appendChild(h("section", { class: "oz-stuck card" },
       h("h3", { text: "Se ti blocchi" }),
       h("ol", null,
@@ -248,6 +340,23 @@
         h("li", null, "Se succede ancora, un compagno che ci è già passato cammina con te per un po'."),
         h("li", null, "Se dura, parli con il prof del tuo orizzonte: cosa ti incuriosisce fuori da scuola? Da lì nasce un progetto davvero tuo.")),
       h("p", { class: "muted small", text: "Fiducia, amicizia, sostegno: ogni orizzonte è tuo, ma lo sfidiamo insieme." })));
+  }
+
+  // Docente: sceglie la parola della classe (la dice in classe; nel database resta solo il suo hash)
+  function parolaDocente(c) {
+    var h = x.h, msg = h("div");
+    var form = h("form", { class: "row oz-form" },
+      h("input", { type: "text", name: "w", required: true, minlength: 6, maxlength: 60, "aria-label": "Nuova parola della classe", placeholder: "Es. vela-del-mattino", autocomplete: "off" }),
+      h("button", { class: "btn", type: "submit", text: "Imposta" }));
+    form.addEventListener("submit", async function (e) {
+      e.preventDefault();
+      try { await dati.impostaParola(c.id, form.w.value.trim()); salvaParola(c.id, form.w.value.trim()); form.reset(); msg.replaceChildren(x.notice("ok", "Fatto. Dilla in classe o scrivila alla LIM: chi ha quella vecchia dovrà inserirla di nuovo.")); }
+      catch (err) { msg.replaceChildren(x.notice("err", x.errText(err))); }
+    });
+    return h("section", { class: "oz-teacher card" },
+      h("h3", { text: "🔒 Parola della classe (solo docente)" }),
+      h("p", { class: "muted small", text: "Diari e pagine della classe si leggono solo con questa parola. Novaula non la mostra: ne tiene solo un'impronta. Cambiala quando vuoi, per esempio se esce dalla classe." }),
+      form, msg);
   }
 
   /* Pagina «Il mio orizzonte» da stampare e incollare sul quaderno. Si compila a mano: nulla viene salvato. */
@@ -285,9 +394,11 @@
   async function diariTab(c, box, aperto) {
     var h = x.h;
     box.appendChild(h("p", { class: "empty", text: "Caricamento…" }));
+    await detect().catch(function () {});
+    if (!dentro(c.id)) { box.textContent = ""; return cancello(c, box); }
     var diari, voci;
     try { diari = await dati.diari(c.id); voci = await dati.voci(c.id, diari.map(function (d) { return d.id; })); }
-    catch (e) { box.textContent = ""; box.appendChild(x.notice("err", x.errText(e))); return; }
+    catch (e) { return errore(c, box, e); }
     box.textContent = "";
     avvisoLocale(box);
     var per = {}; voci.forEach(function (v) { (per[v.diario_id] = per[v.diario_id] || []).push(v); });
@@ -307,24 +418,25 @@
       chiaveForm(c)));
 
     box.appendChild(h("h2", { class: "oz-h", text: "I diari della classe" }));
-    if (!diari.length) { box.appendChild(h("p", { class: "empty", text: "Ancora nessun diario. Il primo può essere il tuo." })); return; }
+    if (!diari.length) { box.appendChild(h("p", { class: "empty", text: "Ancora nessun diario. Il primo può essere il tuo." })); box.appendChild(licenza(c)); return; }
     box.appendChild(h("div", { class: "oz-grid" }, diari.map(function (d) {
       var vv = per[d.id] || [], ult = vv[0];
       return h("a", { class: "oz-diary card" + (d.nascosto ? " oz-hidden" : ""), href: "#/c/" + c.id + "/diari/" + d.id },
         h("p", { class: "oz-diary-k" }, chiavi[d.id] ? h("span", { class: "oz-tag", text: "Tuo" }) : null, d.esempio ? h("span", { class: "oz-tag soft", text: "Esempio" }) : null,
-          d.nascosto ? h("span", { class: "oz-tag warn", text: "Nascosto" }) : null, h("span", { text: vv.length + (vv.length === 1 ? " voce" : " voci") + " · " + x.fmtDate(d.updated_at) })),
+          d.nascosto ? h("span", { class: "oz-tag warn", text: "Nascosto" }) : null, tagSegnalato(d), h("span", { text: vv.length + (vv.length === 1 ? " voce" : " voci") + " · " + x.fmtDate(d.updated_at) })),
         h("h3", { text: d.titolo }),
         d.orizzonte ? h("p", { class: "oz-oriz" }, h("span", { "aria-hidden": "true", text: "🧭 " }), d.orizzonte) : null,
         ult ? h("p", { class: "oz-last" }, h("span", { "aria-hidden": "true", text: TIPI[ult.tipo][0] + " " }), ult.testo.length > 140 ? ult.testo.slice(0, 140) + "…" : ult.testo) : null);
     })));
+    box.appendChild(licenza(c));
   }
 
   function nuovoDiarioForm(c) {
     var h = x.h, msg = h("div");
     var form = h("form", { class: "stack oz-form" },
-      h("label", null, "Il tuo progetto, come una domanda o un titolo", h("input", { name: "titolo", required: true, minlength: 3, maxlength: 120, placeholder: "Es. Come fa il telefono a sapere dove sono?" })),
+      h("label", null, "Il tuo progetto, come una domanda o un titolo", h("input", { type: "text", name: "titolo", required: true, minlength: 3, maxlength: 120, placeholder: "Es. Come fa il telefono a sapere dove sono?" })),
       h("label", null, "Il tuo orizzonte (facoltativo)", h("textarea", { name: "orizzonte", maxlength: 400, rows: 2, placeholder: "Cosa vuoi scoprire o saper fare alla fine?" })),
-      h("p", { class: "no-names small", text: "Niente nomi, voti o dati personali: il diario è aperto a tutti." }),
+      h("p", { class: "no-names small", text: "Niente nomi, voti o dati personali: il diario lo legge tutta la classe." }), regole(),
       h("div", { class: "row" }, h("button", { class: "btn primary", type: "submit", text: "Crea il diario" })), msg);
     var det = h("details", { class: "oz-details" }, h("summary", { text: "＋ Nuovo diario" }), form);
     form.addEventListener("submit", async function (e) {
@@ -348,7 +460,7 @@
   function chiaveForm(c) {
     var h = x.h, msg = h("div");
     var form = h("form", { class: "row oz-form" },
-      h("input", { name: "k", required: true, "aria-label": "Chiave del diario", placeholder: "parola-parola-parola-123", autocomplete: "off", autocapitalize: "none", spellcheck: "false" }),
+      h("input", { type: "text", name: "k", required: true, "aria-label": "Chiave del diario", placeholder: "parola-parola-parola-123", autocomplete: "off", autocapitalize: "none", spellcheck: "false" }),
       h("button", { class: "btn", type: "submit", text: "Apri" }), msg);
     form.addEventListener("submit", async function (e) {
       e.preventDefault();
@@ -367,15 +479,15 @@
     box.appendChild(h("a", { class: "back oz-back", href: "#/c/" + c.id + "/diari", text: "← Tutti i diari" }));
     box.appendChild(h("header", { class: "oz-diary-head" },
       h("p", { class: "oz-diary-k" }, chiave ? h("span", { class: "oz-tag", text: "Il tuo diario" }) : null, d.esempio ? h("span", { class: "oz-tag soft", text: "Esempio" }) : null,
-        h("span", { text: "Iniziato il " + x.fmtDate(d.created_at) })),
+        tagSegnalato(d), h("span", { text: "Iniziato il " + x.fmtDate(d.created_at) })),
       h("h2", { text: d.titolo }),
       d.orizzonte ? h("p", { class: "oz-oriz" }, h("span", { "aria-hidden": "true", text: "🧭 " }), d.orizzonte) : null,
-      teacher ? h("div", { class: "row" }, x.confirmBtn(d.nascosto ? "Mostra di nuovo" : "Nascondi il diario", "btn link danger", async function () {
+      h("div", { class: "row" }, teacher ? x.confirmBtn(d.nascosto ? "Mostra di nuovo" : "Nascondi il diario", "btn link danger", async function () {
         await dati.nascondi(c.id, "orizzonti_diari", d.id, !d.nascosto); x.route();
-      })) : null));
+      }) : chiave ? null : segnalaBtn(c, "orizzonti_diari", d.id, "⚑ Segnala il diario"))));
 
     if (chiave && !d.nascosto) box.appendChild(vocePerDiario(c, d, chiave));
-    else if (!chiave) box.appendChild(h("p", { class: "muted small", text: "Puoi leggere tutti i diari. Ci scrive solo chi ha la chiave." }));
+    else if (!chiave) box.appendChild(h("p", { class: "muted small", text: "Tutta la classe legge i diari. Ci scrive solo chi ha la chiave. Se trovi qualcosa che non va (nomi, offese, testo copiato), segnalalo: si nasconde subito finché il prof non lo guarda." }));
 
     if (!vv.length) { box.appendChild(h("p", { class: "empty", text: "Ancora nessuna voce." })); return; }
     box.appendChild(h("ol", { class: "oz-timeline" }, vv.map(function (v) {
@@ -383,11 +495,12 @@
       return h("li", { class: "oz-entry" + (v.nascosta ? " oz-hidden" : ""), "data-tipo": v.tipo },
         h("span", { class: "oz-entry-ico", "aria-hidden": "true", text: t[0] }),
         h("div", { class: "oz-entry-body" },
-          h("p", { class: "oz-entry-k" }, h("b", { text: t[1] }), " · " + x.fmtTime(v.created_at), v.nascosta ? " · nascosta" : ""),
+          h("p", { class: "oz-entry-k" }, h("b", { text: t[1] }), " · " + x.fmtTime(v.created_at), v.nascosta ? " · nascosta" : "", " ", tagSegnalato(v)),
           render(v.testo),
           v.link ? h("p", null, h("a", { href: v.link, target: "_blank", rel: "noopener nofollow ugc", text: "🔗 " + v.link.replace(/^https:\/\/(www\.)?/, "").slice(0, 70) })) : null,
-          teacher ? x.confirmBtn(v.nascosta ? "Mostra" : "Nascondi", "btn link danger", async function () { await dati.nascondi(c.id, "orizzonti_voci", v.id, !v.nascosta); x.route(); }) : null));
+          teacher ? x.confirmBtn(v.nascosta ? "Mostra" : "Nascondi", "btn link danger", async function () { await dati.nascondi(c.id, "orizzonti_voci", v.id, !v.nascosta); x.route(); }) : chiave ? null : segnalaBtn(c, "orizzonti_voci", v.id)));
     })));
+    box.appendChild(licenza(c));
     if (chiave) box.appendChild(h("p", { class: "small muted oz-forget" }, "La chiave di questo diario è salvata su questo dispositivo. ",
       x.confirmBtn("Toglila da qui (es. PC della scuola)", "btn link", async function () { dimenticaChiave(d.id); x.route(); })));
   }
@@ -404,7 +517,7 @@
     var form = h("form", { class: "stack oz-form oz-write card" },
       h("h3", { text: "Scrivi nel diario" }), tipi, area,
       h("label", null, "Link (facoltativo)", h("input", { name: "link", type: "url", maxlength: 500, placeholder: "https://…" })),
-      h("p", { class: "no-names small", text: "Senza nomi, voti o dati personali. Tutti possono leggere." }),
+      h("p", { class: "no-names small", text: "Senza nomi, voti o dati personali. Lo legge tutta la classe." }), regole(),
       h("div", { class: "row" }, h("button", { class: "btn primary", type: "submit", text: "Aggiungi" })), msg);
     form.addEventListener("submit", async function (e) {
       e.preventDefault();
@@ -424,10 +537,13 @@
   async function bibliotecaTab(c, box, aperta) {
     var h = x.h;
     box.appendChild(h("p", { class: "empty", text: "Caricamento…" }));
-    var pagine, mats;
-    try { var r = await Promise.all([dati.pagine(c.id), x.api.materials(c.id)]); pagine = r[0]; mats = r[1]; }
-    catch (e) { box.textContent = ""; box.appendChild(x.notice("err", x.errText(e))); return; }
+    var pagine = [], mats, aperto = true;
+    await detect().catch(function () {});
+    aperto = dentro(c.id);
+    try { mats = await x.api.materials(c.id); if (aperto) pagine = await dati.pagine(c.id); }
+    catch (e) { return errore(c, box, e); }
     box.textContent = "";
+    if (aperta && !aperto) return cancello(c, box);
     if (aperta === "nuova") return editor(c, box, null);
     if (aperta) {
       var p = pagine.filter(function (p) { return p.id === aperta.split("~")[0]; })[0];
@@ -462,17 +578,19 @@
       h("a", { class: "oz-shelf card", href: "#/c/" + c.id + "/verifiche" }, h("span", { class: "oz-ico", "aria-hidden": "true", text: "📝" }), h("h3", { text: "Verifiche e prove" }), h("p", { text: "Le verifiche di prima, per allenarti o come una delle prove che puoi scegliere." }))));
 
     box.appendChild(h("div", { class: "oz-h-row" }, h("h2", { class: "oz-h", text: "Scritte dalla classe" }),
-      h("a", { class: "btn primary", href: "#/c/" + c.id + "/biblioteca/nuova", text: "＋ Scrivi una pagina" })));
-    box.appendChild(h("p", { class: "muted small", text: "Pagine senza firma, scritte da voi per chi viene dopo. Chiunque può migliorarle; ogni versione resta. Il prof può nascondere una pagina." }));
-    if (!pagine.length) { box.appendChild(h("p", { class: "empty", text: "Ancora nessuna pagina. Hai scoperto qualcosa? Spiegalo qui." })); return; }
+      aperto ? h("a", { class: "btn primary", href: "#/c/" + c.id + "/biblioteca/nuova", text: "＋ Scrivi una pagina" }) : null));
+    if (!aperto) return cancello(c, box);
+    box.appendChild(h("p", { class: "muted small", text: "Pagine senza firma, scritte da voi per chi viene dopo, lette solo dalla classe. Chiunque può migliorarle; ogni versione resta. Se qualcosa non va, segnalalo: si nasconde subito finché il prof non lo guarda." }));
+    if (!pagine.length) { box.appendChild(h("p", { class: "empty", text: "Ancora nessuna pagina. Hai scoperto qualcosa? Spiegalo qui." })); box.appendChild(licenza(c)); return; }
     box.appendChild(h("div", { class: "oz-grid" }, pagine.map(function (p) {
       var first = String(p.testo || "").replace(/^#.*$/gm, "").replace(/^\s*[-*]\s+/gm, "").replace(/\*\*/g, "").replace(/\s+/g, " ").trim();
       return h("a", { class: "oz-pagecard card" + (p.nascosta ? " oz-hidden" : ""), href: "#/c/" + c.id + "/biblioteca/" + p.id },
-        h("p", { class: "oz-diary-k" }, p.esempio ? h("span", { class: "oz-tag soft", text: "Esempio" }) : null, p.nascosta ? h("span", { class: "oz-tag warn", text: "Nascosta" }) : null,
+        h("p", { class: "oz-diary-k" }, p.esempio ? h("span", { class: "oz-tag soft", text: "Esempio" }) : null, p.nascosta ? h("span", { class: "oz-tag warn", text: "Nascosta" }) : null, tagSegnalato(p),
           h("span", { text: "versione " + p.versione + " · " + x.fmtDate(p.updated_at) })),
         h("h3", { text: p.titolo }),
         h("p", { class: "oz-last", text: first.length > 160 ? first.slice(0, 160) + "…" : first }));
     })));
+    box.appendChild(licenza(c));
   }
 
   function pagina(c, box, p) {
@@ -485,16 +603,21 @@
       h("div", { class: "row oz-actions" },
         p.nascosta ? null : h("a", { class: "btn primary", href: "#/c/" + c.id + "/biblioteca/" + p.id + "~modifica", text: "✏️ Migliora questa pagina" }),
         h("a", { class: "btn", href: "#/c/" + c.id + "/biblioteca/" + p.id + "~storia", text: "Versioni" }),
-        teacher ? x.confirmBtn(p.nascosta ? "Mostra di nuovo" : "Nascondi la pagina", "btn link danger", async function () { await dati.nascondi(c.id, "biblioteca_pagine", p.id, !p.nascosta); x.route(); }) : null)));
+        teacher ? x.confirmBtn(p.nascosta ? "Mostra di nuovo" : "Nascondi la pagina", "btn link danger", async function () { await dati.nascondi(c.id, "biblioteca_pagine", p.id, !p.nascosta); x.route(); }) : segnalaBtn(c, "biblioteca_pagine", p.id, "⚑ Segnala la pagina")),
+      licenza(c)));
   }
 
   async function storia(c, box, p) {
     var h = x.h, vv;
     box.appendChild(h("a", { class: "back oz-back", href: "#/c/" + c.id + "/biblioteca/" + p.id, text: "← " + p.titolo }));
-    try { vv = await dati.versioni(c.id, p.id); } catch (e) { box.appendChild(x.notice("err", x.errText(e))); return; }
+    try { vv = await dati.versioni(c.id, p.id); } catch (e) { return errore(c, box, e); }
     box.appendChild(h("h2", { class: "oz-h", text: "Tutte le versioni" }));
     box.appendChild(h("ol", { class: "oz-versions" }, vv.map(function (v) {
-      return h("li", null, h("details", null, h("summary", null, h("b", { text: "Versione " + v.versione }), " · " + x.fmtTime(v.created_at) + " · " + v.titolo), render(v.testo)));
+      return h("li", { class: v.nascosta ? "oz-hidden" : null }, h("details", null,
+        h("summary", null, h("b", { text: "Versione " + v.versione }), " · " + x.fmtTime(v.created_at) + " · " + v.titolo, v.nascosta ? " · nascosta " : " ", tagSegnalato(v)),
+        render(v.testo),
+        x.api.isTeacher() ? x.confirmBtn(v.nascosta ? "Mostra questa versione" : "Nascondi questa versione", "btn link danger", async function () { await dati.nascondi(c.id, "biblioteca_versioni", v.id, !v.nascosta); x.route(); })
+          : segnalaBtn(c, "biblioteca_versioni", v.id, "⚑ Segnala questa versione")));
     })));
   }
 
@@ -506,12 +629,9 @@
     function paint() { preview.replaceChildren(h("p", { class: "oz-diary-k", text: "Anteprima" }), render(area.value)); }
     area.addEventListener("input", paint);
     var form = h("form", { class: "stack oz-form" },
-      h("label", null, "Titolo", h("input", { name: "titolo", required: true, minlength: 3, maxlength: 120, value: p ? p.titolo : null })),
+      h("label", null, "Titolo", h("input", { type: "text", name: "titolo", required: true, minlength: 3, maxlength: 120, value: p ? p.titolo : null })),
       h("label", null, "Testo", area),
-      h("ul", { class: "oz-ground small" },
-        h("li", { text: "Scrivi con parole tue. Se prendi qualcosa da un sito o da un libro, metti il link o il titolo della fonte; non copiare pagine intere." }),
-        h("li", { text: "Immagini: solo link a immagini libere (per esempio Wikimedia Commons), niente foto di persone." }),
-        h("li", { class: "no-names", text: "Niente nomi, voti o dati personali, né tuoi né di altri." })),
+      regole(), licenza(c),
       h("div", { class: "row" },
         h("button", { class: "btn primary", type: "submit", text: p ? "Salva la nuova versione" : "Pubblica la pagina" }),
         h("a", { class: "btn", href: "#/c/" + c.id + "/biblioteca" + (p ? "/" + p.id : ""), text: "Annulla" })), msg);
