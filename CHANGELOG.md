@@ -5,7 +5,11 @@ Every change to the app gets a new version here, newest first, and the same numb
 Versions follow MAJOR.MINOR.PATCH: MAJOR when the way students or the teacher use the app changes,
 MINOR for new features, PATCH for fixes. Each entry names any SQL in `aggiornamenti/` it needs.
 
-## 3.16.0 (15 Dec 2026): the Orizzonti method in every class
+## 3.16.0 (15 Dec 2026): the Orizzonti method in every class, and a new look
+- New look (redesign thread, PR #80, merged here): the home is now a full-screen sky over the sea (dawn by day,
+  starry night in dark mode, art made with Gemini Nano Banana), and the classes are boarding passes on a dark sea.
+  Class pages open under a wide sky header, and their sections sit in a sea-blue deck bar that becomes a bottom dock
+  on phones. New palette: sea ink, dawn sky, sun gold, coral. The teacher area is unchanged.
 - Nero's January 2027 shift to student-led learning (plan: https://claude.ai/artifact/7gvVgerqeaPLmsYd5tXQ3z).
   Started as a 1D/1E sample; Nero asked at 08:50 UTC to "restructure it completely" (Area docente unchanged), so every
   class now gets the new tabs (`CLASSI = null` in orizzonti.js; a list brings back a sample). 3E, 5F and 5G also show
