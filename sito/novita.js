@@ -8,6 +8,9 @@
 
   // Dalla più nuova. nome e motto solo per le versioni che hanno un nome.
   var NOVITA = [
+    { v: "3.17.1", data: "15 dicembre 2026", punti: [
+        "3E e 5G: le presentazioni del primo giorno spiegano sulle slide le parole tecniche (Linux, server, browser, bit, servizi web)."
+      ] },
     { v: "3.17.0", data: "15 dicembre 2026", punti: [
         "In tutte le classi nasce il gioco dell'imparare. Nella scheda Orizzonte ci sono le regole in parole semplici e la pagina «Il mio orizzonte» da stampare e incollare sul quaderno.",
         "Diari: ognuno tiene il diario del proprio progetto, senza nome. Per scriverci serve la chiave che Novaula ti dà: scrivila sul quaderno.",

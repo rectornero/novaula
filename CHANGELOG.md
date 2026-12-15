@@ -5,6 +5,10 @@ Every change to the app gets a new version here, newest first, and the same numb
 Versions follow MAJOR.MINOR.PATCH: MAJOR when the way students or the teacher use the app changes,
 MINOR for new features, PATCH for fixes. Each entry names any SQL in `aggiornamenti/` it needs.
 
+## 3.17.1 (15 Dec 2026): clearer 3E and 5G day-one slides
+- The 3E and 5G day-one decks explain Linux, server, browser, bit and web services on the slides themselves, not only
+  in the speaker notes (Licensing's note, rule: never mention a concept without explaining it). Cache `classe-v64`.
+
 ## 3.17.0 (15 Dec 2026): the Orizzonti method in every class, and a new look
 - New look (redesign thread, PR #80, merged here): the home is now a full-screen sky over the sea (dawn by day,
   starry night in dark mode, art made with Gemini Nano Banana), and the classes are boarding passes on a dark sea.
