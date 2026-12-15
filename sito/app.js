@@ -4,7 +4,7 @@
   "use strict";
 
   // Versione dell'app: ogni modifica la aumenta e la descrive in CHANGELOG.md
-  var VERSION = "3.15.1";
+  var VERSION = "3.16.0";
   var CFG = window.PIATTAFORMA_CONFIG || {};
   var DEMO = !CFG.SUPABASE_URL || !CFG.SUPABASE_ANON_KEY;
   var app = document.getElementById("app");
@@ -86,6 +86,9 @@
     programma: "M9 6h11 M9 12h11 M9 18h11 M4.5 6h.01 M4.5 12h.01 M4.5 18h.01",
     verifiche: "M6 3h9l3 3v15H6z M9 9h6 M9 13l2 2 4-4",
     domande: "M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5v.7 M12 17h.01 M4 5h16v11H9l-5 4z",
+    orizzonte: "M3 17h18 M6 17a6 6 0 0 1 12 0 M12 4v3 M4.9 8.9l2.1 2.1 M19.1 8.9l-2.1 2.1 M5 21h14",
+    diari: "M6 3h11a1 1 0 0 1 1 1v17H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z M5 18a2 2 0 0 1 2-2h11 M9 8h6 M9 11h4",
+    biblioteca: "M4 4h4v16H4z M9 4h4v16H9z M14.5 5.5l3.8-1 3.2 14.5-3.8 1z",
     aiuto: "M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18 M12 8a4 4 0 1 0 0 8a4 4 0 1 0 0-8 M5.6 5.6l3.6 3.6 M14.8 14.8l3.6 3.6 M18.4 5.6l-3.6 3.6 M9.2 14.8l-3.6 3.6"
   };
   function icon(name) {
@@ -365,7 +368,7 @@
     ));
     var grid = h("div", { class: "classes" }, classes.map(function (c) {
       var p = classParts(c);
-      return h("a", { class: "class-btn", style: "--cc:" + classColor(c), href: "#/c/" + c.id + "/programma", "data-class": c.id },
+      return h("a", { class: "class-btn", style: "--cc:" + classColor(c), href: "#/c/" + c.id + "/" + (OZ && OZ.on(c.id) ? "orizzonte" : "programma"), "data-class": c.id },
         h("span", { class: "code", text: p[0] }),
         h("span", { class: "subject", text: p[1] }),
         c.id === last && h("span", { class: "tag", text: "Ultima aperta" }),
@@ -378,11 +381,14 @@
     app.appendChild(versionLine());
   }
 
-  function classPage(id, tab) {
+  function classPage(id, tab, sub) {
     var c = findClass(id);
     if (!c) return homePage();
+    // Metodo Orizzonti (orizzonti.js): schede Orizzonte, Diari, Biblioteca; quelle di sempre restano dentro la Biblioteca
+    var oz = OZ && OZ.on(id);
     tab = (tab || "").split("?")[0];
-    tab = ["programma", "materiali", "verifiche", "chat", "domande", "aiuto"].indexOf(tab) >= 0 ? tab : "programma";
+    var known = ["programma", "materiali", "verifiche", "chat", "domande", "aiuto"].concat(oz ? ["orizzonte", "diari", "biblioteca"] : []);
+    tab = known.indexOf(tab) >= 0 ? tab : oz ? "orizzonte" : "programma";
     setPage(c.name);
     store("last-class", id);
     var p = classParts(c);
@@ -397,19 +403,30 @@
       app.appendChild(av.el);
       stopAvvisi = av.stop;
     }
-    app.appendChild(h("nav", { class: "tabs", style: "--cc:" + classColor(c), "aria-label": "Sezioni" }, [["programma", "Programma"], ["materiali", "Materiali"], ["verifiche", "Verifiche"], ["aiuto", "Aiuto"], ["chat", "Chat"]].map(function (t) {
-      return h("a", { href: "#/c/" + id + "/" + t[0], "aria-current": t[0] === tab || (tab === "domande" && t[0] === "chat") ? "page" : null }, icon(t[0]), h("span", { text: t[1] }));
+    var tabList = oz ? OZ.tabs : [["programma", "Programma"], ["materiali", "Materiali"], ["verifiche", "Verifiche"], ["aiuto", "Aiuto"], ["chat", "Chat"]];
+    var curTab = oz ? OZ.shelfOf(tab) : tab === "domande" ? "chat" : tab;
+    app.appendChild(h("nav", { class: "tabs" + (oz ? " tabs-oz" : ""), style: "--cc:" + classColor(c), "aria-label": "Sezioni" }, tabList.map(function (t) {
+      return h("a", { href: "#/c/" + id + "/" + t[0], "aria-current": t[0] === curTab ? "page" : null }, icon(t[0]), h("span", { text: t[1] }));
     })));
+    if (oz && curTab === "biblioteca" && tab !== "biblioteca") app.appendChild(h("a", { class: "back oz-shelf-back", href: "#/c/" + id + "/biblioteca", text: "← Biblioteca" }));
     // «La tua settimana» in cima al programma: prossima lezione, date della scuola, Classroom e suggerimenti
     if (tab === "programma" && window.NovaulaAgenda) window.NovaulaAgenda.student(app, Object.assign(agCtx(), { teacher: api.isTeacher() }), c);
     var box = h("section", { class: "list" });
     app.appendChild(box);
-    if (tab === "materiali") materialsTab(c, box);
+    if (oz && ["orizzonte", "diari", "biblioteca"].indexOf(tab) >= 0) OZ.show(tab, c, box, ozCtx(c), sub);
+    else if (tab === "materiali") materialsTab(c, box);
     else if (tab === "programma") programTab(c, box);
     else if (tab === "verifiche") testsTab(c, box);
     else if (tab === "domande") questionsTab(c, box);
     else if (tab === "aiuto" && window.NovaulaHelpdesk) stopChat = window.NovaulaHelpdesk(c, box, { h: h, api: api, store: store, toast: toast, errText: errText, notice: notice, confirmBtn: confirmBtn, fmtTime: fmtTime, hue: hue, initials: initials, cc: classColor(c) });
     else chatTab(c, box);
+  }
+
+  var OZ = window.NovaulaOrizzonti;
+  function ozCtx(c) {
+    return { h: h, api: api, toast: toast, errText: errText, notice: notice, confirmBtn: confirmBtn, fmtDate: fmtDate, fmtTime: fmtTime,
+      route: route, findClass: findClass, classParts: classParts, classColor: classColor, cc: classColor(c),
+      openHref: openHref, kindOf: kindOf, libro: function (cid) { return LIBRI[cid] || null; } };
   }
 
   /* Materiali */
@@ -954,7 +971,7 @@
   function route() {
     var parts = (location.hash || "#/").slice(2).split("/");
     if (parts[0] === "orario") { location.replace("#/docente/orario" + (parts[1] ? "/" + parts[1] : "")); return; }
-    if (parts[0] === "c") classPage(parts[1], parts[2]);
+    if (parts[0] === "c") classPage(parts[1], parts[2], parts[3] ? decodeURIComponent(parts[3]) : null);
     else if (parts[0] === "docente") teacherPage();
     else if (parts[0] === "novita") novitaPage();
     else homePage();

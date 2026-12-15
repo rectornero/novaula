@@ -8,6 +8,12 @@
 
   // Dalla più nuova. nome e motto solo per le versioni che hanno un nome.
   var NOVITA = [
+    { v: "3.16.0", data: "15 dicembre 2026", punti: [
+        "1D e 1E: nasce il gioco dell'imparare. Nella scheda Orizzonte ci sono le regole in parole semplici e la pagina «Il mio orizzonte» da stampare e incollare sul quaderno.",
+        "Diari: ognuno tiene il diario del proprio progetto, senza nome. Per scriverci serve la chiave che Novaula ti dà: scrivila sul quaderno.",
+        "Biblioteca: lezioni, libro, materiali e verifiche di sempre in un posto solo, con la ricerca, più le pagine scritte dalla classe, che tutti possono migliorare.",
+        "Sulla LIM ci sono i Cerchi di idee: gruppi a caso per numero del registro, per scambiarsi idee sui propri progetti."
+      ] },
     { v: "3.15.1", data: "14 dicembre 2026", punti: [
         "3E, verifica online e simulazione: tra le conversioni ora ce n'è anche una in base 8 e una in base 16."
       ] },

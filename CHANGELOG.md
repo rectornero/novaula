@@ -5,6 +5,23 @@ Every change to the app gets a new version here, newest first, and the same numb
 Versions follow MAJOR.MINOR.PATCH: MAJOR when the way students or the teacher use the app changes,
 MINOR for new features, PATCH for fixes. Each entry names any SQL in `aggiornamenti/` it needs.
 
+## 3.16.0 (15 Dec 2026): the Orizzonti method, sample for 1D and 1E
+- Nero's January 2027 shift to student-led learning (plan: https://claude.ai/artifact/7gvVgerqeaPLmsYd5tXQ3z).
+  1D and 1E get new class tabs: **Orizzonte** (the game in simple words, the horizon motto, marks as a goal each
+  student chooses and proves, what to do when stuck, and the printable A4 page «Il mio orizzonte», filled by hand,
+  nothing saved), **Diari** (open, unsigned project logs: tried / found / built / wondering / dropped / stuck; only
+  the holder of the diary's random word key can write), **Biblioteca** (search plus shelves for the existing
+  lessons, class book, materials and tests, all untouched, and pages written by the class: unsigned, anyone can
+  improve them, every version kept, the teacher can hide one), then Aiuto and Chat. Old routes still work and sit
+  under Biblioteca. Other classes are unchanged. New files `sito/orizzonti.js`, `sito/orizzonti.css`.
+- LIM tools (`lim.js`): new «Cerchi di idee» tab draws random groups by register number (never names), group
+  size 2 to 8, skips absent numbers, links to the timer; nothing saved. Also opens from the Orizzonte tab.
+- No marks, goals or names are stored. Text boxes refuse emails and phone numbers and remind not to write names.
+- `aggiornamenti/2026-12-15-orizzonti.sql` (NOT run yet, after Licensing + a DB backup): tables orizzonti_diari,
+  orizzonti_voci, biblioteca_pagine, biblioteca_versioni, write RPCs with a per-class rate limit, key stored only
+  as SHA-256. Until it runs, diaries and pages stay on the device with examples and a «Anteprima» notice; the page
+  switches to the database by itself once the tables exist. Service worker cache `classe-v61`.
+
 ## 3.15.1 (14 Dec 2026): base 8 and 16 in the 3E online conversions
 - Nero chose on 14 Dec to add octal and hex now that the workspace handles any base. Each version (real test and
   simulazione) keeps four binary conversions and swaps two: version A has base 10 → 8 and 16 → 10, version B has

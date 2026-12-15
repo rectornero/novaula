@@ -47,7 +47,7 @@
   function build() {
     var h = x.h;
     ui.classes = h("div", { class: "lim-classes", role: "group", "aria-label": "Classe" });
-    ui.tabs = h("div", { class: "lim-tabs", role: "tablist" }, [["pick", "🎲", "Sorteggio"], ["timer", "⏱️", "Timer"]].map(function (t) {
+    ui.tabs = h("div", { class: "lim-tabs", role: "tablist" }, [["pick", "🎲", "Sorteggio"], ["cerchi", "💡", "Cerchi di idee"], ["timer", "⏱️", "Timer"]].map(function (t) {
       return h("button", { type: "button", role: "tab", "data-tab": t[0], onclick: function () { ui.tab = t[0]; paintHead(); paint(); } },
         h("span", { "aria-hidden": "true", text: t[1] }), t[2]);
     }));
@@ -67,7 +67,7 @@
       var tag = (e.target && e.target.tagName) || "";
       if (e.key === " " && tag !== "INPUT" && tag !== "BUTTON" && tag !== "SELECT") {
         e.preventDefault();
-        if (ui.tab === "pick" && ui.draw) ui.draw();
+        if ((ui.tab === "pick" || ui.tab === "cerchi") && ui.draw) ui.draw();
         if (ui.tab === "timer") toggleTimer();
       }
     });
@@ -84,7 +84,55 @@
   }
   function paint() {
     ui.draw = null;
-    ui.body.replaceChildren(ui.tab === "timer" ? timerView() : pickView(ui.cid));
+    ui.body.replaceChildren(ui.tab === "timer" ? timerView() : ui.tab === "cerchi" ? circlesView(ui.cid) : pickView(ui.cid));
+  }
+
+  /* ---------- Cerchi di idee (metodo Orizzonti): gruppi a caso per numero del registro ----------
+     I gruppi durano solo il tempo del cerchio: ognuno mette il proprio progetto accanto a quello degli altri,
+     si scambiano idee, fonti e aiuto, poi il gruppo si scioglie. Nulla viene salvato, nemmeno su questo dispositivo. */
+  var C = { per: 4, groups: null };
+  function circlesView(cid) {
+    var h = x.h, size = classSize(cid), absent = getList(absKey(cid));
+    var out = h("b", { text: String(C.per) });
+    var stage = h("div", { class: "lim-circles" });
+    var drawBtn = h("button", { type: "button", class: "btn primary lim-draw", onclick: function () { draw(); } }, h("span", { "aria-hidden": "true", text: "💡" }), "Forma i cerchi");
+    function present() { var a = []; for (var i = 1; i <= size; i++) if (absent.indexOf(i) < 0) a.push(i); return a; }
+    function split(nums) {
+      // gruppi il più possibile uguali, mai da una persona sola
+      var k = Math.max(1, Math.round(nums.length / C.per)), g = [];
+      for (var i = 0; i < k; i++) g.push([]);
+      nums.forEach(function (n, i) { g[i % k].push(n); });
+      return g.map(function (x) { return x.sort(function (a, b) { return a - b; }); });
+    }
+    function show(animate) {
+      if (!C.groups || C.groups.cid !== cid) {
+        stage.replaceChildren(h("p", { class: "lim-big muted", text: "Chi porta le idee con chi?" }),
+          h("p", { class: "muted", text: present().length + " presenti · cerchi da circa " + C.per }));
+        return;
+      }
+      stage.replaceChildren.apply(stage, C.groups.list.map(function (g, i) {
+        return h("article", { class: "lim-circle" + (animate ? " pop" : ""), style: animate ? "animation-delay:" + (i * 70) + "ms" : null },
+          h("p", { class: "lim-circle-name", text: "Cerchio " + (i + 1) }),
+          h("p", { class: "lim-circle-nums" }, g.map(function (n) { return h("span", { text: String(n) }); })));
+      }));
+    }
+    function draw() {
+      var p = present();
+      if (p.length < 2) return;
+      C.groups = { cid: cid, list: split(shuffle(p)) };
+      show(!reduced());
+    }
+    function setPer(v) { if (v < 2 || v > 8) return; C.per = v; out.textContent = String(v); if (C.groups) draw(); else show(); }
+    ui.draw = draw;
+    show(false);
+    return h("div", { class: "lim-pick" }, stage,
+      h("div", { class: "lim-row" }, drawBtn,
+        h("span", { class: "lim-step" }, "Persone per cerchio",
+          h("button", { type: "button", class: "btn", "aria-label": "Meno persone", text: "−", onclick: function () { setPer(C.per - 1); } }), out,
+          h("button", { type: "button", class: "btn", "aria-label": "Più persone", text: "+", onclick: function () { setPer(C.per + 1); } })),
+        h("button", { type: "button", class: "btn", text: "⏱️ Timer del cerchio", onclick: function () { ui.tab = "timer"; paintHead(); paint(); } }),
+        h("span", { class: "small muted", text: "Barra spaziatrice = nuovi cerchi" })),
+      h("p", { class: "lim-hint small muted", text: "Numeri del registro, mai nomi. Ognuno porta il proprio progetto: mettetelo accanto a quelli degli altri, scambiatevi idee, fonti e aiuto. I progetti restano di ciascuno; il cerchio si scioglie alla fine. Gli assenti si segnano nel Sorteggio. Nulla viene salvato." }));
   }
 
   /* ---------- Sorteggio: un numero del registro, tra i presenti ---------- */
@@ -244,6 +292,12 @@
     T.chip.textContent = "⏱️ " + (T.done ? "Tempo scaduto" : clock(remaining()) + (T.running ? "" : " · in pausa"));
   }
 
+  /* Apertura diretta da una pagina di classe (anche senza area docente): window.NovaulaLimOpen(cid, "cerchi", aiuti) */
+  window.NovaulaLimOpen = function (cid, tab, aiuti) {
+    if (!x) x = aiuti;
+    open(cid, tab || "pick");
+  };
+
   /* ---------- Barra sotto il riquadro "Adesso" ---------- */
   window.NovaulaLim = function (box, aiuti) {
     x = aiuti;
@@ -260,7 +314,7 @@
           h("select", { "aria-label": "Classe", onchange: function () { chosen = this.value; paintBar(); } }, ids.map(function (id) {
             return h("option", { value: id, text: info(id).code, selected: id === cid ? true : null });
           }))),
-        h("div", { class: "lim-bar-btns" }, [["pick", "🎲", "Sorteggia"], ["timer", "⏱️", "Timer"]].map(function (t) {
+        h("div", { class: "lim-bar-btns" }, [["pick", "🎲", "Sorteggia"], ["cerchi", "💡", "Cerchi di idee"], ["timer", "⏱️", "Timer"]].map(function (t) {
           return h("button", { type: "button", class: "btn lim-tool", onclick: function () { open(current(), t[0]); } },
             h("span", { "aria-hidden": "true", text: t[1] }), t[2]);
         })));
