@@ -5,6 +5,26 @@ Every change to the app gets a new version here, newest first, and the same numb
 Versions follow MAJOR.MINOR.PATCH: MAJOR when the way students or the teacher use the app changes,
 MINOR for new features, PATCH for fixes. Each entry names any SQL in `aggiornamenti/` it needs.
 
+## 3.16.0 (15 Dec 2026): a 5F online test built on a Project Charter: WBS, PERT, CPM and Gantt
+- Nero asked on 15 Dec for an online test per class in the 3E format (interactive parts, paid hints, recap sheet,
+  two versions), 5F first: "with deliverables, starting from the Project Charter and activities… Gantt, PERT, CPM,
+  WBS, to be built on that". The student gets a signed Charter and the activity table, then builds:
+  - the WBS: drag each activity under the deliverable (work package) it produces; codes 1.1, 1.2… appear by themselves;
+  - PERT: the expected duration of the one uncertain activity, then the activity-on-node network, drawn by tapping two
+    nodes for each arrow (nodes can be dragged into place);
+  - CPM: ES, EF, LS, LF and slack per activity, project length and critical path;
+  - the Gantt: one bar per activity, drawn and dragged on a day grid.
+  Plus two open questions (a delay against the slack, and one on why or how). 40 points, mark = points ÷ 4.
+- Scoring is automatic for everything but the open questions, with carried-forward errors: a wrong but whole expected
+  duration is also tried in the CPM and Gantt, and the higher score counts. Network: arrows right minus arrows wrong.
+- Same engine as the 3E test: `verifica.js` hands project tests (`tipo: "progetto"`) to the new `progetto.js`
+  (calculations, scoring, hints) and `progetto-ui.js` (student parts and the teacher's detail in Area docente →
+  Verifiche online). Hints keep the same price rule and the same `verifica_aiuto` function; no new SQL.
+- Live now: the simulazione (`contenuti/verifiche/online/5f-simulazione.html`, two cases) and its recap sheet
+  `5f-ripasso.pdf`. The real test (two other cases) is built but not on the site until Nero says when; then
+  `node strumenti/verifiche-online/build-5f.js --verifica <hash>` writes the page and its key SQL. Service worker
+  cache `classe-v61`.
+
 ## 3.15.1 (14 Dec 2026): base 8 and 16 in the 3E online conversions
 - Nero chose on 14 Dec to add octal and hex now that the workspace handles any base. Each version (real test and
   simulazione) keeps four binary conversions and swaps two: version A has base 10 → 8 and 16 → 10, version B has

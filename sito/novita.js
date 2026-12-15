@@ -8,6 +8,10 @@
 
   // Dalla più nuova. nome e motto solo per le versioni che hanno un nome.
   var NOVITA = [
+    { v: "3.16.0", data: "15 dicembre 2026", punti: [
+        "5F, simulazione della verifica online: dal Project Charter e dalle attività si costruiscono WBS (trascinando le attività nei pacchetti), PERT (durata stimata e reticolo da disegnare), calcolo CPM e Gantt (con le barre da trascinare).",
+        "Come per la 3E: calcolatrice, un aiuto «💡» per domanda che costa metà dei suoi punti, e il ripasso in PDF con gli esercizi «Controlla»."
+      ] },
     { v: "3.15.1", data: "14 dicembre 2026", punti: [
         "3E, verifica online e simulazione: tra le conversioni ora ce n'è anche una in base 8 e una in base 16."
       ] },
