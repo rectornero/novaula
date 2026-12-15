@@ -386,7 +386,7 @@
           h("span", { class: "pass-foot" },
             h("span", { class: "pass-gate", text: "Molo " + (i + 1) }),
             c.id === last ? h("span", { class: "tag", text: "Ultima aperta" }) : null,
-            h("span", { class: "go", text: "Imbarco →" })))
+            h("span", { class: "go", text: "Entra →" })))
       );
     }));
     app.appendChild(h("section", { class: "rotte", id: "rotte" },
