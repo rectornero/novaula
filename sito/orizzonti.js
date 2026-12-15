@@ -118,7 +118,7 @@
     },
     impostaParola: async function (cid, w) {
       if (await detect() === "db") return ok(await x.api.client.rpc("oz_parola_imposta", { cid: cid, parola: w }));
-      if (pulisci(w).length < 6) throw new Error("Parola troppo corta (almeno 6 lettere o cifre)");
+      if (pulisci(w).length < 8) throw new Error("Parola troppo corta (almeno 8 lettere o cifre)");
       local("orizzonti-parola-" + cid, w);
     },
     diari: async function (cid) {
@@ -177,8 +177,9 @@
       // come nel database: la pagina mostra la sua ultima versione non nascosta
       return s.db.pagine.filter(function (p) { return !p.nascosta || T; }).map(function (p) {
         var v = s.db.versioni.filter(function (v) { return v.pagina_id === p.id && (!v.nascosta || T); }).sort(function (a, b) { return b.versione - a.versione; })[0];
-        return v && v.versione !== p.versione ? Object.assign({}, p, { titolo: v.titolo, testo: v.testo, versione: v.versione, updated_at: v.created_at }) : p;
-      }).sort(function (a, b) { return a.updated_at < b.updated_at ? 1 : -1; });
+        // come nel database (Licensing R1): mai il testo della pagina, solo quello di una versione visibile
+        return v ? Object.assign({}, p, { titolo: v.titolo, testo: v.testo, versione: v.versione, updated_at: v.created_at }) : null;
+      }).filter(Boolean).sort(function (a, b) { return a.updated_at < b.updated_at ? 1 : -1; });
     },
     versioni: async function (cid, pid) {
       if (await detect() === "db") return ok(await x.api.client.rpc("oz_versioni", { cid: cid, parola: parola(cid), pid: pid }));
@@ -259,6 +260,16 @@
     return x.confirmBtn(label || "⚑ Segnala", "btn link oz-flag", async function () {
       await dati.segnala(c.id, tabella, id);
       x.toast("Grazie: resta nascosto finché il prof non lo guarda.");
+      x.route();
+    });
+  }
+  // «Esci» per i PC condivisi della scuola: toglie da questo dispositivo la parola della classe e le chiavi dei diari
+  function esci(c) {
+    if (x.api.isTeacher() || !parola(c.id)) return null;
+    return x.confirmBtn("🚪 Esci da questo dispositivo", "btn link oz-exit", async function () {
+      salvaParola(c.id, null);
+      local("orizzonti-chiavi", {});
+      x.toast("Fatto: parola della classe e chiavi tolte da questo dispositivo.");
       x.route();
     });
   }
@@ -346,7 +357,7 @@
   function parolaDocente(c) {
     var h = x.h, msg = h("div");
     var form = h("form", { class: "row oz-form" },
-      h("input", { type: "text", name: "w", required: true, minlength: 6, maxlength: 60, "aria-label": "Nuova parola della classe", placeholder: "Es. vela-del-mattino", autocomplete: "off" }),
+      h("input", { type: "text", name: "w", required: true, minlength: 8, maxlength: 60, "aria-label": "Nuova parola della classe", placeholder: "Es. vela-del-mattino", autocomplete: "off" }),
       h("button", { class: "btn", type: "submit", text: "Imposta" }));
     form.addEventListener("submit", async function (e) {
       e.preventDefault();
@@ -417,7 +428,7 @@
       nuovoDiarioForm(c),
       chiaveForm(c)));
 
-    box.appendChild(h("h2", { class: "oz-h", text: "I diari della classe" }));
+    box.appendChild(h("div", { class: "oz-h-row" }, h("h2", { class: "oz-h", text: "I diari della classe" }), esci(c)));
     if (!diari.length) { box.appendChild(h("p", { class: "empty", text: "Ancora nessun diario. Il primo può essere il tuo." })); box.appendChild(licenza(c)); return; }
     box.appendChild(h("div", { class: "oz-grid" }, diari.map(function (d) {
       var vv = per[d.id] || [], ult = vv[0];
@@ -580,6 +591,7 @@
     box.appendChild(h("div", { class: "oz-h-row" }, h("h2", { class: "oz-h", text: "Scritte dalla classe" }),
       aperto ? h("a", { class: "btn primary", href: "#/c/" + c.id + "/biblioteca/nuova", text: "＋ Scrivi una pagina" }) : null));
     if (!aperto) return cancello(c, box);
+    if (esci(c)) box.appendChild(h("div", { class: "row" }, esci(c)));
     box.appendChild(h("p", { class: "muted small", text: "Pagine senza firma, scritte da voi per chi viene dopo, lette solo dalla classe. Chiunque può migliorarle; ogni versione resta. Se qualcosa non va, segnalalo: si nasconde subito finché il prof non lo guarda." }));
     if (!pagine.length) { box.appendChild(h("p", { class: "empty", text: "Ancora nessuna pagina. Hai scoperto qualcosa? Spiegalo qui." })); box.appendChild(licenza(c)); return; }
     box.appendChild(h("div", { class: "oz-grid" }, pagine.map(function (p) {

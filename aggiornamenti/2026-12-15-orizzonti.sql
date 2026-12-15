@@ -164,7 +164,7 @@ revoke all on function orizzonti_fine_anno() from public, anon;
 create or replace function oz_parola_imposta(cid text, parola text) returns void language plpgsql security definer set search_path = public as $$
 begin
   if not current_user_is_teacher() then raise exception 'Solo il docente'; end if;
-  if char_length(oz_norm(parola)) < 6 then raise exception 'Parola troppo corta (almeno 6 lettere o cifre)'; end if;
+  if char_length(oz_norm(parola)) < 8 then raise exception 'Parola troppo corta (almeno 8 lettere o cifre)'; end if;
   insert into orizzonti_classi (class_id, parola_hash) values (cid, oz_hash(parola))
   on conflict (class_id) do update set parola_hash = excluded.parola_hash, updated_at = now();
 end $$;
@@ -197,12 +197,12 @@ language plpgsql stable security definer set search_path = public as $$
 begin
   perform oz_porta(cid, parola);
   -- la pagina mostra l'ultima versione non nascosta (il docente vede l'ultima in assoluto)
-  return query select p.id, coalesce(v.titolo, p.titolo), coalesce(v.testo, p.testo), coalesce(v.versione, p.versione), p.nascosta, p.segnalata, p.created_at, coalesce(v.created_at, p.updated_at)
+  -- mai il testo di biblioteca_pagine: solo quello di una versione visibile (Licensing R1); senza versioni visibili la pagina non c'è
+  return query select p.id, v.titolo, v.testo, v.versione, p.nascosta, p.segnalata, p.created_at, v.created_at
     from biblioteca_pagine p
-    left join lateral (select x.titolo, x.testo, x.versione, x.created_at from biblioteca_versioni x
+    join lateral (select x.titolo, x.testo, x.versione, x.created_at from biblioteca_versioni x
                        where x.pagina_id = p.id and (not x.nascosta or current_user_is_teacher()) order by x.versione desc limit 1) v on true
     where p.class_id = cid and p.created_at >= oz_inizio_anno() and (not p.nascosta or current_user_is_teacher())
-      and (v.versione is not null or current_user_is_teacher())
     order by p.updated_at desc limit 500;
 end $$;
 

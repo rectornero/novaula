@@ -24,7 +24,9 @@ MINOR for new features, PATCH for fixes. Each entry names any SQL in `aggiorname
   any single page version; hidden items are deleted after 30 days and everything from before 1 September of the
   current school year is no longer read and is deleted inside writes (no cron), plus `orizzonti_fine_anno()` to run
   by 31 August; C4 wording and the CC BY-SA 4.0 line on every writing screen; keys and class word as salted bcrypt.
-  privacy.html v6 has a section on text written by the class.
+  privacy.html v6 has a section on text written by the class. Re-check fixes: a page is shown only through a
+  visible version (never the page row's own text), class word at least 8 characters, «Esci da questo dispositivo»
+  clears the class word and diary keys on shared PCs.
 - `aggiornamenti/2026-12-15-orizzonti.sql` (NOT run yet, after Licensing + a DB backup; tested twice on a local
   Postgres 16): tables orizzonti_classi, orizzonti_diari, orizzonti_voci, biblioteca_pagine, biblioteca_versioni and
   their RPCs, per-class rate limit. Until it runs, diaries and pages stay on the device with examples, an
