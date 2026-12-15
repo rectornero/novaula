@@ -20,10 +20,11 @@ MINOR for new features, PATCH for fixes. Each entry names any SQL in `aggiorname
 - Same engine as the 3E test: `verifica.js` hands project tests (`tipo: "progetto"`) to the new `progetto.js`
   (calculations, scoring, hints) and `progetto-ui.js` (student parts and the teacher's detail in Area docente →
   Verifiche online). Hints keep the same price rule and the same `verifica_aiuto` function; no new SQL.
-- Live now: the simulazione (`contenuti/verifiche/online/5f-simulazione.html`, two cases) and its recap sheet
-  `5f-ripasso.pdf`. The real test (two other cases) is built but not on the site until Nero says when; then
-  `node strumenti/verifiche-online/build-5f.js --verifica <hash>` writes the page and its key SQL. Service worker
-  cache `classe-v61`.
+- Live: the simulazione (`contenuti/verifiche/online/5f-simulazione.html`, two cases), its recap sheet
+  `5f-ripasso.pdf`, and the real test at its secret link (two other cases, no solutions in the page; Nero, 15 Dec:
+  "Now! With the new release"). Its key goes in the database with `aggiornamenti/2026-12-15-verifica-5f-chiave.sql`
+  (teacher-only, read by `verifica_aiuto` for hints); hand-ins stay closed until Nero opens them in Area docente.
+  Service worker cache `classe-v61`.
 
 ## 3.15.1 (14 Dec 2026): base 8 and 16 in the 3E online conversions
 - Nero chose on 14 Dec to add octal and hex now that the workspace handles any base. Each version (real test and
