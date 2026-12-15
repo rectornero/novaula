@@ -16,8 +16,33 @@
 (function () {
   "use strict";
 
-  // Classi che giocano con il metodo Orizzonti (campione: le prime)
-  var CLASSI = ["1d", "1e"];
+  // Tutte le classi giocano con il metodo Orizzonti (Nero, 15 dicembre 2026: «Restructure it completely»).
+  // Per tornare a un campione basta mettere qui l'elenco, per esempio ["1d", "1e"].
+  var CLASSI = null;
+
+  // Credito scolastico (d.lgs. 62/2017, allegato A; art. 15 come cambiato dalla legge 150/2024): fascia per media M.
+  // Il punteggio più alto della fascia solo con almeno 9 in comportamento.
+  var CREDITO = [
+    ["M < 6", null, null, "7–8"],
+    ["M = 6", "7–8", "8–9", "9–10"],
+    ["6 < M ≤ 7", "8–9", "9–10", "10–11"],
+    ["7 < M ≤ 8", "9–10", "10–11", "11–12"],
+    ["8 < M ≤ 9", "10–11", "11–12", "13–14"],
+    ["9 < M ≤ 10", "11–12", "12–13", "14–15"]
+  ];
+  function anno(c) { return parseInt(x.classParts(c)[0], 10) || 1; }
+  function creditoTab(c, stampa) {
+    var h = x.h, y = anno(c);
+    if (y < 3) return null;
+    var col = y - 2;
+    return h("div", { class: "oz-credito" },
+      h("p", { class: stampa ? "oz-hint" : "small" }, h("b", { text: "Quanto costa davvero un voto (" + y + "ª): " }),
+        "il credito scolastico si calcola dalla media M di tutte le materie, e anche il voto di questa materia ci entra."),
+      h("table", null,
+        h("thead", null, h("tr", null, h("th", { text: "Media dei voti" }), h("th", { text: "Credito in " + y + "ª" }))),
+        h("tbody", null, CREDITO.filter(function (row) { return row[col]; }).map(function (row) { return h("tr", null, h("td", { text: row[0] }), h("td", { text: row[col] + " punti" })); }))),
+      h("p", { class: stampa ? "oz-hint" : "small muted", text: "Il punteggio più alto della fascia si ha solo con almeno 9 in comportamento. Massimo nel triennio: 40 punti (12 + 13 + 15). Fonte: d.lgs. 62/2017, allegato A." }));
+  }
 
   var TIPI = {
     provato:   ["🧪", "Ho provato", "Cosa hai provato a fare?"],
@@ -35,7 +60,7 @@
 
   /* ---------- Aiuti ---------- */
   var x; // aiuti da app.js
-  function on(cid) { return CLASSI.indexOf(cid) >= 0; }
+  function on(cid) { return !CLASSI || CLASSI.indexOf(cid) >= 0; }
   function local(key, val) {
     try { if (val === undefined) return JSON.parse(localStorage.getItem(key) || "null"); localStorage.setItem(key, JSON.stringify(val)); } catch (e) { return null; }
   }
@@ -337,7 +362,9 @@
           h("li", null, h("b", { text: "Mai bloccato:" }), " puoi alzare l'obiettivo quando vuoi, con una prova nuova. Scendere con onestà è coraggio, non sconfitta."),
           h("li", null, h("b", { text: "Il 6 è un eroe." }), " Tutti bastano: 6 è il minimo, e un 6 onesto si festeggia."),
           prima ? h("li", null, h("b", { text: "In prima" }), " il voto non pesa ancora sul credito scolastico: è il momento migliore per esplorare lontano.") : null),
-        h("p", { class: "muted small", text: "Obiettivo e prove stanno sul tuo quaderno, non su Novaula. Il voto finale lo scrive il prof sul registro." })),
+        h("p", { class: "muted small", text: "Obiettivo e prove stanno sul tuo quaderno, non su Novaula. Il voto finale lo scrive il prof sul registro." }),
+        prima ? null : h("p", { class: "small" }, h("b", { text: "Scegli sapendo il prezzo. " }), "Un 6 è un eroe, ma pesa sul credito scolastico. Ecco la tabella vera, prima di decidere."),
+        creditoTab(c, false)),
       h("div", { class: "row oz-actions" },
         h("button", { type: "button", class: "btn primary", onclick: function () { stampa(c); } }, h("span", { "aria-hidden": "true", text: "🖨️ " }), "Stampa «Il mio orizzonte»"),
         limBtn)));
@@ -390,6 +417,7 @@
         h("p", { class: "oz-hint", text: "Alzarlo serve una prova nuova. Scendere con onestà è coraggio." }),
         h("table", null, h("thead", null, h("tr", null, h("th", { text: "Data" }), h("th", { text: "Nuovo voto" }), h("th", { text: "Perché / prova" }))),
           h("tbody", null, [0, 1, 2, 3].map(function () { return h("tr", null, h("td"), h("td"), h("td")); })))),
+      prima ? null : h("section", null, h("h2", { text: "Prima di scegliere: il credito scolastico" }), creditoTab(c, true)),
       h("section", null, h("h2", { text: "7. La chiave del mio diario" }), h("p", { class: "oz-hint", text: "Le parole che Novaula ti dà quando apri il diario. Servono per scriverci da un altro dispositivo." }), linee(1)),
       h("footer", null, prima ? "In prima il voto non pesa sul credito scolastico. " : "", "Questa pagina resta sul tuo quaderno: Novaula non salva né obiettivi né voti."));
     document.body.appendChild(sheet);

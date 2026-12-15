@@ -5,15 +5,18 @@ Every change to the app gets a new version here, newest first, and the same numb
 Versions follow MAJOR.MINOR.PATCH: MAJOR when the way students or the teacher use the app changes,
 MINOR for new features, PATCH for fixes. Each entry names any SQL in `aggiornamenti/` it needs.
 
-## 3.16.0 (15 Dec 2026): the Orizzonti method, sample for 1D and 1E
+## 3.16.0 (15 Dec 2026): the Orizzonti method in every class
 - Nero's January 2027 shift to student-led learning (plan: https://claude.ai/artifact/7gvVgerqeaPLmsYd5tXQ3z).
-  1D and 1E get new class tabs: **Orizzonte** (the game in simple words, the horizon motto, marks as a goal each
+  Started as a 1D/1E sample; Nero asked at 08:50 UTC to "restructure it completely" (Area docente unchanged), so every
+  class now gets the new tabs (`CLASSI = null` in orizzonti.js; a list brings back a sample). 3E, 5F and 5G also show
+  the credito scolastico table (d.lgs. 62/2017 allegato A, top of band only with condotta ≥ 9, L. 150/2024) on the
+  Orizzonte tab and the printable page. Home shows an Orizzonti banner and a tag on each class card. The tabs: **Orizzonte** (the game in simple words, the horizon motto, marks as a goal each
   student chooses and proves, what to do when stuck, and the printable A4 page «Il mio orizzonte», filled by hand,
   nothing saved), **Diari** (open, unsigned project logs: tried / found / built / wondering / dropped / stuck; only
   the holder of the diary's random word key can write), **Biblioteca** (search plus shelves for the existing
   lessons, class book, materials and tests, all untouched, and pages written by the class: unsigned, anyone can
   improve them, every version kept, the teacher can hide one), then Aiuto and Chat. Old routes still work and sit
-  under Biblioteca. Other classes are unchanged. New files `sito/orizzonti.js`, `sito/orizzonti.css`.
+  under Biblioteca. New files `sito/orizzonti.js`, `sito/orizzonti.css`.
 - LIM tools (`lim.js`): new «Cerchi di idee» tab draws random groups by register number (never names), group
   size 2 to 8, skips absent numbers, links to the timer; nothing saved. Also opens from the Orizzonte tab.
 - No marks, goals or names are stored. Text boxes refuse emails and phone numbers and remind not to write names.
