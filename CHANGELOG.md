@@ -5,8 +5,22 @@ Every change to the app gets a new version here, newest first, and the same numb
 Versions follow MAJOR.MINOR.PATCH: MAJOR when the way students or the teacher use the app changes,
 MINOR for new features, PATCH for fixes. Each entry names any SQL in `aggiornamenti/` it needs.
 
-## 3.19.0 (15 Dec 2026): «Turno di insegnamento», the first Orizzonti tool
-- New «Attrezzi di bordo» (ship's tools) box on every class's Orizzonte tab: practical tools for student-led
+## 3.19.0 (15 Dec 2026): Orizzonti tools: «La rotta di oggi», «Punto nave», «Turno di insegnamento»
+- «La rotta di oggi» (`#/c/<class>/orizzonte/rotta`): 12 ready hour templates, for 50 or 60 minutes or for
+  100 minutes or 2 hours. The 1-hour ones are the journey hour, with a lezione frontale (led by the guide or a
+  student, Nero 2026-12-15), with a Racconto di bordo, with a student's turn, Vetrina delle prove, Punto nave and
+  no computer; the 2-hour ones are the long journey, with a lezione frontale, racconto + turno, Punto nave and no
+  computer. Exploration absorbs the length change. Each template can be changed: switch steps on or off, change
+  minutes, reorder, add steps, say who leads (no names). It runs on the LIM step by step with timers. The Cerchio di
+  idee step draws random groups by register number right on screen. A printable plan goes on the board for paper
+  hours.
+- «Punto nave» (in-itinere marks without judging, Nero 2026-12-15, Licensing pre-check
+  `management/licensing/notes/2026-12-15-punto-nave-pre-check.md`): a LIM step and a printable notebook sheet
+  (two per A4, no name field). Students write where they are, the proof they bring, the mark they propose and why
+  (against the school's criteria), and the next step. The guide talks with each student for two minutes at the desk
+  and writes the mark on the registro. Teacher only: an on-screen order of register numbers for the talks, which
+  saves nothing. Novaula stores no marks.
+- «Turno di insegnamento»: a new «Attrezzi di bordo» (ship's tools) box on every class's Orizzonte tab: practical tools for student-led
   learning, not slides. First tool: «Turno di insegnamento» (`#/c/<class>/orizzonte/turno`). A student who wants to
   teach the class plans the turn in four steps (the hook, the idea, «provate voi», the question that stays), picks
   10 to 60 minutes (split across the steps automatically, then editable), notes what they need and where they
