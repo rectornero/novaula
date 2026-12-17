@@ -10,7 +10,10 @@
    Tutto si calcola sul telefono: l'orario è quello già caricato per le lezioni, lo stipendio si legge da
    teacher_wage_today() al massimo una volta ogni 30 giorni e resta sul dispositivo. Il conteggio al secondo non fa
    richieste di rete e si ferma quando la scheda è nascosta.
-   Ogni contatore ha il suo interruttore (Nero, 17/12/2026: «switchable and always on»), ricordato sul dispositivo.
+   - «Today» (oro): la paga del giorno (stipendio / giorni lun–ven del mese, festivi feriali compresi, come la
+     notifica), che sale dalla prima all'ultima lezione; poi la pioggia di monete e il salvadanaio del mese.
+   I tre contatori stanno in un solo riquadro, il pulsante ↻ passa al prossimo (Nero, 17/12/2026). Ognuno ha il suo
+   interruttore (Nero, 17/12/2026: «switchable and always on»), ricordato sul dispositivo.
    Fuori da home e Area docente i contatori accesi restano in una piccola barra fissa in basso a destra («dock»),
    con un suo interruttore «On every page» e una × per toglierla al volo (per esempio prima di proiettare alla LIM).
    app.js chiama window.NovaulaPaga(contenitore, aiuti) -> funzione di chiusura, e window.NovaulaPaga.dock(aiuti)
@@ -31,6 +34,7 @@
   ];
 
   var MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+  var DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
   var CHEERS = ["Day done, well earned!", "School's out. Wallet's in.", "Another day in the piggy bank.", "Bell rang, coins sang.", "Lesson plans: paid."];
   var PAY_KEY = "novaula-paga-mese", PAY_DEFAULT = 1850, PAY_MAX_AGE = 30 * 864e5;
 
@@ -94,19 +98,28 @@
   function model(pay, rows, now) {
     var by = slotsByDay(rows), y = now.getFullYear(), m = now.getMonth();
     var start = new Date(y, m, 1), end = new Date(y, m + 1, 1), n = new Date(y, m + 1, 0).getDate();
-    var total = 0, before = 0, days = [];
+    var total = 0, before = 0, days = [], wdays = [];
     for (var i = 1; i <= n; i++) {
       var d = new Date(y, m, i), s = daySecs(slotsOn(by, d));
+      if (wd(d) <= 5) wdays.push(i); // paga del giorno: lun–ven, festivi feriali compresi (come la notifica)
       if (s) days.push(i);
       total += s;
       if (i < now.getDate()) before += s;
     }
-    return { pay: pay, by: by, total: total, before: before, days: days, start: start, end: end, day: now.getDate(),
+    return { pay: pay, by: by, total: total, before: before, days: days, wdays: wdays, daily: pay / wdays.length,
+      wdBefore: wdays.filter(function (i) { return i < now.getDate(); }).length, start: start, end: end, day: now.getDate(),
       schoolRate: total ? pay / (total / 3600) : 0, alwaysRate: pay / ((end - start) / 3600000) };
   }
   function at(M, now) {
     var t = daySecOf(now), today = slotsOn(M.by, now), done = doneSecs(today, t);
+    // «Today»: la paga del giorno (stipendio / giorni lun–ven del mese) matura dalla prima all'ultima lezione
+    var weekday = wd(now) <= 5, raw = weekday ? M.by[wd(now)] || [] : [];
+    var s0 = raw.length ? raw[0][0] : 8 * 3600, s1 = raw.length ? raw[raw.length - 1][1] : 14 * 3600;
+    var frac = weekday ? Math.max(0, Math.min(1, (t - s0) / (s1 - s0))) : 0;
     return {
+      day: M.daily * frac, dayFrac: frac, dayFrom: s0, dayTo: s1, weekday: weekday,
+      dayLive: weekday && t >= s0 && t < s1, dayDone: weekday && t >= s1,
+      dayMonth: M.daily * (M.wdBefore + frac),
       // mese senza lezioni (estate): lo stipendio c'è tutto, fermo
       school: M.total ? M.pay * (M.before + done) / M.total : M.pay,
       schoolToday: M.total ? M.pay * done / M.total : 0,
@@ -163,17 +176,23 @@
 
   var OFF_TEXT = { weekend: "Paused · weekend", immacolata: "Paused · Ponte dell'Immacolata", christmas: "Paused · Christmas holidays", easter: "Paused · Easter holidays", holiday: "Paused · day off", summer: "Paused · no lessons" };
 
-  /* ---------- Interruttori: quali contatori sono accesi (sul dispositivo) ---------- */
-  var PREF_KEY = "novaula-paga-on", PREF_DEFAULT = { school: true, always: true, dock: true };
+  /* ---------- Interruttori: quali contatori sono accesi e quale si vede (sul dispositivo) ---------- */
+  var KINDS = ["today", "school", "always"];
+  var NAMES = { today: "📅 Today", school: "🏫 At school", always: "🌍 Always on" };
+  var PREF_KEY = "novaula-paga-on";
   function prefs() {
     var p = {}; try { p = JSON.parse(store(PREF_KEY) || "{}") || {}; } catch (e) { p = {}; }
-    return { school: p.school !== false, always: p.always !== false, dock: p.dock !== false };
+    var o = { today: p.today !== false, school: p.school !== false, always: p.always !== false, dock: p.dock !== false };
+    o.on = KINDS.filter(function (k) { return o[k]; });
+    o.show = o.on.indexOf(p.show) >= 0 ? p.show : o.on[0] || null; // il contatore nel riquadro
+    return o;
   }
-  function setPref(k, v) {
-    var p = prefs(); p[k] = !!v; store(PREF_KEY, JSON.stringify(p));
-    prefSubs.forEach(function (fn) { fn(); });
-    paintAll(true);
-    refreshDock();
+  function savePrefs(o) { store(PREF_KEY, JSON.stringify({ today: o.today, school: o.school, always: o.always, dock: o.dock, show: o.show })); }
+  function changed() { prefSubs.forEach(function (fn) { fn(); }); paintAll(true); refreshDock(); }
+  function setPref(k, v) { var p = prefs(); p[k] = !!v; if (v && KINDS.indexOf(k) >= 0) p.show = k; savePrefs(p); changed(); }
+  function nextCounter() {
+    var p = prefs(); if (p.on.length < 2) return;
+    p.show = p.on[(p.on.indexOf(p.show) + 1) % p.on.length]; savePrefs(p); changed();
   }
 
   /* ---------- Motore unico: stipendio e orario caricati una volta, un solo tic al secondo ---------- */
@@ -205,48 +224,82 @@
     b.addEventListener("click", function () { setPref(key, !prefs()[key]); });
     return { el: b, sync: function (p) { b.setAttribute("aria-checked", p[key] ? "true" : "false"); } };
   }
+  // classe e cifra di ogni contatore, uguali nel riquadro e nel dock
+  function look(kind, A) {
+    if (kind === "today") return { cls: A.dayLive ? "pg-live" : "pg-still", v: A.day };
+    if (kind === "school") return { cls: A.inLesson ? "pg-live" : "pg-still", v: A.school };
+    return { cls: "pg-night", v: A.always };
+  }
 
-  /* ---------- I due riquadri grandi (home e Area docente) ---------- */
+  /* ---------- Il riquadro grande (home e Area docente): un contatore alla volta, ↻ passa al prossimo ---------- */
   window.NovaulaPaga = function (box, x) {
     var h = x.h, rained = false, stopped = false;
     function makeCard(kind) {
       var c = { kind: kind, mtr: meter(h) };
       c.eyebrow = h("p", { class: "pg-eyebrow" }); c.title = h("p", { class: "pg-title" }); c.state = h("span", { class: "pc-state" });
       c.sub = h("p", { class: "pc-sub" }); c.bar = h("i"); c.rate = h("p", { class: "pc-rate" });
-      c.icon = h("span", { class: "pg-pig", text: kind === "school" ? "🏫" : "🌍" });
-      c.coins = kind === "school" ? h("div", { class: "pg-coins" }) : null;
-      c.el = h("section", { class: "pg-card", "aria-label": kind === "school" ? "At school wage counter" : "Always-on wage counter", "aria-live": "off" },
+      c.icon = h("span", { class: "pg-pig", text: kind === "today" ? "🐷" : kind === "school" ? "🏫" : "🌍" });
+      c.coins = kind !== "always" ? h("div", { class: "pg-coins" }) : null;
+      c.next = h("button", { class: "pg-next", type: "button", text: "↻" });
+      c.next.addEventListener("click", nextCounter);
+      c.el = h("section", { class: "pg-card", "aria-label": NAMES[kind].slice(3) + " wage counter", "aria-live": "off" },
         h("div", { class: "pg-top" },
           h("div", { class: "pg-jar", "aria-hidden": "true" }, h("span", { class: "pg-drop", text: "🪙" }), c.icon),
-          h("div", { class: "pg-head" }, c.eyebrow, c.title, c.state)),
+          h("div", { class: "pg-head" }, c.eyebrow, c.title, c.state), c.next),
         c.mtr.el, c.sub,
         h("div", { class: "pg-month" }, h("div", { class: "pg-bar", "aria-hidden": "true" }, c.bar), c.coins, c.rate));
       return c;
     }
-    var school = makeCard("school"), always = makeCard("always");
-    var sws = [switchBtn(h, "🏫 At school", "school"), switchBtn(h, "🌍 Always on", "always"), switchBtn(h, "📌 On every page", "dock")];
+    var cards = {}; KINDS.forEach(function (k) { cards[k] = makeCard(k); });
+    var sws = KINDS.map(function (k) { return switchBtn(h, NAMES[k], k); }).concat([switchBtn(h, "📌 On every page", "dock")]);
     var bar = h("div", { class: "pg-switches", role: "group", "aria-label": "Money counters" },
       h("span", { class: "pg-sw-label", text: "Money counters" }), sws.map(function (s) { return s.el; }));
-    var pair = h("div", { class: "pg-pair" }, school.el, always.el);
-    var wrap = h("div", { class: "pg-wrap" }, bar, pair);
+    var slot = h("div", { class: "pg-slot" }, KINDS.map(function (k) { return cards[k].el; }));
+    var wrap = h("div", { class: "pg-wrap" }, bar, slot);
     box.appendChild(wrap);
 
     var ready = false;
     function syncPrefs() {
       var p = prefs();
       sws.forEach(function (s) { s.sync(p); });
-      school.el.hidden = !p.school; always.el.hidden = !p.always;
-      pair.hidden = !ready || (!p.school && !p.always);
+      KINDS.forEach(function (k) {
+        var c = cards[k], nx = p.on[(p.on.indexOf(k) + 1) % p.on.length];
+        c.el.hidden = p.show !== k;
+        c.next.hidden = p.on.length < 2;
+        c.next.setAttribute("aria-label", "Show " + (nx ? NAMES[nx].slice(3) : "") + " counter");
+        c.next.title = nx ? "Next: " + NAMES[nx] : "";
+      });
+      slot.hidden = !ready || !p.show;
       return p;
+    }
+    function coins(c, list, now, todayIn) {
+      c.coins.textContent = "";
+      list.forEach(function (d) { c.coins.appendChild(h("span", { class: "pg-coin" + (d < now.getDate() ? " in" : d === now.getDate() && todayIn ? " in today" : ""), title: d + " " + MONTHS[now.getMonth()] })); });
     }
     function view(changed, A, now) {
       if (stopped || !A) return;
-      var p = syncPrefs();
-      var c = school;
-      if (p.school) {
+      var p = syncPrefs(), c = cards[p.show];
+      if (!c) return;
+      c.el.className = "pg-card " + look(p.show, A).cls;
+      c.mtr.set(look(p.show, A).v);
+      if (p.show === "today") {
+        // «Today»: la paga del giorno, come il riquadro dorato di fine giornata, ma sale durante la giornata
+        var left = M.wdays.length - M.wdBefore - (A.dayDone ? 1 : 0);
+        c.eyebrow.textContent = "Today · " + DAYS[now.getDay()] + " " + now.getDate() + " " + MONTHS[now.getMonth()];
+        c.title.textContent = A.dayDone ? CHEERS[now.getDate() % CHEERS.length] : "Today's pay";
+        c.state.className = "pc-state" + (A.dayLive ? " on" : "");
+        c.state.textContent = !A.weekday ? "Paused · weekend, no daily pay" : A.dayLive ? "● Earning now, until " + hm(A.dayTo) : A.dayDone ? "Done · school's out since " + hm(A.dayTo) : "Paused · starts at " + hm(A.dayFrom);
+        c.sub.textContent = "Daily pay " + eur(M.daily) + " · " + MONTHS[now.getMonth()] + " so far " + eur(A.dayMonth) + " of " + eur(M.pay);
+        c.bar.style.width = (A.dayFrac * 100).toFixed(3) + "%";
+        c.rate.textContent = left > 0 ? left + (left === 1 ? " working day to go" : " working days to go") + " in " + MONTHS[now.getMonth()] : "Full month earned! 🎉";
+        if (changed || c.coins.children.length !== M.wdays.length) coins(c, M.wdays, now, A.dayDone);
+        if (A.dayDone && !rained) {
+          rained = true;
+          var key = "novaula-paga-vista-" + iso(now);
+          if (!store(key)) { store(key, "1"); rain(c.el); }
+        }
+      } else if (p.show === "school") {
         // «At school»: oro nuovo mentre sale, oro di sempre con il riflesso quando è fermo
-        c.el.className = "pg-card " + (A.inLesson ? "pg-live" : "pg-still");
-        c.mtr.set(A.school);
         c.eyebrow.textContent = "At school · " + MONTHS[now.getMonth()];
         c.title.textContent = A.over && A.lessonsToday ? CHEERS[now.getDate() % CHEERS.length] : "Paid by the lesson hour";
         c.state.className = "pc-state" + (A.inLesson ? " on" : "");
@@ -254,21 +307,9 @@
         c.sub.textContent = A.lessonsToday ? "Today +" + eur(A.schoolToday) + (A.schoolToday < A.today ? " of " + eur(A.today) : "") + " · " + hours(daySecs(slotsOn(M.by, now))) + " of lessons" : "Month pay " + eur(M.pay);
         c.bar.style.width = Math.min(100, A.school / M.pay * 100).toFixed(3) + "%";
         c.rate.textContent = M.total ? eur(M.schoolRate) + " an hour of lessons · " + hours(M.total) + " of lessons in " + MONTHS[now.getMonth()] : "No lessons this month: the full pay is already counted";
-        if (changed || c.coins.children.length !== M.days.length) {
-          c.coins.textContent = "";
-          M.days.forEach(function (d) { c.coins.appendChild(h("span", { class: "pg-coin" + (d < now.getDate() ? " in" : d === now.getDate() && A.over ? " in today" : ""), title: d + " " + MONTHS[now.getMonth()] })); });
-        }
-        if (A.over && A.lessonsToday && !rained) {
-          rained = true;
-          var key = "novaula-paga-vista-" + iso(now);
-          if (!store(key)) { store(key, "1"); rain(c.el); }
-        }
-      }
-      if (p.always) {
+        if (changed || c.coins.children.length !== M.days.length) coins(c, M.days, now, A.over);
+      } else {
         // «Always on»: verde notte, non si ferma mai
-        c = always;
-        c.el.className = "pg-card pg-night";
-        c.mtr.set(A.always);
         c.eyebrow.textContent = "Always on · " + MONTHS[now.getMonth()];
         c.title.textContent = "Paid round the clock";
         c.state.className = "pc-state on";
@@ -278,7 +319,7 @@
         c.rate.textContent = eur(M.alwaysRate) + " an hour, round the clock · " + eur(M.alwaysRate * 24) + " a day";
       }
     }
-    syncPrefs(); // i riquadri restano nascosti finché non arrivano i conti
+    syncPrefs(); // il riquadro resta nascosto finché non arrivano i conti
     prefSubs.push(syncPrefs);
     var off = null;
     cardViews++; refreshDock();
@@ -290,11 +331,11 @@
     };
   };
 
-  /* ---------- Il dock: i contatori accesi su ogni altra pagina ---------- */
+  /* ---------- Il dock: il contatore scelto su ogni altra pagina (tocco = prossimo) ---------- */
   var dock = null, dockCtx = null, dockOff = null;
   function refreshDock() {
     if (!dock) return;
-    var p = prefs(), show = dockCtx && dockCtx.teacher && p.dock && (p.school || p.always) && !cardViews;
+    var p = prefs(), show = dockCtx && dockCtx.teacher && p.dock && p.show && !cardViews;
     dock.hidden = !show;
     if (show && !dockOff) {
       ensure(dockCtx.sb).then(function () { if (!dockOff && !dock.hidden) { dockOff = addView(paintDock); paintAll(true); } }).catch(function () {});
@@ -302,21 +343,23 @@
   }
   function paintDock(changed, A) {
     if (!A || !dock) return;
-    var p = prefs();
-    dock.school.hidden = !p.school; dock.always.hidden = !p.always;
-    dock.school.className = "pg-chip " + (A.inLesson ? "pg-live" : "pg-still");
-    dock.sm.set(A.school); dock.am.set(A.always);
+    var p = prefs(); if (!p.show) return;
+    var L = look(p.show, A);
+    dock.chip.className = "pg-chip " + L.cls;
+    dock.icon.textContent = NAMES[p.show].slice(0, 2);
+    dock.chip.title = NAMES[p.show].slice(3) + (p.on.length > 1 ? " · tap for the next counter" : "");
+    dock.mtr.set(L.v);
   }
   window.NovaulaPaga.dock = function (x) {
     dockCtx = x;
     if (!dock && x.teacher) {
-      var h = x.h, sm = meter(h), am = meter(h);
-      var school = h("a", { class: "pg-chip pg-still", href: "#/", title: "At school · open the counters" }, h("span", { "aria-hidden": "true", text: "🏫" }), sm.el);
-      var always = h("a", { class: "pg-chip pg-night", href: "#/", title: "Always on · open the counters" }, h("span", { "aria-hidden": "true", text: "🌍" }), am.el);
+      var h = x.h, mtr = meter(h), icon = h("span", { "aria-hidden": "true" });
+      var chip = h("button", { class: "pg-chip pg-still", type: "button" }, icon, mtr.el);
+      chip.addEventListener("click", nextCounter);
       var close = h("button", { class: "pg-dock-x", type: "button", "aria-label": "Hide the money counters on other pages", title: "Hide on other pages (turn back on from the home page)", text: "×" });
       close.addEventListener("click", function () { setPref("dock", false); });
-      dock = h("aside", { class: "pg-dock", "aria-label": "Money counters" }, school, always, close);
-      dock.school = school; dock.always = always; dock.sm = sm; dock.am = am;
+      dock = h("aside", { class: "pg-dock", "aria-label": "Money counters" }, chip, close);
+      dock.chip = chip; dock.icon = icon; dock.mtr = mtr;
       dock.hidden = true;
       document.body.appendChild(dock);
     }
