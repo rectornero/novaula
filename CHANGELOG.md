@@ -5,6 +5,15 @@ Every change to the app gets a new version here, newest first, and the same numb
 Versions follow MAJOR.MINOR.PATCH: MAJOR when the way students or the teacher use the app changes,
 MINOR for new features, PATCH for fixes. Each entry names any SQL in `aggiornamenti/` it needs.
 
+## 3.20.0 (17 Dec 2026): three money counters in one card, switched with ↻
+- Back: **📅 Today**, the daily income counter (month pay / Mon–Fri days of the month, weekday holidays included, as
+  in the daily push). It rises from the first to the last lesson of the day, then shows the day's cheer, the coin
+  rain and the month's piggy-bank coins, like the old end-of-day gold card.
+- The three counters (Today, At school, Always on) now share one card: the ↻ button on the card shows the next one
+  that is on, and the choice is remembered. In the dock on other pages, tapping the counter does the same.
+- Fix: a counter switched off disappears at once (its card stayed on screen until a reload, because the card's own
+  `display` beat the `hidden` attribute). Cache `classe-v68`.
+
 ## 3.19.0 (17 Dec 2026): money counters, switchable and always on
 - Two live wage counters for the teacher replace the end-of-day gold card, on top of the home page and Area docente,
   shown all day: **At school** (gold, the month's pay earned by lesson hours; it ticks only during lessons and skips

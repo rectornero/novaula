@@ -1,6 +1,6 @@
 // Tiene in cache solo la struttura del sito per aprirlo velocemente.
 // File, PDF e dati arrivano sempre direttamente dalla rete.
-var CACHE = "classe-v67";
+var CACHE = "classe-v68";
 var SHELL = ["./", "index.html", "style.css", "app.js", "paga.js", "paga.css", "valutazioni.js", "valutazioni.css", "consegne.js", "consegne.css", "contenuti/verifiche/online/progetto.js", "contenuti/verifiche/online/sezioni.js", "contenuti/verifiche/online/correzione.js", "contenuti/verifiche/online/progetto-ui.js", "contenuti/verifiche/online/sezioni-ui.js", "novita.js", "novita.css", "agenda.js", "agenda.css", "orizzonti.js", "orizzonti.css", "orario.js", "orario.css", "lim.js", "lim.css", "notifiche.js", "avvisi.js", "avvisi.css", "riunioni.js", "riunioni.css", "config.js", "seed.js", "vendor/supabase.js", "manifest.webmanifest", "icons/icon.svg", "fonts/bricolage-grotesque-latin-wght-normal.woff2", "fonts/atkinson-hyperlegible-latin-400-normal.woff2", "fonts/atkinson-hyperlegible-latin-700-normal.woff2"];
 self.addEventListener("install", function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(SHELL); }).then(function () { return self.skipWaiting(); }));
