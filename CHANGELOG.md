@@ -5,6 +5,11 @@ Every change to the app gets a new version here, newest first, and the same numb
 Versions follow MAJOR.MINOR.PATCH: MAJOR when the way students or the teacher use the app changes,
 MINOR for new features, PATCH for fixes. Each entry names any SQL in `aggiornamenti/` it needs.
 
+## 3.18.1 (17 Dec 2026): short links for the online tests
+- `sito/_redirects` (Cloudflare Pages) adds a short link for each real online test, easy to write on the board:
+  `novaula.pages.dev/v/<class>-<3 random characters>` (1D, 1E, 3E, 5F, 5G). Temporary 302 redirects to the
+  secret-hash pages; the random part keeps the tests from being guessed by class name alone. No SQL.
+
 ## 3.18.0 (15 Dec 2026): online tests for 1D, 1E and 5G
 - Same format as the 3E and 5F online tests: two balanced versions assigned at random, interactive exercises,
   paid hints (one per item, half its points, never below 0), a recap PDF with self-checks, students type only the
