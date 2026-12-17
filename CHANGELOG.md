@@ -5,6 +5,21 @@ Every change to the app gets a new version here, newest first, and the same numb
 Versions follow MAJOR.MINOR.PATCH: MAJOR when the way students or the teacher use the app changes,
 MINOR for new features, PATCH for fixes. Each entry names any SQL in `aggiornamenti/` it needs.
 
+## 3.19.0 (17 Dec 2026): money counters, switchable and always on
+- Two live wage counters for the teacher replace the end-of-day gold card, on top of the home page and Area docente,
+  shown all day: **At school** (gold, the month's pay earned by lesson hours; it ticks only during lessons and skips
+  weekends, the Ponte dell'Immacolata, the Christmas and Easter holidays, national holidays and the summer, from the
+  2026/27 Lazio list at the top of `sito/paga.js`) and **Always on** (night green, the month's pay spread over every
+  hour of the month, never stops). Side by side on PC and LIM, stacked on the phone. Coin rain once a day after the
+  last lesson. Built from the UI office's PR #67 (never released).
+- Each counter has its own switch above the cards (🏫 At school, 🌍 Always on), remembered on the device.
+- 📌 On every page: on every other screen the counters that are on stay ticking in a small dock at the bottom right
+  (tap to open the full cards). Its × hides the dock at once, for example before projecting on the LIM; the switch
+  on the home page brings it back.
+- All computed on the device: the pay comes from `teacher_wage_today()` at most once every 30 days and is cached; the
+  per-second tick makes no network requests and pauses on hidden tabs. No SQL; the daily wage push is unchanged.
+  Cache `classe-v67`.
+
 ## 3.18.1 (17 Dec 2026): short links for the online tests
 - `sito/_redirects` (Cloudflare Pages) adds a short link for each real online test, easy to write on the board:
   `novaula.pages.dev/v/<class>-<3 random characters>` (1D, 1E, 3E, 5F, 5G). Temporary 302 redirects to the

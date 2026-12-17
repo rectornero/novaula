@@ -4,7 +4,7 @@
   "use strict";
 
   // Versione dell'app: ogni modifica la aumenta e la descrive in CHANGELOG.md
-  var VERSION = "3.18.1";
+  var VERSION = "3.19.0";
   var CFG = window.PIATTAFORMA_CONFIG || {};
   var DEMO = !CFG.SUPABASE_URL || !CFG.SUPABASE_ANON_KEY;
   var app = document.getElementById("app");
@@ -348,8 +348,8 @@
 
   function nowBoard() {
     if (!api.isTeacher() || !window.NovaulaOrario) return;
-    // a fine giornata la paga del giorno sta sopra le lezioni, fino a mezzanotte
-    var stopPaga = window.NovaulaPaga && api.client ? window.NovaulaPaga(app, { h: h, sb: api.client }) : null;
+    // la paga sopra le lezioni: contatori sempre accesi, ognuno con il suo interruttore (paga.js)
+    var stopPaga = window.NovaulaPaga ? window.NovaulaPaga(app, { h: h, sb: api.client }) : null;
     var box = h("div");
     app.appendChild(box);
     var stopOrario = window.NovaulaOrario(box, { h: h, sb: api.client, findClass: findClass, classParts: classParts, classColor: classColor });
@@ -1010,6 +1010,8 @@
     if (ol) { ol.hidden = !(api.isTeacher() && window.NovaulaOrarioPage); ol.setAttribute("aria-current", /^#\/docente\/orario/.test(location.hash) ? "page" : "false"); }
     // sveglia delle riunioni: suona in qualunque pagina finché Novaula è aperto
     if (api.isTeacher() && api.client && window.NovaulaRiunioni) window.NovaulaRiunioni.alarm(rnCtx());
+    // contatori della paga: su ogni altra pagina restano nel dock in basso a destra (se acceso)
+    if (window.NovaulaPaga && window.NovaulaPaga.dock) window.NovaulaPaga.dock({ h: h, sb: api.client, teacher: api.isTeacher() });
     window.scrollTo(0, 0);
   }
 
