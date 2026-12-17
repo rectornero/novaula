@@ -12,6 +12,7 @@ const SITO = join(ROOT, "sito");
 // Every file in sito/ must match one of these rows. "needs" = license files that must sit next to it.
 const RULES = [
   { id: "own-code", re: /^[a-z]+\.(js|css|html)$|^manifest\.webmanifest$/, what: "Novaula app code (Claude for Nero)" },
+  { id: "pages-config", re: /^_(redirects|headers)$/, what: "Cloudflare Pages config written by Claude (no third-party content)" },
   { id: "fonts", re: /^fonts\/.+\.woff2$/, what: "OFL 1.1 fonts", needs: ["fonts/OFL.txt"] },
   { id: "license", re: /(^|\/)(LICENSE|OFL\.txt|[\w.-]+\.LICENSE\.md)$/, what: "license text" },
   { id: "pdfjs", re: /^vendor\/pdfjs\/pdf(\.worker)?\.min\.js$/, what: "pdf.js, Apache-2.0", needs: ["vendor/pdfjs/LICENSE"] },
