@@ -5,6 +5,23 @@ Every change to the app gets a new version here, newest first, and the same numb
 Versions follow MAJOR.MINOR.PATCH: MAJOR when the way students or the teacher use the app changes,
 MINOR for new features, PATCH for fixes. Each entry names any SQL in `aggiornamenti/` it needs.
 
+## 3.21.0 (21 Dec 2026): Codice dal vivo, a code playground
+- New page `codice/` (button «💻 Codice dal vivo» on every class's Orizzonte tab): students write and run code
+  in the browser, with nothing to install and no account. Three languages: **Python 3.13** (Pyodide, with `input()`
+  answered in the console as in a real terminal), **C and C++** (JSCPP, a teaching interpreter that covers stdio,
+  math, string, cin/cout; data for scanf/cin go in a «Dati in ingresso» box), and **HTML + CSS + JavaScript** (three
+  tabs, live preview that refreshes as you type, the page's console.log and errors shown under it).
+- Errors come with a line in Italian that says what probably went wrong (missing colon, undeclared variable, empty
+  input…). ⏹ Ferma stops endless loops; a program that floods the console is stopped on its own.
+- Esempi (starter programs in Italian), 📂 Apri and ⬇ Scarica files, 🔗 Link that puts the code itself inside the
+  address (the `#` part never reaches a server), so a teacher or a classmate can share an exercise.
+- No personal data: the code is kept only in the browser's local storage on that device; nothing is sent to Novaula
+  or anyone else. Student HTML/JS runs in a sandboxed frame that cannot reach Novaula's storage. Everything is
+  self-hosted (Pyodide ~12 MB, downloaded once on first use of Python; CodeMirror editor; JSCPP), licenses in
+  `THIRD-PARTY.md`. `sito/_headers` turns on cross-origin isolation for `/codice/*` only (needed for interactive
+  `input()`; Safari falls back to the input box). Bundles rebuilt with `strumenti/codice/build.mjs`. No SQL.
+  Cache `classe-v69`.
+
 ## 3.20.0 (17 Dec 2026): three money counters in one card, switched with ↻
 - Back: **📅 Today**, the daily income counter (month pay / Mon–Fri days of the month, weekday holidays included, as
   in the daily push). It rises from the first to the last lesson of the day, then shows the day's cheer, the coin
