@@ -23,6 +23,14 @@ MINOR for new features, PATCH for fixes. Each entry names any SQL in `aggiorname
 - 5G: **🔑 Quanto resiste una password** (combinations, entropy, attack times, weak patterns, SHA-256 avalanche,
   salt), **🗝️ RSA in miniatura** (keys from two small primes, extended Euclid, encrypt, sign, factor n),
   **🌐 Il quartiere delle reti** (IPv4 bits and mask, network/broadcast/hosts, subnets, private ranges, same network?).
+- More: **🎨 La tavolozza dei pixel** (RGB and hex, a 16×16 image as numbers, image sizes; 1D, 1E, 3E),
+  **📦 Il viaggio di un pacchetto** (packets, routers and routing tables, TTL, NAT, broken links, loss and resend;
+  1D, 1E), **🎵 Il suono in numeri** (sampling, bit depth, Nyquist and aliasing, file sizes, listen; 3E),
+  **🧱 La scatola del CSS** (box model, content-box vs border-box, Flexbox playground with generated CSS; 3E),
+  **🧯 La mappa dei rischi** (P × D matrix, responses and residual risk; 5F), **🧑‍🤝‍🧑 Quanti fili in una squadra**
+  (communication lines, team structures, Brooks's law model; 5F), **🎟️ Dentro un token (JWT)** (build, sign, tamper,
+  expire, alg none; 5G), **💉 Il laboratorio delle iniezioni** (SQL injection and XSS in a safe simulation, with
+  parametrized queries and escaping; 5G). 19 tools in all.
 - Licensing audit rule `lab` for `contenuti/laboratorio/`. No SQL. Cache `classe-v72`.
 
 ## 3.23.0 (21 Dec 2026): Codice dal vivo grows: SQL, turtle drawings, saved programs

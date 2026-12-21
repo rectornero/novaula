@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Quanti fili in una squadra · Laboratorio Novaula</title>
+<meta name="description" content="Aggiungi persone a una squadra e conta i canali di comunicazione: tutti con tutti, con un capo squadra o a sottosquadre. Poi prova la legge di Brooks con una piccola simulazione. Uno strumento da esplorare da soli.">
+<link rel="stylesheet" href="laboratorio.css">
+<style>
+.msg{min-height:1.5em;margin:8px 0 0;font-size:.95rem}
+.leve{display:grid;gap:12px;margin-top:10px}
+.leve.due{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 18px}
+@media (max-width:640px){.leve.due{grid-template-columns:1fr}}
+.leva label{display:flex;justify-content:space-between;gap:10px;font-weight:700;font-size:.95rem}
+.leva label span{font-weight:400;color:var(--muted);font-size:.8rem;text-align:right}
+.leva .ctl{display:grid;grid-template-columns:minmax(0,1fr) 64px;gap:10px;align-items:center;margin-top:2px}
+.leva input[type=range]{width:100%;accent-color:var(--sea2);height:32px}
+@media (prefers-color-scheme:dark){.leva input[type=range]{accent-color:var(--gold)}}
+.leva output{font:800 1.1rem var(--mono);text-align:right}
+.cifre{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:12px 0 4px}
+@media (max-width:640px){.cifre{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.cifre div{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:8px 10px}
+.cifre b{display:block;font:800 1.25rem/1.2 var(--mono);word-break:break-word}
+.cifre span{font-size:.78rem;color:var(--muted)}
+.cifre .hl b{color:var(--coral)}
+.conto{font:600 1rem/1.6 var(--mono);text-align:center;margin:8px 0 0;word-break:break-word}
+.conto b{color:var(--coral)}
+.rete{max-width:440px;margin:6px auto 0}
+.rete svg{display:block;width:100%;height:auto}
+.filo{stroke:var(--sea2);stroke-width:1.4;opacity:.55}
+.filo.ref{stroke:var(--coral);stroke-width:2.6;opacity:.85}
+.filo.on{stroke:var(--coral);stroke-width:3;opacity:1}
+.filo.off{opacity:.1}
+@media (prefers-color-scheme:dark){.filo{stroke:#8fb5e2}}
+.pers circle{stroke:var(--card);stroke-width:2.5}
+.pers text{font:800 13px var(--mono);fill:#13213a;pointer-events:none}
+.pers.capo circle{stroke:var(--ink);stroke-width:3}
+.pers.sel circle{stroke:var(--coral);stroke-width:4}
+.pers{cursor:pointer}
+.g0{fill:#F2B544}.g1{fill:#7FB8E6}.g2{fill:#8FD19E}.g3{fill:#F4A3C0}.g4{fill:#C3A6F0}.g5{fill:#9ED9D6}.g6{fill:#D9C38F}
+.chart svg{display:block;width:100%;height:auto}
+.ax{stroke:var(--muted);stroke-width:1.2}
+.gr{stroke:var(--line);stroke-width:1}
+.tk{fill:var(--muted);font:600 12px var(--mono)}
+.tl{fill:var(--muted);font:600 13px var(--body)}
+.l-tutti{stroke:var(--coral);stroke-width:3;fill:none}
+.l-capo{stroke:var(--sea2);stroke-width:3;fill:none}
+.l-sotto{stroke:#2f9c6a;stroke-width:3;fill:none;stroke-dasharray:8 5}
+.l-carta{stroke:var(--muted);stroke-width:2;fill:none;stroke-dasharray:6 5}
+.l-mod{stroke:var(--coral);stroke-width:3;fill:none}
+.l-base{stroke:var(--sea2);stroke-width:2.5;fill:none}
+.l-zero{stroke:var(--sea2);stroke-width:1.5;stroke-dasharray:3 4;fill:none}
+@media (prefers-color-scheme:dark){.l-capo,.l-base,.l-zero{stroke:#8fb5e2}.l-sotto{stroke:#4cc391}}
+.mk{stroke:var(--ink);stroke-width:1.2;stroke-dasharray:3 3;opacity:.6}
+.pt{stroke:var(--card);stroke-width:2}
+.pt.tutti{fill:var(--coral)}.pt.capo{fill:var(--sea2)}.pt.sotto{fill:#2f9c6a}.pt.mod{fill:var(--coral)}
+@media (prefers-color-scheme:dark){.pt.capo{fill:#8fb5e2}.pt.sotto{fill:#4cc391}}
+@media (max-width:640px){.chart .tk{font-size:19px}.chart .tl{font-size:21px}.rete .pers text{font-size:16px}}
+.legenda{display:flex;flex-wrap:wrap;gap:6px 16px;justify-content:center;margin:6px 0 0;font-size:.85rem}
+.legenda span{display:inline-flex;align-items:center;gap:6px}
+.legenda i{display:inline-block;width:22px;height:0;border-top:3px solid}
+.legenda i.tutti{border-color:var(--coral)}.legenda i.capo{border-color:var(--sea2)}.legenda i.sotto{border-color:#2f9c6a;border-top-style:dashed}
+.legenda i.carta{border-color:var(--muted);border-top-style:dashed}.legenda i.mod{border-color:var(--coral)}.legenda i.base{border-color:var(--sea2)}
+@media (prefers-color-scheme:dark){.legenda i.capo,.legenda i.base{border-color:#8fb5e2}.legenda i.sotto{border-color:#4cc391}}
+.legenda i.rete-capo{width:14px;height:14px;border:3px solid var(--ink);border-radius:50%;background:#F2B544}
+.legenda i.rete-ref{border-color:var(--coral)}
+</style>
+</head>
+<body>
+<header class="lab-top">
+  <div class="bar"><a class="back" href="./" id="indietro">← Laboratorio</a><span class="tag">Laboratorio · Organizzazione</span></div>
+  <h1>Quanti fili in una squadra</h1>
+  <p>Aggiungi persone e conta i fili della comunicazione. Poi scopri perché, a volte, più persone vuol dire finire più tardi.</p>
+</header>
+<main>
+  <div class="lab-grid">
+    <div>
+      <section class="card" aria-labelledby="t-rete">
+        <h2 id="t-rete">La squadra e i suoi fili</h2>
+        <div class="leve">
+          <div class="leva">
+            <label for="n">Persone nella squadra <span>da 1 a 20</span></label>
+            <div class="ctl"><input type="range" id="n" min="1" max="20" step="1" value="5"><output id="n-out" for="n">5</output></div>
+          </div>
+        </div>
+        <div class="row" style="margin-top:6px"><span class="small muted">Come parlano:</span><div class="chips" id="struttura"></div></div>
+        <div class="row" id="riga-sotto" style="margin-top:8px"><span class="small muted">Persone per sottosquadra, al massimo:</span><div class="chips" id="dim"></div></div>
+        <p class="small muted" id="spiega-struttura" style="margin:10px 0 0"></p>
+        <div class="rete" id="rete"></div>
+        <div class="legenda" id="legenda-rete"></div>
+        <p class="conto" id="conto" aria-live="polite"></p>
+        <div class="cifre" id="cifre"></div>
+        <p class="msg" id="msg" aria-live="polite"></p>
+      </section>
+
+      <section class="card" aria-labelledby="t-cresce">
+        <h2 id="t-cresce">Come crescono i fili</h2>
+        <p class="small muted" style="margin-top:0">Quanti fili servono con 1, 2, 3… 20 persone, nei tre modi di organizzarsi. La riga tratteggiata verticale è la tua squadra.</p>
+        <div class="chart" id="crescita"></div>
+        <div class="legenda" id="legenda-crescita"></div>
+        <p class="small" id="salto" style="margin:10px 0 0"></p>
+      </section>
+
+      <section class="card" aria-labelledby="t-brooks">
+        <h2 id="t-brooks">La legge di Brooks: una piccola simulazione</h2>
+        <p class="small" style="margin-top:0">«Aggiungere persone a un progetto software in ritardo lo fa ritardare ancora di più» (Fred Brooks, 1975). Qui un progetto ha bisogno di un certo <b>lavoro</b>, misurato in <b>giorni-persona</b>: 60 giorni-persona sono 60 giorni di una persona sola, oppure 30 giorni di due persone, se tutto andasse liscio. A un certo giorno arrivano rinforzi.</p>
+        <div class="nota small"><b>Attenzione: è un modello semplificato, con numeri inventati.</b> Le regole sono solo queste: (1) ogni filo fa perdere a ciascuna delle due persone qualche minuto al giorno per tenersi aggiornate; (2) chi arriva, per un po' di giorni impara e non produce, e un collega già in squadra gli dedica una parte della sua giornata; (3) dopo, il nuovo lavora come gli altri. Cambia i numeri e guarda che cosa succede: nessun progetto vero è così semplice.</div>
+        <div class="leve due" id="leve"></div>
+        <div class="cifre" id="cifre-b"></div>
+        <h3>Quando finisce il progetto, al variare delle persone aggiunte</h3>
+        <div class="chart" id="curva"></div>
+        <div class="legenda" id="legenda-curva"></div>
+        <h3>Il lavoro fatto, giorno per giorno</h3>
+        <div class="chart" id="cumulo"></div>
+        <div class="legenda" id="legenda-cumulo"></div>
+        <p class="small" id="lettura" style="margin:10px 0 0"></p>
+      </section>
+    </div>
+
+    <aside>
+      <section class="card" aria-labelledby="t-cos">
+        <h2 id="t-cos">Prima di cominciare</h2>
+        <p style="margin-top:0">In una squadra le persone devono tenersi aggiornate: chi fa che cosa, che cosa è cambiato, che cosa si è deciso. Ogni coppia di persone che si parla direttamente è un <b>canale di comunicazione</b>: qui lo disegniamo come un <b>filo</b> tra due persone.</p>
+        <p>Se tutti parlano con tutti, ognuna delle <b>n</b> persone ha un filo con le altre <b>n − 1</b>. Il filo tra Anna e Bruno è lo stesso di quello tra Bruno e Anna, quindi si divide per 2: <b>canali = n × (n − 1) ÷ 2</b>.</p>
+        <p>Per questo le squadre grandi si organizzano: un <b>capo squadra</b> (team leader) che raccoglie e smista le notizie, oppure <b>sottosquadre</b> piccole, ognuna con un <b>referente</b> che parla con gli altri referenti. Quanti collaboratori diretti ha un capo si chiama <b>ampiezza del controllo</b>.</p>
+        <p>Ogni filo costa tempo: riunioni, messaggi, accordi. È il tempo che manca al lavoro vero, ed è il cuore della <b>legge di Brooks</b>.</p>
+      </section>
+      <section class="card" aria-labelledby="t-prove">
+        <h2 id="t-prove">Cose da provare</h2>
+        <p class="small muted" style="margin-top:0">Nessun punteggio, nessun controllo. Apri un suggerimento solo se ti serve.</p>
+        <div id="prove"></div>
+      </section>
+    </aside>
+  </div>
+</main>
+<p class="foot">Laboratorio Novaula · la pagina non salva e non invia niente: quello che fai resta su questo schermo.</p>
+<script src="squadra.js"></script>
+</body>
+</html>
