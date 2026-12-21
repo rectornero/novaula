@@ -5,6 +5,17 @@ Every change to the app gets a new version here, newest first, and the same numb
 Versions follow MAJOR.MINOR.PATCH: MAJOR when the way students or the teacher use the app changes,
 MINOR for new features, PATCH for fixes. Each entry names any SQL in `aggiornamenti/` it needs.
 
+## 3.21.0 (21 Dec 2026): 3E Materiali, «Il mio primo sito, solo con il Blocco note»
+- Nero asked on 21 Dec for more free-study materials like the 5G Kotlin diary. First sample, for 3E TPSI: a student's
+  notes on the nine Google searches that led to a valid, responsive HTML + CSS page written with Windows Notepad only
+  (no editor, no admin rights). New `sito/contenuti/sito-con-il-blocco-note.html` (+ `.pdf`, printed from the page).
+- The dead ends are real and explained from basics: `index.html.txt` and hidden extensions, mojibake from an ANSI save
+  (`Perch� a met�`, byte table ANSI vs UTF-8, `<meta charset>`), a wrong relative path to `style.css` found with F12
+  (`net::ERR_FILE_NOT_FOUND`), Flexbox cards, the `viewport` meta and a media query, then the W3C validator.
+- Everything is tested: the screenshots are the real page in Chromium (PC, phone with and without `viewport`), the
+  error texts come from Chromium and the Nu validator 26.12.17, and the final page and CSS validate with no errors.
+- Needs one Supabase `materials` row (class `3g`) at release.
+
 ## 3.20.0 (17 Dec 2026): three money counters in one card, switched with ↻
 - Back: **📅 Today**, the daily income counter (month pay / Mon–Fri days of the month, weekday holidays included, as
   in the daily push). It rises from the first to the last lesson of the day, then shows the day's cheer, the coin
