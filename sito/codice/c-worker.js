@@ -20,7 +20,7 @@ self.onmessage = function (e) {
   var conf = { stdio: { write: scrivi }, unsigned_overflow: "warn", limits: { "char": { max: 65535, min: -128, bytes: 1 } } };
   var J = self.JSCPP.default || self.JSCPP;
   try {
-    codice = J.run(m.code, m.input || "", conf);
+    codice = J.run(adatta(m.code), m.input || "", conf);
   } catch (err) {
     ok = false;
     flush();
@@ -31,6 +31,14 @@ self.onmessage = function (e) {
   self.postMessage({ t: "done", ok: ok, ms: Math.round(performance.now() - t0) });
 };
 
+// L'interprete non conosce i modificatori di lunghezza di printf/scanf (%ld, %lld, %lf, %hd…): li togliamo
+// solo dentro le stringhe, senza cambiare il numero di righe, così %lf e %ld funzionano come in aula.
+function adatta(c) {
+  return c.replace(/"(?:[^"\\\n]|\\.)*"/g, function (lit) {
+    return lit.replace(/%([-+ #0]*\d*(?:\.\d+)?)(?:ll|l|hh|h|L)([diouxXfeEgGc])/g, "%$1$2");
+  });
+}
+
 function spiega(msg, codice, input) {
   var aiuto = "", m;
   if (/Parsing Failure/.test(msg) && (m = /line (\d+) \(column (\d+)\)/.exec(msg))) {
@@ -39,6 +47,7 @@ function spiega(msg, codice, input) {
     msg = "Errore di sintassi alla riga " + n + ":\n\n" + prima + n + " | " + r + "\n" + " ".repeat(String(n).length + 3 + Math.max(0, col - 1)) + "^";
     aiuto = "Il programma non si riesce a leggere nel punto indicato da ^ (o subito prima). Spesso manca il punto e virgola alla fine della riga precedente; controlla anche le parentesi ( ) e { } e le virgolette.";
   } else if (/Parsing Failure/.test(msg)) aiuto = "Errore di sintassi: controlla il punto e virgola alla fine delle istruzioni, le parentesi ( ) e { } e le virgolette.";
+  else if (/type struct/.test(msg)) aiuto = "Le struct non sono supportate dall'interprete del laboratorio. Per esercitarti con le struct usa il compilatore in aula; qui puoi usare array separati.";
   else if (!input.trim() && /scanf|cin\s*>>|getchar|gets/.test(codice)) aiuto = "Il programma legge dei dati (scanf o cin) ma il riquadro «Dati in ingresso» è vuoto. Scrivi lì i dati, uno per riga, poi premi di nuovo ▶ Esegui.";
   else if (/EOF/.test(msg)) aiuto = "Il programma legge un dato (scanf o cin) ma non ne ha più. Scrivili nel riquadro «Dati in ingresso», uno per riga, prima di premere Esegui.";
   else if (/not defined|undefined|is not declared|does not exist|cannot find/i.test(msg)) aiuto = "Una variabile o una funzione non è dichiarata (o è scritta in modo diverso, attenzione alle maiuscole). In C ogni variabile va dichiarata con il suo tipo prima di usarla.";

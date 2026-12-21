@@ -5,6 +5,23 @@ Every change to the app gets a new version here, newest first, and the same numb
 Versions follow MAJOR.MINOR.PATCH: MAJOR when the way students or the teacher use the app changes,
 MINOR for new features, PATCH for fixes. Each entry names any SQL in `aggiornamenti/` it needs.
 
+## 3.23.0 (21 Dec 2026): Codice dal vivo grows: SQL, turtle drawings, saved programs
+- **SQL** as a fourth language (SQLite in the browser, sql.js): queries run on a sample «Biblioteca» database (tables
+  Autori, Libri, Copie: real books and authors, invented inventory) that starts fresh at every ▶ Esegui; results come
+  as tables, INSERT/UPDATE/DELETE say how many rows changed, errors get an Italian hint (missing table, text without
+  quotes…). A script that starts with `-- database vuoto` gets an empty database for CREATE TABLE practice.
+- **Turtle drawings in Python**: `import turtle` (or `tartaruga`, with Italian names like `avanti`, `sinistra`)
+  draws on an animated canvas next to the console, with speed, colours, fill, circles, dots and text; ⬇ PNG saves the
+  picture.
+- **💾 Salva**: programs saved with a name on the device («I miei programmi» in the menu, up to 50 per language,
+  delete from the same menu). Still nothing leaves the device.
+- **A− / A+** text size (for the LIM, remembered) and **⛶** full screen.
+- Errors with a line number get a «↪ Vai alla riga N» button that selects that line in the editor.
+- C: `%ld`, `%lf`, `%lld` now work in printf/scanf; `struct` (not supported by the interpreter) gets a clear message.
+- 15 new examples: 3 turtle, dictionaries, recursion (Python); recursion, strings, matrices (C); 7 SQL lessons.
+- New third-party files: `vendor/sqljs/` (sql.js MIT, SQLite public domain) and the SQL mode of CodeMirror (MIT).
+  No SQL on Supabase. Cache `classe-v71`.
+
 ## 3.21.0 (21 Dec 2026): Codice dal vivo, a code playground
 - New page `codice/` (button «💻 Codice dal vivo» on every class's Orizzonte tab): students write and run code
   in the browser, with nothing to install and no account. Three languages: **Python 3.13** (Pyodide, with `input()`

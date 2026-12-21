@@ -12,6 +12,8 @@
   var ES = window.NovaulaEsempi;
   var MAX_OUT = 200000;
   var INTERATTIVO = !!(window.crossOriginIsolated && window.SharedArrayBuffer);
+  var LINGUE = ["python", "c", "web", "sql"];
+  var WORKER = { python: "py-worker.js", c: "c-worker.js", sql: "sql-worker.js" };
 
   var params = new URLSearchParams(location.search);
   var classe = (params.get("classe") || "").replace(/[^a-z0-9]/gi, "").slice(0, 8);
@@ -21,12 +23,12 @@
   function salva(k, v) { try { localStorage.setItem("codice-" + k, v); } catch (e) { /* spazio pieno o privato: pazienza */ } }
 
   var stato = {
-    lingua: ["python", "c", "web"].indexOf(params.get("lingua")) >= 0 ? params.get("lingua") : (leggi("lingua") || "python"),
+    lingua: LINGUE.indexOf(params.get("lingua")) >= 0 ? params.get("lingua") : (leggi("lingua") || "python"),
     scheda: "html",
     web: null,
     inEsecuzione: false
   };
-  if (["python", "c", "web"].indexOf(stato.lingua) < 0) stato.lingua = "python";
+  if (LINGUE.indexOf(stato.lingua) < 0) stato.lingua = "python";
 
   function webSalvato() {
     try { var w = JSON.parse(leggi("web") || "null"); if (w && typeof w.html === "string") return w; } catch (e) { /* vuoto */ }
@@ -69,19 +71,62 @@
     cons.scrollTop = cons.scrollHeight;
   }
   function pulisci() { cons.textContent = ""; lunghezza = 0; }
+
+  // un errore con il numero di riga: un pulsante porta il cursore su quella riga del codice
+  function vaiAllErrore(testo) {
+    var m, n = 0, re = /File "programma\.py", line (\d+)|alla riga (\d+)|^Riga (\d+), colonna/gm;
+    while ((m = re.exec(testo))) n = +(m[1] || m[2] || m[3]);
+    if (!n || !ed.vaiAllaRiga) return;
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "lab-riga"; b.textContent = "↪ Vai alla riga " + n;
+    b.addEventListener("click", function () { ed.vaiAllaRiga(n); });
+    cons.appendChild(b);
+    cons.appendChild(document.createTextNode("\n"));
+  }
+
+  // il risultato di una SELECT: una tabella (testo con textContent, mai HTML)
+  function tabella(m) {
+    var box = document.createElement("div"); box.className = "lab-tab";
+    var q = document.createElement("div"); q.className = "lab-tab-sql"; q.textContent = m.sql.replace(/\s+/g, " ");
+    box.appendChild(q);
+    var wrap = document.createElement("div"); wrap.className = "lab-tab-wrap";
+    var t = document.createElement("table"), tr = document.createElement("tr");
+    m.cols.forEach(function (c) { var th = document.createElement("th"); th.textContent = c; tr.appendChild(th); });
+    var thead = document.createElement("thead"); thead.appendChild(tr); t.appendChild(thead);
+    var tb = document.createElement("tbody");
+    m.rows.forEach(function (r) {
+      var riga = document.createElement("tr");
+      r.forEach(function (v) {
+        var td = document.createElement("td");
+        if (v === null) { td.textContent = "NULL"; td.className = "null"; }
+        else { td.textContent = String(v); if (typeof v === "number") td.className = "num"; }
+        riga.appendChild(td);
+      });
+      tb.appendChild(riga);
+    });
+    t.appendChild(tb); wrap.appendChild(t); box.appendChild(wrap);
+    var n = document.createElement("div"); n.className = "lab-tab-n";
+    n.textContent = m.tot === 0 ? "Nessuna riga" : m.tot === 1 ? "1 riga" : m.tot + " righe" + (m.tot > m.rows.length ? " (ne mostro le prime " + m.rows.length + ")" : "");
+    box.appendChild(n);
+    cons.appendChild(box);
+    lunghezza += 50 * m.rows.length;
+    cons.scrollTop = cons.scrollHeight;
+  }
   function statoTesto(t, tipo) { var s = $("stato"); s.textContent = t || ""; s.className = "lab-status" + (tipo ? " " + tipo : ""); }
 
   /* ---------------- worker Python e C ---------------- */
   var workers = {}, pronti = {}, attesaTimer = null, t0 = 0, sab = null;
   function worker(l) {
     if (workers[l]) return workers[l];
-    var w = new Worker(l === "python" ? "py-worker.js" : "c-worker.js");
+    var w = new Worker(WORKER[l]);
     workers[l] = w; pronti[l] = false;
     w.onmessage = function (e) {
       var m = e.data;
       if (m.t === "ready") { pronti[l] = true; if (stato.inEsecuzione) statoTesto("In esecuzione…", "run"); }
       else if (m.t === "out") stampa(m.s);
-      else if (m.t === "err") stampa(m.s, "err");
+      else if (m.t === "err") { stampa(m.s, "err"); vaiAllErrore(m.s); }
+      else if (m.t === "table") tabella(m);
+      else if (m.t === "disegno") Disegno.aggiungi(m.cmds);
       else if (m.t === "ask") chiedi(m.prompt);
       else if (m.t === "done") fine(m.ok, m.ms);
     };
@@ -98,7 +143,8 @@
     stato.inEsecuzione = true;
     $("esegui").hidden = true; $("ferma").hidden = false;
     var l = stato.lingua, w = worker(l);
-    statoTesto(pronti[l] ? "In esecuzione…" : (l === "python" ? "Avvio di Python… la prima volta scarica circa 12 MB, poi è subito pronto." : "Avvio…"), "run");
+    statoTesto(pronti[l] ? "In esecuzione…" : (l === "python" ? "Avvio di Python… la prima volta scarica circa 12 MB, poi è subito pronto." : l === "sql" ? "Avvio di SQLite…" : "Avvio…"), "run");
+    if (l === "python") Disegno.nuovo(/\b(turtle|tartaruga)\b/.test(ed.get()));
     t0 = Date.now();
     clearInterval(attesaTimer);
     attesaTimer = setInterval(function () {
@@ -109,6 +155,7 @@
     // scanf e cin non fanno l'eco di quello che leggono: mostriamo i dati usati, così l'uscita si capisce
     if (l === "c" && msg.input.trim()) stampa("⌨️ Dati in ingresso: " + msg.input.trim().split(/\r?\n/).join(" · ") + "\n\n", "info");
     if (l === "python" && INTERATTIVO) { sab = new SharedArrayBuffer(8 + 65536); msg.sab = sab; msg.input = ""; }
+    if (l === "sql" && /^\s*--\s*database vuoto/i.test(msg.code)) msg.vuoto = true;
     w.postMessage(msg);
     if (window.matchMedia("(max-width: 860px)").matches) document.querySelector(".lab-out").scrollIntoView({ behavior: "smooth", block: "start" });
   }
@@ -125,6 +172,7 @@
     var l = stato.lingua;
     if (sab) { var c = new Int32Array(sab, 0, 2); Atomics.store(c, 0, 2); Atomics.notify(c, 0); }
     if (workers[l]) { workers[l].terminate(); workers[l] = null; pronti[l] = false; }
+    if (l === "python") Disegno.ferma();
     stampa("\n" + (typeof motivo === "string" ? motivo : "⏹ Programma fermato.") + "\n", "err", true);
     fine(false, 0);
     statoTesto("⏹ Fermato", "");
@@ -187,20 +235,19 @@
 
   /* ---------------- cambio di linguaggio e schede ---------------- */
   function mostra() {
-    var l = stato.lingua, web = l === "web";
+    var l = stato.lingua, web = l === "web", sqlm = l === "sql";
     document.body.dataset.lingua = l;
     Array.prototype.forEach.call(document.querySelectorAll("#lingue button"), function (b) { b.setAttribute("aria-pressed", b.dataset.lingua === l ? "true" : "false"); });
     Array.prototype.forEach.call(document.querySelectorAll("#schede button"), function (b) { b.setAttribute("aria-pressed", b.dataset.file === stato.scheda ? "true" : "false"); });
     $("schede").hidden = !web;
     $("anteprima").hidden = !web;
-    $("out-titolo").textContent = web ? "Anteprima e console" : "Console";
+    $("out-titolo").textContent = web ? "Anteprima e console" : sqlm ? "Risultati" : "Console";
+    if (l !== "python") $("disegno").hidden = true;
     $("esegui").textContent = web ? "↻ Aggiorna" : "▶ Esegui";
     var serveIngresso = l === "c" || (l === "python" && !INTERATTIVO);
     $("ingresso-box").hidden = !serveIngresso;
     $("ingresso-nota").textContent = l === "c" ? "(per scanf e cin: un dato per riga)" : "(per input(): una riga per ogni risposta)";
-    var sel = $("esempi");
-    sel.length = 1;
-    ES[l].forEach(function (es, i) { var o = document.createElement("option"); o.value = i; o.textContent = es[0]; sel.appendChild(o); });
+    riempiProgrammi();
     statoTesto("");
   }
   function scegliLingua(l) {
@@ -228,21 +275,67 @@
   function vuoiSostituire() {
     return confirm("Sostituire il codice che hai scritto? Se ti serve, prima premi ⬇ Scarica.");
   }
-  function caricaEsempio(i) {
+  // mette nell'editor un programma: codice (testo, oppure {html, css, js} per il web) e dati in ingresso per il C
+  function carica(codice, input, avviso) {
     bloccoLink = false;
-    var es = ES[stato.lingua][i];
-    if (!es) return;
-    if (stato.lingua === "web") { stato.web = { html: es[1].html, css: es[1].css, js: es[1].js }; stato.scheda = "html"; mostra(); ed.lingua("html"); ed.set(stato.web.html); salva("web", JSON.stringify(stato.web)); eseguiWeb(); }
-    else { ed.set(es[1]); if (stato.lingua === "c") $("ingresso").value = es[2] || ""; salvaOra(); pulisci(); statoTesto("Esempio caricato: premi ▶ Esegui"); }
+    if (stato.lingua === "web") {
+      stato.web = { html: String(codice.html || ""), css: String(codice.css || ""), js: String(codice.js || "") };
+      stato.scheda = "html"; mostra(); ed.lingua("html"); ed.set(stato.web.html); salva("web", JSON.stringify(stato.web)); eseguiWeb();
+    } else {
+      ed.set(String(codice));
+      if (stato.lingua === "c") $("ingresso").value = input || "";
+      salvaOra(); pulisci(); statoTesto(avviso || "Esempio caricato: premi ▶ Esegui");
+    }
+  }
+  function caricaEsempio(i) { var es = ES[stato.lingua][i]; if (es) carica(es[1], es[2]); }
+
+  /* «I miei programmi»: salvati con un nome in localStorage, solo su questo dispositivo */
+  function miei() { try { var a = JSON.parse(leggi("miei-" + stato.lingua) || "[]"); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+  function salvaMiei(a) { salva("miei-" + stato.lingua, JSON.stringify(a)); }
+  function riempiProgrammi() {
+    var sel = $("esempi"), l = stato.lingua, lista = miei();
+    sel.length = 1;
+    function gruppo(nome) { var g = document.createElement("optgroup"); g.label = nome; sel.appendChild(g); return g; }
+    function voce(g, val, testo) { var o = document.createElement("option"); o.value = val; o.textContent = testo; g.appendChild(o); }
+    if (lista.length) {
+      var gm = gruppo("💾 I miei programmi (su questo dispositivo)");
+      lista.forEach(function (p, i) { voce(gm, "m" + i, p.nome); });
+    }
+    var ge = gruppo("📘 Esempi");
+    ES[l].forEach(function (es, i) { voce(ge, "e" + i, es[0]); });
+    if (lista.length) voce(gruppo("Gestisci"), "canc", "🗑 Elimina un mio programma…");
   }
   $("esempi").addEventListener("change", function () {
     var v = this.value; this.value = "";
-    if (v !== "" && vuoiSostituire()) caricaEsempio(+v);
+    if (!v) return;
+    if (v === "canc") {
+      var lista = miei(), nomi = lista.map(function (p, i) { return (i + 1) + ". " + p.nome; }).join("\n");
+      var r = prompt("Quale programma vuoi eliminare? Scrivi il numero.\n\n" + nomi);
+      var i = parseInt(r, 10) - 1;
+      if (lista[i] && confirm("Eliminare «" + lista[i].nome + "»?")) { lista.splice(i, 1); salvaMiei(lista); riempiProgrammi(); statoTesto("🗑 Eliminato"); }
+      return;
+    }
+    if (!vuoiSostituire()) return;
+    if (v[0] === "e") caricaEsempio(+v.slice(1));
+    else { var p = miei()[+v.slice(1)]; if (p) carica(p.codice, p.input, "📂 Aperto «" + p.nome + "»"); }
+  });
+  $("salva").addEventListener("click", function () {
+    salvaOra();
+    var lista = miei();
+    var nome = (prompt("Nome del programma (resta solo su questo dispositivo):", "") || "").trim().slice(0, 60);
+    if (!nome) return;
+    var dato = { nome: nome, codice: stato.lingua === "web" ? stato.web : ed.get(), input: stato.lingua === "c" ? $("ingresso").value : "" };
+    var i = lista.findIndex(function (p) { return p.nome.toLowerCase() === nome.toLowerCase(); });
+    if (i >= 0) { if (!confirm("Esiste già «" + lista[i].nome + "». Sostituirlo?")) return; lista[i] = dato; }
+    else { if (lista.length >= 50) { alert("Hai già 50 programmi salvati: eliminane uno prima."); return; } lista.unshift(dato); }
+    salvaMiei(lista); riempiProgrammi();
+    statoTesto("💾 Salvato «" + nome + "» su questo dispositivo", "ok");
   });
   $("ricomincia").addEventListener("click", function () { if (vuoiSostituire()) caricaEsempio(0); });
 
   function nomeFile() {
     if (stato.lingua === "python") return "programma.py";
+    if (stato.lingua === "sql") return "script.sql";
     if (stato.lingua === "c") return /#include\s*<(iostream|string|vector)>|using\s+namespace|std::|cout\s*<</.test(ed.get()) ? "programma.cpp" : "programma.c";
     return "pagina.html";
   }
@@ -267,7 +360,7 @@
   }
 
   $("apri").addEventListener("click", function () {
-    $("file").accept = { python: ".py,.txt", c: ".c,.cpp,.h,.txt", web: ".html,.htm,.css,.js,.txt" }[stato.lingua];
+    $("file").accept = { python: ".py,.txt", c: ".c,.cpp,.h,.txt", web: ".html,.htm,.css,.js,.txt", sql: ".sql,.txt" }[stato.lingua];
     $("file").click();
   });
   $("file").addEventListener("change", function () {
@@ -316,7 +409,7 @@
     if (!m) return Promise.resolve(false);
     return decomprimi(m[1]).then(function (t) {
       var p = JSON.parse(t);
-      if (["python", "c", "web"].indexOf(p.l) < 0) return false;
+      if (LINGUE.indexOf(p.l) < 0) return false;
       stato.lingua = p.l;
       if (p.l === "web") stato.web = { html: String(p.c.html || ""), css: String(p.c.css || ""), js: String(p.c.js || "") };
       else salva(p.l, String(p.c));
@@ -327,6 +420,101 @@
       return true;
     }).catch(function () { return false; });
   }
+
+  /* ---------------- la tartaruga: disegno animato su due canvas (disegno + tartarughe sopra) ---------------- */
+  var Disegno = (function () {
+    var tela = $("tela"), sopra = $("tela-t"), box = $("disegno");
+    var coda = [], fatti = [], tarta = {}, velocita = 6, anim = 0, LATO = 600;
+    var PASSI = [1e9, 1, 1, 2, 3, 4, 6, 9, 14, 22, 40];   // comandi per fotogramma, per velocità 0..10
+    function misura() {
+      var dpr = window.devicePixelRatio || 1, w = Math.max(200, Math.round(box.clientWidth * dpr));
+      [tela, sopra].forEach(function (c) { if (c.width !== w) { c.width = w; c.height = w; } });
+      return w;
+    }
+    function px(x) { return tela.width / 2 + x * tela.width / LATO; }
+    function py(y) { return tela.height / 2 - y * tela.width / LATO; }
+    function sc(v) { return v * tela.width / LATO; }
+    function disegna(c) {
+      var g = tela.getContext("2d");
+      switch (c[0]) {
+        case "s": g.strokeStyle = c[5]; g.lineWidth = Math.max(1, sc(c[6])); g.lineCap = "round"; g.lineJoin = "round";
+          g.beginPath(); g.moveTo(px(c[1]), py(c[2])); g.lineTo(px(c[3]), py(c[4])); g.stroke(); break;
+        case "f": g.fillStyle = c[2]; g.beginPath();
+          for (var i = 0; i < c[1].length; i += 2) { if (i) g.lineTo(px(c[1][i]), py(c[1][i + 1])); else g.moveTo(px(c[1][i]), py(c[1][i + 1])); }
+          g.closePath(); g.fill(); break;
+        case "d": g.fillStyle = c[4]; g.beginPath(); g.arc(px(c[1]), py(c[2]), Math.max(1, sc(c[3]) / 2), 0, 2 * Math.PI); g.fill(); break;
+        case "w": g.fillStyle = c[4]; g.textAlign = c[5] === "center" ? "center" : c[5] === "right" ? "right" : "left";
+          g.font = (c[8] === "bold" ? "bold " : c[8] === "italic" ? "italic " : "") + Math.max(6, sc(c[7] * 1.33)) + "px " + JSON.stringify(String(c[6])) + ", sans-serif";
+          g.fillText(c[3], px(c[1]), py(c[2])); break;
+        case "k": freccia(g, c[1], c[2], c[3], c[4], c[5]); break;
+        case "b": box.style.background = c[1]; break;
+        case "c": g.clearRect(0, 0, tela.width, tela.height); break;
+      }
+    }
+    function freccia(g, x, y, dir, penna, riempi) {
+      var r = dir * Math.PI / 180, L = Math.max(8, sc(14)), X = px(x), Y = py(y);
+      function p(a, d) { return [X + d * Math.cos(r + a), Y - d * Math.sin(r + a)]; }
+      var a = p(0, L), b = p(2.6, L * 0.7), c = p(-2.6, L * 0.7), m = p(Math.PI, L * 0.25);
+      g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.lineTo(m[0], m[1]); g.lineTo(c[0], c[1]); g.closePath();
+      g.fillStyle = riempi || "#000"; g.fill(); g.lineWidth = Math.max(1, sc(1.2)); g.strokeStyle = penna || "#000"; g.stroke();
+    }
+    function tartarughe() {
+      var g = sopra.getContext("2d");
+      g.clearRect(0, 0, sopra.width, sopra.height);
+      Object.keys(tarta).forEach(function (k) { var t = tarta[k]; if (t[5]) freccia(g, t[2], t[3], t[4], t[6], t[7]); });
+    }
+    function passo() {
+      anim = 0;
+      var n = PASSI[velocita] || 6, lavoro = 0;
+      while (coda.length && lavoro < n) {
+        var c = coda.shift();
+        if (c[0] === "t") { tarta[c[1]] = c; continue; }
+        if (c[0] === "v") { velocita = c[1]; n = PASSI[velocita]; continue; }
+        disegna(c); fatti.push(c); lavoro++;
+      }
+      tartarughe();
+      if (coda.length) anim = requestAnimationFrame(passo);
+    }
+    function ridisegna() {
+      misura();
+      tela.getContext("2d").clearRect(0, 0, tela.width, tela.height);
+      fatti.forEach(disegna); tartarughe();
+    }
+    if (window.ResizeObserver) new ResizeObserver(function () { if (!box.hidden) ridisegna(); }).observe(box);
+    $("scarica-disegno").addEventListener("click", function () {
+      var c = document.createElement("canvas"); c.width = tela.width; c.height = tela.height;
+      var g = c.getContext("2d"); g.fillStyle = getComputedStyle(box).backgroundColor || "#fff"; g.fillRect(0, 0, c.width, c.height);
+      g.drawImage(tela, 0, 0); g.drawImage(sopra, 0, 0);
+      var a = document.createElement("a"); a.href = c.toDataURL("image/png"); a.download = "disegno.png";
+      document.body.appendChild(a); a.click(); a.remove();
+    });
+    return {
+      nuovo: function (mostra) {
+        cancelAnimationFrame(anim); anim = 0; coda = []; fatti = []; tarta = {}; velocita = 6;
+        box.style.background = ""; box.hidden = !mostra;
+        if (mostra) ridisegna();
+      },
+      aggiungi: function (cmds) {
+        if (box.hidden) { box.hidden = false; ridisegna(); }
+        if (fatti.length + coda.length > 300000) return;   // un disegno infinito non blocca la pagina
+        Array.prototype.push.apply(coda, cmds);
+        if (!anim) anim = requestAnimationFrame(passo);
+      },
+      ferma: function () { cancelAnimationFrame(anim); anim = 0; coda = []; tartarughe(); }
+    };
+  })();
+
+  /* ---------------- vista: testo più grande per la LIM, schermo intero ---------------- */
+  var grandezza = +(leggi("testo") || 15);
+  function applicaTesto() { document.documentElement.style.setProperty("--code-size", grandezza + "px"); salva("testo", String(grandezza)); }
+  $("testo-meno").addEventListener("click", function () { grandezza = Math.max(12, grandezza - 2); applicaTesto(); });
+  $("testo-piu").addEventListener("click", function () { grandezza = Math.min(32, grandezza + 2); applicaTesto(); });
+  $("schermo").addEventListener("click", function () {
+    if (document.fullscreenElement) document.exitFullscreen();
+    else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(function () {});
+  });
+  if (!document.documentElement.requestFullscreen) $("schermo").hidden = true;
+  applicaTesto();
 
   /* ---------------- avvio ---------------- */
   daLink().then(function (dalLink) {
