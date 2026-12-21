@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>RSA in miniatura · Laboratorio Novaula</title>
+<meta name="description" content="Costruisci una chiave RSA con due numeri primi piccoli, cifra, decifra e firma, poi prova a romperla e scopri perché quelle vere usano numeri enormi.">
+<link rel="stylesheet" href="laboratorio.css">
+<style>
+.ins{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.ins.tre{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media (max-width:640px){.ins.tre{grid-template-columns:1fr}}
+.campo label{display:block;font-size:.86rem;color:var(--muted);margin-bottom:3px}
+.campo input{width:100%;border:2px solid var(--line);background:var(--paper);border-radius:12px;padding:8px 10px;font:700 1.15rem var(--mono)}
+.campo input:focus{border-color:var(--gold);outline:none}
+.campo input.bad{border-color:var(--coral)}
+.campo .st{min-height:1.4em;font-size:.86rem;margin-top:3px}
+.st.no,.no{color:var(--coral);font-weight:700}
+.st.si,.si{color:var(--ok);font-weight:700}
+@media (prefers-color-scheme:dark){.st.si,.si{color:#6fd3a5}}
+.out{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+@media (max-width:640px){.out{grid-template-columns:1fr}}
+.val{background:color-mix(in srgb,var(--sky2) 30%,var(--card));border-radius:12px;padding:8px 12px}
+@media (prefers-color-scheme:dark){.val{background:#1a2f52}}
+.val .k{font-size:.82rem;color:var(--muted)}
+.val .v{font:800 1.2rem var(--mono);word-break:break-all}
+.val .w{font-size:.86rem;color:var(--muted);margin-top:2px}
+.chiave{border-radius:12px;padding:10px 12px;border:2px solid var(--line)}
+.chiave.pub{border-color:var(--sea2)}
+.chiave.pri{border-color:var(--coral)}
+@media (prefers-color-scheme:dark){.chiave.pub{border-color:var(--gold)}}
+.chiave .v{font:800 1.25rem var(--mono);word-break:break-all}
+.linee{font:600 .95rem/1.7 var(--mono);margin:8px 0;overflow-x:auto}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;max-width:100%}
+table.t{border-collapse:collapse;font:600 .9rem var(--mono);margin:6px 0;min-width:100%}
+table.t th{font:700 .78rem var(--body);color:var(--muted);text-align:right;padding:4px 8px;border-bottom:2px solid var(--line);white-space:nowrap}
+table.t td{padding:3px 8px;border-bottom:1px dashed var(--line);text-align:right;white-space:nowrap}
+table.t td.l,table.t th.l{text-align:left}
+table.t tr.hi td{color:var(--coral);font-weight:800}
+table.t td.txt{white-space:normal;font:600 .86rem var(--body);text-align:left;min-width:110px}
+.txtout .no{font:700 .9rem var(--body)}
+.flow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:12px 0 4px;font:700 1.05rem var(--mono)}
+.flow .box{border:2px solid var(--line);border-radius:12px;padding:6px 12px;background:var(--paper)}
+.flow .box.c{border-color:var(--coral)}
+.flow .ar{color:var(--muted);font-size:.85rem;font-family:var(--body);font-weight:600}
+.verdetto{font-weight:700;margin:8px 0 0;padding:8px 12px;border-radius:10px;border-left:5px solid var(--ok);background:color-mix(in srgb,var(--ok) 10%,var(--card))}
+.verdetto.no{border-left-color:var(--coral);background:color-mix(in srgb,var(--coral) 12%,var(--card));color:inherit}
+details.come{margin-top:8px}
+details.come summary{cursor:pointer;font-weight:700;color:var(--sea2)}
+@media (prefers-color-scheme:dark){details.come summary{color:var(--gold)}}
+.txtout{font:700 1rem/1.6 var(--mono);word-break:break-word}
+</style>
+</head>
+<body>
+<header class="lab-top">
+  <div class="bar"><a class="back" href="./" id="indietro">← Laboratorio</a><span class="tag">Laboratorio · Crittografia</span></div>
+  <h1>RSA in miniatura</h1>
+  <p>Costruisci una vera chiave RSA con numeri da quaderno, cifra, decifra e firma. Poi mettiti nei panni dell'attaccante e scopri perché quelle vere sono lunghe 617 cifre.</p>
+</header>
+<main>
+  <div class="lab-grid">
+    <div>
+      <section class="card" aria-labelledby="t-primi">
+        <h2 id="t-primi">1 · Due numeri primi, p e q</h2>
+        <div class="ins">
+          <div class="campo"><label for="p">p</label><input id="p" inputmode="numeric" autocomplete="off" spellcheck="false" value="5"><div class="st" id="p-st" aria-live="polite"></div></div>
+          <div class="campo"><label for="q">q</label><input id="q" inputmode="numeric" autocomplete="off" spellcheck="false" value="11"><div class="st" id="q-st" aria-live="polite"></div></div>
+        </div>
+        <div class="row"><span class="small muted">Due primi a caso con:</span><div class="chips" id="caso"></div></div>
+        <div class="out">
+          <div class="val"><div class="k">Modulo n = p × q</div><div class="v" id="n"></div><div class="w">Fa parte di entrambe le chiavi: è pubblico.</div></div>
+          <div class="val"><div class="k">φ(n) = (p − 1) × (q − 1)</div><div class="v" id="phi"></div><div class="w">Un numero di servizio per calcolare d. Resta segreto: chi conosce p e q lo calcola subito.</div></div>
+        </div>
+        <p class="small muted" id="primi-msg" style="margin:8px 0 0"></p>
+      </section>
+
+      <section class="card" aria-labelledby="t-e">
+        <h2 id="t-e">2 · L'esponente pubblico e</h2>
+        <p class="small muted" style="margin-top:0">e deve stare tra 1 e φ e non avere divisori in comune con φ: il loro <b>massimo comune divisore</b> (MCD) deve essere 1. Lo si controlla con l'algoritmo di Euclide: si divide, si tiene il resto, si ripete finché il resto è 0. L'ultimo resto diverso da 0 è il MCD.</p>
+        <div class="ins"><div class="campo"><label for="e">e</label><input id="e" inputmode="numeric" autocomplete="off" spellcheck="false" value="3"><div class="st" id="e-st" aria-live="polite"></div></div></div>
+        <div class="row"><span class="small muted">Valori che vanno bene:</span><div class="chips" id="eok"></div></div>
+        <div class="linee" id="euclide"></div>
+      </section>
+
+      <section class="card" aria-labelledby="t-d">
+        <h2 id="t-d">3 · L'esponente privato d</h2>
+        <p class="small muted" style="margin-top:0">Cerchiamo d tale che <b>e × d diviso φ dia resto 1</b>. Lo trova l'algoritmo di Euclide <i>esteso</i>: fa le stesse divisioni di prima e, accanto a ogni resto r, tiene un numero t con questa proprietà: r e t × e danno lo stesso resto diviso φ. Quando r arriva a 1, il suo t è proprio d.</p>
+        <div class="scroll"><table class="t" id="esteso"></table></div>
+        <p id="d-msg" style="margin:8px 0 0"></p>
+        <div class="out">
+          <div class="chiave pub"><div class="small muted">Chiave pubblica (e, n): la dai a tutti</div><div class="v" id="kpub"></div></div>
+          <div class="chiave pri"><div class="small muted">Chiave privata (d, n): non la dai a nessuno</div><div class="v" id="kpri"></div></div>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="t-cif">
+        <h2 id="t-cif">4 · Cifrare e decifrare</h2>
+        <p class="small muted" style="margin-top:0">Un messaggio m (un numero da 0 a n − 1) si cifra con la chiave pubblica: <b>c = mᵉ mod n</b>. Si decifra con la privata: <b>m = cᵈ mod n</b>. «mod n» vuol dire «il resto della divisione per n».</p>
+        <div class="ins"><div class="campo"><label for="m">Messaggio m</label><input id="m" inputmode="numeric" autocomplete="off" spellcheck="false" value="9"><div class="st" id="m-st" aria-live="polite"></div></div></div>
+        <div class="flow" id="flusso" aria-live="polite"></div>
+        <details class="come"><summary>Come fa il computer a calcolare potenze così grandi?</summary><div id="potenze"></div></details>
+        <h3>Un testo, una lettera alla volta</h3>
+        <p class="small muted" style="margin-top:0">Ogni carattere ha un numero (il suo codice: «A» è 65). Qui si cifra ogni codice da solo. Serve n più grande del codice più alto: con le lettere almeno 128.</p>
+        <div class="campo"><label for="testo">Testo (al massimo 24 caratteri)</label><input id="testo" maxlength="24" autocomplete="off" spellcheck="false" value="CIAO"></div>
+        <div class="scroll"><table class="t" id="tabtesto"></table></div>
+        <p class="txtout" id="testo-out"></p>
+      </section>
+
+      <section class="card" aria-labelledby="t-firma">
+        <h2 id="t-firma">5 · La firma digitale</h2>
+        <p class="small muted" style="margin-top:0">Si usano le chiavi al contrario. Chi firma usa la sua chiave <b>privata</b>: s = hᵈ mod n. Chiunque verifica con la chiave <b>pubblica</b>: sᵉ mod n deve ridare h. Nella realtà h è l'impronta (hash) del documento; qui è un numero piccolo.</p>
+        <div class="ins tre">
+          <div class="campo"><label for="h">Impronta del documento h</label><input id="h" inputmode="numeric" autocomplete="off" spellcheck="false" value="7"><div class="st" id="h-st"></div></div>
+          <div class="campo"><label for="s">Firma s ricevuta (modificabile)</label><input id="s" inputmode="numeric" autocomplete="off" spellcheck="false"><div class="st" id="s-st"></div></div>
+          <div class="campo"><label for="h2">Impronta del documento ricevuto</label><input id="h2" inputmode="numeric" autocomplete="off" spellcheck="false"><div class="st" id="h2-st"></div></div>
+        </div>
+        <div class="row"><button class="btn" id="rifirma" type="button">↺ firma di nuovo il documento</button></div>
+        <div class="flow" id="firma-flusso"></div>
+        <p class="verdetto" id="verdetto" aria-live="polite"></p>
+      </section>
+
+      <section class="card" aria-labelledby="t-att">
+        <h2 id="t-att">6 · Mettiti nei panni dell'attaccante</h2>
+        <p class="small muted" style="margin-top:0">L'attaccante conosce solo la chiave pubblica (e, n). Se riesce a scomporre n in p × q, rifà i tuoi calcoli e trova d. Il modo più semplice è la <b>divisione di prova</b>: dividere n per 2, 3, 4, 5… finché una divisione dà resto 0. Basta arrivare alla radice quadrata di n.</p>
+        <div class="row"><button class="btn gold" id="attacca" type="button">Scomponi n</button></div>
+        <div id="attacco" aria-live="polite"></div>
+        <h3>E con numeri più grandi?</h3>
+        <p class="small muted" style="margin-top:0">Con le divisioni di prova: quante ne servono (circa √n) e quanto tempo ci mette un computer che ne fa un miliardo al secondo.</p>
+        <div class="scroll"><table class="t" id="grandi"></table></div>
+        <p class="small" style="margin:8px 0 0">Esistono metodi molto più furbi delle divisioni di prova: il record, nel 2020, è un numero di 250 cifre (829 bit), scomposto con circa 2700 anni di calcolo di un processore, divisi tra migliaia di computer. Una chiave RSA-2048 ha 617 cifre: con i computer di oggi è fuori portata. Un computer quantistico abbastanza grande, con l'algoritmo di Shor, la scomporrebbe invece in pochi giorni: per questo si sta passando alla crittografia post-quantum.</p>
+      </section>
+    </div>
+
+    <aside>
+      <section class="card" aria-labelledby="t-cos">
+        <h2 id="t-cos">Prima di cominciare</h2>
+        <p style="margin-top:0">RSA è <b>cifratura asimmetrica</b>: ci sono due chiavi diverse. Quella <b>pubblica</b> è come un lucchetto aperto che regali a tutti: chiunque può chiudere una scatola per te. Solo tu hai la chiave <b>privata</b> che la riapre.</p>
+        <p>Un numero <b>primo</b> si divide solo per 1 e per sé stesso (2, 3, 5, 7, 11…). Moltiplicare due primi è facilissimo; tornare indietro, cioè trovare i due primi partendo dal prodotto, diventa difficilissimo quando i numeri sono enormi. RSA si regge tutto qui.</p>
+        <p><b>mod</b> è il resto della divisione, come le ore dell'orologio: 15 mod 12 = 3. Nei conti di RSA si tiene sempre solo il resto, così i numeri non esplodono.</p>
+      </section>
+      <section class="card" aria-labelledby="t-prove">
+        <h2 id="t-prove">Cose da provare</h2>
+        <p class="small muted" style="margin-top:0">Nessun punteggio, nessun controllo. Apri un suggerimento solo se ti serve.</p>
+        <div id="prove"></div>
+      </section>
+    </aside>
+  </div>
+</main>
+<p class="foot">Laboratorio Novaula · la pagina non salva e non invia niente: quello che fai resta su questo schermo. Queste chiavi sono giocattoli: non usarle per niente di vero.</p>
+<script src="rsa.js"></script>
+</body>
+</html>

@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>La sala d'attesa della CPU · Laboratorio Novaula</title>
+<meta name="description" content="Simulatore di scheduling della CPU: FCFS, SJF, SRTF, Round Robin e priorità. Cambia i processi e guarda il diagramma di Gantt, le attese e la coda dei pronti istante per istante.">
+<link rel="stylesheet" href="laboratorio.css">
+<style>
+.ptab{width:100%;border-collapse:collapse;font-size:.95rem}
+.ptab th{font:600 .8rem var(--body);color:var(--muted);text-align:left;padding:4px 4px 6px}
+.ptab td{padding:3px 4px}
+.ptab input{width:100%;min-width:0;border:2px solid var(--line);background:var(--paper);border-radius:10px;padding:6px 8px;font:700 1rem var(--mono)}
+.ptab input:focus{border-color:var(--gold);outline:none}
+.ptab .nome{display:flex;align-items:center;gap:6px}
+.ptab .dot{flex:none;width:14px;height:14px;border-radius:5px}
+.ptab .x{border:1px solid var(--line);background:var(--card);border-radius:10px;width:36px;height:36px;cursor:pointer;font-weight:700}
+.ptab .x:disabled{opacity:.35;cursor:default}
+.ptab .cp{width:19%}
+.ptab th:first-child{width:32%}
+.ptab th:last-child{width:44px}
+.ptab td input[type=number]{padding:6px 4px 6px 8px}
+[hidden]{display:none!important}
+.sl{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.sl input[type=range]{flex:1;min-width:140px;accent-color:var(--coral)}
+.sl output{font:800 1.1rem var(--mono);min-width:2ch}
+.gwrap{overflow-x:auto;padding:4px 0 6px;-webkit-overflow-scrolling:touch}
+.gantt{position:relative;padding:0 16px}
+.gantt .arrows,.gantt .ticks{position:relative}
+.gantt .arrows{height:30px}
+.gantt .ticks{height:24px}
+.gantt .arr{position:absolute;bottom:2px;transform:translateX(-50%);font:700 .68rem var(--mono);color:var(--muted);white-space:pre;text-align:center;line-height:1.1}
+.gantt .track{position:relative;height:46px;border-radius:8px;background:var(--off)}
+.gantt .seg{position:absolute;top:0;bottom:0;display:grid;place-items:center;font:800 .9rem var(--mono);color:#13213a;box-shadow:inset -2px 0 0 var(--card);overflow:hidden;white-space:nowrap}
+.gantt .seg:first-child{border-radius:8px 0 0 8px}
+.gantt .seg.idle{background:repeating-linear-gradient(45deg,transparent 0 6px,color-mix(in srgb,var(--muted) 30%,transparent) 6px 8px);color:var(--muted);font-weight:600;font-size:.72rem}
+.gantt .futuro{position:absolute;top:0;bottom:0;right:0;background:var(--card);opacity:.72;border-radius:0 8px 8px 0}
+.gantt .tk{position:absolute;top:4px;transform:translateX(-50%);font:600 .74rem var(--mono);color:var(--ink)}
+.gantt .cur{position:absolute;top:-6px;bottom:-6px;width:3px;margin-left:-1.5px;background:var(--coral);border-radius:2px;pointer-events:none}
+.res{width:100%;border-collapse:collapse;font:600 .92rem var(--mono)}
+.res th{font:600 .78rem var(--body);color:var(--muted);text-align:right;padding:4px 6px;vertical-align:bottom}
+.res th:first-child,.res td:first-child{text-align:left}
+.res td{text-align:right;padding:5px 6px;border-top:1px dashed var(--line)}
+.res tr.avg td{border-top:2px solid var(--line);font-weight:800}
+.res tr.sel td{background:color-mix(in srgb,var(--gold) 22%,transparent)}
+.twrap{overflow-x:auto}
+.formula{font-size:.88rem;color:var(--muted);margin:8px 0 0}
+.medie{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:12px}
+.medie div{background:color-mix(in srgb,var(--sky2) 35%,var(--card));border-radius:12px;padding:8px 10px}
+@media (prefers-color-scheme:dark){.medie div{background:#16294a}}
+.medie b{display:block;font:800 1.25rem var(--mono)}
+.medie span{font-size:.8rem;color:var(--muted)}
+@media (max-width:700px){.medie{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.player{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.player .btn{min-width:44px;min-height:40px;padding:8px 10px}
+.stato{display:grid;grid-template-columns:auto 1fr;gap:8px 12px;align-items:start;margin-top:12px}
+.stato .k{font-size:.85rem;color:var(--muted);padding-top:4px}
+.pills{display:flex;flex-wrap:wrap;gap:6px;min-height:30px}
+.pill{display:inline-flex;align-items:center;gap:4px;border-radius:999px;padding:3px 10px;font:700 .9rem var(--mono);color:#13213a}
+.pill small{font-weight:600;opacity:.8}
+.pill.cpu{box-shadow:0 0 0 3px var(--coral)}
+.vuoto{color:var(--muted);font-size:.88rem;padding-top:4px}
+.perche{margin:12px 0 0}
+.algs .chip{min-height:36px}
+@media (prefers-color-scheme:dark){.chip[aria-pressed="true"]{background:var(--gold);border-color:var(--gold);color:var(--on-ink)}}
+</style>
+</head>
+<body>
+<header class="lab-top">
+  <div class="bar"><a class="back" href="./" id="indietro">← Laboratorio</a><span class="tag">Laboratorio · Sistemi operativi</span></div>
+  <h1>La sala d'attesa della CPU</h1>
+  <p>Tanti processi, una CPU sola: scegli la regola con cui lo scheduler li mette in fila e guarda chi aspetta, e quanto.</p>
+</header>
+<main>
+  <div class="lab-grid">
+    <div>
+      <section class="card" aria-labelledby="t-proc">
+        <h2 id="t-proc">I processi in arrivo</h2>
+        <div class="row" style="margin-bottom:10px"><span class="small muted">Esempi pronti:</span><div class="chips" id="preset"></div></div>
+        <div class="twrap">
+          <table class="ptab" id="ptab">
+            <thead><tr><th scope="col">Nome</th><th scope="col" class="cp">Arrivo</th><th scope="col" class="cp">Burst</th><th scope="col" class="cp">Priorità</th><th scope="col"><span class="small" style="position:absolute;left:-9999px">Togli</span></th></tr></thead>
+            <tbody id="righe"></tbody>
+          </table>
+        </div>
+        <div class="row" style="margin-top:10px"><button class="btn" id="aggiungi" type="button">＋ aggiungi un processo</button><span class="small muted" id="nproc"></span></div>
+        <p class="small muted" style="margin:8px 0 0"><b>Arrivo</b>: l'istante in cui il processo entra in coda. <b>Burst</b>: quante unità di tempo di CPU gli servono. <b>Priorità</b>: 1 è la più alta.</p>
+      </section>
+
+      <section class="card" aria-labelledby="t-alg">
+        <h2 id="t-alg">La regola dello scheduler</h2>
+        <div class="chips algs" id="algs" role="group" aria-label="Algoritmo di scheduling"></div>
+        <div class="sl" id="quanto-box" style="margin-top:12px"><label for="quanto" class="small muted">Quanto (tempo massimo per turno):</label><input type="range" id="quanto" min="1" max="10" value="4"><output id="quanto-v" for="quanto">4</output></div>
+        <div class="row" id="prel-box" style="margin-top:12px"><span class="small muted">Prelazione:</span><div class="chips" id="prel"></div></div>
+        <p class="nota" id="spiega-alg" style="margin-bottom:0"></p>
+      </section>
+
+      <section class="card" aria-labelledby="t-gantt">
+        <h2 id="t-gantt">Il diagramma di Gantt</h2>
+        <p class="small muted" style="margin-top:0">Il tempo scorre da sinistra a destra. Ogni rettangolo è un processo che usa la CPU; i numeri sotto sono gli istanti di inizio e di fine. Le frecce in alto segnano gli arrivi.</p>
+        <div class="gwrap"><div class="gantt" id="gantt" aria-label="Diagramma di Gantt"></div></div>
+        <div class="medie" id="medie"></div>
+        <div class="twrap" style="margin-top:12px"><table class="res" id="res"></table></div>
+        <p class="formula">Completamento = fine − arrivo. Attesa = completamento − burst (il tempo passato in coda senza CPU). Risposta = prima volta in CPU − arrivo.</p>
+      </section>
+
+      <section class="card" aria-labelledby="t-passo">
+        <h2 id="t-passo">Istante per istante</h2>
+        <p class="small muted" style="margin-top:0">Muovi il tempo e guarda la coda dei pronti: chi è in CPU, chi aspetta, chi deve ancora arrivare. La linea rossa sul Gantt segue l'istante scelto.</p>
+        <div class="player">
+          <button class="btn" type="button" id="p-inizio" aria-label="Torna all'inizio">⏮</button>
+          <button class="btn" type="button" id="p-indietro" aria-label="Un istante indietro">◀</button>
+          <button class="btn gold" type="button" id="p-play">▶ Avvia</button>
+          <button class="btn" type="button" id="p-avanti" aria-label="Un istante avanti">▶</button>
+          <button class="btn" type="button" id="p-fine" aria-label="Vai alla fine">⏭</button>
+        </div>
+        <div class="sl" style="margin-top:10px"><label for="tempo" class="small muted">Istante t =</label><input type="range" id="tempo" min="0" max="10" value="0"><output id="tempo-v" for="tempo">0</output></div>
+        <div class="stato" aria-live="polite">
+          <span class="k">In CPU</span><div class="pills" id="s-cpu"></div>
+          <span class="k">Coda dei pronti</span><div class="pills" id="s-coda"></div>
+          <span class="k">Non ancora arrivati</span><div class="pills" id="s-fuori"></div>
+          <span class="k">Finiti</span><div class="pills" id="s-finiti"></div>
+        </div>
+        <p class="nota perche" id="perche"></p>
+      </section>
+
+      <section class="card" aria-labelledby="t-conf">
+        <h2 id="t-conf">Stessi processi, regole diverse</h2>
+        <p class="small muted" style="margin-top:0">Le medie di tutti gli algoritmi sui processi qui sopra (il Round Robin con il quanto scelto). Nessuno vince in tutto.</p>
+        <div class="twrap"><table class="res" id="conf"></table></div>
+      </section>
+    </div>
+
+    <aside>
+      <section class="card" aria-labelledby="t-cos">
+        <h2 id="t-cos">Prima di cominciare</h2>
+        <p style="margin-top:0">Un <b>processo</b> è un programma in esecuzione. Sul computer ce ne sono tanti insieme, ma la <b>CPU</b> (il processore, la parte che esegue le istruzioni) ne fa lavorare uno alla volta. Gli altri aspettano nella <b>coda dei pronti</b>: hanno tutto, tranne la CPU.</p>
+        <p>Lo <b>scheduler</b> è la parte del sistema operativo che sceglie chi tocca. Il <b>burst</b> è il tempo di CPU che serve a un processo per finire il suo lavoro, misurato in <b>unità di tempo</b> (per esempio millisecondi).</p>
+        <p>Alcune regole sono <b>senza prelazione</b>: chi ha la CPU la tiene fino alla fine. Altre sono <b>con prelazione</b>: il sistema può togliere la CPU a un processo e rimetterlo in coda.</p>
+        <p style="margin-bottom:0">Il <b>diagramma di Gantt</b> è una striscia del tempo con un rettangolo per ogni turno di CPU. Qui si suppone una sola CPU e un cambio di processo che non costa tempo.</p>
+      </section>
+      <section class="card" aria-labelledby="t-prove">
+        <h2 id="t-prove">Cose da provare</h2>
+        <p class="small muted" style="margin-top:0">Nessun punteggio, nessun controllo. Apri un suggerimento solo se ti serve.</p>
+        <div id="prove"></div>
+      </section>
+    </aside>
+  </div>
+</main>
+<p class="foot">Laboratorio Novaula · la pagina non salva e non invia niente: quello che fai resta su questo schermo.</p>
+<script src="scheduling.js"></script>
+</body>
+</html>
