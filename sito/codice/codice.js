@@ -39,14 +39,14 @@
   }
 
   /* ---------------- editor ---------------- */
-  var ed = null, salvaTimer = null, webTimer = null, avviato = false;
+  var ed = null, salvaTimer = null, webTimer = null, avviato = false, bloccoLink = false;
   function linguaEditor() { return stato.lingua === "web" ? { html: "html", css: "css", js: "javascript" }[stato.scheda] : stato.lingua; }
   function testoCorrente() { return stato.lingua === "web" ? stato.web[stato.scheda] : testoIniziale(stato.lingua); }
   function cambiato() {
     if (!avviato) return;
     clearTimeout(salvaTimer);
     salvaTimer = setTimeout(salvaOra, 400);
-    if (stato.lingua === "web") { clearTimeout(webTimer); webTimer = setTimeout(eseguiWeb, 800); }
+    if (stato.lingua === "web" && !bloccoLink) { clearTimeout(webTimer); webTimer = setTimeout(eseguiWeb, 800); }
   }
   function salvaOra() {
     if (stato.lingua === "web") { stato.web[stato.scheda] = ed.get(); salva("web", JSON.stringify(stato.web)); }
@@ -91,6 +91,7 @@
 
   function esegui() {
     if (stato.inEsecuzione) return;
+    bloccoLink = false;
     salvaOra();
     if (stato.lingua === "web") { eseguiWeb(); return; }
     pulisci();
@@ -212,7 +213,7 @@
     ed.lingua(linguaEditor());
     ed.set(testoCorrente());
     pulisci();
-    if (l === "web") eseguiWeb();
+    if (l === "web" && !bloccoLink) eseguiWeb();
   }
   function scegliScheda(f) {
     stato.web[stato.scheda] = ed.get();
@@ -228,6 +229,7 @@
     return confirm("Sostituire il codice che hai scritto? Se ti serve, prima premi ⬇ Scarica.");
   }
   function caricaEsempio(i) {
+    bloccoLink = false;
     var es = ES[stato.lingua][i];
     if (!es) return;
     if (stato.lingua === "web") { stato.web = { html: es[1].html, css: es[1].css, js: es[1].js }; stato.scheda = "html"; mostra(); ed.lingua("html"); ed.set(stato.web.html); salva("web", JSON.stringify(stato.web)); eseguiWeb(); }
@@ -272,6 +274,7 @@
     var f = this.files && this.files[0]; this.value = "";
     if (!f) return;
     if (f.size > 500000) { alert("Il file è troppo grande per il laboratorio (massimo 500 KB)."); return; }
+    bloccoLink = false;
     f.text().then(function (t) {
       if (stato.lingua === "web") {
         var k = /\.css$/i.test(f.name) ? "css" : /\.js$/i.test(f.name) ? "js" : "html";
@@ -328,6 +331,7 @@
   /* ---------------- avvio ---------------- */
   daLink().then(function (dalLink) {
     if (!stato.web) stato.web = webSalvato();
+    bloccoLink = dalLink;
     ed = window.NovaulaEditor.creaEditor($("editor"), "", "python", cambiato);
     Array.prototype.forEach.call(document.querySelectorAll("#lingue button"), function (b) { b.addEventListener("click", function () { scegliLingua(b.dataset.lingua); }); });
     Array.prototype.forEach.call(document.querySelectorAll("#schede button"), function (b) { b.addEventListener("click", function () { scegliScheda(b.dataset.file); }); });
@@ -341,7 +345,11 @@
     });
     scegliLingua(stato.lingua);
     avviato = true;
-    if (dalLink) statoTesto("🔗 Codice aperto da un link: premi " + (stato.lingua === "web" ? "↻ Aggiorna" : "▶ Esegui"), "ok");
+    if (dalLink) {
+      // un link non esegue mai il codice da solo (Licensing): lo studente lo legge e poi decide
+      statoTesto("🔗 Codice ricevuto da un link: leggilo prima di eseguirlo.", "warn");
+      stampa("🔗 Codice ricevuto da un link: leggilo prima di eseguirlo. Parte solo quando premi " + (stato.lingua === "web" ? "↻ Aggiorna" : "▶ Esegui") + ".\n", "info", true);
+    }
     // Python si prepara in sottofondo, così il primo ▶ Esegui è quasi immediato
     if (stato.lingua === "python") worker("python");
   });

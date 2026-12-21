@@ -34,11 +34,36 @@ var pronto = loadPyodide({ indexURL: base, fullStdLib: false }).then(function (p
     "    return _input_originale()",
     "builtins.input = _input"
   ].join("\n"));
+  neutralizza();
   self.postMessage({ t: "ready" });
 }).catch(function (e) {
   self.postMessage({ t: "err", s: "Python non si è avviato: " + (e && e.message || e) + "\n" });
   self.postMessage({ t: "done", ok: false, ms: 0 });
 });
+
+// Sicurezza (Licensing, audit 2026-12-21-pr89-codice, S1): il codice Python degli studenti, anche quello ricevuto da un
+// link, vede gli oggetti JavaScript di questo worker con `import js`. Il worker gira sull'origine di Novaula, quindi
+// prima di eseguire qualsiasi codice dello studente togliamo tutto ciò che tocca la rete o lo spazio di Novaula
+// (cache del service worker, IndexedDB, rete, altri worker), anche dai prototipi, in modo non ripristinabile.
+// Pyodide è già caricato: da qui in poi non gli serve più niente di tutto questo (nessun pacchetto aggiuntivo).
+var VIETATI = ["caches", "indexedDB", "fetch", "fetchLater", "XMLHttpRequest", "WebSocket", "WebSocketStream", "WebTransport",
+  "EventSource", "BroadcastChannel", "importScripts", "Worker", "SharedWorker", "cookieStore", "MessageChannel",
+  "RTCPeerConnection", "RTCDataChannel", "FileSystemHandle", "FileSystemDirectoryHandle", "FileSystemFileHandle", "FileSystemSyncAccessHandle"];
+var VIETATI_NAV = ["storage", "serviceWorker", "locks", "sendBeacon", "permissions", "storageBuckets"];
+function togli(obj, nomi) {
+  nomi.forEach(function (n) {
+    for (var o = obj; o; o = Object.getPrototypeOf(o)) {
+      if (Object.prototype.hasOwnProperty.call(o, n)) {
+        try { Object.defineProperty(o, n, { value: undefined, writable: false, configurable: false, enumerable: false }); }
+        catch (e) { try { delete o[n]; } catch (e2) { /* già bloccato */ } }
+      }
+    }
+  });
+}
+function neutralizza() {
+  if (self.navigator) togli(self.navigator, VIETATI_NAV);
+  togli(self, VIETATI);
+}
 
 function leggiRiga() {
   flush();
