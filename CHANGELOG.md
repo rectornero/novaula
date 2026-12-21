@@ -5,16 +5,42 @@ Every change to the app gets a new version here, newest first, and the same numb
 Versions follow MAJOR.MINOR.PATCH: MAJOR when the way students or the teacher use the app changes,
 MINOR for new features, PATCH for fixes. Each entry names any SQL in `aggiornamenti/` it needs.
 
-## 3.22.0 (21 Dec 2026): Laboratorio, tools to explore on your own
+## 3.24.0 (21 Dec 2026): Laboratorio, tools to explore on your own
 - New **🧪 Laboratorio** shelf in every class's Biblioteca: interactive explorers for free study, opened in a new tab
   at `contenuti/laboratorio/` (filtered by class, every tool open to all). No quizzes, no scores, no checks: students
-  touch, try and read short explanations only when they want them. Nothing is saved or sent.
-- First tool, **💡 Il banco dei bit** (1D, 1E, 3E): switch 4, 8 or 16 bits on and off and see the number in decimal,
-  binary, octal and hexadecimal (or type in any of them); groups of 4 or 3 bits show their hex or octal digit; +1 and
-  −1 with the carry rippling, shifts that double and halve (and drop a bit), invert, overflow explained, signed mode
-  (two's complement), the repeated-division method step by step in base 2, 8 or 16, and the same byte read as a
-  character, a grey pixel and a percentage. "Cose da provare": eight open prompts with explanations behind a tap.
-- Licensing audit rule `lab` for `contenuti/laboratorio/`. No SQL. Cache `classe-v70`.
+  change inputs and watch the consequences, with a "Prima di cominciare" card that explains the idea from zero and
+  "Cose da provare" prompts whose explanations open with a tap. Nothing is saved or sent; no network requests.
+- 1D, 1E: **💡 Il banco dei bit** (bases 2/8/10/16, carry, shifts, overflow, two's complement, repeated division,
+  a byte as character/grey/percentage; also 3E), **🔌 Il banco della logica** (gates, live truth tables, two-gate
+  chains, pin a column to compare and discover De Morgan), **🔐 La stanza dei cifrari** (Caesar with a rotating
+  strip, Vigenère, breaking Caesar by letter frequencies, why AES is different).
+- 3E: **⏱️ La sala d'attesa della CPU** (FCFS, SJF, SRTF, Round Robin, priority; Gantt, waiting and turnaround
+  times, ready queue step by step), **📄 Pagine e cornici** (logical to physical addresses, FIFO/LRU/Optimal page
+  replacement, Belady's anomaly), **🔢 Numeri con la virgola** (IEEE 754 float bits, why 0.1 is not exact, ∞, NaN).
+- 5F: **🏗️ Il cantiere del progetto** (activity table → AoN network, forward/backward pass, critical path, Gantt
+  with slack, PERT with probability of finishing by a date), **⚖️ Il punto di pareggio** (break-even chart and
+  "what if" comparisons; examples from the decks).
+- 5G: **🔑 Quanto resiste una password** (combinations, entropy, attack times, weak patterns, SHA-256 avalanche,
+  salt), **🗝️ RSA in miniatura** (keys from two small primes, extended Euclid, encrypt, sign, factor n),
+  **🌐 Il quartiere delle reti** (IPv4 bits and mask, network/broadcast/hosts, subnets, private ranges, same network?).
+- Licensing audit rule `lab` for `contenuti/laboratorio/`. No SQL. Cache `classe-v72`.
+
+## 3.23.0 (21 Dec 2026): Codice dal vivo grows: SQL, turtle drawings, saved programs
+- **SQL** as a fourth language (SQLite in the browser, sql.js): queries run on a sample «Biblioteca» database (tables
+  Autori, Libri, Copie: real books and authors, invented inventory) that starts fresh at every ▶ Esegui; results come
+  as tables, INSERT/UPDATE/DELETE say how many rows changed, errors get an Italian hint (missing table, text without
+  quotes…). A script that starts with `-- database vuoto` gets an empty database for CREATE TABLE practice.
+- **Turtle drawings in Python**: `import turtle` (or `tartaruga`, with Italian names like `avanti`, `sinistra`)
+  draws on an animated canvas next to the console, with speed, colours, fill, circles, dots and text; ⬇ PNG saves the
+  picture.
+- **💾 Salva**: programs saved with a name on the device («I miei programmi» in the menu, up to 50 per language,
+  delete from the same menu). Still nothing leaves the device.
+- **A− / A+** text size (for the LIM, remembered) and **⛶** full screen.
+- Errors with a line number get a «↪ Vai alla riga N» button that selects that line in the editor.
+- C: `%ld`, `%lf`, `%lld` now work in printf/scanf; `struct` (not supported by the interpreter) gets a clear message.
+- 15 new examples: 3 turtle, dictionaries, recursion (Python); recursion, strings, matrices (C); 7 SQL lessons.
+- New third-party files: `vendor/sqljs/` (sql.js MIT, SQLite public domain) and the SQL mode of CodeMirror (MIT).
+  No SQL on Supabase. Cache `classe-v71`.
 
 ## 3.21.0 (21 Dec 2026): Codice dal vivo, a code playground
 - New page `codice/` (button «💻 Codice dal vivo» on every class's Orizzonte tab): students write and run code
