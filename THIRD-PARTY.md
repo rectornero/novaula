@@ -9,6 +9,9 @@ content credentials). The only third-party images are the credited Commons photo
 | `sito/vendor/supabase.js` | supabase-js 2.117.2 | MIT | `sito/vendor/supabase.LICENSE.md` |
 | `sito/vendor/pdfjs/pdf.min.js`, `pdf.worker.min.js` | pdf.js (Mozilla) | Apache-2.0 | `sito/vendor/pdfjs/LICENSE` |
 | `sito/vendor/pdf-lib.min.js` | pdf-lib (Andrew Dillon) | MIT | `sito/vendor/pdf-lib.LICENSE.md` |
+| `sito/vendor/pyodide/*` (pyodide.js, pyodide.asm.js, pyodide.asm.wasm, python_stdlib.zip, pyodide-lock.json) | Pyodide 0.29.0, unmodified npm files, with CPython 3.13.2 inside | MPL-2.0 (Pyodide), PSF License (Python) | `sito/vendor/pyodide/LICENSE`, `sito/vendor/pyodide/PYTHON-LICENSE` |
+| `sito/vendor/jscpp.js` | JSCPP 2.0.9 C/C++ interpreter with printf, pegjs, pegjs-util and lodash, bundled by `strumenti/codice/build.mjs` (one line of printf widened so `%c` accepts accented letters) | MIT | `sito/vendor/jscpp.LICENSE.md` |
+| `sito/vendor/codemirror.js` | CodeMirror 6 editor, Lezer parsers (Python, C++, HTML, CSS, JavaScript), one-dark theme, bundled by `strumenti/codice/build.mjs` | MIT | `sito/vendor/codemirror.LICENSE.md` |
 | `sito/vendor/qrcode.js` | QR Code Generator (Kazuhiko Arase) | MIT | header of the file |
 | `sito/fonts/atkinson-hyperlegible-*.woff2` | Atkinson Hyperlegible (Braille Institute) | OFL 1.1 | `sito/fonts/OFL.txt` |
 | `sito/fonts/bricolage-grotesque-*.woff2` | Bricolage Grotesque | OFL 1.1 | `sito/fonts/OFL.txt` |
