@@ -5,6 +5,34 @@ Every change to the app gets a new version here, newest first, and the same numb
 Versions follow MAJOR.MINOR.PATCH: MAJOR when the way students or the teacher use the app changes,
 MINOR for new features, PATCH for fixes. Each entry names any SQL in `aggiornamenti/` it needs.
 
+## 3.24.0 (21 Dec 2026): Laboratorio, tools to explore on your own
+- New **🧪 Laboratorio** shelf in every class's Biblioteca: interactive explorers for free study, opened in a new tab
+  at `contenuti/laboratorio/` (filtered by class, every tool open to all). No quizzes, no scores, no checks: students
+  change inputs and watch the consequences, with a "Prima di cominciare" card that explains the idea from zero and
+  "Cose da provare" prompts whose explanations open with a tap. Nothing is saved or sent; no network requests.
+- 1D, 1E: **💡 Il banco dei bit** (bases 2/8/10/16, carry, shifts, overflow, two's complement, repeated division,
+  a byte as character/grey/percentage; also 3E), **🔌 Il banco della logica** (gates, live truth tables, two-gate
+  chains, pin a column to compare and discover De Morgan), **🔐 La stanza dei cifrari** (Caesar with a rotating
+  strip, Vigenère, breaking Caesar by letter frequencies, why AES is different).
+- 3E: **⏱️ La sala d'attesa della CPU** (FCFS, SJF, SRTF, Round Robin, priority; Gantt, waiting and turnaround
+  times, ready queue step by step), **📄 Pagine e cornici** (logical to physical addresses, FIFO/LRU/Optimal page
+  replacement, Belady's anomaly), **🔢 Numeri con la virgola** (IEEE 754 float bits, why 0.1 is not exact, ∞, NaN).
+- 5F: **🏗️ Il cantiere del progetto** (activity table → AoN network, forward/backward pass, critical path, Gantt
+  with slack, PERT with probability of finishing by a date), **⚖️ Il punto di pareggio** (break-even chart and
+  "what if" comparisons; examples from the decks).
+- 5G: **🔑 Quanto resiste una password** (combinations, entropy, attack times, weak patterns, SHA-256 avalanche,
+  salt), **🗝️ RSA in miniatura** (keys from two small primes, extended Euclid, encrypt, sign, factor n),
+  **🌐 Il quartiere delle reti** (IPv4 bits and mask, network/broadcast/hosts, subnets, private ranges, same network?).
+- More: **🎨 La tavolozza dei pixel** (RGB and hex, a 16×16 image as numbers, image sizes; 1D, 1E, 3E),
+  **📦 Il viaggio di un pacchetto** (packets, routers and routing tables, TTL, NAT, broken links, loss and resend;
+  1D, 1E), **🎵 Il suono in numeri** (sampling, bit depth, Nyquist and aliasing, file sizes, listen; 3E),
+  **🧱 La scatola del CSS** (box model, content-box vs border-box, Flexbox playground with generated CSS; 3E),
+  **🧯 La mappa dei rischi** (P × D matrix, responses and residual risk; 5F), **🧑‍🤝‍🧑 Quanti fili in una squadra**
+  (communication lines, team structures, Brooks's law model; 5F), **🎟️ Dentro un token (JWT)** (build, sign, tamper,
+  expire, alg none; 5G), **💉 Il laboratorio delle iniezioni** (SQL injection and XSS in a safe simulation, with
+  parametrized queries and escaping; 5G). 19 tools in all.
+- Licensing audit rule `lab` for `contenuti/laboratorio/`. No SQL. Cache `classe-v73`.
+
 ## 3.23.1 (21 Dec 2026): sturdier «Indovina il numero» example
 - Codice dal vivo: the Python example «Indovina il numero» no longer stops with a ValueError when the player types a
   word (for example «cinquanta»): it asks again for a number written with digits. Cache `classe-v72`.

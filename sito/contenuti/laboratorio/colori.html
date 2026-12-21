@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>La tavolozza dei pixel · Laboratorio Novaula</title>
+<meta name="description" content="Mescola la luce rossa, verde e blu, dipingi una griglia di pixel e guarda i numeri che ci sono sotto. Calcola quanto pesa un'immagine. Uno strumento da esplorare da soli.">
+<link rel="stylesheet" href="laboratorio.css">
+<style>
+/* ---------- Mescola la luce ---------- */
+.mix{display:grid;grid-template-columns:minmax(0,1fr) 220px;gap:16px;align-items:start}
+@media (max-width:640px){.mix{grid-template-columns:1fr}}
+.canale{display:grid;grid-template-columns:2.2em minmax(0,1fr) 4.4em;gap:4px 10px;align-items:center;margin:4px 0 12px}
+.canale label{font:800 1.1rem var(--mono)}
+.canale input[type=range]{width:100%;min-width:0;height:30px}
+.canale input[type=number]{width:100%;border:2px solid var(--line);background:var(--paper);border-radius:10px;padding:5px 6px;font:700 1rem var(--mono);text-align:right}
+.canale .bin{grid-column:2/4;font:600 .86rem var(--mono);color:var(--muted);margin-top:-4px}
+.canale .bin b{color:var(--ink)}
+#r{accent-color:#e0302b} #g{accent-color:#1f9a3a} #b{accent-color:#2f5fe0}
+.hexrow{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-top:4px}
+.hexrow label{font-size:.88rem;color:var(--muted)}
+#hex{width:8.5em;border:2px solid var(--line);background:var(--paper);border-radius:12px;padding:7px 10px;font:800 1.2rem var(--mono);text-transform:uppercase}
+#hex:focus,.canale input[type=number]:focus,.dim input:focus{border-color:var(--gold);outline:none}
+#hex.bad{border-color:var(--coral)}
+.css{font:600 .92rem var(--mono);word-break:break-word}
+.msg{min-height:1.4em;margin:6px 0 0;font-size:.92rem}
+.msg.warn{color:var(--coral);font-weight:700}
+.campione{height:110px;border-radius:14px;border:1px solid var(--line)}
+.luci{position:relative;height:200px;margin-top:10px;border-radius:14px;background:#000;overflow:hidden;isolation:isolate}
+.luci span{position:absolute;width:52%;aspect-ratio:1;border-radius:50%;mix-blend-mode:screen}
+.luci .lr{left:8%;top:6%} .luci .lg{right:8%;top:6%} .luci .lb{left:24%;bottom:2%}
+@media (max-width:640px){.luci{height:auto;aspect-ratio:1.25;max-width:300px;margin-inline:auto}.luci span{width:46%}.luci .lb{left:27%}}
+.luci-nota{font-size:.8rem;color:var(--muted);margin:4px 0 0;text-align:center}
+.preset{margin-top:10px}
+.chip .pall{display:inline-block;width:.9em;height:.9em;border-radius:50%;border:1px solid var(--line);vertical-align:-1px;margin-right:5px}
+/* ---------- Griglia ---------- */
+.strum{display:flex;flex-wrap:wrap;gap:8px 18px;margin-bottom:10px}
+.strum .row{gap:6px}
+.tela-wrap{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start}
+.scroll{max-width:100%;overflow:auto;-webkit-overflow-scrolling:touch}
+.tela{display:grid;grid-template-columns:repeat(16,var(--px));gap:var(--gap);background:var(--line);padding:var(--gap);width:max-content;border-radius:6px;user-select:none;-webkit-user-select:none}
+.tela.dip{touch-action:none}
+.tela .px{width:var(--px);height:var(--px);border:0;padding:0;margin:0;display:grid;place-items:center;cursor:pointer;font:700 .6rem/1.05 var(--mono);white-space:pre;text-align:center;overflow:hidden}
+.tela .px:focus-visible{outline:3px solid var(--coral);outline-offset:-3px;position:relative;z-index:1}
+.tela .px.sel{box-shadow:inset 0 0 0 3px var(--coral)}
+.z1{--px:5px;--gap:0px} .z2{--px:clamp(14px,calc((100vw - 110px) / 16),24px);--gap:1px} .z3{--px:58px;--gap:2px}
+.z1 .px{cursor:crosshair}
+.info{flex:1 1 220px;min-width:0}
+.info .sw{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);float:left;margin:2px 10px 4px 0}
+.info p{margin:0 0 4px}
+.numeri{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font:600 .74rem/1.45 var(--mono);margin:10px 0 0;max-height:330px;overflow:auto;white-space:pre}
+/* ---------- Peso ---------- */
+.dim{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;max-width:420px}
+.dim label{display:block;font-size:.86rem;color:var(--muted);margin-bottom:3px}
+.dim input{width:100%;border:2px solid var(--line);background:var(--paper);border-radius:12px;padding:7px 10px;font:700 1.1rem var(--mono)}
+.passi{margin:12px 0 6px;padding-left:1.3em}
+.passi li{margin:3px 0}
+.passi b{font-family:var(--mono)}
+.big{font:800 1.35rem var(--mono);color:var(--coral);margin:6px 0}
+table.t{border-collapse:collapse;width:100%;font-size:.9rem}
+table.t th,table.t td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+table.t th:first-child,table.t td:first-child{text-align:left}
+table.t th{font-size:.8rem;color:var(--muted);font-weight:700}
+table.t tr.qui td{background:color-mix(in srgb,var(--gold) 22%,transparent);font-weight:700}
+table.t td.m{font-family:var(--mono)}
+/* ---------- CMYK ---------- */
+.ink{display:grid;grid-template-columns:2em minmax(0,1fr) 3.6em;gap:6px 10px;align-items:center;max-width:460px}
+.ink .bar{height:16px;border-radius:8px;background:var(--off);overflow:hidden}
+.ink .bar i{display:block;height:100%}
+.ink b{font-family:var(--mono)}
+.ink span.v{font:700 .9rem var(--mono);text-align:right}
+</style>
+</head>
+<body>
+<header class="lab-top">
+  <div class="bar"><a class="back" href="./" id="indietro">← Laboratorio</a><span class="tag">Laboratorio · Immagini</span></div>
+  <h1>La tavolozza dei pixel</h1>
+  <p>Mescola tre luci, dipingi una piccola immagine e scopri che sotto ci sono solo numeri. Non c'è niente da sbagliare: prova.</p>
+</header>
+<main>
+  <div class="lab-grid">
+    <div>
+      <section class="card" aria-labelledby="t-mix">
+        <h2 id="t-mix">Mescola la luce</h2>
+        <div class="mix">
+          <div>
+            <div class="canale">
+              <label for="r" style="color:#d42a25">R</label>
+              <input type="range" id="r" min="0" max="255" value="242" aria-label="Rosso, da 0 a 255">
+              <input type="number" id="rn" min="0" max="255" value="242" aria-label="Rosso, numero">
+              <div class="bin" id="rb"></div>
+            </div>
+            <div class="canale">
+              <label for="g" style="color:#1c8e35">G</label>
+              <input type="range" id="g" min="0" max="255" value="181" aria-label="Verde, da 0 a 255">
+              <input type="number" id="gn" min="0" max="255" value="181" aria-label="Verde, numero">
+              <div class="bin" id="gb"></div>
+            </div>
+            <div class="canale">
+              <label for="b" style="color:#2f5fe0">B</label>
+              <input type="range" id="b" min="0" max="255" value="68" aria-label="Blu, da 0 a 255">
+              <input type="number" id="bn" min="0" max="255" value="68" aria-label="Blu, numero">
+              <div class="bin" id="bb"></div>
+            </div>
+            <div class="hexrow">
+              <label for="hex">Codice esadecimale</label>
+              <input id="hex" autocomplete="off" spellcheck="false" autocapitalize="characters" maxlength="7">
+              <span class="css" id="css"></span>
+            </div>
+            <p class="msg" id="msg" aria-live="polite"></p>
+            <div class="preset"><span class="small muted">Prova questi:</span><div class="chips" id="preset" style="margin-top:6px"></div></div>
+          </div>
+          <div>
+            <div class="campione" id="campione" role="img" aria-label="Il colore scelto"></div>
+            <div class="luci" aria-hidden="true"><span class="lr" id="lr"></span><span class="lg" id="lg"></span><span class="lb" id="lb"></span></div>
+            <p class="luci-nota">Le tre luci, ognuna accesa quanto dice il suo cursore. Dove si sovrappongono, si sommano.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="t-tela">
+        <h2 id="t-tela">Una piccola immagine: 16 × 16 pixel</h2>
+        <p class="small muted" style="margin-top:0">Dipingi con il colore scelto sopra. Poi ingrandisci fino a vedere i numeri: è tutto quello che il computer conserva.</p>
+        <div class="strum">
+          <div class="row"><span class="small muted">Strumento:</span><div class="chips" id="modo"></div></div>
+          <div class="row"><span class="small muted">Ingrandimento:</span><div class="chips" id="zoom"></div></div>
+          <div class="row"><span class="small muted">Guarda a:</span><div class="chips" id="prof"></div></div>
+          <div class="row"><span class="small muted">Numeri in:</span><div class="chips" id="base"></div></div>
+        </div>
+        <div class="tela-wrap">
+          <div class="scroll" id="scroll"><div class="tela z2 dip" id="tela" role="group" aria-label="Griglia di 16 per 16 pixel. Usa le frecce per muoverti, Invio per usare lo strumento."></div></div>
+          <div class="info" id="info" aria-live="polite"></div>
+        </div>
+        <div class="row" style="margin-top:12px">
+          <button class="btn" type="button" id="riempi">Riempi tutto</button>
+          <button class="btn" type="button" id="bianca">Tela bianca</button>
+          <button class="btn" type="button" id="esempio">Disegno di esempio</button>
+        </div>
+        <h3>Come la vede il computer</h3>
+        <p class="small" id="conto" style="margin:0"></p>
+        <pre class="numeri" id="numeri" tabindex="0" aria-label="I numeri dell'immagine, riga per riga"></pre>
+      </section>
+
+      <section class="card" aria-labelledby="t-peso">
+        <h2 id="t-peso">Quanto pesa un'immagine?</h2>
+        <p class="small muted" style="margin-top:0">Senza compressione il conto è sempre lo stesso: pixel in larghezza × pixel in altezza × bit per pixel, e poi diviso 8 per avere i byte.</p>
+        <div class="row" style="margin-bottom:10px"><span class="small muted">Esempi:</span><div class="chips" id="formati"></div></div>
+        <div class="dim">
+          <div><label for="lw">Larghezza (pixel)</label><input type="number" id="lw" min="1" max="100000" value="4000" inputmode="numeric"></div>
+          <div><label for="lh">Altezza (pixel)</label><input type="number" id="lh" min="1" max="100000" value="3000" inputmode="numeric"></div>
+        </div>
+        <div class="row" style="margin-top:10px"><span class="small muted">Profondità di colore:</span><div class="chips" id="bpp"></div></div>
+        <ol class="passi" id="passi"></ol>
+        <p class="big" id="peso" aria-live="polite"></p>
+        <h3>La stessa immagine con profondità diverse</h3>
+        <div class="scroll"><table class="t" id="confronto"></table></div>
+        <p class="small muted" id="nota-peso" style="margin:8px 0 0"></p>
+      </section>
+
+      <section class="card" aria-labelledby="t-ink">
+        <h2 id="t-ink">Luce e inchiostro: RGB e CMYK</h2>
+        <p style="margin-top:0">Lo <b>schermo</b> parte dal buio e <b>aggiunge luce</b>: rosso, verde e blu insieme danno il bianco. Si chiama <b>sintesi additiva</b> (additiva = che somma).</p>
+        <p>La <b>stampante</b> fa il contrario: parte dal foglio bianco, che riflette tutta la luce, e ogni inchiostro <b>ne toglie una parte</b>. Si chiama <b>sintesi sottrattiva</b> (sottrattiva = che toglie). Gli inchiostri sono <b>ciano</b> (C, toglie il rosso), <b>magenta</b> (M, toglie il verde), <b>giallo</b> (Y, toglie il blu) e il <b>nero</b> (K, da «key»). Più inchiostro metti, più il colore diventa scuro.</p>
+        <p>Il nero è a parte perché ciano, magenta e giallo insieme danno un marrone scuro, costano tre inchiostri e bagnano troppo la carta.</p>
+        <h3>Il tuo colore, a grandi linee, in inchiostro</h3>
+        <div class="ink" id="ink"></div>
+        <p class="small muted" style="margin:8px 0 0">È un conto semplificato (quanto manca a ogni luce per arrivare al massimo). Le tipografie usano tabelle fatte apposta per la loro carta e i loro inchiostri, chiamate profili di colore, e molti colori vivi dello schermo sulla carta non si riescono a stampare uguali.</p>
+      </section>
+    </div>
+
+    <aside>
+      <section class="card" aria-labelledby="t-cos">
+        <h2 id="t-cos">Prima di cominciare</h2>
+        <p style="margin-top:0">Un'immagine sullo schermo è una griglia di quadratini, i <b>pixel</b> (da <i>picture element</i>, elemento dell'immagine). Ogni pixel ha un solo colore, e quel colore è scritto con dei numeri.</p>
+        <p>Ogni pixel dello schermo è fatto di tre lucine: <b>rossa</b> (R), <b>verde</b> (G, green) e <b>blu</b> (B). Ognuna si accende da 0 (spenta) a 255 (al massimo). Perché 255? Perché ogni luce usa un <b>byte</b>, cioè 8 bit, e con 8 bit si scrivono 2⁸ = 256 numeri, da 0 a 255.</p>
+        <p>Tre byte per pixel fanno 24 bit: è la <b>profondità di colore</b>, cioè quanti bit servono per il colore di un pixel. Con 24 bit ci sono 256 × 256 × 256 = 16.777.216 colori.</p>
+        <p>Nel codice delle pagine web il colore si scrive in <b>esadecimale</b> (base 16, cifre da 0 a 9 e da A a F): <span class="mono">#RRGGBB</span>, due cifre per ogni luce. Due cifre esadecimali sono proprio un byte: FF = 255.</p>
+      </section>
+      <section class="card" aria-labelledby="t-prove">
+        <h2 id="t-prove">Cose da provare</h2>
+        <p class="small muted" style="margin-top:0">Nessun punteggio, nessun controllo. Apri un suggerimento solo se ti serve.</p>
+        <div id="prove"></div>
+      </section>
+    </aside>
+  </div>
+</main>
+<p class="foot">Laboratorio Novaula · la pagina non salva e non invia niente: quello che fai resta su questo schermo.</p>
+<script src="colori.js"></script>
+</body>
+</html>

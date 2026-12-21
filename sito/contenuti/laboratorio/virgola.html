@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Numeri con la virgola (IEEE 754) · Laboratorio Novaula</title>
+<meta name="description" content="Accendi i 32 bit di un float IEEE 754 o scrivi un numero: segno, esponente e mantissa, i valori speciali e perché 0,1 non si salva esatto.">
+<link rel="stylesheet" href="laboratorio.css">
+<style>
+[hidden]{display:none!important}
+.fbits{display:flex;flex-wrap:wrap;gap:10px 10px;justify-content:center;padding:4px 0}
+.fg{display:flex;flex-direction:column;gap:4px;min-width:0}
+.fg .in{display:flex;flex-wrap:wrap;gap:2px}
+.fg.m .in{max-width:calc(23 * 22px)}
+.fg .lab{font:700 .78rem var(--body);text-align:center}
+.fb{width:20px;height:38px;border:0;border-radius:6px;padding:0;cursor:pointer;font:800 .95rem var(--mono);background:var(--off);color:var(--off-ink);border-top:4px solid var(--c)}
+.fb[aria-pressed="true"]{background:var(--c);color:#13213a}
+.fg.s{--c:var(--coral)} .fg.e{--c:var(--gold)} .fg.m{--c:#7FB8E6}
+.fg.s .lab{color:var(--coral)} .fg.e .lab{color:#b07800} .fg.m .lab{color:#2f6fa3}
+@media (prefers-color-scheme:dark){.fg.e .lab{color:var(--gold)}.fg.m .lab{color:#7FB8E6}}
+@media (max-width:480px){.fb{width:24px}.fg.m .in{max-width:calc(12 * 26px)}}
+.ins{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:10px;margin-top:14px}
+@media (max-width:520px){.ins{grid-template-columns:1fr}}
+.ins label{display:block;font-size:.85rem;color:var(--muted);margin-bottom:3px}
+.ins input{width:100%;border:2px solid var(--line);background:var(--paper);border-radius:12px;padding:8px 10px;font:700 1.15rem var(--mono)}
+.ins input:focus{border-color:var(--gold);outline:none}
+.ins input.bad{border-color:var(--coral)}
+.msg{min-height:1.4em;margin:6px 0 0;font-size:.92rem;color:var(--coral);font-weight:700}
+.ops{margin-top:10px}
+.valore{font:800 clamp(1.4rem,4.5vw,2rem) var(--mono);text-align:center;margin:10px 0 0;word-break:break-all}
+.tipo{display:inline-block;border-radius:999px;padding:2px 12px;font:700 .82rem var(--body);background:var(--sea);color:#fff}
+@media (prefers-color-scheme:dark){.tipo{background:var(--gold);color:var(--on-ink)}}
+.tre{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:10px}
+@media (max-width:640px){.tre{grid-template-columns:1fr}}
+.tre>div{border-radius:12px;padding:10px 12px;border-left:5px solid var(--c);background:color-mix(in srgb,var(--c) 12%,var(--card))}
+.tre .k{font-size:.8rem;color:var(--muted)}
+.tre .v{font:700 .98rem var(--mono);word-break:break-all}
+.formula{font:700 1.05rem/1.7 var(--mono);margin:12px 0 0;word-break:break-word}
+.esatto{font:600 .95rem/1.5 var(--mono);word-break:break-all;background:var(--off);border-radius:10px;padding:8px 10px;margin:4px 0 0}
+.kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 12px;align-items:baseline;margin-top:6px}
+.kv .k{font-size:.86rem;color:var(--muted)}
+.kv .v{font:600 .95rem var(--mono);word-break:break-all}
+.kv .v.err{color:var(--coral);font-weight:800}
+.binx{font:600 .95rem/1.5 var(--mono);word-break:break-all}
+.binx .per{background:color-mix(in srgb,var(--gold) 45%,transparent);border-radius:4px}
+@media (max-width:480px){.kv{grid-template-columns:1fr}.kv .k{margin-top:6px}}
+@media (prefers-color-scheme:dark){.chip[aria-pressed="true"]{background:var(--gold);border-color:var(--gold);color:var(--on-ink)}}
+</style>
+</head>
+<body>
+<header class="lab-top">
+  <div class="bar"><a class="back" href="./" id="indietro">← Laboratorio</a><span class="tag">Laboratorio · Numeri</span></div>
+  <h1>Numeri con la virgola (IEEE 754)</h1>
+  <p>32 bit per un numero con la virgola: accendili uno a uno, oppure scrivi un numero e guarda come il computer lo salva davvero.</p>
+</header>
+<main>
+  <div class="lab-grid">
+    <div>
+      <section class="card" aria-labelledby="t-float">
+        <h2 id="t-float">Il float a 32 bit</h2>
+        <div class="row" style="margin-bottom:10px"><span class="small muted">Esempi:</span><div class="chips" id="preset"></div></div>
+        <div class="fbits" id="fbits" role="group" aria-label="I 32 bit del float"></div>
+        <div class="ins">
+          <div><label for="dec">Scrivi un numero (anche 0,1 o 3e8)</label><input id="dec" inputmode="decimal" autocomplete="off" spellcheck="false"></div>
+          <div><label for="hex">I 32 bit in esadecimale</label><input id="hex" autocomplete="off" spellcheck="false" autocapitalize="characters" maxlength="10"></div>
+        </div>
+        <p class="msg" id="msg" aria-live="polite"></p>
+        <div class="row ops">
+          <button class="btn" type="button" id="giu" title="Il float più vicino, più in basso">◀ float precedente</button>
+          <button class="btn" type="button" id="su" title="Il float più vicino, più in alto">float successivo ▶</button>
+          <button class="btn" type="button" id="segno">cambia segno</button>
+          <button class="btn" type="button" id="zero">azzera</button>
+        </div>
+        <p class="valore" id="valore" aria-live="polite"></p>
+        <p style="text-align:center;margin:6px 0 0"><span class="tipo" id="tipo"></span></p>
+      </section>
+
+      <section class="card" aria-labelledby="t-legge">
+        <h2 id="t-legge">Come si legge</h2>
+        <div class="tre">
+          <div style="--c:var(--coral)"><span class="k">Segno · 1 bit</span><div class="v" id="v-s"></div></div>
+          <div style="--c:var(--gold)"><span class="k">Esponente · 8 bit</span><div class="v" id="v-e"></div></div>
+          <div style="--c:#7FB8E6"><span class="k">Mantissa · 23 bit</span><div class="v" id="v-m"></div></div>
+        </div>
+        <p class="formula" id="formula"></p>
+        <p class="nota" id="spiega"></p>
+      </section>
+
+      <section class="card" aria-labelledby="t-salva">
+        <h2 id="t-salva">Che cosa c'è davvero nei bit</h2>
+        <div class="kv" id="salvato"></div>
+      </section>
+
+      <section class="card" aria-labelledby="t-err">
+        <h2 id="t-err">Hai scritto un numero, il float ne salva un altro</h2>
+        <div id="errore"></div>
+      </section>
+    </div>
+
+    <aside>
+      <section class="card" aria-labelledby="t-cos">
+        <h2 id="t-cos">Prima di cominciare</h2>
+        <p style="margin-top:0">Nei bit non c'è una virgola. Il computer usa la <b>notazione scientifica</b>, come 1,5 × 10<sup>11</sup>, ma in base 2: per esempio 6,5 = 110,1<sub>2</sub> = 1,101<sub>2</sub> × 2<sup>2</sup>. Si chiama <b>virgola mobile</b> perché la virgola si sposta cambiando l'esponente.</p>
+        <p>Lo standard <b>IEEE 754</b> (le regole che seguono quasi tutti i processori) divide un <b>float</b> da 32 bit in tre parti: il <b>segno</b> (0 più, 1 meno), l'<b>esponente</b> (di quanti posti si sposta la virgola) e la <b>mantissa</b> (le cifre dopo «1,»).</p>
+        <p>L'esponente si salva <b>più 127</b>, così non serve un segno anche per lui: esponente 2 si salva 129. E l'«1,» davanti non si salva: c'è sempre, è il <b>bit nascosto</b>.</p>
+        <p style="margin-bottom:0">I bit sono pochi e i numeri con la virgola infiniti: quasi sempre il float salva il numero <b>più vicino</b> a quello che hai scritto. La differenza è l'<b>errore di arrotondamento</b>.</p>
+      </section>
+      <section class="card" aria-labelledby="t-prove">
+        <h2 id="t-prove">Cose da provare</h2>
+        <p class="small muted" style="margin-top:0">Nessun punteggio, nessun controllo. Apri un suggerimento solo se ti serve.</p>
+        <div id="prove"></div>
+      </section>
+    </aside>
+  </div>
+</main>
+<p class="foot">Laboratorio Novaula · la pagina non salva e non invia niente: quello che fai resta su questo schermo.</p>
+<script src="virgola.js"></script>
+</body>
+</html>

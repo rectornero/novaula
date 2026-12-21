@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Il quartiere delle reti · Laboratorio Novaula</title>
+<meta name="description" content="Scrivi un indirizzo IPv4 e una maschera e guarda i 32 bit dividersi in rete e host: indirizzo di rete, broadcast, host, sottoreti e indirizzi privati.">
+<link rel="stylesheet" href="laboratorio.css">
+<style>
+.ins{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:10px}
+@media (max-width:640px){.ins{grid-template-columns:1fr}}
+.campo label{display:block;font-size:.86rem;color:var(--muted);margin-bottom:3px}
+.campo input[type=text]{width:100%;border:2px solid var(--line);background:var(--paper);border-radius:12px;padding:8px 10px;font:700 1.15rem var(--mono)}
+.campo input:focus{border-color:var(--gold);outline:none}
+.campo input.bad{border-color:var(--coral)}
+.pref{display:flex;align-items:center;gap:10px;margin-top:10px}
+.pref input[type=range]{flex:1;min-width:0;accent-color:var(--coral)}
+.pref output{font:800 1.3rem var(--mono);min-width:3.2ch;text-align:right}
+.msg{min-height:1.4em;margin:6px 0 0;font-size:.92rem}
+.msg.warn{color:var(--coral);font-weight:700}
+/* i 32 bit */
+.bitwrap{display:flex;flex-wrap:wrap;gap:10px 18px;justify-content:center;margin:14px 0 4px}
+.half{display:flex;gap:6px}
+.labs,.oct{display:grid;grid-template-rows:18px 26px 26px 26px 18px;row-gap:3px}
+.labs span{font:700 .72rem var(--body);color:var(--muted);align-self:center;text-align:right}
+.oct{grid-template-columns:repeat(8,var(--cw));column-gap:2px}
+.half{--cw:clamp(15px,4.1vw,22px)}
+.oct .dec{grid-column:1/-1;text-align:center;font:700 .78rem var(--mono);color:var(--muted)}
+.b{display:grid;place-items:center;border:0;padding:0;border-radius:5px;font:800 .9rem var(--mono);background:var(--off);color:var(--off-ink)}
+.b.net{background:color-mix(in srgb,var(--gold) 55%,var(--card));color:var(--on-ink)}
+.b.host{background:color-mix(in srgb,var(--sky2) 70%,var(--card));color:var(--sea)}
+@media (prefers-color-scheme:dark){.b.net{background:#7a5a1c;color:#fff3d6}.b.host{background:#20406b;color:#d6e6f7}}
+.b.one{box-shadow:inset 0 -3px 0 var(--coral)}
+button.b{cursor:pointer}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:center;font-size:.85rem;color:var(--muted)}
+.legend i{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:4px}
+.legend i.n{background:color-mix(in srgb,var(--gold) 55%,var(--card))}
+.legend i.h{background:color-mix(in srgb,var(--sky2) 70%,var(--card))}
+@media (prefers-color-scheme:dark){.legend i.n{background:#7a5a1c}.legend i.h{background:#20406b}}
+.res{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media (max-width:640px){.res{grid-template-columns:1fr}}
+.val{background:color-mix(in srgb,var(--sky2) 30%,var(--card));border-radius:12px;padding:8px 12px}
+@media (prefers-color-scheme:dark){.val{background:#1a2f52}}
+.val .k{font-size:.82rem;color:var(--muted)}
+.val .v{font:800 1.12rem var(--mono);word-break:break-all}
+.val .w{font-size:.84rem;color:var(--muted);margin-top:2px}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;max-width:100%}
+table.t{border-collapse:collapse;font:600 .9rem var(--mono);margin:6px 0;min-width:100%}
+table.t th{font:700 .78rem var(--body);color:var(--muted);text-align:left;padding:4px 8px;border-bottom:2px solid var(--line);white-space:nowrap}
+table.t td{padding:4px 8px;border-bottom:1px dashed var(--line);white-space:nowrap}
+table.t td.txt{white-space:normal;font:400 .86rem var(--body);min-width:180px}
+table.t tr.hi td{background:color-mix(in srgb,var(--gold) 28%,var(--card));font-weight:800}
+@media (prefers-color-scheme:dark){table.t tr.hi td{background:#4a3a14}}
+.tipo{border-left:5px solid var(--sea2);border-radius:10px;padding:10px 14px;margin:0 0 10px;background:color-mix(in srgb,var(--sky2) 35%,var(--card))}
+@media (prefers-color-scheme:dark){.tipo{background:#16294a;border-left-color:var(--gold)}}
+.tipo b{font-family:var(--display);font-size:1.1rem}
+.and{font:700 .88rem/1.5 var(--mono);overflow-x:auto;white-space:pre;margin:8px 0;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--paper)}
+.esito{font-weight:700;margin:8px 0 0;padding:8px 12px;border-radius:10px;border-left:5px solid var(--sea2);background:color-mix(in srgb,var(--sky2) 35%,var(--card))}
+@media (prefers-color-scheme:dark){.esito{background:#16294a;border-left-color:var(--gold)}}
+.campo input[type=number]{width:100%;border:2px solid var(--line);background:var(--paper);border-radius:12px;padding:8px 10px;font:700 1.15rem var(--mono)}
+.tre{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 110px;gap:10px}
+@media (max-width:640px){.tre{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header class="lab-top">
+  <div class="bar"><a class="back" href="./" id="indietro">← Laboratorio</a><span class="tag">Laboratorio · Reti</span></div>
+  <h1>Il quartiere delle reti</h1>
+  <p>Scrivi un indirizzo IPv4 e sposta la maschera: guarda i 32 bit dividersi in «via» (la rete) e «numero civico» (l'host).</p>
+</header>
+<main>
+  <div class="lab-grid">
+    <div>
+      <section class="card" aria-labelledby="t-ind">
+        <h2 id="t-ind">Indirizzo e maschera</h2>
+        <div class="ins">
+          <div class="campo"><label for="ip">Indirizzo IPv4</label><input type="text" id="ip" inputmode="decimal" autocomplete="off" spellcheck="false" value="192.168.1.10"></div>
+          <div class="campo"><label for="mask">Subnet mask</label><input type="text" id="mask" inputmode="decimal" autocomplete="off" spellcheck="false"></div>
+        </div>
+        <div class="pref"><label for="pre" class="small muted">Prefisso (bit di rete)</label><input type="range" id="pre" min="0" max="32" value="24"><output id="pre-v" for="pre"></output></div>
+        <div class="row" style="margin-top:6px"><span class="small muted">Prefissi comuni:</span><div class="chips" id="comuni"></div></div>
+        <p class="msg" id="msg" aria-live="polite"></p>
+        <div class="bitwrap" id="bits"></div>
+        <div class="legend"><span><i class="n"></i>parte di rete</span><span><i class="h"></i>parte host</span><span>Tocca un bit dell'indirizzo per cambiarlo.</span></div>
+      </section>
+
+      <section class="card" aria-labelledby="t-res">
+        <h2 id="t-res">Che cosa ne ricavi</h2>
+        <div class="res" id="risultati"></div>
+        <p class="small" id="dove" style="margin:10px 0 0"></p>
+      </section>
+
+      <section class="card" aria-labelledby="t-tipo">
+        <h2 id="t-tipo">Che tipo di indirizzo è</h2>
+        <div class="tipo" id="tipo" aria-live="polite"></div>
+        <details class="come"><summary class="small" style="cursor:pointer;font-weight:700">Tutti gli intervalli speciali</summary>
+          <div class="scroll"><table class="t" id="speciali"></table></div>
+        </details>
+      </section>
+
+      <section class="card" aria-labelledby="t-div">
+        <h2 id="t-div">Dividi la rete in sottoreti</h2>
+        <p class="small muted" style="margin-top:0">Per dividere una rete si «prendono in prestito» bit dalla parte host e li si aggiunge alla parte di rete. Ogni bit preso raddoppia le sottoreti e dimezza gli indirizzi di ognuna.</p>
+        <div class="row"><label for="quante" class="small muted">Quante sottoreti ti servono?</label><input type="number" id="quante" min="1" max="1024" value="4" style="width:90px;border:2px solid var(--line);background:var(--paper);border-radius:10px;padding:5px 8px;font:700 1rem var(--mono)"><div class="chips" id="quante-c"></div></div>
+        <p class="small" id="div-msg" style="margin:10px 0 4px"></p>
+        <div class="scroll"><table class="t" id="sottoreti"></table></div>
+      </section>
+
+      <section class="card" aria-labelledby="t-stessa">
+        <h2 id="t-stessa">Stessa rete?</h2>
+        <p class="small muted" style="margin-top:0">Prima di spedire un pacchetto il computer fa l'AND tra la maschera e il proprio indirizzo, poi tra la maschera e quello di destinazione. Se escono uguali, il destinatario è nella stessa rete e il pacchetto va diretto; se no, va consegnato al router (il gateway).</p>
+        <div class="tre">
+          <div class="campo"><label for="a1">Indirizzo A</label><input type="text" id="a1" inputmode="decimal" autocomplete="off" spellcheck="false" value="192.168.1.10"></div>
+          <div class="campo"><label for="a2">Indirizzo B</label><input type="text" id="a2" inputmode="decimal" autocomplete="off" spellcheck="false" value="192.168.2.7"></div>
+          <div class="campo"><label for="ap">Prefisso</label><input type="number" id="ap" min="0" max="32" value="24"></div>
+        </div>
+        <div class="and" id="and"></div>
+        <p class="esito" id="esito" aria-live="polite"></p>
+      </section>
+    </div>
+
+    <aside>
+      <section class="card" aria-labelledby="t-cos">
+        <h2 id="t-cos">Prima di cominciare</h2>
+        <p style="margin-top:0">Un indirizzo <b>IPv4</b> sono 32 bit, scritti come quattro numeri da 0 a 255 (quattro byte, detti <b>ottetti</b>). È come un indirizzo di casa: una parte dice la <b>via</b> (la rete), il resto il <b>numero civico</b> (il singolo dispositivo, l'host).</p>
+        <p>Dove finisce la via lo dice la <b>subnet mask</b>: 32 bit con tutti gli 1 a sinistra (rete) e tutti gli 0 a destra (host). Il <b>prefisso</b> /24 conta quanti sono gli 1: /24 è 255.255.255.0.</p>
+        <p>L'<b>AND</b> bit a bit: 1 AND 1 = 1, in tutti gli altri casi 0. Fare l'AND tra indirizzo e maschera spegne la parte host e lascia il «nome» della rete.</p>
+      </section>
+      <section class="card" aria-labelledby="t-prove">
+        <h2 id="t-prove">Cose da provare</h2>
+        <p class="small muted" style="margin-top:0">Nessun punteggio, nessun controllo. Apri un suggerimento solo se ti serve.</p>
+        <div id="prove"></div>
+      </section>
+    </aside>
+  </div>
+</main>
+<p class="foot">Laboratorio Novaula · la pagina non salva e non invia niente: quello che fai resta su questo schermo.</p>
+<script src="subnet.js"></script>
+</body>
+</html>

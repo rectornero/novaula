@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Il cantiere del progetto · Laboratorio Novaula</title>
+<meta name="description" content="Scrivi le attività di un progetto, con durate e precedenze, e guarda nascere il reticolo, il percorso critico e il Gantt. Uno strumento da esplorare da soli.">
+<link rel="stylesheet" href="laboratorio.css">
+<style>
+/* Tabella delle attività: una griglia per riga, che sul telefono va su due righe */
+.att-head,.att-row{display:grid;gap:6px;align-items:center;grid-template-columns:62px minmax(0,1fr) 74px minmax(0,120px) 40px}
+.pert .att-head,.pert .att-row{grid-template-columns:62px minmax(0,1fr) 52px 52px 52px 56px minmax(0,110px) 40px}
+.att-head{font-size:.78rem;color:var(--muted);font-weight:700;padding:0 0 4px;border-bottom:1px solid var(--line)}
+.att-row{padding:6px 0;border-bottom:1px dashed var(--line)}
+.att-row input{width:100%;min-width:0;border:2px solid var(--line);background:var(--paper);border-radius:10px;padding:7px 8px;font-size:.95rem}
+.att-row input.cod{font:700 .95rem var(--mono);text-transform:uppercase;text-align:center}
+.att-row input.num{font-family:var(--mono);text-align:center}
+.att-row input:focus{border-color:var(--gold);outline:none}
+.att-row input.bad{border-color:var(--coral)}
+.att-row .te{padding:8px 0;font:700 .95rem var(--mono);text-align:center;color:var(--sea2)}
+@media (prefers-color-scheme:dark){.att-row .te{padding:8px 0;color:var(--gold)}}
+.att-row .del{width:38px;height:38px;border-radius:10px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-size:1rem}
+.att-row .del:hover{border-color:var(--coral)}
+.lm{display:none}
+.only-pert{display:none}.pert .only-pert{display:block}.pert .only-cpm{display:none}
+@media (max-width:640px){
+  .att-head{display:none}
+  .att-row,.pert .att-row{grid-template-columns:62px minmax(0,1fr) 40px;grid-template-areas:"c d x" "n n n";row-gap:4px}
+  .att-row .c-cod{grid-area:c}.att-row .c-desc{grid-area:d}.att-row .c-del{grid-area:x}
+  .att-row .nums{grid-area:n;display:grid;gap:6px;grid-template-columns:90px minmax(0,1fr)}
+  .pert .att-row .nums{grid-template-columns:repeat(4,minmax(0,1fr)) minmax(0,1.4fr)}
+  .lm{display:block;font-size:.72rem;color:var(--muted);margin-bottom:1px}
+}
+@media (min-width:641px){.att-row .nums{display:contents}}
+.msg{min-height:1.5em;margin:8px 0 0;font-size:.95rem}
+.msg.warn{color:var(--coral);font-weight:700}
+.esito{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:baseline;margin:4px 0 8px}
+.big{font:800 2rem/1 var(--display);color:var(--coral)}
+.crit-list{font:700 1rem var(--mono)}
+.novita{background:color-mix(in srgb,var(--gold) 22%,var(--card));border-radius:10px;padding:8px 12px;margin:8px 0 0;font-size:.95rem}
+.novita:empty{display:none}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:12px;background:var(--paper)}
+svg text{font-family:var(--body)}
+.nd rect.box{fill:var(--card);stroke:var(--line);stroke-width:1.5}
+.nd.crit rect.box{fill:color-mix(in srgb,var(--coral) 14%,var(--card));stroke:var(--coral);stroke-width:2.5}
+.nd line{stroke:var(--line);stroke-width:1}
+.nd.crit line{stroke:color-mix(in srgb,var(--coral) 55%,var(--card))}
+.nd .t{fill:var(--ink);font-size:12px}
+.nd .k{fill:var(--muted);font-size:9px}
+.nd .n{fill:var(--ink);font:700 12px var(--mono)}
+.nd .s{fill:var(--ink);font:800 12px var(--mono)}
+.nd.crit .s{fill:var(--coral)}
+.nd.ends rect.box{fill:var(--sea);stroke:var(--sea)}
+.nd.ends .t{fill:#fff;font-weight:700}
+.nd.ends .k{fill:#cfe0f5}
+@media (prefers-color-scheme:dark){.nd.ends rect.box{fill:#24406c;stroke:#24406c}}
+.ar{fill:none;stroke:var(--muted);stroke-width:1.4;opacity:.7}
+.ar.crit{stroke:var(--coral);stroke-width:3;opacity:1}
+#mk-n path{fill:var(--muted)} #mk-c path{fill:var(--coral)}
+.gx{stroke:var(--line);stroke-width:1}
+.gl{fill:var(--muted);font:600 11px var(--mono)}
+.gc{fill:var(--ink);font:700 12px var(--mono)}
+.gb{fill:var(--sea2)} .gb.crit{fill:var(--coral)}
+@media (prefers-color-scheme:dark){.gb{fill:#6c9bd2}}
+.gf{fill:var(--sea2);opacity:.22;stroke:var(--sea2);stroke-dasharray:3 3;stroke-opacity:.6}
+@media (prefers-color-scheme:dark){.gf{fill:#6c9bd2;stroke:#6c9bd2}}
+.gd{stroke:var(--gold);stroke-width:2.5;stroke-dasharray:6 4}
+.gdl{fill:var(--ink);font:700 11px var(--body)}
+.lg-b{background:var(--sea2)}.lg-f{background:color-mix(in srgb,var(--sea2) 25%,transparent);border:1px dashed var(--sea2)}
+@media (prefers-color-scheme:dark){.lg-b{background:#6c9bd2}.lg-f{background:rgba(108,155,210,.25);border-color:#6c9bd2}}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:.85rem;color:var(--muted);margin-top:8px}
+.legend i{display:inline-block;width:22px;height:10px;border-radius:3px;vertical-align:middle;margin-right:5px}
+table.cpm{border-collapse:collapse;width:100%;font:600 .92rem var(--mono);min-width:520px}
+table.cpm th{font:700 .78rem var(--body);color:var(--muted);text-align:right;padding:6px 8px;border-bottom:2px solid var(--line)}
+table.cpm td{text-align:right;padding:5px 8px;border-bottom:1px dashed var(--line)}
+table.cpm th:first-child,table.cpm td:first-child{text-align:left}
+table.cpm tr.crit td{color:var(--coral);font-weight:800}
+.nodo-demo{display:grid;grid-template-columns:repeat(3,1fr);border:2px solid var(--coral);border-radius:10px;overflow:hidden;font:700 .85rem var(--mono);text-align:center;max-width:260px;margin:8px 0}
+.nodo-demo span{padding:4px 2px;border:1px solid var(--line)}
+.nodo-demo .m{grid-column:1/4;font-family:var(--body)}
+.nodo-demo small{display:block;font:600 .66rem var(--body);color:var(--muted)}
+.pert-box{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:8px 0}
+.pert-box div{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:8px 10px}
+.pert-box b{display:block;font:800 1.15rem var(--mono)}
+.lab-top a.back{white-space:nowrap}
+@media (prefers-color-scheme:dark){.chip[aria-pressed="true"]{background:var(--gold);border-color:var(--gold);color:var(--on-ink)}}
+@media (max-width:640px){.pert-box{grid-template-columns:1fr}}
+.pert-box span{font-size:.8rem;color:var(--muted)}
+.prob input{width:90px;border:2px solid var(--line);background:var(--paper);border-radius:10px;padding:6px 8px;font:700 1rem var(--mono);text-align:center}
+</style>
+</head>
+<body>
+<header class="lab-top">
+  <div class="bar"><a class="back" href="./" id="indietro">← Laboratorio</a><span class="tag">Laboratorio · Project management</span></div>
+  <h1>Il cantiere del progetto</h1>
+  <p>Scrivi le attività, quanto durano e chi devono aspettare: il reticolo, il percorso critico e il Gantt si disegnano da soli. Cambia un numero e guarda cosa si sposta.</p>
+</header>
+<main>
+  <div class="lab-grid">
+    <div>
+      <section class="card" aria-labelledby="t-tab">
+        <h2 id="t-tab">Le attività</h2>
+        <div class="row"><span class="small muted">Parti da:</span><div class="chips" id="esempi"></div></div>
+        <div class="row" style="margin-top:8px;justify-content:space-between">
+          <div class="row"><span class="small muted">Durate:</span><div class="chips" id="modo"></div></div>
+          <div class="row"><span class="small muted">Misurate in:</span><div class="chips" id="unita"></div></div>
+        </div>
+        <p class="small muted only-pert-note" id="nota-modo" style="margin:8px 0 0"></p>
+        <div id="tabella" style="margin-top:10px"></div>
+        <div class="row" style="margin-top:10px">
+          <button class="btn" type="button" id="aggiungi">＋ Aggiungi attività</button>
+          <button class="btn" type="button" id="svuota">Tabella vuota</button>
+        </div>
+        <p class="small muted" style="margin:8px 0 0">Nei <b>predecessori</b> scrivi i codici delle attività che devono finire prima, separati da una virgola (per esempio <span class="mono">B, C</span>). Lascia vuoto se l'attività può partire subito.</p>
+        <p class="msg" id="msg" role="status" aria-live="polite"></p>
+      </section>
+
+      <section class="card" aria-labelledby="t-ret" id="risultati">
+        <h2 id="t-ret">Il reticolo</h2>
+        <div class="esito">
+          <div><span class="small muted">Durata del progetto</span><br><span class="big" id="durata">–</span></div>
+          <div><span class="small muted">Percorso critico</span><br><span class="crit-list" id="critico">–</span></div>
+        </div>
+        <p class="novita" id="novita" aria-live="polite"></p>
+        <p class="small muted" style="margin:8px 0">Ogni rettangolo è un'attività. In alto: inizio al più presto (ES), durata, fine al più presto (EF). In basso: inizio al più tardi (LS), slittamento, fine al più tardi (LF). In corallo le attività critiche e le frecce del percorso critico. Se il disegno non entra, scorrilo di lato.</p>
+        <div class="scroll" id="rete-box" tabindex="0" aria-label="Disegno del reticolo; si può scorrere in orizzontale"></div>
+      </section>
+
+      <section class="card" aria-labelledby="t-gantt">
+        <h2 id="t-gantt">Il Gantt</h2>
+        <p class="small muted" style="margin-top:0">Lo stesso piano disteso sul calendario: ogni barra parte dal suo inizio al più presto. La coda chiara è lo slittamento: fin dove la barra può scivolare senza spostare la fine del progetto.</p>
+        <div class="scroll" id="gantt-box"></div>
+        <div class="legend"><span><i style="background:var(--coral)"></i>attività critica</span><span><i class="lg-b"></i>attività con margine</span><span><i class="lg-f"></i>slittamento</span><span class="only-pert"><i style="background:var(--gold);height:3px"></i>data promessa</span></div>
+      </section>
+
+      <section class="card" aria-labelledby="t-conti">
+        <h2 id="t-conti">I conti, attività per attività</h2>
+        <p class="small muted" style="margin-top:0"><b>Calcolo in avanti</b>: ES = il massimo delle EF dei predecessori (si aspetta il più lento), EF = ES + durata. <b>Calcolo all'indietro</b>, partendo dalla fine: LF = il minimo delle LS dei successori (si finisce in tempo per il più urgente), LS = LF − durata. <b>Slittamento totale</b> = LS − ES. <b>Slittamento libero</b> = ES del successore più vicino − EF: quanto si può ritardare senza spostare nemmeno l'attività che viene dopo.</p>
+        <div class="scroll" style="background:none"><table class="cpm" id="conti"></table></div>
+      </section>
+
+      <section class="card only-pert" aria-labelledby="t-pert">
+        <h2 id="t-pert">Quanto è sicura la data? (PERT)</h2>
+        <p class="small muted" style="margin-top:0">Sul percorso critico le durate attese si sommano. Le incertezze (σ) invece no: si sommano i loro quadrati, le <b>varianze</b>, e poi si fa la radice quadrata. Il motivo: è raro che tutto vada storto insieme, un ritardo qui e un anticipo là si compensano.</p>
+        <div class="pert-box" id="pert-box"></div>
+        <p class="prob row"><label for="promessa">Prometto di finire entro</label> <input id="promessa" inputmode="decimal" autocomplete="off"> <span id="promessa-u"></span></p>
+        <p id="prob-out" aria-live="polite"></p>
+      </section>
+    </div>
+
+    <aside>
+      <section class="card" aria-labelledby="t-cos">
+        <h2 id="t-cos">Prima di cominciare</h2>
+        <p style="margin-top:0">Un <b>progetto</b> è fatto di <b>attività</b>: pezzi di lavoro con una durata. Alcune devono aspettarne altre (non si collauda un'app che non c'è ancora): quelle che devono finire prima si chiamano <b>predecessori</b>. Le altre possono andare <b>in parallelo</b>, cioè nello stesso momento.</p>
+        <p>Il <b>reticolo</b> è il disegno di queste attese: ogni rettangolo è un'attività (si dice «attività sui nodi», AoN), ogni freccia dice «prima questa, poi quella».</p>
+        <p>Per sapere quanto dura tutto il progetto si fanno due giri di conti. <b>In avanti</b>, da sinistra: ogni attività comincia appena è finito il suo predecessore più lento. <b>All'indietro</b>, da destra: ogni attività deve finire in tempo per il successore più urgente. Così ogni attività riceve cinque numeri:</p>
+        <div class="nodo-demo" aria-hidden="true"><span>ES<small>inizio presto</small></span><span>Durata<small>&nbsp;</small></span><span>EF<small>fine presto</small></span><span class="m">Attività</span><span>LS<small>inizio tardi</small></span><span>Slitt.<small>margine</small></span><span>LF<small>fine tardi</small></span></div>
+        <p>Le sigle sono inglesi (Early/Late Start/Finish), come nei software. Il progetto parte al tempo 0: ES = 5 vuol dire «dopo 5 giorni», cioè dal sesto.</p>
+        <p>Lo <b>slittamento</b> (o margine, float) è di quanto un'attività può ritardare senza ritardare tutto. Le attività con slittamento zero formano il <b>percorso critico</b>: la catena più lunga, quella che decide la data di fine. «Critica» non vuol dire difficile: vuol dire senza margine.</p>
+        <p>Con le durate <b>PERT</b>, quando non sai quanto durerà un lavoro, dai tre stime: <b>o</b> ottimistica (va tutto bene), <b>m</b> più probabile, <b>p</b> pessimistica (va storto quasi tutto). La durata attesa è <span class="mono">(o + 4m + p) ÷ 6</span> e l'incertezza è <span class="mono">σ = (p − o) ÷ 6</span>.</p>
+      </section>
+      <section class="card" aria-labelledby="t-prove">
+        <h2 id="t-prove">Cose da provare</h2>
+        <p class="small muted" style="margin-top:0">Nessun punteggio, nessun controllo. Apri un suggerimento solo se ti serve.</p>
+        <div id="prove"></div>
+      </section>
+    </aside>
+  </div>
+</main>
+<p class="foot">Laboratorio Novaula · la pagina non salva e non invia niente: quello che fai resta su questo schermo.</p>
+<script src="reticolo.js"></script>
+</body>
+</html>

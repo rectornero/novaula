@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Il banco della logica · Laboratorio Novaula</title>
+<meta name="description" content="Accendi gli interruttori, scegli le porte logiche AND, OR, NOT, XOR, NAND, NOR e guarda la lampadina e la tabella di verità. Uno strumento da esplorare da soli.">
+<link rel="stylesheet" href="laboratorio.css">
+<style>
+.sws{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:6px 0 4px}
+.sw{display:flex;align-items:center;gap:10px;border:2px solid var(--line);background:var(--card);border-radius:16px;padding:8px 12px 8px 8px;cursor:pointer;min-width:132px;text-align:left}
+.sw .knob{width:52px;height:30px;border-radius:999px;background:var(--off);position:relative;flex:none;transition:background .18s}
+.sw .knob::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.35);transition:left .18s}
+.sw[aria-pressed="true"]{border-color:var(--gold)}
+.sw[aria-pressed="true"] .knob{background:var(--on)}
+.sw[aria-pressed="true"] .knob::after{left:25px}
+.sw .nm{font:800 1.15rem var(--mono)}
+.sw .val{font:700 .95rem var(--mono);color:var(--muted)}
+.sw .sig{display:block;font-size:.8rem;color:var(--muted);max-width:150px;line-height:1.25}
+.sw[disabled]{opacity:.45;cursor:default}
+@media (max-width:560px){.sws{flex-wrap:nowrap;gap:6px}.sw{flex:1 1 0;min-width:0;flex-direction:column;align-items:center;text-align:center;padding:8px 4px;gap:6px}.sw .sig{max-width:none}}
+.invs .lab2{font-size:.85rem;color:var(--muted);align-self:center}
+.gates{display:flex;flex-wrap:wrap;gap:6px}
+.gsel{margin-top:10px}
+.gsel .lab{font-size:.88rem;color:var(--muted);margin-bottom:4px}
+.invs{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.inv{font-size:.85rem}
+.circ{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;margin:16px 0 6px;font:700 .95rem var(--mono)}
+.stage{display:flex;align-items:center;gap:8px}
+.ins{display:flex;flex-direction:column;gap:6px}
+.wire{display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:999px;background:var(--off);color:var(--off-ink);white-space:nowrap}
+.wire.on{background:var(--on);color:var(--on-ink)}
+.wire .neg{font-size:.75rem;opacity:.85}
+.gbox{min-width:74px;padding:12px 10px;border-radius:12px;background:var(--sea);color:#fff;text-align:center;font:800 1rem var(--mono)}
+@media (prefers-color-scheme:dark){.gbox{background:#2a4a7c}}
+.arr{color:var(--muted)}
+.lampwrap{display:flex;flex-direction:column;align-items:center;gap:4px}
+.lamp{width:72px;height:72px;border-radius:50%;display:grid;place-items:center;font:800 1.6rem var(--mono);background:var(--off);color:var(--off-ink);transition:background .2s,box-shadow .2s}
+.lamp.on{background:var(--on);color:var(--on-ink);box-shadow:0 0 34px -2px var(--gold)}
+.lampwrap .small{font-family:var(--body)}
+.expr{text-align:center;font:700 1.1rem/1.5 var(--mono);margin:8px 0 0;word-break:break-word}
+.expr b{color:var(--coral)}
+.tbwrap{overflow-x:auto;margin-top:6px}
+table.tv{border-collapse:collapse;font:600 1rem var(--mono);margin:4px auto}
+table.tv th,table.tv td{padding:5px 10px;text-align:center;border-bottom:1px solid var(--line)}
+table.tv th{font:700 .8rem var(--body);color:var(--muted);vertical-align:bottom;max-width:150px}
+table.tv td.o{font-weight:800}
+table.tv td.one{color:var(--coral)}
+table.tv th.sep,table.tv td.sep{border-left:2px solid var(--line)}
+table.tv tr.cur td{background:color-mix(in srgb,var(--gold) 32%,transparent)}
+table.tv td.pin{color:var(--sea2)}
+@media (prefers-color-scheme:dark){table.tv td.pin{color:var(--sky2)}}
+table.tv td.diff{outline:2px dashed var(--coral);outline-offset:-3px}
+.go{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:2px 8px;cursor:pointer;font-size:.8rem}
+.conta{text-align:center;margin:6px 0 0}
+.pinrow{justify-content:center;margin-top:10px}
+.esempi{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}
+.es{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:10px 12px;cursor:pointer;text-align:left}
+.es:hover{border-color:var(--gold)}
+.es b{display:block;font-family:var(--display)}
+.es span{font-size:.85rem;color:var(--muted)}
+.es[aria-pressed="true"]{border-color:var(--sea);box-shadow:inset 0 0 0 1px var(--sea)}
+@media (prefers-color-scheme:dark){.es[aria-pressed="true"]{border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold)}}
+</style>
+</head>
+<body>
+<header class="lab-top">
+  <div class="bar"><a class="back" href="./" id="indietro">← Laboratorio</a><span class="tag">Laboratorio · Logica</span></div>
+  <h1>Il banco della logica</h1>
+  <p>Accendi gli interruttori, scegli le porte logiche e guarda quando la lampadina si accende. Non c'è niente da sbagliare: prova.</p>
+</header>
+<main>
+  <div class="lab-grid">
+    <div>
+      <section class="card" aria-labelledby="t-banco">
+        <h2 id="t-banco">Il banco</h2>
+        <div class="row"><span class="small muted">Circuito:</span><div class="chips" id="modo"></div></div>
+        <div class="sws" id="sws" role="group" aria-label="Interruttori di ingresso"></div>
+        <div id="sel"></div>
+        <div class="circ" id="circ" aria-hidden="true"></div>
+        <p class="expr" id="expr" aria-live="polite"></p>
+        <div class="nota" id="analogia"></div>
+      </section>
+
+      <section class="card" aria-labelledby="t-tab">
+        <h2 id="t-tab">La tabella di verità</h2>
+        <p class="small muted" style="margin-top:0">Tutti i casi possibili, uno per riga. La riga colorata è quella degli interruttori di adesso. Con ▶ provi una riga sul banco.</p>
+        <div class="tbwrap"><table class="tv" id="tab"></table></div>
+        <p class="conta" id="conta"></p>
+        <div class="row pinrow">
+          <button class="btn" type="button" id="fissa">📌 Tieni questa colonna per confrontarla</button>
+          <button class="btn" type="button" id="togli" hidden>Togli la colonna tenuta</button>
+        </div>
+        <p class="small muted" id="pinmsg" style="text-align:center;margin:8px 0 0" aria-live="polite"></p>
+      </section>
+
+      <section class="card" aria-labelledby="t-es">
+        <h2 id="t-es">Esempi dalla vita</h2>
+        <p class="small muted" style="margin-top:0">Ogni esempio mette sul banco il circuito giusto e dà un nome agli interruttori. Poi cambia tu porte e interruttori.</p>
+        <div class="esempi" id="esempi"></div>
+      </section>
+    </div>
+
+    <aside>
+      <section class="card" aria-labelledby="t-cos">
+        <h2 id="t-cos">Prima di cominciare</h2>
+        <p style="margin-top:0">In logica una frase può essere solo <b>vera</b> o <b>falsa</b>, come «piove» o «è domenica». Il computer scrive vero come <b>1</b> e falso come <b>0</b>: è un interruttore chiuso (passa corrente) o aperto.</p>
+        <p>Una <b>porta logica</b> è un piccolo circuito con uno o due <b>ingressi</b> (gli interruttori A, B, C) e un'<b>uscita</b> (la lampadina). Ogni porta segue una regola fissa: per esempio la porta AND accende la lampadina solo se tutti e due gli ingressi sono 1.</p>
+        <p>La <b>tabella di verità</b> elenca tutti i casi possibili e l'uscita in ognuno: con 2 interruttori i casi sono 4, con 3 sono 8. Le righe sono in ordine come i numeri binari: 00, 01, 10, 11.</p>
+        <p>Il pulsante <b>NOT</b> accanto a un ingresso lo <b>inverte</b> prima che entri nella porta: 1 diventa 0 e 0 diventa 1. Nei disegni dei circuiti è un pallino.</p>
+        <p style="margin-bottom:0">Con «catena di due porte» l'uscita della prima porta (la chiamiamo X) entra nella seconda insieme a C. Così si costruiscono <b>espressioni</b>, frasi fatte di più pezzi, come «(A OR B) AND C». Le parentesi dicono che cosa si calcola prima.</p>
+      </section>
+      <section class="card" aria-labelledby="t-prove">
+        <h2 id="t-prove">Cose da provare</h2>
+        <p class="small muted" style="margin-top:0">Nessun punteggio, nessun controllo. Apri un suggerimento solo se ti serve.</p>
+        <div id="prove"></div>
+      </section>
+    </aside>
+  </div>
+</main>
+<p class="foot">Laboratorio Novaula · la pagina non salva e non invia niente: quello che fai resta su questo schermo.</p>
+<script src="logica.js"></script>
+</body>
+</html>
