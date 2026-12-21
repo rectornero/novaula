@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Laboratorio · Novaula</title>
+<meta name="description" content="Strumenti da esplorare da soli: si tocca, si prova, si scopre. Nessun voto e nessun dato salvato.">
+<link rel="stylesheet" href="laboratorio.css">
+<style>
+.tools{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px}
+.tool{display:flex;flex-direction:column;gap:6px;text-decoration:none;border-top:5px solid var(--gold)}
+.tool:hover{border-color:var(--coral)}
+.tool .ico{font-size:2rem}
+.tool h2{margin:0}
+.tool p{margin:0;color:var(--muted)}
+.tool .per{font-size:.8rem;color:var(--muted);margin-top:auto;padding-top:6px}
+</style>
+</head>
+<body>
+<header class="lab-top">
+  <div class="bar"><a class="back" href="../../" id="indietro">← Novaula</a><span class="tag">Laboratorio</span></div>
+  <h1>Laboratorio</h1>
+  <p>Strumenti da esplorare per conto tuo: si tocca, si prova, si sbaglia senza conseguenze. Nessun voto, nessun dato salvato.</p>
+</header>
+<main>
+  <div class="row" style="margin-bottom:14px"><span class="small muted">Classe:</span><div class="chips" id="classi"></div></div>
+  <div class="tools" id="tools"></div>
+</main>
+<p class="foot">Laboratorio Novaula · le pagine non salvano e non inviano niente.</p>
+<script>
+(function () {
+  "use strict";
+  // Catalogo degli strumenti. classi: id delle classi in Novaula (3g = 3E TPSI).
+  var STRUMENTI = [
+    { slug: "bit", ico: "💡", titolo: "Il banco dei bit", testo: "Accendi i bit e guarda lo stesso numero in decimale, binario, ottale ed esadecimale. Riporti, traboccamenti, numeri negativi, caratteri.", classi: ["1d", "1e", "3g"] }
+  ];
+  var NOMI = { "1d": "1D", "1e": "1E", "3g": "3E", "5f": "5F", "5g": "5G" };
+  var q = new URLSearchParams(location.search).get("classe");
+  var scelta = NOMI[q] ? q : null;
+  if (scelta) document.getElementById("indietro").href = "../../#/c/" + scelta + "/biblioteca";
+
+  function disegna() {
+    var c = document.getElementById("classi"); c.textContent = "";
+    [[null, "Tutte"]].concat(Object.keys(NOMI).map(function (k) { return [k, NOMI[k]]; })).forEach(function (o) {
+      var b = document.createElement("button");
+      b.className = "chip"; b.type = "button"; b.textContent = o[1]; b.setAttribute("aria-pressed", String(scelta === o[0]));
+      b.onclick = function () { scelta = o[0]; history.replaceState(null, "", scelta ? "?classe=" + scelta : "./"); disegna(); };
+      c.appendChild(b);
+    });
+    var box = document.getElementById("tools"); box.textContent = "";
+    var lista = STRUMENTI.filter(function (s) { return !scelta || s.classi.indexOf(scelta) >= 0; });
+    if (!lista.length) { var p = document.createElement("p"); p.className = "muted"; p.textContent = "Per questa classe gli strumenti stanno arrivando. Intanto puoi provare quelli delle altre: nessuno ti vieta di curiosare."; box.appendChild(p); }
+    lista.forEach(function (s) {
+      var a = document.createElement("a");
+      a.className = "card tool"; a.href = s.slug + ".html" + (scelta ? "?classe=" + scelta : "");
+      a.innerHTML = '<span class="ico" aria-hidden="true"></span><h2></h2><p></p><span class="per"></span>';
+      a.children[0].textContent = s.ico; a.children[1].textContent = s.titolo; a.children[2].textContent = s.testo;
+      a.children[3].textContent = "Per " + s.classi.map(function (k) { return NOMI[k]; }).join(", ") + ", ma è aperto a tutti";
+      box.appendChild(a);
+    });
+  }
+  disegna();
+})();
+</script>
+</body>
+</html>

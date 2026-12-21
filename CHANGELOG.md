@@ -5,6 +5,17 @@ Every change to the app gets a new version here, newest first, and the same numb
 Versions follow MAJOR.MINOR.PATCH: MAJOR when the way students or the teacher use the app changes,
 MINOR for new features, PATCH for fixes. Each entry names any SQL in `aggiornamenti/` it needs.
 
+## 3.21.0 (21 Dec 2026): Laboratorio, tools to explore on your own
+- New **🧪 Laboratorio** shelf in every class's Biblioteca: interactive explorers for free study, opened in a new tab
+  at `contenuti/laboratorio/` (filtered by class, every tool open to all). No quizzes, no scores, no checks: students
+  touch, try and read short explanations only when they want them. Nothing is saved or sent.
+- First tool, **💡 Il banco dei bit** (1D, 1E, 3E): switch 4, 8 or 16 bits on and off and see the number in decimal,
+  binary, octal and hexadecimal (or type in any of them); groups of 4 or 3 bits show their hex or octal digit; +1 and
+  −1 with the carry rippling, shifts that double and halve (and drop a bit), invert, overflow explained, signed mode
+  (two's complement), the repeated-division method step by step in base 2, 8 or 16, and the same byte read as a
+  character, a grey pixel and a percentage. "Cose da provare": eight open prompts with explanations behind a tap.
+- Licensing audit rule `lab` for `contenuti/laboratorio/`. No SQL. Cache `classe-v69`.
+
 ## 3.20.0 (17 Dec 2026): three money counters in one card, switched with ↻
 - Back: **📅 Today**, the daily income counter (month pay / Mon–Fri days of the month, weekday holidays included, as
   in the daily push). It rises from the first to the last lesson of the day, then shows the day's cheer, the coin
