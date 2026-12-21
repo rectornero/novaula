@@ -349,6 +349,13 @@
         return m[3] ? h("a", { class: "oz-moment", href: "#/c/" + c.id + "/" + m[3] }, inner) : h("div", { class: "oz-moment" }, inner);
       })));
 
+    // Strumenti per esplorare da soli: il Laboratorio di codice (codice/index.html), tutto nel browser, niente account
+    box.appendChild(h("a", { class: "oz-tool", href: "codice/?classe=" + c.id },
+      h("span", { class: "oz-ico", "aria-hidden": "true", text: "💻" }),
+      h("span", null, h("b", { text: "Il Laboratorio di codice" }),
+        h("span", { text: "Scrivi e prova programmi in Python, C e HTML, CSS e JavaScript, direttamente qui. Niente da installare, niente account: il codice resta sul tuo dispositivo." })),
+      h("span", { class: "oz-tool-go", "aria-hidden": "true", text: "→" })));
+
     var limBtn = window.NovaulaLimOpen ? h("button", { type: "button", class: "btn", onclick: function () {
       window.NovaulaLimOpen(c.id, "cerchi", { h: h, findClass: x.findClass, classParts: x.classParts, classColor: x.classColor, classIds: function () { return [c.id]; } });
     } }, h("span", { "aria-hidden": "true", text: "💡 " }), "Cerchi di idee sulla LIM") : null;
