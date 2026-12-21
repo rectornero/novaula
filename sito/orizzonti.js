@@ -349,10 +349,10 @@
         return m[3] ? h("a", { class: "oz-moment", href: "#/c/" + c.id + "/" + m[3] }, inner) : h("div", { class: "oz-moment" }, inner);
       })));
 
-    // Strumenti per esplorare da soli: il Laboratorio di codice (codice/index.html), tutto nel browser, niente account
+    // Strumenti per esplorare da soli: il Codice dal vivo (codice/index.html), tutto nel browser, niente account
     box.appendChild(h("a", { class: "oz-tool", href: "codice/?classe=" + c.id },
       h("span", { class: "oz-ico", "aria-hidden": "true", text: "💻" }),
-      h("span", null, h("b", { text: "Il Laboratorio di codice" }),
+      h("span", null, h("b", { text: "Codice dal vivo" }),
         h("span", { text: "Scrivi e prova programmi in Python, C e HTML, CSS e JavaScript, direttamente qui. Niente da installare, niente account: il codice resta sul tuo dispositivo." })),
       h("span", { class: "oz-tool-go", "aria-hidden": "true", text: "→" })));
 

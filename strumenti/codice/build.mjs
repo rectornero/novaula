@@ -1,4 +1,4 @@
-// Costruisce i bundle del Laboratorio di codice (sito/codice.html).
+// Costruisce i bundle del Codice dal vivo (sito/codice.html).
 // Uso: cd /tmp/pg && npm i esbuild JSCPP@2.0.9 pyodide@0.29.0 codemirror @codemirror/lang-python @codemirror/lang-cpp
 //      @codemirror/lang-html @codemirror/lang-css @codemirror/lang-javascript @codemirror/theme-one-dark ; node <repo>/strumenti/codice/build.mjs <repo>
 import { createRequire } from "node:module";

@@ -1,4 +1,4 @@
-/* Laboratorio di codice: programmi di partenza ed esempi (in italiano, per gli studenti). */
+/* Codice dal vivo: programmi di partenza ed esempi (in italiano, per gli studenti). */
 window.NovaulaEsempi = {
   python: [
     ["Ciao, mondo (e il tuo nome)", [

@@ -1,4 +1,4 @@
-/* Laboratorio di codice: C/C++ con JSCPP (interprete didattico in JavaScript) in un Web Worker.
+/* Codice dal vivo: C/C++ con JSCPP (interprete didattico in JavaScript) in un Web Worker.
    Messaggi in arrivo:  { t: "run", code, input }
    Messaggi in uscita:  { t: "ready" } { t: "out", s } { t: "err", s } { t: "done", ok, ms } */
 importScripts(new URL("../vendor/jscpp.js", self.location.href).href);

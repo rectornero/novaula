@@ -5,8 +5,8 @@ Every change to the app gets a new version here, newest first, and the same numb
 Versions follow MAJOR.MINOR.PATCH: MAJOR when the way students or the teacher use the app changes,
 MINOR for new features, PATCH for fixes. Each entry names any SQL in `aggiornamenti/` it needs.
 
-## 3.21.0 (21 Dec 2026): the Laboratorio di codice
-- New page `codice/` (button «💻 Il Laboratorio di codice» on every class's Orizzonte tab): students write and run code
+## 3.21.0 (21 Dec 2026): Codice dal vivo, a code playground
+- New page `codice/` (button «💻 Codice dal vivo» on every class's Orizzonte tab): students write and run code
   in the browser, with nothing to install and no account. Three languages: **Python 3.13** (Pyodide, with `input()`
   answered in the console as in a real terminal), **C and C++** (JSCPP, a teaching interpreter that covers stdio,
   math, string, cin/cout; data for scanf/cin go in a «Dati in ingresso» box), and **HTML + CSS + JavaScript** (three

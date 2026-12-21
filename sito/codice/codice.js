@@ -1,4 +1,4 @@
-/* Laboratorio di codice di Novaula: scrivere e provare codice nel browser.
+/* Codice dal vivo di Novaula: scrivere e provare codice nel browser.
    - Python: Pyodide in un Web Worker (py-worker.js); input() interattivo se la pagina è "cross-origin isolated"
      (intestazioni in sito/_headers), altrimenti legge le righe dal riquadro «Dati in ingresso».
    - C/C++: JSCPP in un Web Worker (c-worker.js), input dal riquadro.

@@ -1,4 +1,4 @@
-/* Laboratorio di codice: Python (Pyodide) in un Web Worker.
+/* Codice dal vivo: Python (Pyodide) in un Web Worker.
    Il codice gira solo nel browser dello studente; nessuna richiesta di rete oltre ai file di Pyodide su Novaula.
    Messaggi in arrivo:  { t: "run", code, input, sab }   (sab = SharedArrayBuffer per input() interattivo, se c'è)
    Messaggi in uscita:  { t: "ready" } { t: "out", s } { t: "err", s } { t: "ask", prompt } { t: "done", ok, ms } */
