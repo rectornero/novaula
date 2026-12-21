@@ -5,6 +5,10 @@ Every change to the app gets a new version here, newest first, and the same numb
 Versions follow MAJOR.MINOR.PATCH: MAJOR when the way students or the teacher use the app changes,
 MINOR for new features, PATCH for fixes. Each entry names any SQL in `aggiornamenti/` it needs.
 
+## 3.23.1 (21 Dec 2026): sturdier «Indovina il numero» example
+- Codice dal vivo: the Python example «Indovina il numero» no longer stops with a ValueError when the player types a
+  word (for example «cinquanta»): it asks again for a number written with digits. Cache `classe-v72`.
+
 ## 3.23.0 (21 Dec 2026): Codice dal vivo grows: SQL, turtle drawings, saved programs
 - **SQL** as a fourth language (SQLite in the browser, sql.js): queries run on a sample «Biblioteca» database (tables
   Autori, Libri, Copie: real books and authors, invented inventory) that starts fresh at every ▶ Esegui; results come
