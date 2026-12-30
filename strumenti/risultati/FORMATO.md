@@ -1,14 +1,17 @@
 # Correction file format `novaula-correction/1`
 
 One plain JSON file per piece of classwork (a test, a homework, a lab, a project), with every hand-in
-in it. Extension: `.ncr.json`. Claude writes these files; **Risultati** (`risultati.html`, offline) reads them.
+in it. Extension: `.ncr.json`. Risultati (`risultati.html`, offline) reads them, and builds them itself from a
+Novaula test export (key comparison on the teacher's PC). Other tools may write them too.
 The format is meant to outlive Novaula: any classwork, any subject, any marking scale.
 
 Rules that never change:
 - A hand-in is identified only by its **code** (the anonymous code from the teacher's paper table).
   No names, no class lists, no registro numbers in the file. Names live only inside Risultati on the
   teacher's PC.
-- Everything Claude writes is a **proposal**. The teacher decides every mark.
+- Every score in a file is a **proposal**. The teacher can change each one and decides every mark.
+- Nero's rule (2026-12-30): no AI is used for corrections. `auto: false` (a reading by an AI) exists in the
+  format but is not used.
 - Text is in the language of the class (Italian); keys are in English.
 - Unknown keys are ignored by readers, so the format can grow without breaking old files.
 
