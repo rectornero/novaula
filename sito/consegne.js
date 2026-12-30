@@ -62,7 +62,9 @@
           h("button", { class: "btn" + (open ? "" : " primary"), type: "button", text: "Apri per 1 ora", onclick: function () { setWindow(60).catch(function (e) { x.toast(x.errText(e)); }); } }),
           h("button", { class: "btn", type: "button", text: "Apri per 2 ore", onclick: function () { setWindow(120).catch(function (e) { x.toast(x.errText(e)); }); } }),
           open ? h("button", { class: "btn", type: "button", text: "Chiudi le consegne", onclick: function () { setWindow(0).catch(function (e) { x.toast(x.errText(e)); }); } }) : null,
-          h("button", { class: "btn", type: "button", text: "Aggiorna", onclick: load })));
+          h("button", { class: "btn", type: "button", text: "Aggiorna", onclick: load }),
+          subs.length ? h("button", { class: "btn", type: "button", text: "⬇ Esporta per Risultati", title: "Un file da aprire con Risultati, l'app offline sul tuo PC", onclick: function () { esporta(f, subs, aiuti); } }) : null));
+      if (subs.length) c.appendChild(h("p", { class: "muted small", text: "«Esporta per Risultati» scarica un file con i soli codici, da aprire con Risultati sul tuo PC (offline). Dopo averlo importato, cancella il file scaricato; le consegne qui si cancellano comunque entro 30 giorni." }));
       var senza = aiuti.filter(function (a) { return !subs.some(function (s) { return s.codice === a.codice; }); }).map(function (a) { return a.codice; })
         .filter(function (c, i, all) { return all.indexOf(c) === i; });
       if (senza.length) c.appendChild(h("p", { class: "notice hand-in-note small", text: "Hanno chiesto aiuti ma non hanno consegnato: " + senza.join(", ") + ". Se un codice non è sul tuo foglietto, qualcuno ha provato a prendere aiuti gratis." }));
@@ -90,6 +92,17 @@
       }
       return c;
     }
+  }
+
+  /* File per Risultati (strumenti/risultati/risultati.html, offline sul PC del docente): chiave, consegne e aiuti di
+     una verifica, solo codici. Si scarica sul PC e lì si corregge; non passa da nessun altro servizio. */
+  function esporta(f, subs, aiuti) {
+    var o = { format: "novaula-consegne/1", verifica: f.verifica, titolo: f.titolo, esportato: new Date().toISOString(), chiave: f.chiave,
+      consegne: subs.map(function (s) { return { codice: s.codice, variante: s.variante, risposte: s.risposte, iniziata: s.iniziata, consegnata: s.consegnata }; }),
+      aiuti: aiuti.map(function (a) { return { codice: a.codice, domanda: a.domanda }; }) };
+    var a = document.createElement("a"), url = URL.createObjectURL(new Blob([JSON.stringify(o)], { type: "application/json" }));
+    a.href = url; a.download = f.verifica + ".consegne.json"; document.body.appendChild(a); a.click();
+    setTimeout(function () { URL.revokeObjectURL(url); a.remove(); }, 500);
   }
 
   function detail(h, s, v, g, K, usati) {

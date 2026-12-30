@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Nessuna rete: la pagina non può caricare nulla dall'esterno, né inviare dati. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Risultati · Docente</title>
+<style>
+:root{--bg:#f6f4ef;--card:#fff;--ink:#1d2330;--mut:#6b7280;--line:#e3e0d8;--acc:#1f5fbf;--ok:#11845f;--okb:#e4f4ec;--bad:#c2372c;--badb:#fbe9e7;--par:#b7791f;--parb:#fdf3e1;--rev:#6d4bc4;--revb:#efe9fb;--side:300px}
+@media (prefers-color-scheme:dark){:root{--bg:#14171d;--card:#1d222b;--ink:#e9ecf1;--mut:#9aa3b2;--line:#2c3340;--acc:#6aa3ff;--ok:#4cc38a;--okb:#16302a;--bad:#ff7b6e;--badb:#3a1f1d;--par:#e8b04a;--parb:#362b14;--rev:#b49bff;--revb:#2a2440}}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);display:flex;flex-direction:column}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:5px 11px}
+button:hover{border-color:var(--acc)}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+button.sm{padding:2px 8px;font-size:13px}
+button:disabled{opacity:.45;cursor:default}
+input[type=text],input[type=search],input[type=number],textarea,select{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:5px 8px}
+textarea{width:100%;min-height:60px;resize:vertical}
+header{display:flex;align-items:center;gap:10px;padding:8px 14px;border-bottom:1px solid var(--line);background:var(--card);flex-wrap:wrap}
+header h1{font-size:17px;margin:0 8px 0 0}
+header .sp{flex:1}
+.badge{font-size:12px;padding:2px 8px;border-radius:99px;background:var(--okb);color:var(--ok);border:1px solid var(--ok)}
+main{flex:1;display:flex;min-height:0}
+aside{width:var(--side);border-right:1px solid var(--line);overflow:auto;background:var(--card);flex-shrink:0}
+aside h2{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);margin:14px 12px 6px}
+.as,.sb{display:block;width:100%;text-align:left;border:0;border-radius:0;border-left:3px solid transparent;padding:7px 12px;background:none}
+.as.on,.sb.on{background:var(--bg);border-left-color:var(--acc)}
+.as small,.sb small{display:block;color:var(--mut);font-size:12px}
+.sb{display:flex;align-items:center;gap:8px}
+.sb .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sb .mk{font-weight:600;font-variant-numeric:tabular-nums}
+.sb .dn{color:var(--ok);width:1em}
+.filter{margin:4px 12px;width:calc(100% - 24px)}
+#view{flex:1;overflow:auto;padding:18px 22px 60px}
+.wrap{max-width:980px;margin:0 auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin:12px 0}
+.tabs{display:flex;gap:6px;margin-bottom:6px;flex-wrap:wrap}
+.tabs button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.nav{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.nav .sp{flex:1}
+.who{font-size:22px;font-weight:700;margin:0}
+.who .code{font-family:ui-monospace,Consolas,monospace;font-size:14px;color:var(--mut);font-weight:500;margin-left:8px}
+.big{font-size:30px;font-weight:800;font-variant-numeric:tabular-nums}
+.mut{color:var(--mut)}
+.small{font-size:13px}
+.sec h3{margin:18px 0 6px;font-size:16px;display:flex;gap:8px;align-items:baseline}
+.sec h3 .pts{margin-left:auto;font-variant-numeric:tabular-nums;color:var(--mut);font-weight:600}
+.it{border:1px solid var(--line);border-left:5px solid var(--line);border-radius:10px;padding:10px 12px;margin:8px 0;background:var(--card)}
+.it.correct{border-left-color:var(--ok)}.it.wrong,.it.blank{border-left-color:var(--bad)}.it.partial{border-left-color:var(--par)}.it.review{border-left-color:var(--rev)}
+.it .top{display:flex;gap:10px;align-items:baseline}
+.it .num{font-weight:700;color:var(--mut);min-width:2.5em}
+.it .q{flex:1}
+.it .q .ans-text{background:none;padding:0}
+.head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;flex-wrap:wrap}
+.it .p{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.st{font-size:12px;padding:1px 7px;border-radius:99px;font-weight:600;white-space:nowrap}
+.st.correct{background:var(--okb);color:var(--ok)}.st.wrong,.st.blank{background:var(--badb);color:var(--bad)}.st.partial{background:var(--parb);color:var(--par)}.st.review{background:var(--revb);color:var(--rev)}
+.ab{display:grid;grid-template-columns:110px 1fr;gap:4px 10px;margin-top:8px}
+.ab>b{font-size:12px;color:var(--mut);font-weight:600;padding-top:2px}
+.why{margin-top:8px;padding:8px 10px;border-radius:8px;background:var(--bg)}
+.why b{font-size:12px;color:var(--mut)}
+pre{margin:0;white-space:pre-wrap;font:13px/1.45 ui-monospace,Consolas,monospace;background:var(--bg);padding:6px 8px;border-radius:6px}
+pre .bad{background:var(--badb)}
+.ans-text{white-space:pre-wrap;background:var(--bg);padding:6px 8px;border-radius:6px}
+.choice{margin:0;padding-left:1.2em}
+.choice li.sel{font-weight:600}
+.choice li.sel.ok::marker,.choice li.ok{color:var(--ok)}
+.choice li.sel.no{color:var(--bad)}
+table.t{border-collapse:collapse;font-size:13px}
+table.t th,table.t td{border:1px solid var(--line);padding:3px 7px;text-align:left}
+table.tl{border-collapse:collapse;font-size:11px}
+table.tl td{width:20px;height:18px;border:1px solid var(--line);padding:0;text-align:center}
+table.tl th{padding:0 6px 0 0;text-align:right;font-weight:600}
+table.tl tr.ax td{border:0;color:var(--mut)}
+table.tl tr.sol th{color:var(--ok)}
+table.tl tr.sep td{border:0;height:6px}
+.crit{margin-top:8px;border-top:1px dashed var(--line);padding-top:6px}
+.crit .c{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:start;padding:4px 0}
+.crit select{padding:1px 4px;font-size:13px}
+.crit .cd{font-size:13px}
+.crit .cn{font-size:12px;color:var(--mut)}
+.ed{display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap;font-size:13px}
+.ed input[type=number]{width:5.5em}
+.ed .note{flex:1;min-width:200px}
+.edited{color:var(--acc);font-size:12px;font-weight:600}
+.conf-low{color:var(--bad);font-size:12px}
+.conf-medium{color:var(--par);font-size:12px}
+.pill{display:inline-block;font-size:12px;background:var(--bg);border:1px solid var(--line);border-radius:99px;padding:0 8px;margin:2px 4px 2px 0}
+.grid{overflow:auto}
+.grid table{border-collapse:collapse;font-size:13px;width:100%}
+.grid th,.grid td{border-bottom:1px solid var(--line);padding:5px 8px;text-align:right;white-space:nowrap}
+.grid th:first-child,.grid td:first-child{text-align:left}
+.grid tr:hover td{background:var(--bg);cursor:pointer}
+.bar{height:8px;background:var(--line);border-radius:4px;overflow:hidden;min-width:80px}
+.bar i{display:block;height:100%;background:var(--ok)}
+.drop{border:2px dashed var(--line);border-radius:14px;padding:40px;text-align:center;color:var(--mut)}
+.drop.over{border-color:var(--acc);color:var(--acc)}
+dialog{border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);max-width:640px;width:92vw;padding:18px}
+dialog::backdrop{background:rgba(0,0,0,.35)}
+.nm-row{display:grid;grid-template-columns:110px 1fr auto;gap:6px;margin:4px 0}
+.nm-row input{width:100%}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 16px;border-radius:10px;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+kbd{font:12px ui-monospace,monospace;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 4px}
+.flag{background:var(--parb);color:var(--par);border-radius:8px;padding:6px 10px;margin:6px 0;font-size:13px}
+@media (max-width:760px){main{flex-direction:column}aside{width:auto;max-height:38vh;border-right:0;border-bottom:1px solid var(--line)}.ab{grid-template-columns:1fr}}
+@media print{
+  header,aside,.noprint,.ed,.tabs,.nav{display:none!important}
+  body,#view{background:#fff;color:#000;overflow:visible;display:block}
+  main{display:block}
+  .it,.card{break-inside:avoid;border-color:#bbb}
+  .crit select{border:0;appearance:none}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>📋 Risultati · Docente</h1>
+  <span class="badge" title="La pagina non può usare la rete: tutto resta su questo computer">● offline</span>
+  <span class="sp"></span>
+  <button id="bOpen" class="pri">Apri file…</button>
+  <button id="bNames">Nomi ↔ codici</button>
+  <button id="bHide" title="Nasconde i nomi (per esempio alla LIM)">Nascondi nomi</button>
+  <button id="bMenu">Altro ▾</button>
+  <input id="file" type="file" accept=".json,application/json" multiple hidden>
+  <input id="fileEdits" type="file" accept=".json,application/json" hidden>
+  <input id="fileCsv" type="file" accept=".csv,text/csv,text/plain" hidden>
+</header>
+<main>
+  <aside>
+    <h2>Lavori</h2>
+    <div id="asList"></div>
+    <h2>Consegne</h2>
+    <input id="flt" class="filter" type="search" placeholder="Cerca nome o codice">
+    <div id="sbList"></div>
+  </aside>
+  <section id="view"></section>
+</main>
+
+<dialog id="dNames">
+  <h2 style="margin-top:0">Nomi ↔ codici</h2>
+  <p class="mut small">Il collegamento tra codice e nome resta solo in questo browser, su questo computer. Non è mai scritto nei file di correzione. Puoi incollare righe <code>codice,nome</code> (o <code>codice;nome</code>, o separate da tab) oppure importare un file CSV.</p>
+  <div id="nmRows"></div>
+  <textarea id="nmPaste" placeholder="K7Q2,Mario Rossi&#10;B4X9,…"></textarea>
+  <div class="nav" style="margin-top:8px">
+    <button id="nmAdd">Aggiungi righe incollate</button>
+    <button id="nmCsv">Importa CSV…</button>
+    <button id="nmExp">Esporta CSV</button>
+    <span class="sp"></span>
+    <button id="nmClose" class="pri">Fatto</button>
+  </div>
+</dialog>
+
+<dialog id="dMenu">
+  <h2 style="margin-top:0">Altro</h2>
+  <div style="display:grid;gap:8px">
+    <button id="mExport">Esporta le mie modifiche (file, senza nomi)</button>
+    <button id="mImport">Importa modifiche…</button>
+    <button id="mPrintAll">Stampa tutte le schede del lavoro aperto</button>
+    <button id="mRemove">Togli il lavoro aperto da questo computer</button>
+    <button id="mWipe">Cancella tutto (lavori, modifiche e nomi)</button>
+    <p class="mut small" style="margin:4px 0 0">Tasti: <kbd>←</kbd> <kbd>→</kbd> consegna precedente / successiva · <kbd>↑</kbd> <kbd>↓</kbd> lavoro precedente / successivo · <kbd>F</kbd> segna come fatta.</p>
+    <p class="mut small" style="margin:0">Formato dei file: <code>novaula-correction/1</code> (vedi FORMATO.md accanto a questa pagina).</p>
+  </div>
+  <div class="nav" style="margin-top:12px"><span class="sp"></span><button id="mClose" class="pri">Chiudi</button></div>
+</dialog>
+
+<div id="toast" class="toast"></div>
+
+<!-- MODULI -->
+<script>
+"use strict";
+(function () {
+  /* ---------- memoria locale (solo questo browser) ---------- */
+  var K = { bundles: "ncr.bundles", edits: "ncr.edits.", names: "ncr.names", ui: "ncr.ui" };
+  function load(k, d) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
+  function save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { toast("Memoria del browser piena: togli un lavoro vecchio."); return false; } }
+
+  var bundles = load(K.bundles, []);           // [{assignment, submissions, …}]
+  var names = load(K.names, {});               // { CODICE: "Nome Cognome" }
+  var ui = load(K.ui, { a: 0, s: 0, tab: "scheda", hide: false });
+  var editsCache = {};
+  function edits(aid) { if (!editsCache[aid]) editsCache[aid] = load(K.edits + aid, {}); return editsCache[aid]; }
+  function saveEdits(aid) { save(K.edits + aid, editsCache[aid] || {}); }
+  function saveUi() { save(K.ui, ui); }
+
+  /* ---------- utilità ---------- */
+  function $(id) { return document.getElementById(id); }
+  function h(tag, attrs) {
+    var el = document.createElement(tag);
+    if (attrs) for (var k in attrs) {
+      var v = attrs[k]; if (v == null || v === false) continue;
+      if (k === "text") el.textContent = v;
+      else if (k === "class") el.className = v;
+      else if (k.slice(0, 2) === "on") el.addEventListener(k.slice(2), v);
+      else el.setAttribute(k, v === true ? "" : v);
+    }
+    for (var i = 2; i < arguments.length; i++) add(el, arguments[i]);
+    return el;
+  }
+  function add(el, c) {
+    if (c == null || c === false) return;
+    if (Array.isArray(c)) { c.forEach(function (x) { add(el, x); }); return; }
+    el.appendChild(typeof c === "object" ? c : document.createTextNode(String(c)));
+  }
+  function fmt(x) { if (x == null || isNaN(x)) return "–"; return String(Math.round(x * 100) / 100).replace(".", ","); }
+  function num(s) { var x = parseFloat(String(s == null ? "" : s).replace(",", ".")); return isNaN(x) ? null : x; }
+  function toast(t) { var e = $("toast"); e.textContent = t; e.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(function () { e.classList.remove("on"); }, 2600); }
+  function cur() { return bundles[ui.a] || null; }
+  function nameOf(code) { return names[String(code).toUpperCase()] || ""; }
+  function label(code) { var n = nameOf(code); return ui.hide || !n ? code : n; }
+  var STATUS = { correct: "giusta", partial: "in parte", wrong: "sbagliata", blank: "senza risposta", review: "da rivedere" };
+
+  /* ---------- punti, con le modifiche del docente ---------- */
+  function critMap(b) { var m = {}; (b.assignment.criteria || []).forEach(function (c) { m[c.id] = c; }); return m; }
+  function itemPoints(b, s, it) {
+    var e = ((edits(b.assignment.id)[s.code] || {}).items || {})[it.id] || {};
+    if (e.points != null) return e.points;
+    if (e.criteria && it.criteria) {
+      var cm = critMap(b), tot = 0;
+      it.criteria.forEach(function (c) {
+        var met = e.criteria[c.id] || c.met, max = (cm[c.id] && cm[c.id].points) || c.max || c.points || 0;
+        if (e.criteriaPts && e.criteriaPts[c.id] != null) tot += e.criteriaPts[c.id];
+        else tot += met === "yes" ? max : met === "partial" ? max / 2 : 0;
+      });
+      var pen = it.penalty ? it.penalty.points || 0 : 0;
+      return Math.max(0, Math.min(it.max_points || tot, tot) - pen);
+    }
+    return it.points || 0;
+  }
+  function itemEdited(b, s, it) { var e = ((edits(b.assignment.id)[s.code] || {}).items || {})[it.id]; return !!(e && (e.points != null || e.criteria || e.note)); }
+  function itemConfirmed(b, s, it) { var e = ((edits(b.assignment.id)[s.code] || {}).items || {})[it.id]; return !!(e && (e.confirmed || e.points != null || e.criteria)); }
+  function needsLook(b, s, it) { return (it.auto === false || it.status === "review") && !itemConfirmed(b, s, it); }
+  function total(b, s) { return (s.items || []).reduce(function (t, it) { return t + itemPoints(b, s, it); }, 0); }
+  function maxOf(b, s) { return b.assignment.max_points || (s.items || []).reduce(function (t, it) { return t + (it.max_points || 0); }, 0); }
+  function grade(b, p) {
+    var g = b.assignment.grade || { type: "none" }, step = b.assignment.round || 0.25, max = b.assignment.max_points || 1, v;
+    if (g.type === "divide") v = p / g.by;
+    else if (g.type === "linear") v = g.min + (g.max - g.min) * p / max;
+    else if (g.type === "table") { var lab = ""; (g.steps || []).forEach(function (st) { if (p >= st[0]) lab = st[1]; }); return lab; }
+    else return "";
+    v = Math.round(v / step) * step;
+    if (g.max != null) v = Math.min(v, g.max);
+    return fmt(v);
+  }
+  function itemsReview(b, s) { return (s.items || []).filter(function (it) { return needsLook(b, s, it); }).length; }
+
+  /* ---------- caricare i file ---------- */
+  function validate(o) {
+    if (!o || typeof o !== "object") return "non è un file JSON valido";
+    if (!/^novaula-correction\/1/.test(o.format || "")) return "formato sconosciuto (" + (o.format || "nessuno") + ")";
+    if (!o.assignment || !o.assignment.id) return "manca assignment.id";
+    if (!Array.isArray(o.submissions)) return "manca l'elenco submissions";
+    return null;
+  }
+  function addBundle(o) {
+    var i = bundles.findIndex(function (b) { return b.assignment.id === o.assignment.id; });
+    o.loaded = new Date().toISOString();
+    if (i >= 0) bundles[i] = o; else { bundles.push(o); i = bundles.length - 1; }
+    bundles.sort(function (a, b) { return String(b.assignment.date || "").localeCompare(String(a.assignment.date || "")); });
+    save(K.bundles, bundles);
+    return bundles.findIndex(function (b) { return b.assignment.id === o.assignment.id; });
+  }
+  function readFiles(files, cb) {
+    var list = Array.prototype.slice.call(files), out = [], left = list.length;
+    if (!left) return;
+    list.forEach(function (f) {
+      var r = new FileReader();
+      r.onload = function () { var o = null; try { o = JSON.parse(r.result); } catch (e) {} out.push({ f: f, o: o }); if (--left === 0) cb(out); };
+      r.readAsText(f);
+    });
+  }
+  function openCorrections(files) {
+    readFiles(files, function (res) {
+      var ok = 0, last = -1;
+      res.forEach(function (x) {
+        if (x.o && x.o.format === "novaula-correction-edits/1") { mergeEdits(x.o); ok++; return; }
+        if (x.o && x.o.format === "novaula-consegne/1") {
+          var b = fromExport(x.o);
+          if (b) { last = addBundle(b); ok++; toast("Consegne corrette sul tuo PC. Ora puoi cancellare il file scaricato."); }
+          return;
+        }
+        var err = validate(x.o);
+        if (err) { toast(x.f.name + ": " + err); return; }
+        last = addBundle(x.o); ok++;
+      });
+      if (last >= 0) { ui.a = last; ui.s = 0; ui.tab = "panoramica"; }
+      saveUi(); render();
+      if (ok) toast(ok === 1 ? "File aperto." : ok + " file aperti.");
+    });
+  }
+  /* Consegne esportate dalla pagina docente di Novaula: correzione delle parti chiuse qui, sul PC (nessuna rete). */
+  function fromExport(o) {
+    var R = window.NovaulaRisultatiVerifica, K = o.chiave || {}, cl = String(o.verifica || "").split("-")[0];
+    var tipo = K.varianti && Object.keys(K.varianti).map(function (k) { return K.varianti[k].tipo; })[0];
+    if (!R || !window.NovaulaCorrezione) { toast("Questa copia di Risultati non sa correggere le verifiche online."); return null; }
+    if (tipo) { toast("Questo tipo di verifica («" + tipo + "») non si corregge ancora qui: per ora solo quelle come la 3E."); return null; }
+    try {
+      return R.build({ id: o.verifica, titolo: o.titolo, chiave: K, consegne: o.consegne, aiuti: o.aiuti, C: window.NovaulaCorrezione,
+        spiegazioni: (window.NovaulaSpiegazioni || {})[cl] || null, classe: cl.toUpperCase(), materia: cl === "3e" ? "TPSI" : "",
+        generatore: "Risultati, sul tuo PC (parti chiuse con la chiave della verifica)" });
+    } catch (e) { toast("Non riesco a correggere questo file: " + e.message); return null; }
+  }
+  function mergeEdits(o) {
+    var e = edits(o.assignment);
+    Object.keys(o.edits || {}).forEach(function (code) { e[code] = o.edits[code]; });
+    saveEdits(o.assignment);
+  }
+
+  /* ---------- barra laterale ---------- */
+  function renderSide() {
+    var al = $("asList"); al.textContent = "";
+    if (!bundles.length) al.appendChild(h("p", { class: "mut small", style: "margin:4px 12px", text: "Nessun lavoro aperto." }));
+    bundles.forEach(function (b, i) {
+      var A = b.assignment, done = Object.keys(edits(A.id)).filter(function (c) { return edits(A.id)[c].done; }).length;
+      al.appendChild(h("button", { class: "as" + (i === ui.a ? " on" : ""), onclick: function () { ui.a = i; ui.s = 0; ui.tab = "panoramica"; saveUi(); render(); } },
+        A.title, h("small", { text: [A.class, A.subject, A.date].filter(Boolean).join(" · ") + " · " + done + "/" + b.submissions.length + " fatte" })));
+    });
+    var sl = $("sbList"); sl.textContent = "";
+    var b = cur(); if (!b) return;
+    var q = ($("flt").value || "").toLowerCase();
+    b.submissions.forEach(function (s, i) {
+      var nm = nameOf(s.code);
+      if (q && (s.code + " " + (ui.hide ? "" : nm)).toLowerCase().indexOf(q) < 0) return;
+      var e = edits(b.assignment.id)[s.code] || {}, p = total(b, s), rv = itemsReview(b, s);
+      sl.appendChild(h("button", { class: "sb" + (ui.tab === "scheda" && i === ui.s ? " on" : ""), onclick: function () { ui.s = i; ui.tab = "scheda"; saveUi(); render(); } },
+        h("span", { class: "dn", text: e.done ? "✓" : "" }),
+        h("span", { class: "nm" }, label(s.code), h("small", { text: (nm && !ui.hide ? s.code + " · " : "") + (s.variant ? "versione " + s.variant : "") + (rv ? " · " + rv + " da correggere" : "") })),
+        h("span", { class: "mk", text: grade(b, p) || fmt(p) })));
+    });
+  }
+
+  /* ---------- blocchi ---------- */
+  function blocks(v) {
+    if (v == null || v === "") return h("span", { class: "mut", text: "—" });
+    if (typeof v === "string") v = [{ type: "text", text: v }];
+    if (!Array.isArray(v)) v = [v];
+    return v.map(block);
+  }
+  var COL = ["#4c8bf5", "#f59e0b", "#10b981", "#ef4444", "#8b5cf6", "#ec4899", "#14b8a6", "#64748b"];
+  function block(bk) {
+    if (typeof bk === "string") bk = { type: "text", text: bk };
+    switch (bk.type) {
+      case "text": return h("div", { class: "ans-text", text: bk.text == null || bk.text === "" ? "—" : bk.text });
+      case "note": return h("div", { class: bk.tone === "warn" ? "flag" : "why", text: bk.text });
+      case "code": {
+        var lines = String(bk.text || "").split("\n"), bad = {};
+        (bk.marks || []).forEach(function (m) { if (!m.ok) bad[m.line] = 1; });
+        return h("pre", null, lines.map(function (l, i) { return h("span", { class: bad[i + 1] ? "bad" : null, text: l + (i < lines.length - 1 ? "\n" : "") }); }));
+      }
+      case "choice": return h("ol", { class: "choice", type: "A" }, (bk.options || []).map(function (o, i) {
+        var sel = bk.selected === i, ok = bk.correct === i;
+        return h("li", { class: (sel ? "sel " : "") + (ok ? "ok" : sel ? "no" : "") }, o, sel ? h("b", { text: ok ? "  ← scelta, giusta" : "  ← scelta" }) : null, !sel && ok ? h("span", { class: "small", text: "  (giusta)" }) : null);
+      }));
+      case "list": return h("ul", null, (bk.items || []).map(function (x) { return h("li", { text: x }); }));
+      case "table": return h("table", { class: "t" }, bk.head ? h("tr", null, bk.head.map(function (x) { return h("th", { text: x }); })) : null,
+        (bk.rows || []).map(function (r) { return h("tr", null, r.map(function (x) { return h("td", { text: x }); })); }));
+      case "timeline": {
+        var N = bk.axis || 0, t = h("table", { class: "tl" });
+        function rows(rs, cls) { (rs || []).forEach(function (r, ri) {
+          var tr = h("tr", { class: cls }, h("th", { text: r.label }));
+          for (var u = 0; u < N; u++) { var on = r.cells && r.cells[u]; tr.appendChild(h("td", { style: on ? "background:" + COL[(r.color != null ? r.color : ri) % COL.length] : null })); }
+          t.appendChild(tr);
+        }); }
+        rows(bk.rows);
+        if (bk.compare) { t.appendChild(h("tr", { class: "sep" }, h("td"))); rows(bk.compare.rows, "sol"); }
+        var ax = h("tr", { class: "ax" }, h("th")); for (var u = 0; u < N; u++) ax.appendChild(h("td", { text: String(u) })); t.appendChild(ax);
+        return h("div", { style: "overflow:auto" }, bk.compare ? h("div", { class: "small mut", text: "Sopra: lo studente. Sotto, in verde: la soluzione." }) : null, t);
+      }
+      case "image": return /^data:image\//.test(bk.src || "") ? h("img", { src: bk.src, alt: bk.alt || "", style: "max-width:100%" }) : h("span", { class: "mut", text: "[immagine non incorporata]" });
+      default: return h("div", { class: "ans-text", text: bk.text || JSON.stringify(bk) });
+    }
+  }
+
+  /* ---------- scheda di una consegna ---------- */
+  function nav(b) {
+    var n = b.submissions.length;
+    return h("div", { class: "nav noprint" },
+      h("button", { onclick: function () { go(-1); }, disabled: ui.s <= 0, text: "← Precedente" }),
+      h("span", { class: "mut small", text: (ui.s + 1) + " di " + n }),
+      h("button", { onclick: function () { go(1); }, disabled: ui.s >= n - 1, text: "Successiva →" }),
+      h("span", { class: "sp" }),
+      h("button", { onclick: function () { goA(-1); }, disabled: ui.a <= 0, text: "↑ Lavoro precedente" }),
+      h("button", { onclick: function () { goA(1); }, disabled: ui.a >= bundles.length - 1, text: "Lavoro successivo ↓" }));
+  }
+  function tabs() {
+    var t = h("div", { class: "tabs noprint" });
+    [["panoramica", "Panoramica"], ["scheda", "Consegne"], ["criteri", "Criteri"]].forEach(function (x) {
+      t.appendChild(h("button", { class: ui.tab === x[0] ? "on" : null, text: x[1], onclick: function () { ui.tab = x[0]; saveUi(); render(); } }));
+    });
+    return t;
+  }
+  function edOf(b, s) { var E = edits(b.assignment.id); return E[s.code] || (E[s.code] = {}); }
+  function sheet(b, s, forPrint) {
+    var A = b.assignment, E = edOf(b, s), p = total(b, s), mx = maxOf(b, s), cm = critMap(b);
+    var out = h("div", { class: "sheet" });
+    var nm = nameOf(s.code);
+    out.appendChild(h("div", { class: "card" },
+      h("div", { class: "head" },
+        h("div", null,
+          h("p", { class: "who" }, ui.hide || !nm ? s.code : nm, ui.hide || !nm ? null : h("span", { class: "code", text: s.code })),
+          h("div", { class: "mut small", text: [A.title, A.class, A.date, s.variant ? "versione " + s.variant : "", s.submitted ? "consegnata " + new Date(s.submitted).toLocaleString("it-IT", { dateStyle: "short", timeStyle: "short" }) : ""].filter(Boolean).join(" · ") }),
+          !nm && !forPrint ? h("button", { class: "sm noprint", style: "margin-top:6px", text: "Collega un nome a " + s.code, onclick: function () { askName(s.code); } }) : null),
+        h("div", { style: "text-align:right" },
+          h("div", { class: "big", text: grade(b, p) || fmt(p) }),
+          h("div", { class: "mut small", text: fmt(p) + " / " + fmt(mx) + " punti" + (A.grade && A.grade.type !== "none" ? " · voto proposto" : "") }))),
+      (s.flags || []).map(function (f) { return h("div", { class: "flag", text: "⚑ " + f }); }),
+      s.hints && s.hints.length ? h("div", { class: "small mut", style: "margin-top:6px", text: "Aiuti chiesti: " + s.hints.length + " (" + s.hints.join(", ") + "). Il loro costo è già tolto." }) : null,
+      !forPrint ? h("div", { class: "ed noprint" },
+        h("label", null, h("input", { type: "checkbox", checked: !!E.done, onchange: function (e) { E.done = e.target.checked; saveEdits(A.id); renderSide(); } }), " Correzione controllata (fatta)"),
+        h("label", { style: "margin-left:16px" }, h("input", { type: "checkbox", checked: !!ui.only, onchange: function (e) { ui.only = e.target.checked; saveUi(); render(); } }), " Mostra solo errori e risposte da confermare")) : null));
+
+    var secs = (A.sections || []).slice(), seen = {};
+    secs.forEach(function (x) { seen[x.id] = 1; });
+    (s.items || []).forEach(function (it) { if (it.section && !seen[it.section]) { seen[it.section] = 1; secs.push({ id: it.section, title: it.section }); } });
+    if (!secs.length) secs.push({ id: undefined, title: "" });
+    secs.forEach(function (sec) {
+      var its = (s.items || []).filter(function (it) { return it.section === sec.id || (sec.id === undefined && !it.section); });
+      if (!its.length) return;
+      var shown = !forPrint && ui.only ? its.filter(function (it) { var st = it.status; return st !== "correct" || needsLook(b, s, it); }) : its;
+      var sp = its.reduce(function (t, it) { return t + itemPoints(b, s, it); }, 0), sm = sec.max_points != null ? sec.max_points : its.reduce(function (t, it) { return t + (it.max_points || 0); }, 0);
+      var box = h("div", { class: "sec" }, h("h3", null, sec.title, h("span", { class: "pts", text: fmt(sp) + " / " + fmt(sm) })));
+      if (sec.note) box.appendChild(h("p", { class: "mut small", style: "margin:0", text: sec.note }));
+      shown.forEach(function (it) { box.appendChild(item(b, s, it, E, cm, forPrint)); });
+      if (shown.length < its.length) box.appendChild(h("p", { class: "mut small", text: (its.length - shown.length) + " risposte giuste nascoste." }));
+      out.appendChild(box);
+    });
+
+    var S = s.summary || {};
+    out.appendChild(h("div", { class: "card" },
+      h("h3", { style: "margin-top:0", text: "Giudizio" }),
+      S.strengths && S.strengths.length ? h("div", null, h("b", { class: "small", text: "Punti forti" }), h("ul", null, S.strengths.map(function (x) { return h("li", { text: x }); }))) : null,
+      S.to_improve && S.to_improve.length ? h("div", null, h("b", { class: "small", text: "Da migliorare" }), h("ul", null, S.to_improve.map(function (x) { return h("li", { text: x }); }))) : null,
+      forPrint ? (E.comment || S.comment ? h("p", { text: E.comment || S.comment }) : null) :
+        h("textarea", { class: "noprint", placeholder: "Commento per lo studente", oninput: function (e) { E.comment = e.target.value; saveEdits(A.id); } }, E.comment != null ? E.comment : (S.comment || ""))));
+    return out;
+  }
+  function item(b, s, it, E, cm, forPrint) {
+    var A = b.assignment, e = ((E.items || {})[it.id]) || {}, pts = itemPoints(b, s, it), ed = itemEdited(b, s, it);
+    var st = itemConfirmed(b, s, it) && it.status === "review" ? (pts >= (it.max_points || 0) ? "correct" : pts > 0 ? "partial" : "wrong") : it.status || "review";
+    function setE(k, v) { E.items = E.items || {}; var x = E.items[it.id] = E.items[it.id] || {}; if (v === null) delete x[k]; else x[k] = v; saveEdits(A.id); }
+    var box = h("div", { class: "it " + st });
+    box.appendChild(h("div", { class: "top" },
+      h("span", { class: "num", text: it.number || it.id }),
+      h("div", { class: "q" }, blocks(it.prompt)),
+      h("span", { class: "st " + st, text: STATUS[st] || st }),
+      h("span", { class: "p", text: fmt(pts) + "/" + fmt(it.max_points) })));
+    var ab = h("div", { class: "ab" });
+    ab.appendChild(h("b", { text: "Risposta" })); ab.appendChild(h("div", null, blocks(it.answer)));
+    if (it.expected != null && st !== "correct") { ab.appendChild(h("b", { text: it.status === "review" ? "Risposta modello" : "Giusta" })); ab.appendChild(h("div", null, blocks(it.expected))); }
+    if (it.steps && st !== "correct") { ab.appendChild(h("b", { text: "Procedimento" })); ab.appendChild(h("div", null, blocks(it.steps))); }
+    box.appendChild(ab);
+    if (it.why) box.appendChild(h("div", { class: "why" }, h("b", { text: "Perché · " }), it.why,
+      it.auto === false && it.confidence && it.confidence !== "high" ? h("span", { class: "conf-" + it.confidence, text: "  (lettura " + (it.confidence === "low" ? "incerta: controlla tu" : "da confermare") + ")" }) : null));
+    if (it.auto === false) box.appendChild(itemConfirmed(b, s, it)
+      ? h("div", { class: "small", style: "margin-top:6px;color:var(--ok)", text: "✓ Confermata da te" })
+      : h("div", { class: "flag", style: "display:flex;gap:10px;align-items:center" }, h("span", { style: "flex:1", text: "Bozza IA, da confermare: è una prima lettura di Claude, il voto lo decidi tu." }),
+          forPrint ? null : h("button", { class: "sm noprint", text: "Confermo", onclick: function () { setE("confirmed", true); render(); } })));
+    if (it.penalty && it.penalty.points) box.appendChild(h("div", { class: "small mut", style: "margin-top:4px", text: "−" + fmt(it.penalty.points) + " " + (it.penalty.reason || "") }));
+    if (it.criteria && it.criteria.length) {
+      var cr = h("div", { class: "crit" }, h("b", { class: "small mut", text: "Criteri" }));
+      it.criteria.forEach(function (c) {
+        var def = cm[c.id] || {}, met = (e.criteria && e.criteria[c.id]) || c.met || "no";
+        var sel = h("select", { disabled: forPrint, onchange: function (ev) { var m = e.criteria || {}; m[c.id] = ev.target.value; setE("criteria", m); setE("points", null); render(); } },
+          [["yes", "✓ sì"], ["partial", "½ in parte"], ["no", "✗ no"]].map(function (o) { return h("option", { value: o[0], selected: met === o[0] }, o[1]); }));
+        cr.appendChild(h("div", { class: "c" }, sel,
+          h("div", null, (def.description && def.title && def.description.indexOf(def.title) === 0) ? h("div", { class: "cd" }, h("b", { text: def.title }), def.description.slice(def.title.length)) : h("div", { class: "cd" }, h("b", { text: def.title || c.id }), def.description ? " — " + def.description : ""), c.note ? h("div", { class: "cn", text: c.note }) : null),
+          h("span", { class: "small mut", text: fmt(def.points != null ? def.points : c.points) + " p" })));
+      });
+      box.appendChild(cr);
+    }
+    if (!forPrint) {
+      var inp = h("input", { type: "number", step: "0.25", min: "0", max: it.max_points, value: e.points != null ? e.points : "", placeholder: fmt(pts), oninput: function (ev) { var v = num(ev.target.value); setE("points", v); refreshTotals(); } });
+      var note = h("input", { type: "text", class: "note", placeholder: "Nota tua (resta qui)", value: e.note || "", oninput: function (ev) { setE("note", ev.target.value || null); } });
+      box.appendChild(h("div", { class: "ed noprint" }, "Punti tuoi:", inp, note, ed ? h("span", { class: "edited", text: "modificata" }) : null,
+        ed ? h("button", { class: "sm", text: "Ripristina", onclick: function () { if (E.items) delete E.items[it.id]; saveEdits(A.id); render(); } }) : null));
+    } else if (e.note) box.appendChild(h("div", { class: "why", text: e.note }));
+    return box;
+  }
+  var refreshT;
+  function refreshTotals() { clearTimeout(refreshT); refreshT = setTimeout(function () { var y = $("view").scrollTop; render(); $("view").scrollTop = y; }, 500); }
+
+  /* ---------- panoramica ---------- */
+  function overview(b) {
+    var A = b.assignment, out = h("div");
+    var subs = b.submissions, tots = subs.map(function (s) { return total(b, s); });
+    var avg = tots.reduce(function (a, x) { return a + x; }, 0) / (tots.length || 1);
+    var E = edits(A.id), done = subs.filter(function (s) { return (E[s.code] || {}).done; }).length;
+    var rev = subs.reduce(function (t, s) { return t + itemsReview(b, s); }, 0);
+    out.appendChild(h("div", { class: "card" },
+      h("p", { class: "who", text: A.title }),
+      h("div", { class: "mut small", text: [A.class, A.subject, A.kind, A.date].filter(Boolean).join(" · ") }),
+      h("p", null, subs.length + " consegne · media " + fmt(avg) + " / " + fmt(A.max_points) + " punti" + (grade(b, avg) ? " (voto " + grade(b, avg) + ")" : "") + " · " + done + " controllate" + (rev ? " · " + rev + " risposte da correggere o confermare" : "")),
+      A.description ? h("p", { class: "small", text: A.description }) : null,
+      b.generator ? h("p", { class: "small mut", text: "Correzione proposta da " + b.generator + (b.generated ? ", " + new Date(b.generated).toLocaleString("it-IT") : "") + ". I voti li decidi tu." }) : null));
+    var secs = A.sections || [];
+    var g = h("div", { class: "grid card" }), t = h("table");
+    t.appendChild(h("tr", null, h("th", { text: "Studente" }), h("th", { text: "Ver." }), secs.map(function (x) { return h("th", { text: x.title, title: x.title }); }), h("th", { text: "Punti" }), h("th", { text: "Voto" }), h("th", { text: "✓" })));
+    subs.forEach(function (s, i) {
+      t.appendChild(h("tr", { onclick: function () { ui.s = i; ui.tab = "scheda"; saveUi(); render(); } },
+        h("td", null, label(s.code), nameOf(s.code) && !ui.hide ? h("span", { class: "mut small", text: " " + s.code }) : null),
+        h("td", { text: s.variant || "" }),
+        secs.map(function (x) { return h("td", { text: fmt((s.items || []).filter(function (it) { return it.section === x.id; }).reduce(function (a, it) { return a + itemPoints(b, s, it); }, 0)) }); }),
+        h("td", { text: fmt(tots[i]) }), h("td", null, h("b", { text: grade(b, tots[i]) })), h("td", { text: (E[s.code] || {}).done ? "✓" : "" })));
+    });
+    g.appendChild(t); out.appendChild(g);
+
+    // domande: quante giuste
+    var stats = {}, order = [];
+    subs.forEach(function (s) { (s.items || []).forEach(function (it) {
+      var k = (s.variant ? s.variant + ":" : "") + it.id;
+      if (!stats[k]) { stats[k] = { n: 0, p: 0, m: 0, label: (s.variant ? s.variant + " · " : "") + (it.number || it.id), prompt: it.prompt }; order.push(k); }
+      stats[k].n++; stats[k].p += itemPoints(b, s, it); stats[k].m += it.max_points || 0;
+    }); });
+    var q = h("div", { class: "grid card" }, h("h3", { style: "margin-top:0", text: "Come è andata ogni domanda" }));
+    var tq = h("table");
+    tq.appendChild(h("tr", null, h("th", { text: "Domanda" }), h("th", { text: "Consegne" }), h("th", { text: "Punti medi" }), h("th", { text: "" })));
+    order.sort(function (a, c) { return (stats[a].p / (stats[a].m || 1)) - (stats[c].p / (stats[c].m || 1)); }).forEach(function (k) {
+      var x = stats[k], r = x.m ? x.p / x.m : 0, pr = typeof x.prompt === "string" ? x.prompt : ((x.prompt || [])[0] || {}).text || "";
+      tq.appendChild(h("tr", { style: "cursor:default" }, h("td", { title: pr }, x.label, h("span", { class: "mut small", text: " " + pr.slice(0, 70) + (pr.length > 70 ? "…" : "") })),
+        h("td", { text: x.n }), h("td", { text: Math.round(r * 100) + "%" }), h("td", null, h("div", { class: "bar" }, h("i", { style: "width:" + Math.round(r * 100) + "%" })))));
+    });
+    q.appendChild(tq); out.appendChild(q);
+    return out;
+  }
+
+  /* ---------- criteri ---------- */
+  function criteria(b) {
+    var A = b.assignment, out = h("div");
+    out.appendChild(h("div", { class: "card" }, h("h3", { style: "margin-top:0", text: "Regole di correzione" }),
+      A.rules && A.rules.length ? h("ul", null, A.rules.map(function (r) { return h("li", { text: r }); })) : h("p", { class: "mut", text: "Nessuna regola generale nel file." }),
+      A.grade ? h("p", { class: "small mut", text: "Voto: " + (A.grade.type === "divide" ? "punti ÷ " + A.grade.by : A.grade.type === "linear" ? "da " + A.grade.min + " a " + A.grade.max + " in proporzione ai punti" : A.grade.type) + (A.round ? ", arrotondato a " + fmt(A.round) : "") + "." }) : null));
+    var groups = {};
+    (A.criteria || []).forEach(function (c) { var k = (c.applies_to || ["—"]).join(", "); (groups[k] = groups[k] || { label: c.group || k, list: [] }).list.push(c); });
+    Object.keys(groups).forEach(function (k) {
+      var g = groups[k];
+      out.appendChild(h("div", { class: "card" }, h("h3", { style: "margin-top:0", text: g.label }),
+        g.question ? h("p", { text: g.question }) : null,
+        h("table", { class: "t", style: "width:100%" }, h("tr", null, h("th", { text: "Criterio" }), h("th", { text: "Descrizione" }), h("th", { text: "Punti" })),
+          g.list.map(function (c) { return h("tr", null, h("td", null, h("b", { text: c.title })), h("td", { text: c.description || "" }), h("td", { text: fmt(c.points) })); }))));
+    });
+    return out;
+  }
+
+  /* ---------- vista ---------- */
+  function welcome() {
+    var d = h("div", { class: "drop", id: "drop" },
+      h("p", { style: "font-size:18px;margin-top:0" }, "Trascina qui le consegne esportate da Novaula (", h("code", { text: ".consegne.json" }), ") o un file di correzione (", h("code", { text: ".ncr.json" }), ")"),
+      h("p", null, "oppure ", h("button", { class: "pri", text: "Apri file…", onclick: function () { $("file").click(); } })),
+      h("p", { class: "small" }, "Tutto resta su questo computer: la pagina non può usare la rete. I nomi li colleghi tu ai codici, con «Nomi ↔ codici»."));
+    return h("div", { class: "wrap" }, d);
+  }
+  function render() {
+    renderSide();
+    var v = $("view"); v.textContent = "";
+    var b = cur();
+    if (!b) { v.appendChild(welcome()); return; }
+    if (ui.s >= b.submissions.length) ui.s = 0;
+    var w = h("div", { class: "wrap" });
+    w.appendChild(tabs());
+    if (ui.tab === "panoramica") w.appendChild(overview(b));
+    else if (ui.tab === "criteri") w.appendChild(criteria(b));
+    else if (b.submissions.length) { w.appendChild(nav(b)); w.appendChild(sheet(b, b.submissions[ui.s])); w.appendChild(nav(b)); }
+    else w.appendChild(h("p", { class: "mut", text: "Nessuna consegna in questo lavoro." }));
+    v.appendChild(w);
+  }
+  function go(d) { var b = cur(); if (!b) return; var n = ui.s + d; if (n < 0 || n >= b.submissions.length) return; ui.s = n; ui.tab = "scheda"; saveUi(); render(); $("view").scrollTop = 0; }
+  function goA(d) { var n = ui.a + d; if (n < 0 || n >= bundles.length) return; ui.a = n; ui.s = 0; saveUi(); render(); $("view").scrollTop = 0; }
+
+  /* ---------- nomi ---------- */
+  function saveNames() { save(K.names, names); }
+  function parseRows(txt) {
+    var out = [];
+    String(txt || "").split(/\r?\n/).forEach(function (line) {
+      if (!line.trim()) return;
+      var m = line.split(/[,;\t]/); if (m.length < 2) return;
+      var c = m[0].trim().replace(/^"|"$/g, "").toUpperCase(), n = m.slice(1).join(" ").trim().replace(/^"|"$/g, "");
+      if (/^codice$/i.test(c)) return;
+      if (/^[A-Z0-9-]{2,12}$/.test(c) && n) out.push([c, n]);
+    });
+    return out;
+  }
+  function renderNames() {
+    var box = $("nmRows"); box.textContent = "";
+    var codes = {};
+    bundles.forEach(function (b) { b.submissions.forEach(function (s) { codes[String(s.code).toUpperCase()] = 1; }); });
+    Object.keys(names).forEach(function (c) { codes[c] = 1; });
+    var list = Object.keys(codes).sort();
+    if (!list.length) box.appendChild(h("p", { class: "mut", text: "Apri prima un file di correzione: qui compariranno i suoi codici." }));
+    list.forEach(function (c) {
+      var inp = h("input", { type: "text", value: names[c] || "", placeholder: "nome", oninput: function (e) { if (e.target.value.trim()) names[c] = e.target.value.trim(); else delete names[c]; saveNames(); } });
+      box.appendChild(h("div", { class: "nm-row" }, h("code", { text: c, style: "padding-top:6px" }), inp,
+        h("button", { class: "sm", title: "Togli il nome", text: "✕", onclick: function () { delete names[c]; saveNames(); renderNames(); } })));
+    });
+  }
+  function askName(code) { $("dNames").showModal(); renderNames(); setTimeout(function () { var i = Array.prototype.find.call($("nmRows").querySelectorAll(".nm-row"), function (r) { return r.firstChild.textContent === String(code).toUpperCase(); }); if (i) i.querySelector("input").focus(); }, 30); }
+  function download(name, text, type) {
+    var a = document.createElement("a"), url = URL.createObjectURL(new Blob([text], { type: type || "application/json" }));
+    a.href = url; a.download = name; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(url); a.remove(); }, 500);
+  }
+
+  /* ---------- pulsanti ---------- */
+  $("bOpen").onclick = function () { $("file").click(); };
+  $("file").onchange = function (e) { openCorrections(e.target.files); e.target.value = ""; };
+  $("bNames").onclick = function () { $("dNames").showModal(); renderNames(); };
+  $("nmClose").onclick = function () { $("dNames").close(); render(); };
+  $("nmAdd").onclick = function () { var r = parseRows($("nmPaste").value); r.forEach(function (x) { names[x[0]] = x[1]; }); saveNames(); $("nmPaste").value = ""; renderNames(); toast(r.length + " nomi aggiunti."); };
+  $("nmCsv").onclick = function () { $("fileCsv").click(); };
+  $("fileCsv").onchange = function (e) { readFiles(e.target.files, function (res) { var n = 0; res.forEach(function () {}); var f = e.target.files[0], r = new FileReader(); r.onload = function () { parseRows(r.result).forEach(function (x) { names[x[0]] = x[1]; n++; }); saveNames(); renderNames(); toast(n + " nomi importati."); e.target.value = ""; }; r.readAsText(f); }); };
+  $("nmExp").onclick = function () { var rows = ["codice,nome"].concat(Object.keys(names).sort().map(function (c) { return c + "," + '"' + names[c].replace(/"/g, '""') + '"'; })); download("nomi-codici.csv", rows.join("\r\n"), "text/csv"); };
+  $("bHide").onclick = function () { ui.hide = !ui.hide; saveUi(); $("bHide").textContent = ui.hide ? "Mostra nomi" : "Nascondi nomi"; render(); };
+  $("bHide").textContent = ui.hide ? "Mostra nomi" : "Nascondi nomi";
+  $("bMenu").onclick = function () { $("dMenu").showModal(); };
+  $("mClose").onclick = function () { $("dMenu").close(); };
+  $("mExport").onclick = function () { var b = cur(); if (!b) return; download(b.assignment.id + ".modifiche.json", JSON.stringify({ format: "novaula-correction-edits/1", assignment: b.assignment.id, exported: new Date().toISOString(), edits: edits(b.assignment.id) }, null, 2)); };
+  $("mImport").onclick = function () { $("fileEdits").click(); };
+  $("fileEdits").onchange = function (e) { openCorrections(e.target.files); e.target.value = ""; $("dMenu").close(); };
+  $("mPrintAll").onclick = function () {
+    var b = cur(); if (!b) return; $("dMenu").close();
+    var v = $("view"); v.textContent = "";
+    b.submissions.forEach(function (s, i) { var sh = sheet(b, s, true); if (i) sh.style.breakBefore = "page"; v.appendChild(h("div", { class: "wrap" }, sh)); });
+    setTimeout(function () { window.print(); render(); }, 100);
+  };
+  $("mRemove").onclick = function () {
+    var b = cur(); if (!b) return;
+    if (!confirm("Togliere «" + b.assignment.title + "» e le tue modifiche da questo computer?")) return;
+    localStorage.removeItem(K.edits + b.assignment.id); delete editsCache[b.assignment.id];
+    bundles.splice(ui.a, 1); save(K.bundles, bundles); ui.a = 0; ui.s = 0; saveUi(); $("dMenu").close(); render();
+  };
+  $("mWipe").onclick = function () {
+    if (!confirm("Cancellare da questo computer tutti i lavori, le modifiche e la tabella dei nomi?")) return;
+    Object.keys(localStorage).filter(function (k) { return k.indexOf("ncr.") === 0; }).forEach(function (k) { localStorage.removeItem(k); });
+    bundles = []; names = {}; editsCache = {}; ui = { a: 0, s: 0, tab: "scheda", hide: false }; $("dMenu").close(); render(); toast("Tutto cancellato.");
+  };
+  $("flt").oninput = renderSide;
+  document.addEventListener("keydown", function (e) {
+    if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || document.querySelector("dialog[open]")) return;
+    if (e.key === "ArrowRight") { go(1); e.preventDefault(); }
+    else if (e.key === "ArrowLeft") { go(-1); e.preventDefault(); }
+    else if (e.key === "ArrowDown") { goA(1); e.preventDefault(); }
+    else if (e.key === "ArrowUp") { goA(-1); e.preventDefault(); }
+    else if ((e.key === "f" || e.key === "F") && cur() && ui.tab === "scheda") { var b = cur(), s = b.submissions[ui.s], E = edOf(b, s); E.done = !E.done; saveEdits(b.assignment.id); render(); }
+  });
+  ["dragover", "dragenter"].forEach(function (ev) { document.addEventListener(ev, function (e) { e.preventDefault(); var d = $("drop"); if (d) d.classList.add("over"); }); });
+  document.addEventListener("dragleave", function () { var d = $("drop"); if (d) d.classList.remove("over"); });
+  document.addEventListener("drop", function (e) { e.preventDefault(); if (e.dataTransfer && e.dataTransfer.files.length) openCorrections(e.dataTransfer.files); });
+
+  render();
+})();
+</script>
+</body>
+</html>
