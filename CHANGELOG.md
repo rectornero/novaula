@@ -5,7 +5,7 @@ Every change to the app gets a new version here, newest first, and the same numb
 Versions follow MAJOR.MINOR.PATCH: MAJOR when the way students or the teacher use the app changes,
 MINOR for new features, PATCH for fixes. Each entry names any SQL in `aggiornamenti/` it needs.
 
-## 3.23.0 (21 Dec 2026): Materiali, four student-voice study guides (3E, 5F, 5G, 1D/1E)
+## 3.24.0 (30 Dec 2026): Materiali, four student-voice study guides (3E, 5F, 5G, 1D/1E)
 - Nero asked on 21 Dec for more free-study materials like the 5G Kotlin diary, one per class. Each is a fictional
   student's notes on the Google searches, dead ends and fixes that led to a real result, with every concept explained
   from basics. HTML + PDF, self-contained (inline screenshots, repo fonts), notebook look, light and dark, phone layout:
@@ -15,7 +15,8 @@ MINOR for new features, PATCH for fixes. Each entry names any SQL in `aggiorname
   - 5F GPOI `sito/contenuti/gita-con-il-foglio-di-calcolo.*`: «Ho pianificato la gita con un foglio di calcolo». WBS,
     CPM forward and backward pass, slack, critical path, working-day dates with holidays and a Gantt chart by
     conditional formatting in LibreOffice Calc (Italian function names and «;», `$` references, Err:522, `#N/D`),
-    checked against the Panificio Rossi example from the reticoli deck.
+    checked against the Panificio Rossi example from the reticoli deck. The finished sheet is a download,
+    `sito/contenuti/gita-con-il-foglio-di-calcolo.ods` (no author metadata; new audit rule `materials-ods`).
   - 5G TPSI `sito/contenuti/prima-api-rest.*`: «La mia prima API REST, senza installare niente». PyPI's JSON API
     from the address bar, the DevTools console (`fetch`, Promise, `await`, status codes, headers, CORS, query strings)
     and a small page built in Codice dal vivo; why writing needs a token, without making one.
@@ -25,8 +26,29 @@ MINOR for new features, PATCH for fixes. Each entry names any SQL in `aggiorname
 - Everything was really run: Chromium and the Nu validator (3E), LibreOffice Calc 24.2 in Italian (5F), curl and
   Chromium against pypi.org (5G), Codice dal vivo's Pyodide 3.13 and local Python 3.13 (1D/1E). Outputs and error
   messages are quoted verbatim.
+- Licensing cleared all four on 30 Dec (audits/2026-12-21-pr88-sito-blocco-note.md).
 - Needs `materials` rows at release: classes `3g`, `5f`, `5g`, `1d`, `1e` (SQL in
   `aggiornamenti/2026-12-21-materiali-diari.sql`).
+## 3.23.1 (21 Dec 2026): sturdier «Indovina il numero» example
+- Codice dal vivo: the Python example «Indovina il numero» no longer stops with a ValueError when the player types a
+  word (for example «cinquanta»): it asks again for a number written with digits. Cache `classe-v72`.
+
+## 3.23.0 (21 Dec 2026): Codice dal vivo grows: SQL, turtle drawings, saved programs
+- **SQL** as a fourth language (SQLite in the browser, sql.js): queries run on a sample «Biblioteca» database (tables
+  Autori, Libri, Copie: real books and authors, invented inventory) that starts fresh at every ▶ Esegui; results come
+  as tables, INSERT/UPDATE/DELETE say how many rows changed, errors get an Italian hint (missing table, text without
+  quotes…). A script that starts with `-- database vuoto` gets an empty database for CREATE TABLE practice.
+- **Turtle drawings in Python**: `import turtle` (or `tartaruga`, with Italian names like `avanti`, `sinistra`)
+  draws on an animated canvas next to the console, with speed, colours, fill, circles, dots and text; ⬇ PNG saves the
+  picture.
+- **💾 Salva**: programs saved with a name on the device («I miei programmi» in the menu, up to 50 per language,
+  delete from the same menu). Still nothing leaves the device.
+- **A− / A+** text size (for the LIM, remembered) and **⛶** full screen.
+- Errors with a line number get a «↪ Vai alla riga N» button that selects that line in the editor.
+- C: `%ld`, `%lf`, `%lld` now work in printf/scanf; `struct` (not supported by the interpreter) gets a clear message.
+- 15 new examples: 3 turtle, dictionaries, recursion (Python); recursion, strings, matrices (C); 7 SQL lessons.
+- New third-party files: `vendor/sqljs/` (sql.js MIT, SQLite public domain) and the SQL mode of CodeMirror (MIT).
+  No SQL on Supabase. Cache `classe-v71`.
 
 ## 3.21.0 (21 Dec 2026): Codice dal vivo, a code playground
 - New page `codice/` (button «💻 Codice dal vivo» on every class's Orizzonte tab): students write and run code
