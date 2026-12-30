@@ -8,6 +8,9 @@
 
   // Dalla più nuova. nome e motto solo per le versioni che hanno un nome.
   var NOVITA = [
+    { v: "3.24.1", data: "30 dicembre 2026", punti: [
+        "Informativa sulla privacy, versione 7: le risposte aperte delle verifiche online, solo con il codice e senza nomi, possono ricevere una prima lettura da un assistente IA che propone un commento. Il voto lo decide sempre il docente, e chi preferisce di no lo dice al docente."
+      ] },
     { v: "3.18.0", data: "15 dicembre 2026", punti: [
         "1D, 1E e 5G: arriva la verifica online, come quella della 3E e della 5F. Nella pagina della classe trovi la simulazione con le soluzioni e il ripasso in PDF con gli esercizi «Controlla».",
         "Esercizi nuovi: carte da trascinare nei gruppi, tabelle di verità, passi da mettere in ordine, formule e codice da completare. Gli aiuti costano metà dei punti della domanda."

@@ -5,6 +5,11 @@ Every change to the app gets a new version here, newest first, and the same numb
 Versions follow MAJOR.MINOR.PATCH: MAJOR when the way students or the teacher use the app changes,
 MINOR for new features, PATCH for fixes. Each entry names any SQL in `aggiornamenti/` it needs.
 
+## 3.24.1 (30 Dec 2026): privacy notice v7, online tests
+- `privacy.html` v7 (Licensing wording, note 2026-12-30-3e-correzione-ai): the «Verifiche online» row now says open
+  answers, with the anonymous code only, may get a first reading by an AI assistant (Claude, by Anthropic) that
+  proposes a comment; the mark is always the teacher's, and anyone who prefers not can tell the teacher. No SQL.
+
 ## 3.24.0 (21 Dec 2026): Laboratorio, tools to explore on your own
 - New **🧪 Laboratorio** shelf in every class's Biblioteca: interactive explorers for free study, opened in a new tab
   at `contenuti/laboratorio/` (filtered by class, every tool open to all). No quizzes, no scores, no checks: students
