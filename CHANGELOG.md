@@ -8,7 +8,8 @@ MINOR for new features, PATCH for fixes. Each entry names any SQL in `aggiorname
 ## 3.24.1 (30 Dec 2026): privacy notice v7, online tests
 - `privacy.html` v7 (Licensing wording, note 2026-12-30-3e-correzione-ai): the «Verifiche online» row now says open
   answers, with the anonymous code only, may get a first reading by an AI assistant (Claude, by Anthropic) that
-  proposes a comment; the mark is always the teacher's, and anyone who prefers not can tell the teacher. No SQL.
+  proposes a comment; the mark is always the teacher's, and anyone who prefers not can tell the teacher.
+  New «Fornitori tecnici» row for Anthropic (Claude). No SQL.
 
 ## 3.24.0 (21 Dec 2026): Laboratorio, tools to explore on your own
 - New **🧪 Laboratorio** shelf in every class's Biblioteca: interactive explorers for free study, opened in a new tab
