@@ -9,10 +9,11 @@ import { cpp } from "@codemirror/lang-cpp";
 import { html } from "@codemirror/lang-html";
 import { css } from "@codemirror/lang-css";
 import { javascript } from "@codemirror/lang-javascript";
+import { sql, SQLite } from "@codemirror/lang-sql";
 import { indentUnit } from "@codemirror/language";
 import { oneDark } from "@codemirror/theme-one-dark";
 
-const linguaggi = { python, c: cpp, html, css, javascript };
+const linguaggi = { python, c: cpp, html, css, javascript, sql: () => sql({ dialect: SQLite, upperCaseKeywords: true }) };
 
 const frasi = EditorState.phrases.of({
   "Find": "Trova", "Replace": "Sostituisci", "next": "successivo", "previous": "precedente",
@@ -42,6 +43,9 @@ export function creaEditor(parent, testo, lingua, onChange) {
     get: () => view.state.doc.toString(),
     set: (t) => view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: t } }),
     lingua: (l) => view.dispatch({ effects: lang.reconfigure(linguaggi[l] ? linguaggi[l]() : []) }),
-    focus: () => view.focus()
+    focus: () => view.focus(),
+    // evidenzia una riga (per gli errori): porta il cursore all'inizio della riga n e la rende visibile
+    vaiAllaRiga: (n) => { const d = view.state.doc; if (n < 1 || n > d.lines) return; const l = d.line(n);
+      view.dispatch({ selection: { anchor: l.from, head: l.to }, scrollIntoView: true }); view.focus(); }
   };
 }

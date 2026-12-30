@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>La mappa dei rischi · Laboratorio Novaula</title>
+<meta name="description" content="Scrivi una lista di rischi, dai a ciascuno probabilità e danno e guardali sulla matrice P × D. Scegli una risposta e guarda il punto spostarsi. Uno strumento da esplorare da soli.">
+<link rel="stylesheet" href="laboratorio.css">
+<style>
+.msg{min-height:1.5em;margin:8px 0 0;font-size:.95rem}
+.msg.warn{color:var(--coral);font-weight:700}
+.cifre{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:12px 0 4px}
+@media (max-width:640px){.cifre{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.cifre div{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:8px 10px}
+.cifre b{display:block;font:800 1.25rem/1.2 var(--mono);word-break:break-word}
+.cifre span{font-size:.78rem;color:var(--muted)}
+.mappa{max-width:600px;margin:8px auto 0}
+.mappa svg{display:block;width:100%;height:auto}
+.cell{stroke:var(--card);stroke-width:3}
+.b1{fill:#9fd8b4}.b2{fill:#f6d77a}.b3{fill:#f3ac6e}.b4{fill:#ec8a78}
+@media (prefers-color-scheme:dark){.b1{fill:#1f5a3f}.b2{fill:#6a5a1c}.b3{fill:#7a4a22}.b4{fill:#7c2f2a}}
+.cv{fill:var(--ink);opacity:.45;font:700 13px var(--mono)}
+.tk{fill:var(--ink);font:700 15px var(--mono)}
+.tl{fill:var(--muted);font:700 14px var(--body)}
+.dot{fill:var(--sea);stroke:#fff;stroke-width:2}
+.dott{fill:#fff;font:800 13px var(--mono)}
+.dot2{fill:var(--card);stroke:var(--sea);stroke-width:2.5;stroke-dasharray:4 3}
+.dot2t{fill:var(--sea);font:800 13px var(--mono)}
+@media (prefers-color-scheme:dark){.dot{fill:var(--gold);stroke:var(--card)}.dott{fill:var(--on-ink)}.dot2{stroke:var(--gold)}.dot2t{fill:var(--gold)}}
+.freccia{stroke:var(--ink);stroke-width:2;fill:none;opacity:.75}
+.punta{fill:var(--ink);opacity:.75}
+.sel .dot{stroke:var(--coral);stroke-width:4}
+.sel .dot2{stroke:var(--coral)}
+.legenda{display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:center;margin:8px 0 0;font-size:.85rem}
+.legenda span{display:inline-flex;align-items:center;gap:6px}
+.legenda i{display:inline-block;width:16px;height:16px;border-radius:4px}
+.legenda i.b1{background:#9fd8b4}.legenda i.b2{background:#f6d77a}.legenda i.b3{background:#f3ac6e}.legenda i.b4{background:#ec8a78}
+@media (prefers-color-scheme:dark){.legenda i.b1{background:#1f5a3f}.legenda i.b2{background:#6a5a1c}.legenda i.b3{background:#7a4a22}.legenda i.b4{background:#7c2f2a}}
+.reg{display:grid;gap:12px}
+.rk{border:1px solid var(--line);border-radius:14px;padding:10px 12px;background:var(--paper)}
+.rk.sel{border-color:var(--coral);box-shadow:0 0 0 2px color-mix(in srgb,var(--coral) 35%,transparent)}
+.rk .top{display:flex;gap:8px;align-items:center}
+.num{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font:800 .9rem var(--mono);background:var(--sea);color:#fff}
+@media (prefers-color-scheme:dark){.num{background:var(--gold);color:var(--on-ink)}}
+.rk input[type=text],.rk select{border:2px solid var(--line);background:var(--card);border-radius:10px;padding:6px 8px;min-height:40px;max-width:100%}
+.rk input[type=text]:focus,.rk select:focus{border-color:var(--gold);outline:none}
+.rk .nome{flex:1;min-width:0;font-weight:700}
+.rk .via{flex:none;width:40px;height:40px;border:1px solid var(--line);background:var(--card);border-radius:10px;cursor:pointer;font-weight:700}
+.rk .campi{display:grid;grid-template-columns:repeat(2,minmax(0,1fr)) auto;gap:8px;margin-top:8px;align-items:end}
+.rk .campi.dopo{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr) auto}
+@media (max-width:640px){.rk .campi.dopo{grid-template-columns:repeat(2,minmax(0,1fr))}.rk .campi.dopo .risp,.rk .campi.dopo .misura{grid-column:1/-1}}
+@media (max-width:640px){.rk .campi{grid-template-columns:repeat(2,minmax(0,1fr))}.rk .rr{grid-column:1/-1;text-align:left;padding:0}}
+@media (max-width:640px){.mappa .tk{font-size:21px}.mappa .tl{font-size:19px}.mappa .cv{font-size:17px}.ordine .chi{word-break:normal;overflow-wrap:anywhere}}
+.az-s{display:none}
+@media (max-width:640px){.az-s{display:block;margin-top:3px}}
+.rk label{display:block;font-size:.78rem;color:var(--muted);margin-bottom:2px}
+.rk .campo select,.rk .campo input{width:100%}
+.rk .misura{grid-column:1/-1}
+.rr{font:800 1.05rem var(--mono);white-space:nowrap;text-align:right;padding-bottom:6px}
+.pill{display:inline-block;border-radius:999px;padding:1px 9px;font:700 .78rem var(--body);color:#13213a;white-space:nowrap}
+.pill.b1{background:#9fd8b4}.pill.b2{background:#f6d77a}.pill.b3{background:#f3ac6e}.pill.b4{background:#ec8a78}.pill.b0{background:var(--off);color:var(--off-ink)}
+.rk .nota-r{font-size:.85rem;margin:6px 0 0;color:var(--muted)}
+.rk .sep{border-top:1px dashed var(--line);margin:10px 0 0}
+.ordine{width:100%;border-collapse:collapse;font-size:.92rem}
+.ordine th{text-align:left;font-size:.78rem;color:var(--muted);font-weight:700;padding:4px 6px;border-bottom:2px solid var(--line)}
+.ordine td{padding:6px;border-bottom:1px solid var(--line);vertical-align:top}
+.ordine td.n{font-family:var(--mono);font-weight:700;white-space:nowrap}
+.ordine .chi{word-break:break-word}
+.tw{overflow-x:auto}
+@media (max-width:640px){.ordine .hide-s{display:none}}
+.scale{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;font-size:.88rem}
+@media (max-width:640px){.scale{grid-template-columns:1fr}}
+.scale ol{margin:4px 0 0;padding-left:22px}
+</style>
+</head>
+<body>
+<header class="lab-top">
+  <div class="bar"><a class="back" href="./" id="indietro">← Laboratorio</a><span class="tag">Laboratorio · Rischi</span></div>
+  <h1>La mappa dei rischi</h1>
+  <p>Scrivi i rischi, dai un numero a probabilità e danno, guardali sulla matrice. Poi scegli che cosa fare e guarda il punto spostarsi.</p>
+</header>
+<main>
+  <div class="lab-grid">
+    <div>
+      <section class="card" aria-labelledby="t-mappa">
+        <h2 id="t-mappa">La matrice</h2>
+        <div class="row"><span class="small muted">Esempio:</span><div class="chips" id="esempi"></div></div>
+        <div class="row" style="margin-top:8px"><span class="small muted">Scala:</span><div class="chips" id="scala"></div></div>
+        <div class="row" style="margin-top:8px"><span class="small muted">Mostra:</span><div class="chips" id="vista"></div></div>
+        <p class="small muted" id="storia" style="margin:10px 0 0"></p>
+        <div class="mappa" id="mappa"></div>
+        <div class="legenda" id="legenda"></div>
+        <div class="cifre" id="cifre"></div>
+        <p class="small muted" id="spiega-somma" style="margin:6px 0 0"></p>
+      </section>
+
+      <section class="card" aria-labelledby="t-reg">
+        <h2 id="t-reg">Il registro dei rischi</h2>
+        <p class="small muted" style="margin-top:0" id="reg-intro"></p>
+        <div class="reg" id="registro"></div>
+        <div class="row" style="margin-top:12px">
+          <button class="btn" id="aggiungi" type="button">＋ Aggiungi un rischio</button>
+        </div>
+        <p class="msg" id="msg" aria-live="polite"></p>
+      </section>
+
+      <section class="card" aria-labelledby="t-ord">
+        <h2 id="t-ord">In ordine di priorità</h2>
+        <p class="small muted" style="margin-top:0" id="ord-intro"></p>
+        <div class="tw"><table class="ordine" id="ordine"></table></div>
+      </section>
+
+      <section class="card" aria-labelledby="t-scale">
+        <h2 id="t-scale">Le scale scritte</h2>
+        <p class="small muted" style="margin-top:0">Un numero da 1 a 4 (o da 1 a 5) vuol dire qualcosa solo se è scritto che cosa vuol dire. Queste sono le scale di esempio delle lezioni: ogni azienda scrive le sue.</p>
+        <div class="scale" id="scale"></div>
+      </section>
+    </div>
+
+    <aside>
+      <section class="card" aria-labelledby="t-cos">
+        <h2 id="t-cos">Prima di cominciare</h2>
+        <p style="margin-top:0">Un <b>pericolo</b> è una cosa che può fare male (una macchina, un cavo spellato, il fuoco). Il <b>danno</b> è quello che succede alla persona se va male. Il <b>rischio</b> è quanto è probabile che quel danno arrivi davvero, nel modo in cui si lavora ogni giorno.</p>
+        <p>Per dare un numero al rischio si usano due scale: la <b>probabilità P</b> (quanto è facile che succeda) e il <b>danno D</b> (quanto è grave se succede). Si moltiplicano: <b>R = P × D</b>. Nei progetti, invece del danno alle persone si parla di <b>impatto I</b> su tempi, costi e risultato: R = P × I.</p>
+        <p>La <b>matrice</b> è una tabella con una scala in orizzontale e l'altra in verticale: ogni rischio è un pallino nella sua casella. Il colore della casella dice la <b>classe</b>: più è rossa, prima bisogna intervenire.</p>
+        <p>Dopo aver deciso una misura, quello che resta si chiama <b>rischio residuo</b>: quasi mai è zero, ma si porta a un livello accettabile.</p>
+        <p class="small muted">Tutti i numeri degli esempi sono stime inventate per esercitarsi, come nelle lezioni.</p>
+      </section>
+      <section class="card" aria-labelledby="t-risp">
+        <h2 id="t-risp">Le risposte possibili</h2>
+        <div id="risposte"></div>
+      </section>
+      <section class="card" aria-labelledby="t-prove">
+        <h2 id="t-prove">Cose da provare</h2>
+        <p class="small muted" style="margin-top:0">Nessun punteggio, nessun controllo. Apri un suggerimento solo se ti serve.</p>
+        <div id="prove"></div>
+      </section>
+    </aside>
+  </div>
+</main>
+<p class="foot">Laboratorio Novaula · la pagina non salva e non invia niente: quello che fai resta su questo schermo.</p>
+<script src="rischi.js"></script>
+</body>
+</html>

@@ -17,8 +17,24 @@ function scrivi(s) {
   else if (!timer) timer = setTimeout(flush, 30);
 }
 
-var pronto = loadPyodide({ indexURL: base, fullStdLib: false }).then(function (p) {
+self._disegna = function (s) { flush(); self.postMessage({ t: "disegno", cmds: JSON.parse(s) }); };
+var pronto = Promise.all([
+  loadPyodide({ indexURL: base, fullStdLib: false }),
+  fetch(new URL("tartaruga.py", self.location.href).href).then(function (r) { return r.text(); })
+]).then(function (v) {
+  var p = v[0];
   py = p;
+  // la grafica della tartaruga: lo stesso modulo come "turtle" e come "tartaruga"
+  py.globals.set("_sorgente_tartaruga", v[1]);
+  py.runPython([
+    "import sys, types, js",
+    "_t = types.ModuleType('turtle')",
+    "_t.__file__ = 'turtle.py'",
+    "exec(compile(_sorgente_tartaruga, 'turtle.py', 'exec'), _t.__dict__)",
+    "_t._invia = js._disegna",
+    "sys.modules['turtle'] = sys.modules['tartaruga'] = _t",
+    "del _sorgente_tartaruga, _t"
+  ].join("\n"));
   py.setStdout({ write: function (b) { scrivi(enc.decode(b, { stream: true })); return b.length; } });
   py.setStderr({ write: function (b) { flush(); self.postMessage({ t: "err", s: enc.decode(b) }); return b.length; } });
   py.setStdin({ stdin: leggiRiga, autoEOF: true });
@@ -31,6 +47,8 @@ var pronto = loadPyodide({ indexURL: base, fullStdLib: false }).then(function (p
     "    sys.stdout.flush()",
     "    import js",
     "    js._ultimo_prompt = str(prompt)",
+    "    try: sys.modules['turtle']._svuota()",
+    "    except Exception: pass",
     "    return _input_originale()",
     "builtins.input = _input"
   ].join("\n"));
@@ -99,6 +117,7 @@ self.onmessage = function (e) {
     var ambiente = py.globals.get("dict")();
     ambiente.set("__name__", "__main__");
     try {
+      py.runPython("import sys\ntry: sys.modules['turtle']._azzera()\nexcept Exception: pass");
       py.runPython(m.code, { globals: ambiente, filename: "programma.py" });
     } catch (err) {
       ok = false;
@@ -106,6 +125,7 @@ self.onmessage = function (e) {
       self.postMessage({ t: "err", s: pulisciErrore(String(err && err.message || err)) });
     } finally {
       ambiente.destroy();
+      try { py.runPython("import sys; sys.modules['turtle']._svuota()"); } catch (e2) { /* niente da disegnare */ }
       flush();
       self.postMessage({ t: "done", ok: ok, ms: Math.round(performance.now() - t0) });
     }
@@ -147,7 +167,7 @@ function spiega(r) {
   if (/^IndexError/.test(r)) return "Indice fuori dalla lista: le posizioni partono da 0 e arrivano a len(lista) - 1.";
   if (/^KeyError/.test(r)) return "Quella chiave non c'è nel dizionario.";
   if (/^AttributeError/.test(r)) return "Quel valore non ha il metodo o l'attributo che hai scritto: controlla il nome.";
-  if (/^ModuleNotFoundError/.test(r)) return "Questo modulo non è disponibile qui. Il laboratorio ha la libreria standard di Python (math, random, datetime, ecc.).";
+  if (/^ModuleNotFoundError/.test(r)) return "Questo modulo non è disponibile qui. Ci sono la libreria standard di Python (math, random, datetime, ecc.) e turtle per disegnare.";
   if (/^RecursionError/.test(r)) return "Una funzione richiama se stessa senza fermarsi: manca il caso base.";
   if (/^KeyboardInterrupt/.test(r)) return "Programma fermato.";
   return "";

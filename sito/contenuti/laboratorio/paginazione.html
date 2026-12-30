@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Pagine e cornici · Laboratorio Novaula</title>
+<meta name="description" content="Paginazione da esplorare: un indirizzo logico diventa pagina e offset, la tabella delle pagine dà il frame, ed ecco l'indirizzo fisico. Poi FIFO, LRU e ottimo passo per passo, con i page fault.">
+<link rel="stylesheet" href="laboratorio.css">
+<style>
+[hidden]{display:none!important}
+.sl{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.sl input[type=range]{flex:1;min-width:140px;accent-color:var(--coral)}
+.sl output{font:800 1.1rem var(--mono);min-width:2ch}
+.ins{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}
+.ins label{display:block;font-size:.85rem;color:var(--muted);margin-bottom:3px}
+.ins input,.rif input{width:100%;border:2px solid var(--line);background:var(--paper);border-radius:12px;padding:8px 10px;font:700 1.1rem var(--mono)}
+.ins input:focus,.rif input:focus{border-color:var(--gold);outline:none}
+.ins input.bad,.rif input.bad{border-color:var(--coral)}
+.bitrow{display:flex;flex-wrap:nowrap;gap:8px;align-items:flex-end;margin:6px 0 2px}
+.bitrow .grp{display:flex;flex-direction:column;gap:3px}
+.bitrow .cells{display:flex;gap:2px}
+.bitrow .lab{white-space:nowrap}
+.bitrow .c{width:clamp(14px,calc((100vw - 110px) / 18),26px);height:30px;display:grid;place-items:center;border-radius:6px;font:800 .9rem var(--mono);color:#13213a}
+.bitrow{padding-bottom:18px}
+.bitrow .grp{position:relative}
+.bitrow .grp .lab{position:absolute;top:100%;left:0;margin-top:2px}
+.c.sp{visibility:hidden}
+.bitrow .lab{font:600 .74rem var(--body);color:var(--muted)}
+.c.pg{background:var(--gold)} .c.of{background:var(--sky2)} .c.fr{background:var(--coral)}
+@media (prefers-color-scheme:dark){.c.of{background:#7FB8E6}}
+.passi{margin:8px 0 0;padding-left:1.3em}
+.passi li{margin:6px 0}
+.big{font:800 1.15rem var(--mono)}
+.trad{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:16px;align-items:start}
+@media (max-width:640px){.trad{grid-template-columns:1fr}}
+.ptab{border-collapse:collapse;font:600 .95rem var(--mono);width:100%}
+.ptab th{font:600 .78rem var(--body);color:var(--muted);text-align:left;padding:3px 6px}
+.ptab td{padding:3px 6px;border-top:1px dashed var(--line)}
+.ptab tr.sel td{background:color-mix(in srgb,var(--gold) 30%,transparent)}
+.ptab select{font:700 .95rem var(--mono);border:2px solid var(--line);background:var(--paper);border-radius:8px;padding:3px 4px;max-width:100%}
+.ram{display:grid;grid-template-columns:repeat(auto-fill,minmax(70px,1fr));gap:4px;margin-top:6px}
+.ram div{border:1px solid var(--line);border-radius:8px;padding:4px 2px;text-align:center;font:600 .72rem var(--mono);color:var(--muted)}
+.ram div b{display:block;font-size:.9rem;color:var(--ink)}
+.ram div.usato{background:color-mix(in srgb,var(--sky2) 45%,var(--card))}
+.ram div.hit{background:var(--coral);border-color:var(--coral);color:#13213a}
+.ram div.hit b{color:#13213a}
+@media (prefers-color-scheme:dark){.ram div.usato{background:#1a2f52}}
+.esito{font-size:1rem}
+.esito.fault{color:var(--coral);font-weight:700}
+.rif{margin-top:6px}
+.player{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:12px}
+.player .btn{min-width:44px;min-height:40px;padding:8px 10px}
+.twrap{overflow-x:auto;-webkit-overflow-scrolling:touch;margin-top:12px}
+.sost{border-collapse:separate;border-spacing:3px;font:700 .95rem var(--mono)}
+.sost th,.sost td{min-width:30px;height:32px;text-align:center;border-radius:7px}
+.sost th{font-weight:800}
+.sost th.rl,.sost td.rl{font:600 .74rem var(--body);color:var(--muted);text-align:right;padding-right:6px;min-width:58px;white-space:nowrap}
+.sost td.f{background:var(--off)}
+.sost td.nuovo{background:var(--coral);color:#13213a}
+.sost td.hitc{box-shadow:inset 0 0 0 2px var(--ok)}
+.sost .now{outline:3px solid var(--gold);outline-offset:-1px}
+.sost td.x{color:var(--coral);font-size:1.1rem}
+.sost .fut{opacity:.25}
+.contatore{font:800 1.2rem var(--mono);margin:10px 0 0}
+.ordine{margin:6px 0 0;font-size:.92rem}
+.conf{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+.conf .r{display:grid;grid-template-columns:64px minmax(0,1fr);gap:8px;align-items:center}
+.conf .r.sel{background:color-mix(in srgb,var(--gold) 18%,transparent);border-radius:8px}
+.conf .lab{font:700 .82rem var(--mono);text-align:right}
+.conf .bars{display:flex;flex-direction:column;gap:2px;padding:3px 0}
+.conf .bar{height:14px;border-radius:4px;font:700 .7rem/14px var(--mono);color:#13213a;padding-left:5px;white-space:nowrap;min-width:fit-content}
+.b-fifo{background:var(--gold)} .b-lru{background:#7FB8E6} .b-opt{background:#8FD19E}
+.leg{display:flex;gap:12px;flex-wrap:wrap;font-size:.85rem;margin-top:6px}
+.leg span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px;background:var(--c)}
+@media (prefers-color-scheme:dark){.chip[aria-pressed="true"]{background:var(--gold);border-color:var(--gold);color:var(--on-ink)}}
+</style>
+</head>
+<body>
+<header class="lab-top">
+  <div class="bar"><a class="back" href="./" id="indietro">← Laboratorio</a><span class="tag">Laboratorio · Sistemi operativi</span></div>
+  <h1>Pagine e cornici</h1>
+  <p>Un indirizzo del programma diventa un indirizzo della RAM, e quando la RAM è piena qualcuno deve uscire. Cambia i numeri e guarda.</p>
+</header>
+<main>
+  <div class="lab-grid">
+    <div>
+      <section class="card" aria-labelledby="t-trad">
+        <h2 id="t-trad">1 · Tradurre un indirizzo</h2>
+        <div class="row"><span class="small muted">Pagine da:</span><div class="chips" id="dim"></div></div>
+        <div class="row" style="margin-top:8px"><span class="small muted">Il processo ha:</span><div class="chips" id="npag"></div></div>
+        <p class="small muted" id="spazio" style="margin:8px 0 0"></p>
+        <div class="sl" style="margin-top:10px"><label for="slider" class="small muted">Indirizzo logico:</label><input type="range" id="slider" min="0" max="32767" value="20500"></div>
+        <div class="ins">
+          <div><label for="dec">Indirizzo logico in decimale</label><input id="dec" inputmode="numeric" autocomplete="off" spellcheck="false"></div>
+          <div><label for="hex">… in esadecimale</label><input id="hex" autocomplete="off" spellcheck="false" autocapitalize="characters"></div>
+        </div>
+        <p class="small" id="msg-ind" aria-live="polite" style="min-height:1.4em;margin:6px 0 0;color:var(--coral);font-weight:700"></p>
+
+        <h3>In bit: logico sopra, fisico sotto</h3>
+        <div class="bitrow" id="bit-log" aria-label="Indirizzo logico in bit"></div>
+        <div class="bitrow" id="bit-fis" aria-label="Indirizzo fisico in bit"></div>
+        <div class="trad">
+          <div>
+            <ol class="passi" id="passi" aria-live="polite"></ol>
+          </div>
+          <div>
+            <h3 style="margin-top:4px">Tabella delle pagine</h3>
+            <p class="small muted" style="margin:0 0 4px">Puoi cambiare il frame di ogni pagina, o mandarla «su disco».</p>
+            <table class="ptab" id="ptab"></table>
+            <div class="row" style="margin-top:8px"><button class="btn" type="button" id="mescola">mescola</button><button class="btn" type="button" id="esempio">come nella lezione</button></div>
+            <h3>La RAM, frame per frame</h3>
+            <div class="ram" id="ram" aria-label="Frame della RAM e pagina che contengono"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="t-sost">
+        <h2 id="t-sost">2 · RAM piena: chi esce?</h2>
+        <p class="small muted" style="margin-top:0">La <b>stringa dei riferimenti</b> è l'elenco delle pagine che il programma usa, una dopo l'altra. Ogni volta che una pagina non è in RAM c'è un <b>page fault</b>, e se i frame sono pieni una pagina deve uscire.</p>
+        <div class="row"><span class="small muted">Esempi:</span><div class="chips" id="preset"></div></div>
+        <div class="rif"><label for="rif" class="small muted">Stringa dei riferimenti (numeri separati da spazi)</label><input id="rif" autocomplete="off" spellcheck="false" inputmode="numeric"></div>
+        <p class="small" id="msg-rif" aria-live="polite" style="min-height:1.4em;margin:4px 0 0;color:var(--coral);font-weight:700"></p>
+        <div class="sl"><label for="nframe" class="small muted">Frame in RAM:</label><input type="range" id="nframe" min="1" max="7" value="3"><output id="nframe-v" for="nframe">3</output></div>
+        <div class="row" style="margin-top:10px"><span class="small muted">Chi esce:</span><div class="chips" id="algs"></div></div>
+        <p class="nota" id="spiega-alg" style="margin-bottom:0"></p>
+        <div class="player">
+          <button class="btn" type="button" id="p-inizio" aria-label="Torna all'inizio">⏮</button>
+          <button class="btn" type="button" id="p-indietro" aria-label="Un passo indietro">◀</button>
+          <button class="btn gold" type="button" id="p-play">▶ Avvia</button>
+          <button class="btn" type="button" id="p-avanti" aria-label="Un passo avanti">▶</button>
+          <button class="btn" type="button" id="p-fine" aria-label="Vai alla fine">⏭</button>
+        </div>
+        <div class="twrap"><table class="sost" id="sost"></table></div>
+        <p class="contatore" id="contatore" aria-live="polite"></p>
+        <p class="nota" id="perche"></p>
+        <p class="ordine muted" id="ordine"></p>
+      </section>
+
+      <section class="card" aria-labelledby="t-conf">
+        <h2 id="t-conf">Più frame, meno page fault?</h2>
+        <p class="small muted" style="margin-top:0">I page fault della stringa qui sopra con 1, 2, … 7 frame, per i tre algoritmi.</p>
+        <div class="leg"><span style="--c:var(--gold)">FIFO</span><span style="--c:#7FB8E6">LRU</span><span style="--c:#8FD19E">Ottimo</span></div>
+        <div class="conf" id="conf"></div>
+        <p class="nota" id="belady" hidden></p>
+      </section>
+    </div>
+
+    <aside>
+      <section class="card" aria-labelledby="t-cos">
+        <h2 id="t-cos">Prima di cominciare</h2>
+        <p style="margin-top:0">Un programma usa <b>indirizzi logici</b>: numeri che dicono «il byte numero tal dei tali del mio spazio». La <b>RAM</b> (la memoria di lavoro) ha i suoi <b>indirizzi fisici</b>. La <b>MMU</b>, un circuito nel processore, traduce gli uni negli altri a ogni accesso.</p>
+        <p>Con la <b>paginazione</b> il processo è tagliato in <b>pagine</b> tutte uguali e la RAM in <b>frame</b> (cornici) della stessa misura. Ogni pagina va in un frame libero qualunque, e la <b>tabella delle pagine</b> si segna dove.</p>
+        <p>L'<b>offset</b> è la posizione di un byte dentro la sua pagina: da 0 a «dimensione − 1». Nella traduzione cambia la pagina, che diventa frame; l'offset resta uguale.</p>
+        <p style="margin-bottom:0">Con la <b>memoria virtuale</b> alcune pagine possono stare sul disco. Se il programma ne usa una che non è in RAM, la MMU segnala un <b>page fault</b> e il sistema operativo la carica: è lento, perché il disco è migliaia di volte più lento della RAM.</p>
+      </section>
+      <section class="card" aria-labelledby="t-prove">
+        <h2 id="t-prove">Cose da provare</h2>
+        <p class="small muted" style="margin-top:0">Nessun punteggio, nessun controllo. Apri un suggerimento solo se ti serve.</p>
+        <div id="prove"></div>
+      </section>
+    </aside>
+  </div>
+</main>
+<p class="foot">Laboratorio Novaula · la pagina non salva e non invia niente: quello che fai resta su questo schermo.</p>
+<script src="paginazione.js"></script>
+</body>
+</html>

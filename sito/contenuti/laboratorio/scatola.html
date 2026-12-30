@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>La scatola del CSS · Laboratorio Novaula</title>
+<meta name="description" content="Box model e Flexbox da toccare: contenuto, padding, bordo e margine con content-box e border-box, poi un contenitore flex con direzione, allineamenti, wrap, gap e flex-grow. Uno strumento da esplorare da soli.">
+<link rel="stylesheet" href="laboratorio.css">
+<style>
+[hidden]{display:none!important}
+.leve{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 18px;margin-top:12px}
+@media (max-width:560px){.leve{grid-template-columns:1fr}}
+.leva label{display:flex;justify-content:space-between;gap:10px;font-weight:700;font-size:.95rem}
+.leva label span{font-weight:400;color:var(--muted);font-size:.82rem;text-align:right}
+.leva .ctl{display:grid;grid-template-columns:minmax(0,1fr) 96px;gap:10px;align-items:center;margin-top:4px}
+.leva input[type=range]{width:100%;accent-color:var(--sea2);height:32px;margin:0}
+@media (prefers-color-scheme:dark){.leva input[type=range]{accent-color:var(--gold)}}
+.leva .val{display:flex;align-items:center;border:2px solid var(--line);background:var(--paper);border-radius:12px;padding:0 8px}
+.leva .val:focus-within{border-color:var(--gold)}
+.leva .val input{width:100%;min-width:0;border:0;background:none;padding:7px 2px;font:700 1rem var(--mono);text-align:right;outline:none}
+.leva .val i{font-style:normal;color:var(--muted);font-size:.85rem;padding-left:4px}
+.leva .val.bad{border-color:var(--coral)}
+.msg{min-height:1.5em;margin:8px 0 0;font-size:.95rem}
+.msg.warn{color:var(--coral);font-weight:700}
+/* colori dello schema del box model nei DevTools */
+:root{--c-m:#f9cc9d;--c-b:#fddd9b;--c-p:#c3d08b;--c-c:#8cb6c0;--c-ink:#13213a}
+.bm{color:var(--c-ink);font:600 .85rem var(--mono);margin:6px auto 0;max-width:560px}
+.bm .ly{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:auto auto auto;align-items:center;justify-items:center;border:1px dashed rgba(19,33,58,.55);border-radius:4px;padding:2px 6px}
+.bm .ly>.n{padding:2px 6px;min-width:2.2ch;text-align:center}
+.bm .ly>.t,.bm .ly>.b{grid-column:2}
+.bm .ly>.l{grid-column:1;grid-row:2}
+.bm .ly>.r{grid-column:3;grid-row:2}
+.bm .ly>.in{grid-column:2;grid-row:2;width:100%}
+.bm .ly>.nome{position:absolute;left:6px;top:2px;font:700 .72rem var(--body);opacity:.8}
+.bm .m{background:var(--c-m)} .bm .bo{background:var(--c-b);border-style:solid;border-color:#13213a}
+.bm .p{background:var(--c-p)}
+.bm .c{background:var(--c-c);border:1px solid rgba(19,33,58,.55);border-radius:3px;padding:10px 6px;text-align:center;font-weight:800;width:100%}
+.bm .zero{opacity:.55}
+.conti{border-collapse:collapse;width:100%;font:600 .92rem var(--mono);margin-top:12px}
+.conti th{font:700 .8rem var(--body);color:var(--muted);text-align:right;padding:6px 8px;border-bottom:2px solid var(--line);vertical-align:bottom}
+.conti td{text-align:right;padding:6px 8px;border-bottom:1px dashed var(--line)}
+.conti th:first-child,.conti td:first-child{text-align:left;font-family:var(--body);font-weight:400}
+.conti td .f{display:block;font-size:.76rem;color:var(--muted);font-weight:600}
+.conti .on{background:color-mix(in srgb,var(--gold) 18%,transparent)}
+.conti td.on b{color:var(--coral)}
+.palco{position:relative;margin-top:12px;border-radius:12px;background:var(--paper);border:1px solid var(--line);padding:10px;overflow:hidden}
+.palco .scala{transform-origin:0 0;width:max-content}
+.palco .nota-scala{position:absolute;right:8px;bottom:4px;font:600 .72rem var(--mono);color:var(--muted)}
+.mwrap{display:flow-root;background:repeating-linear-gradient(45deg,var(--c-m) 0 6px,color-mix(in srgb,var(--c-m) 45%,transparent) 6px 12px)}
+.demo{border-style:solid;border-color:#13213a;background:linear-gradient(var(--c-c),var(--c-c)) content-box,var(--c-p) padding-box}
+.misura{margin:8px 0 0;font-size:.92rem}
+.misura b{font-family:var(--mono)}
+pre.css{background:var(--sea);color:#e8eef8;border-radius:12px;padding:12px 14px;font:600 .9rem/1.55 var(--mono);overflow-x:auto;margin:10px 0 0;white-space:pre}
+.css-bar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:12px;flex-wrap:wrap}
+.css-bar h3{margin:0}
+.grp-ctl{display:grid;gap:8px;margin-top:8px}
+.grp-ctl .row>.small{min-width:9.5em}
+.flexpalco{position:relative;margin-top:12px;border-radius:12px;background:var(--paper);border:1px solid var(--line);padding:10px;overflow:hidden}
+.flexpalco .scala{transform-origin:0 0;width:max-content}
+.flexpalco .nota-scala{position:absolute;right:8px;bottom:4px;font:600 .72rem var(--mono);color:var(--muted)}
+#cont{display:flex;height:220px;outline:2px dashed var(--muted);outline-offset:0;background:repeating-linear-gradient(90deg,transparent 0 9px,color-mix(in srgb,var(--line) 70%,transparent) 9px 10px)}
+#cont .it{box-sizing:border-box;border:2px solid #13213a;border-radius:8px;padding:4px 6px;font:800 1rem/1.2 var(--mono);color:#13213a;white-space:pre-line;text-align:center}
+#cont .it:nth-child(1){background:#F2B544} #cont .it:nth-child(2){background:#E8765A}
+#cont .it:nth-child(3){background:#8cb6c0} #cont .it:nth-child(4){background:#c3d08b} #cont .it:nth-child(5){background:#e3b7e8}
+.grow{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.grow .g{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:12px;padding:4px 6px 4px 10px;background:var(--card)}
+.grow .g b{font-family:var(--mono)}
+.grow .g output{font:800 1.05rem var(--mono);min-width:1.5ch;text-align:center}
+.grow .g button{border:1px solid var(--line);background:var(--paper);border-radius:10px;width:36px;height:36px;font-weight:800;cursor:pointer}
+.grow .g button:hover{border-color:var(--gold)}
+.grow .g i{display:inline-block;width:12px;height:12px;border-radius:3px;border:1px solid #13213a}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table.fx{border-collapse:collapse;width:100%;font:600 .9rem var(--mono);margin-top:8px}
+table.fx th{font:700 .78rem var(--body);color:var(--muted);text-align:right;padding:6px 8px;border-bottom:2px solid var(--line);vertical-align:bottom}
+table.fx td{white-space:nowrap;text-align:right;padding:5px 8px;border-bottom:1px dashed var(--line)}
+table.fx th:first-child,table.fx td:first-child{text-align:left}
+table.fx td.real{color:var(--coral);font-weight:800}
+.passi{font:600 .95rem/1.6 var(--mono);margin:10px 0 0;word-break:break-word}
+</style>
+</head>
+<body>
+<header class="lab-top">
+  <div class="bar"><a class="back" href="./" id="indietro">← Laboratorio</a><span class="tag">Laboratorio · Web</span></div>
+  <h1>La scatola del CSS</h1>
+  <p>Per il browser ogni elemento è una scatola. Cambia le misure e guarda quanto spazio occupa davvero; poi metti in fila delle scatole con Flexbox.</p>
+</header>
+<main>
+  <div class="lab-grid">
+    <div>
+      <section class="card" aria-labelledby="t-box">
+        <h2 id="t-box">1 · Il box model</h2>
+        <div class="row"><span class="small muted">Parti da:</span><div class="chips" id="b-esempi"></div></div>
+        <div class="leve" id="b-leve"></div>
+        <div class="row" style="margin-top:12px"><span class="small muted">box-sizing:</span><div class="chips" id="b-sizing"></div></div>
+        <p class="msg" id="b-msg" role="status" aria-live="polite"></p>
+
+        <h3>Lo schema, come nei DevTools</h3>
+        <div class="bm" id="schema"></div>
+
+        <h3>I conti</h3>
+        <div class="scroll"><table class="conti" id="conti"></table></div>
+
+        <h3>La scatola vera, disegnata dal browser</h3>
+        <div class="palco" id="b-palco"><div class="scala" id="b-scala"><div class="mwrap" id="mwrap"><div class="demo" id="demo" aria-hidden="true"></div></div></div><span class="nota-scala" id="b-nscala"></span></div>
+        <p class="misura" id="b-misura" aria-live="polite"></p>
+        <p class="small muted" style="margin:4px 0 0">Righe a strisce: il margine (sempre trasparente, qui colorato per vederlo). Verde: il padding. Azzurro: il contenuto. Il bordo è la cornice scura.</p>
+
+        <div class="css-bar"><h3>La regola CSS</h3><button class="btn" type="button" id="b-copia">Copia la regola</button></div>
+        <pre class="css" id="b-css" tabindex="0" aria-label="Regola CSS generata"></pre>
+        <p class="small muted" id="b-copiato" role="status" aria-live="polite" style="margin:4px 0 0"></p>
+      </section>
+
+      <section class="card" aria-labelledby="t-flex">
+        <h2 id="t-flex">2 · Flexbox: scatole in fila</h2>
+        <p class="small muted" style="margin-top:0">Il contenitore tratteggiato ha <span class="mono">display: flex</span>: i suoi figli diretti, le scatole colorate, si mettono in fila. Scegli i valori e guarda dove vanno.</p>
+        <div class="grp-ctl">
+          <div class="row"><span class="small muted">Parti da:</span><div class="chips" id="f-esempi"></div></div>
+          <div class="row"><span class="small muted">Quante scatole:</span><div class="chips" id="f-n"></div></div>
+          <div class="row"><span class="small muted">flex-direction:</span><div class="chips" id="f-dir"></div></div>
+          <div class="row"><span class="small muted">justify-content:</span><div class="chips" id="f-jc"></div></div>
+          <div class="row"><span class="small muted">align-items:</span><div class="chips" id="f-ai"></div></div>
+          <div class="row"><span class="small muted">flex-wrap:</span><div class="chips" id="f-wrap"></div></div>
+        </div>
+        <div class="leve" id="f-leve"></div>
+        <div class="grow" id="f-grow" role="group" aria-label="flex-grow di ogni scatola"></div>
+        <div class="flexpalco" id="f-palco"><div class="scala" id="f-scala"><div id="cont"></div></div><span class="nota-scala" id="f-nscala"></span></div>
+        <p class="msg" id="f-msg" role="status" aria-live="polite"></p>
+
+        <h3>Chi si prende lo spazio?</h3>
+        <div id="f-conto"></div>
+        <div class="scroll"><table class="fx" id="f-tab"></table></div>
+
+        <div class="css-bar"><h3>Il CSS</h3><button class="btn" type="button" id="f-copia">Copia il CSS</button></div>
+        <pre class="css" id="f-css" tabindex="0" aria-label="CSS generato per Flexbox"></pre>
+        <p class="small muted" id="f-copiato" role="status" aria-live="polite" style="margin:4px 0 0"></p>
+      </section>
+    </div>
+
+    <aside>
+      <section class="card" aria-labelledby="t-cos">
+        <h2 id="t-cos">Prima di cominciare</h2>
+        <p style="margin-top:0">Il <b>CSS</b> è il linguaggio che dice al browser come disegnare una pagina web: colori, misure, posizioni. Si scrive in <b>regole</b>: un selettore (a chi si applica), poi coppie <span class="mono">proprietà: valore;</span> tra graffe. Le misure qui sono in <b>px</b>, i pixel CSS.</p>
+        <p>Per il browser ogni elemento (un titolo, un paragrafo, un'immagine) è una <b>scatola</b> rettangolare fatta di quattro strati, dall'interno verso l'esterno, come un quadro appeso:</p>
+        <p><b>contenuto</b> (la tela: testo o immagine, misurato da <span class="mono">width</span> e <span class="mono">height</span>) · <b>padding</b> (il passe-partout: spazio interno, ha lo sfondo della scatola) · <b>border</b> (la cornice) · <b>margin</b> (il muro libero intorno: spazio esterno, sempre trasparente, che allontana le altre scatole).</p>
+        <p><b>box-sizing</b> decide che cosa misura <span class="mono">width</span>. Con <span class="mono">content-box</span> (il predefinito) misura solo il contenuto, e padding e bordo si aggiungono fuori. Con <span class="mono">border-box</span> misura la scatola fino al bordo compreso, e il contenuto si stringe.</p>
+        <p><b>Flexbox</b> serve a mettere scatole in fila. Il genitore con <span class="mono">display: flex</span> si chiama <b>contenitore</b>; i suoi figli diretti sono gli <b>elementi flex</b>. Si mettono lungo l'<b>asse principale</b> (di solito orizzontale) e si allineano sull'<b>asse trasversale</b>, quello perpendicolare. <span class="mono">justify-content</span> lavora sul primo, <span class="mono">align-items</span> sul secondo.</p>
+        <p><b>flex-basis</b> è la misura di partenza di ogni elemento lungo l'asse principale. Lo <b>spazio libero</b> è quello che avanza nel contenitore; <b>flex-grow</b> dice in quante parti ognuno se lo prende (0 = niente).</p>
+      </section>
+      <section class="card" aria-labelledby="t-prove">
+        <h2 id="t-prove">Cose da provare</h2>
+        <p class="small muted" style="margin-top:0">Nessun punteggio, nessun controllo. Apri un suggerimento solo se ti serve.</p>
+        <div id="prove"></div>
+      </section>
+    </aside>
+  </div>
+</main>
+<p class="foot">Laboratorio Novaula · la pagina non salva e non invia niente: quello che fai resta su questo schermo.</p>
+<script src="scatola.js"></script>
+</body>
+</html>

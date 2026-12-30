@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Il punto di pareggio · Laboratorio Novaula</title>
+<meta name="description" content="Muovi costi fissi, costo variabile e prezzo e guarda dove i ricavi raggiungono i costi: il punto di pareggio di una piccola impresa. Uno strumento da esplorare da soli.">
+<link rel="stylesheet" href="laboratorio.css">
+<style>
+.leve{display:grid;gap:14px;margin-top:12px}
+.leva label{display:flex;justify-content:space-between;gap:10px;font-weight:700;font-size:.95rem}
+.leva label span{font-weight:400;color:var(--muted);font-size:.82rem}
+.leva .ctl{display:grid;grid-template-columns:minmax(0,1fr) 118px;gap:10px;align-items:center;margin-top:4px}
+.leva input[type=range]{width:100%;accent-color:var(--sea2);height:32px}
+@media (prefers-color-scheme:dark){.leva input[type=range]{accent-color:var(--gold)}}
+.leva .val{display:flex;align-items:center;border:2px solid var(--line);background:var(--paper);border-radius:12px;padding:0 8px}
+.leva .val:focus-within{border-color:var(--gold)}
+.leva .val input{width:100%;min-width:0;border:0;background:none;padding:7px 2px;font:700 1rem var(--mono);text-align:right;outline:none}
+.leva .val i{font-style:normal;color:var(--muted);font-size:.85rem;padding-left:4px;white-space:nowrap}
+.leva .val i:empty{display:none}
+.leva .val.bad{border-color:var(--coral)}
+.ops{margin-top:12px}
+.msg{min-height:1.5em;margin:8px 0 0;font-size:.95rem}
+.msg.warn{color:var(--coral);font-weight:700}
+.cifre{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:4px 0 10px}
+@media (max-width:640px){.cifre{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.cifre div{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:8px 10px}
+.cifre b{display:block;font:800 1.25rem/1.2 var(--mono);word-break:break-word}
+.cifre span{font-size:.78rem;color:var(--muted)}
+.cifre .hl b{color:var(--coral)}
+.cifre .prima{display:block;font:600 .75rem var(--mono);color:var(--muted);margin-top:2px}
+.chart{position:relative;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.chart svg{display:block;width:100%;height:auto;cursor:crosshair}
+.ax{stroke:var(--muted);stroke-width:1.2}
+.gr{stroke:var(--line);stroke-width:1}
+.tk{fill:var(--muted);font:600 11px var(--mono)}
+.tl{fill:var(--muted);font:600 12px var(--body)}
+.lr{stroke:var(--ok);stroke-width:3;fill:none}
+.lc{stroke:var(--coral);stroke-width:3;fill:none}
+.lf{stroke:var(--sea2);stroke-width:2;stroke-dasharray:7 5;fill:none}
+@media (prefers-color-scheme:dark){.lf{stroke:#8fb5e2}.lr{stroke:#4cc391}}
+.gh{stroke-width:2;stroke-dasharray:3 5;opacity:.75;fill:none}
+.ar-loss{fill:var(--coral);opacity:.16}
+.ar-prof{fill:var(--ok);opacity:.18}
+@media (prefers-color-scheme:dark){.ar-prof{fill:#4cc391}}
+.bep{fill:var(--gold);stroke:var(--ink);stroke-width:1.5}
+.bepl{stroke:var(--gold);stroke-width:1.5;stroke-dasharray:4 4}
+.bept{fill:var(--ink);font:800 12px var(--mono)}
+.ql{stroke:var(--ink);stroke-width:1.5;opacity:.55}
+.qseg{stroke-width:5;stroke-linecap:round}
+.qp{stroke:var(--card);stroke-width:2}
+.qt{font:800 12px var(--mono)}
+.area-t{font:700 13px var(--body);opacity:.85}
+.lg-f{background:var(--sea2)}@media (prefers-color-scheme:dark){.lg-f{background:#8fb5e2}}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:.85rem;color:var(--muted);margin-top:8px}
+.legend i{display:inline-block;width:22px;height:4px;border-radius:2px;vertical-align:middle;margin-right:5px}
+.unita-bar{display:flex;height:40px;border-radius:10px;overflow:hidden;font:700 .85rem var(--mono);margin:8px 0}
+.unita-bar div{display:flex;align-items:center;justify-content:center;white-space:nowrap;overflow:hidden;min-width:0;padding:0 4px;transition:flex-basis .2s}
+.unita-bar .cv{background:color-mix(in srgb,var(--coral) 30%,var(--card))}
+.unita-bar .mc{background:color-mix(in srgb,var(--ok) 32%,var(--card))}
+.unita-bar .neg{background:repeating-linear-gradient(45deg,color-mix(in srgb,var(--coral) 45%,var(--card)) 0 6px,var(--card) 6px 12px)}
+table.conto{border-collapse:collapse;width:100%;font:600 .92rem var(--mono);min-width:420px}
+table.conto th{font:700 .78rem var(--body);color:var(--muted);text-align:right;padding:6px 8px;border-bottom:2px solid var(--line)}
+table.conto td{white-space:nowrap;text-align:right;padding:5px 8px;border-bottom:1px dashed var(--line)}
+table.conto th:first-child,table.conto td:first-child{text-align:left}
+table.conto td.pos{color:var(--ok);font-weight:800}
+table.conto td.neg{color:var(--coral);font-weight:800}
+@media (prefers-color-scheme:dark){table.conto td.pos{color:#4cc391}}
+table.conto tr.cur td{background:color-mix(in srgb,var(--gold) 16%,transparent)}
+#lettura .pos{color:var(--ok)} #lettura .neg{color:var(--coral)}
+@media (prefers-color-scheme:dark){#lettura .pos{color:#4cc391}}
+.lab-top a.back{white-space:nowrap}
+@media (prefers-color-scheme:dark){.chip[aria-pressed="true"]{background:var(--gold);border-color:var(--gold);color:var(--on-ink)}}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+</style>
+</head>
+<body>
+<header class="lab-top">
+  <div class="bar"><a class="back" href="./" id="indietro">← Laboratorio</a><span class="tag">Laboratorio · Economia</span></div>
+  <h1>Il punto di pareggio</h1>
+  <p>Muovi i costi e il prezzo di una piccola impresa e guarda da quante vendite comincia a guadagnare. Prova le tue idee: niente è giusto o sbagliato.</p>
+</header>
+<main>
+  <div class="lab-grid">
+    <div>
+      <section class="card" aria-labelledby="t-leve">
+        <h2 id="t-leve">L'impresa</h2>
+        <div class="row"><span class="small muted">Parti da:</span><div class="chips" id="esempi"></div></div>
+        <p class="small muted" id="storia" style="margin:8px 0 0"></p>
+        <div class="leve" id="leve"></div>
+        <div class="row ops">
+          <span class="small muted">E se…</span>
+          <button class="btn" type="button" id="w-p-su">prezzo +10%</button>
+          <button class="btn" type="button" id="w-p-giu">prezzo −10%</button>
+          <button class="btn" type="button" id="w-cf">costi fissi −10%</button>
+          <button class="btn" type="button" id="w-cv">costo variabile +10%</button>
+        </div>
+        <div class="row ops">
+          <button class="btn" type="button" id="w-foto" title="Ricorda le rette di adesso, per confrontarle con le prossime prove">📌 Ricorda queste rette</button>
+          <button class="btn" type="button" id="w-via">Togli il confronto</button>
+          <button class="btn" type="button" id="w-reset">Torna ai numeri dell'esempio</button>
+        </div>
+        <p class="msg" id="msg" role="status" aria-live="polite"></p>
+      </section>
+
+      <section class="card" aria-labelledby="t-graf">
+        <h2 id="t-graf">Il diagramma di redditività</h2>
+        <div class="cifre" id="cifre" aria-live="polite"></div>
+        <div class="chart" id="chart"></div>
+        <p id="lettura" aria-live="polite" style="margin:8px 0 0"></p>
+        <div class="legend"><span><i style="background:var(--ok)"></i>ricavi totali</span><span><i style="background:var(--coral)"></i>costi totali</span><span><i class="lg-f"></i>costi fissi</span><span><i style="background:var(--gold);height:10px;width:10px;border-radius:50%"></i>punto di pareggio</span><span id="leg-gh" hidden><i style="background:var(--muted)"></i>puntinate: le rette che hai ricordato</span></div>
+        <p class="small muted" style="margin:8px 0 0">Tocca o trascina sul diagramma per scegliere quante unità vendi: la riga verticale legge ricavi, costi e utile in quel punto.</p>
+      </section>
+
+      <section class="card" aria-labelledby="t-mc">
+        <h2 id="t-mc">Dove va il prezzo di ogni unità</h2>
+        <div class="unita-bar" id="barra" aria-hidden="true"></div>
+        <p id="mc-testo" style="margin:4px 0 0"></p>
+      </section>
+
+      <section class="card" aria-labelledby="t-conto">
+        <h2 id="t-conto">Il conto, riga per riga</h2>
+        <p class="small muted" style="margin-top:0">Ricavi totali (RT) = prezzo × quantità. Costi totali (CT) = costi fissi + costo variabile × quantità. Utile = RT − CT: se è negativo è una perdita.</p>
+        <div class="scroll"><table class="conto" id="conto"></table></div>
+      </section>
+    </div>
+
+    <aside>
+      <section class="card" aria-labelledby="t-cos">
+        <h2 id="t-cos">Prima di cominciare</h2>
+        <p style="margin-top:0">Ogni impresa ha due tipi di costi. I <b>costi fissi</b> (CF) si pagano comunque, anche se non vendi niente: l'affitto, lo stipendio di chi lavora a tempo fisso, la pubblicità. I <b>costi variabili</b> crescono con ogni unità prodotta: il ricambio per ogni riparazione, gli ingredienti per ogni panino. Quanto costa una unità in più si chiama <b>costo variabile unitario</b> (cv).</p>
+        <p>Il <b>prezzo</b> (p) è quanto incassi per ogni unità. Togli il costo variabile e resta il <b>margine di contribuzione</b>: <span class="mono">mc = p − cv</span>. È quanto ogni vendita «contribuisce» a pagare i costi fissi.</p>
+        <p>Finché i margini sommati non hanno pagato tutti i costi fissi, l'impresa è in <b>perdita</b>. Il <b>punto di pareggio</b> (in inglese break-even) è la quantità in cui ricavi e costi sono uguali: utile zero. Dopo, ogni vendita in più è <b>utile</b>, cioè guadagno.</p>
+        <p class="mono" style="font-weight:700">Q* = CF ÷ (p − cv)</p>
+        <p>Il <b>margine di sicurezza</b> dice di quanto possono calare le vendite previste prima di arrivare al pareggio, in percentuale. Tutti i numeri degli esempi sono inventati, ma plausibili.</p>
+      </section>
+      <section class="card" aria-labelledby="t-prove">
+        <h2 id="t-prove">Cose da provare</h2>
+        <p class="small muted" style="margin-top:0">Nessun punteggio, nessun controllo. Apri un suggerimento solo se ti serve.</p>
+        <div id="prove"></div>
+      </section>
+    </aside>
+  </div>
+</main>
+<p class="foot">Laboratorio Novaula · la pagina non salva e non invia niente: quello che fai resta su questo schermo.</p>
+<script src="pareggio.js"></script>
+</body>
+</html>

@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Il viaggio di un pacchetto · Laboratorio Novaula</title>
+<meta name="description" content="Scrivi un messaggio, guardalo dividersi in pacchetti che viaggiano di router in router fino al server. Rompi un collegamento, fai perdere qualche pacchetto e guarda come la rete se la cava. Uno strumento da esplorare da soli.">
+<link rel="stylesheet" href="laboratorio.css">
+<style>
+.campo label{display:block;font-size:.86rem;color:var(--muted);margin-bottom:3px}
+.campo input[type=text],.campo input[type=number]{width:100%;border:2px solid var(--line);background:var(--paper);border-radius:12px;padding:8px 10px;font:700 1.05rem var(--mono)}
+.campo input:focus{border-color:var(--gold);outline:none}
+.opz{display:flex;flex-wrap:wrap;gap:10px 20px;margin-top:10px}
+.opz .row{gap:6px}
+.pezzi{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 0;padding:0;list-style:none}
+.pezzi li{font:600 .85rem var(--mono);background:color-mix(in srgb,var(--gold) 28%,var(--card));border:1px solid color-mix(in srgb,var(--gold) 60%,var(--line));border-radius:8px;padding:3px 8px;white-space:pre}
+.pezzi li b{color:var(--coral);margin-right:6px}
+@media (prefers-color-scheme:dark){.pezzi li{background:#3b2f14;border-color:#6b5220}}
+.comandi{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+.btn[disabled]{opacity:.45;cursor:default}
+.stato{font:600 .86rem var(--mono);color:var(--muted);margin:8px 0 0;word-break:break-word}
+/* mappa */
+.mappa{width:100%;height:auto;display:block;background:color-mix(in srgb,var(--sky2) 28%,var(--card));border-radius:14px;border:1px solid var(--line);touch-action:manipulation}
+@media (prefers-color-scheme:dark){.mappa{background:#0f1d35}}
+.mappa .lk{stroke:var(--sea2);stroke-width:4;stroke-linecap:round}
+.mappa .lk.wifi{stroke-dasharray:3 7}
+.mappa .lk.rotto{stroke:var(--coral);stroke-dasharray:6 8;opacity:.75}
+@media (prefers-color-scheme:dark){.mappa .lk{stroke:#5d7fae}.mappa .lk.rotto{stroke:var(--coral)}}
+.mappa .hit{stroke:transparent;stroke-width:26;cursor:pointer;pointer-events:stroke}
+.mappa .hit:hover + .lk{stroke-width:6}
+.mappa .rit{font:700 12px var(--mono);fill:var(--muted)}
+.mappa .forbice{font:700 16px var(--body);fill:var(--coral)}
+.mappa .nodo{fill:var(--card);stroke:var(--sea);stroke-width:3}
+.mappa .nodo.host{fill:color-mix(in srgb,var(--sky2) 70%,var(--card))}
+@media (prefers-color-scheme:dark){.mappa .nodo{stroke:var(--gold)}.mappa .nodo.host{fill:#20406b}}
+.mappa .nome{font:800 17px var(--display);fill:var(--ink);text-anchor:middle;dominant-baseline:central}
+.mappa .ip{font:600 11.5px var(--mono);fill:var(--muted);text-anchor:middle}
+.mappa .pk rect{fill:var(--gold);stroke:#8a5d00;stroke-width:1.5}
+.mappa .pk text{font:800 12px var(--mono);fill:#3a2600;text-anchor:middle;dominant-baseline:central}
+.mappa .pk.ack rect{fill:#2f9e6c;stroke:#145c3c}
+.mappa .pk.ack text{fill:#fff}
+.mappa .pk.rinvio rect{stroke:var(--coral);stroke-width:3}
+.mappa .fx{font:800 20px var(--body);fill:var(--coral);text-anchor:middle;dominant-baseline:central}
+.leg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:.82rem;color:var(--muted);margin:8px 0 0}
+.leg i{display:inline-block;width:16px;height:11px;border-radius:3px;vertical-align:-1px;margin-right:4px}
+.collegamenti{margin-top:10px}
+.collegamenti .chip[aria-pressed="true"]{background:var(--coral);border-color:var(--coral);color:#fff}
+/* arrivo */
+.slot{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px;padding:0;list-style:none}
+.slot li{min-width:3.2em;border:2px dashed var(--line);border-radius:8px;padding:3px 7px;font:600 .85rem var(--mono);white-space:pre;color:var(--muted)}
+.slot li.ok{border-style:solid;border-color:#2f9e6c;color:var(--ink);background:color-mix(in srgb,#2f9e6c 14%,var(--card))}
+.slot li b{margin-right:5px;color:var(--coral)}
+.ricomposto{font:700 1.05rem var(--mono);background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:8px 10px;white-space:pre-wrap;word-break:break-word;min-height:2.4em}
+.inv{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 0;padding:0;list-style:none}
+.inv li{font:600 .8rem var(--mono);border-radius:8px;padding:3px 8px;border:1px solid var(--line)}
+.inv li.ok{background:color-mix(in srgb,#2f9e6c 16%,var(--card));border-color:#2f9e6c}
+.inv li.wait{background:color-mix(in srgb,var(--gold) 24%,var(--card))}
+.inv li.ko{background:color-mix(in srgb,var(--coral) 22%,var(--card));border-color:var(--coral)}
+/* tabelle */
+.router-tab{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.rt{border:1px solid var(--line);border-radius:12px;padding:8px 10px;background:var(--paper)}
+.rt h3{margin:0 0 4px;font-size:1rem}
+.rt table{border-collapse:collapse;width:100%;font-size:.8rem}
+.rt td,.rt th{padding:3px 4px;border-top:1px solid var(--line);text-align:left;vertical-align:top}
+.rt th{font-size:.72rem;color:var(--muted);border-top:0}
+.rt td.m{font-family:var(--mono)}
+.rt td.no{color:var(--coral);font-weight:700}
+.scroll{max-width:100%;overflow:auto}
+table.t{border-collapse:collapse;width:100%;font-size:.84rem}
+table.t th,table.t td{padding:5px 7px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+table.t th{font-size:.76rem;color:var(--muted)}
+table.t td.m{font-family:var(--mono)}
+table.t td.pre{white-space:pre;font-family:var(--mono)}
+.diario{list-style:none;margin:0;padding:0;max-height:300px;overflow:auto;font-size:.86rem;border:1px solid var(--line);border-radius:10px;background:var(--paper)}
+.diario li{padding:5px 10px;border-top:1px solid var(--line)}
+.diario li:first-child{border-top:0}
+.diario li .tc{font:700 .78rem var(--mono);color:var(--muted);margin-right:6px}
+.diario li.male{color:var(--coral)}
+.diario li.bene{color:var(--ok)}
+@media (prefers-color-scheme:dark){.diario li.bene{color:#6fd3a2}}
+</style>
+</head>
+<body>
+<header class="lab-top">
+  <div class="bar"><a class="back" href="./" id="indietro">← Laboratorio</a><span class="tag">Laboratorio · Reti</span></div>
+  <h1>Il viaggio di un pacchetto</h1>
+  <p>Scrivi un messaggio e seguilo, a pezzi, di router in router fino al server. Poi rompi qualcosa e guarda come la rete se la cava.</p>
+</header>
+<main>
+  <div class="lab-grid">
+    <div>
+      <section class="card" aria-labelledby="t-msg">
+        <h2 id="t-msg">1 · Il messaggio</h2>
+        <div class="campo"><label for="testo">Che cosa mandi al server?</label><input type="text" id="testo" maxlength="80" autocomplete="off" value="Ciao! Ci vediamo alle 15 in biblioteca."></div>
+        <div class="opz">
+          <div class="row"><span class="small muted">Caratteri per pacchetto:</span><div class="chips" id="taglia"></div></div>
+        </div>
+        <p class="small" id="divisione" style="margin:10px 0 0"></p>
+        <ol class="pezzi" id="pezzi" aria-label="I pezzi del messaggio"></ol>
+      </section>
+
+      <section class="card" aria-labelledby="t-rete">
+        <h2 id="t-rete">2 · La rete</h2>
+        <div class="comandi">
+          <button class="btn gold" type="button" id="vai">▶ Avvia</button>
+          <button class="btn" type="button" id="passo">Un passo</button>
+          <button class="btn" type="button" id="daccapo">↺ Ricomincia</button>
+          <span class="small muted">Velocità:</span><div class="chips" id="velocita"></div>
+        </div>
+        <svg class="mappa" id="mappa" role="img" aria-label="Mappa della rete: il PC di casa, il router Wi-Fi, cinque router di internet chiamati A, B, C, D, E e il server. I pacchetti in viaggio sono elencati anche nella tabella più sotto."></svg>
+        <div class="leg"><span><i style="background:var(--gold)"></i>pacchetto di dati (col suo numero)</span><span><i style="background:#2f9e6c"></i>conferma ✓ del server</span><span><i style="background:var(--gold);outline:2px solid var(--coral)"></i>pacchetto rispedito</span><span>i numeri piccoli sui collegamenti: quanti tic ci mette un pacchetto</span></div>
+        <p class="stato" id="stato" aria-live="polite"></p>
+        <div class="collegamenti">
+          <p class="small muted" style="margin:0 0 6px">Tocca un collegamento (qui o sulla mappa) per interromperlo, come un cavo tranciato. Toccalo di nuovo per ripararlo.</p>
+          <div class="chips" id="link"></div>
+        </div>
+        <div class="opz">
+          <div class="row"><span class="small muted">Disturbo su ogni collegamento:</span><div class="chips" id="perdita"></div></div>
+          <div class="row"><span class="small muted">TTL di partenza:</span><div class="chips" id="ttl"></div></div>
+          <div class="row"><label for="seme" class="small muted">Seme del caso:</label><input type="number" id="seme" min="1" max="9999" value="7" style="width:5.5em;border:2px solid var(--line);background:var(--paper);border-radius:10px;padding:4px 8px;font:700 .95rem var(--mono)"></div>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="t-arrivo">
+        <h2 id="t-arrivo">3 · Ai due capi</h2>
+        <h3 style="margin-top:0">Il server rimette in ordine i pezzi</h3>
+        <ol class="slot" id="slot" aria-label="Posti dei pezzi al server"></ol>
+        <p class="small" id="ordine" style="margin:0 0 6px"></p>
+        <div class="ricomposto" id="ricomposto" aria-live="polite"></div>
+        <h3>Il PC aspetta le conferme</h3>
+        <p class="small muted" style="margin:0">Se la conferma di un pacchetto non arriva entro <b>16 tic</b> da quando è partito, il PC lo rispedisce. Dopo 8 tentativi rinuncia.</p>
+        <ol class="inv" id="inviati" aria-label="Stato dei pacchetti al PC"></ol>
+      </section>
+
+      <section class="card" aria-labelledby="t-tab">
+        <h2 id="t-tab">Le tabelle di instradamento</h2>
+        <p class="small muted" style="margin-top:0">Ogni router ha una tabella: per ogni destinazione dice a quale vicino passare il pacchetto (il <b>prossimo salto</b>). Non conosce la strada intera, solo il passo successivo. Quando rompi un collegamento le tabelle si aggiornano da sole.</p>
+        <div class="router-tab" id="tabelle"></div>
+      </section>
+
+      <section class="card" aria-labelledby="t-viaggio">
+        <h2 id="t-viaggio">Pacchetti in viaggio</h2>
+        <p class="small muted" style="margin-top:0">L'<b>intestazione</b> di ogni pacchetto: chi lo manda, a chi va, il suo numero, il TTL. Il contenuto è il pezzo di messaggio.</p>
+        <div class="scroll"><table class="t" id="volo"></table></div>
+        <h3>Diario della rete</h3>
+        <ol class="diario" id="diario" aria-label="Diario degli eventi, dal più recente"></ol>
+      </section>
+    </div>
+
+    <aside>
+      <section class="card" aria-labelledby="t-cos">
+        <h2 id="t-cos">Prima di cominciare</h2>
+        <p style="margin-top:0">Su internet un messaggio non viaggia tutto intero: viene diviso in <b>pacchetti</b>, piccoli pezzi di dati. Ogni pacchetto ha un'<b>intestazione</b>, come la busta di una lettera: chi lo manda, a chi va, che numero ha nella fila.</p>
+        <p>Ogni dispositivo in rete ha un <b>indirizzo IP</b>, quattro numeri da 0 a 255 come 198.51.100.80: serve a trovarlo, come l'indirizzo di casa.</p>
+        <p>Un <b>router</b> è un incrocio della rete: riceve un pacchetto, guarda l'indirizzo di destinazione, consulta la sua <b>tabella di instradamento</b> e lo passa al vicino giusto. Ogni passaggio da un router al successivo si chiama <b>salto</b> (hop).</p>
+        <p>Perché dividere? Se un pezzo si perde si rispedisce solo quel pezzo, i pezzi possono prendere strade diverse se una si rompe, e tante persone possono usare le stesse linee a turno, un pacchetto alla volta.</p>
+        <p>Il <b>TTL</b> (Time To Live, «tempo di vita») è un numero nell'intestazione: ogni router lo abbassa di 1, e se arriva a 0 butta via il pacchetto. Così un pacchetto che gira in tondo per un errore non resta in rete per sempre.</p>
+        <p>Il router di casa fa anche il <b>NAT</b>: il PC ha un indirizzo privato (192.168.1.10) che vale solo in casa, e il router lo scambia con il suo indirizzo pubblico (203.0.113.45) prima di mandare il pacchetto su internet. Le risposte tornano al router, che le gira al PC.</p>
+        <p>Il <b>tic</b> è un colpo dell'orologio di questa simulazione: ogni collegamento richiede un certo numero di tic per essere attraversato.</p>
+      </section>
+      <section class="card" aria-labelledby="t-prove">
+        <h2 id="t-prove">Cose da provare</h2>
+        <p class="small muted" style="margin-top:0">Nessun punteggio, nessun controllo. Apri un suggerimento solo se ti serve.</p>
+        <div id="prove"></div>
+      </section>
+    </aside>
+  </div>
+</main>
+<p class="foot">Laboratorio Novaula · la pagina non salva e non invia niente: quello che fai resta su questo schermo. Nessun pacchetto vero esce dal tuo dispositivo.</p>
+<script src="pacchetto.js"></script>
+</body>
+</html>
