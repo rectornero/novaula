@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Il banco dei bit · Laboratorio Novaula</title>
+<meta name="description" content="Accendi e spegni i bit e guarda il numero cambiare in decimale, binario, ottale ed esadecimale. Uno strumento da esplorare da soli.">
+<link rel="stylesheet" href="laboratorio.css">
+<style>
+.bits{display:flex;justify-content:center;gap:6px;flex-wrap:wrap;padding:6px 2px 4px}
+.grp{display:flex;flex-direction:column;align-items:stretch;gap:6px;padding:8px 6px 6px;border-radius:14px;background:color-mix(in srgb,var(--sky2) 30%,transparent)}
+.grp:nth-child(even){background:color-mix(in srgb,var(--sky1) 55%,transparent)}
+@media (prefers-color-scheme:dark){.grp{background:#132849}.grp:nth-child(even){background:#1a2f52}}
+.grp .in{display:flex;gap:6px}
+.grp .lbl{text-align:center;font:700 1.05rem var(--mono);color:var(--sea2)}
+@media (prefers-color-scheme:dark){.grp .lbl{color:var(--gold)}}
+.bit{width:clamp(34px,6.4vw,64px);display:flex;flex-direction:column;align-items:center;gap:4px;border:0;background:none;padding:0;cursor:pointer}
+.bit .lamp{width:100%;aspect-ratio:1/1.25;border-radius:12px;display:grid;place-items:center;font:800 clamp(1.2rem,3.6vw,2.2rem) var(--mono);background:var(--off);color:var(--off-ink);transition:background .18s,transform .18s,box-shadow .18s}
+.bit[aria-pressed="true"] .lamp{background:var(--on);color:var(--on-ink);box-shadow:0 0 22px -4px var(--gold)}
+.bit .w{font:600 clamp(.6rem,1.6vw,.78rem) var(--mono);color:var(--muted);white-space:nowrap}
+.bit .p{font:600 .66rem var(--mono);color:var(--muted);opacity:.8}
+.bit.flash .lamp{transform:translateY(-6px)}
+@media (min-width:901px){.bits.s16 .bit{width:clamp(18px,3.4vw,42px)}.bits.s16 .bit .w{font-size:.62rem}}
+@media (max-width:900px){.bits.s16 .bit{width:min(52px,calc((100vw - 150px) / 8))}.bits.s16 .bit .w{font-size:.56rem}}
+.sum{font:600 1.05rem/1.6 var(--mono);text-align:center;margin:12px 0 2px;word-break:break-word}
+.sum b{color:var(--coral)}
+.bases{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:14px}
+@media (max-width:640px){.bases{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.base label{display:block;font-size:.85rem;color:var(--muted);margin-bottom:3px}
+.base input{width:100%;border:2px solid var(--line);background:var(--paper);border-radius:12px;padding:8px 10px;font:700 1.15rem var(--mono)}
+.base input:focus{border-color:var(--gold);outline:none}
+.base input.bad{border-color:var(--coral)}
+.msg{min-height:1.5em;margin:8px 0 0;font-size:.95rem}
+.msg.warn{color:var(--coral);font-weight:700}
+.ops{justify-content:center;margin-top:12px}
+.lost{display:inline-block;font:700 .9rem var(--mono);color:var(--coral);animation:cade 1.1s ease-in forwards}
+@keyframes cade{from{opacity:1;transform:none}to{opacity:0;transform:translateY(26px)}}
+table.div{border-collapse:collapse;font:600 .98rem var(--mono);margin:6px 0}
+table.div td{padding:2px 10px;border-bottom:1px dashed var(--line);text-align:right}
+table.div td.r{color:var(--coral);font-weight:800}
+.leggi{font-family:var(--mono);font-weight:800;font-size:1.1rem}
+.mean{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;align-items:center}
+.swatch{width:42px;height:42px;border-radius:10px;border:1px solid var(--line)}
+.char{font:800 1.8rem var(--mono);min-width:42px;text-align:center}
+</style>
+</head>
+<body>
+<header class="lab-top">
+  <div class="bar"><a class="back" href="./" id="indietro">← Laboratorio</a><span class="tag">Laboratorio · Numeri</span></div>
+  <h1>Il banco dei bit</h1>
+  <p>Accendi e spegni le lampadine e guarda lo stesso numero scritto in quattro modi diversi. Non c'è niente da sbagliare: prova.</p>
+</header>
+<main>
+  <div class="lab-grid">
+    <div>
+      <section class="card" aria-labelledby="t-banco">
+        <h2 id="t-banco">Il banco</h2>
+        <div class="row" style="justify-content:space-between">
+          <div class="row"><span class="small muted">Bit:</span><div class="chips" id="quanti"></div></div>
+          <div class="row"><span class="small muted">Raggruppa per:</span><div class="chips" id="gruppi"></div></div>
+          <div class="row"><span class="small muted">Numeri:</span><div class="chips" id="segno"></div></div>
+        </div>
+        <div class="bits" id="bits" role="group" aria-label="Bit, dal più pesante al più leggero"></div>
+        <p class="sum" id="somma" aria-live="polite"></p>
+        <div class="row ops">
+          <button class="btn" id="piu">＋1</button>
+          <button class="btn" id="meno">−1</button>
+          <button class="btn" id="sx" title="Sposta tutti i bit di un posto a sinistra">⟵ sposta</button>
+          <button class="btn" id="dx" title="Sposta tutti i bit di un posto a destra">sposta ⟶</button>
+          <button class="btn" id="not" title="Ogni 0 diventa 1 e ogni 1 diventa 0">inverti</button>
+          <button class="btn" id="zero">azzera</button>
+        </div>
+        <p class="msg" id="msg" aria-live="polite"></p>
+        <div class="bases">
+          <div class="base"><label for="b10">Decimale (base 10)</label><input id="b10" inputmode="numeric" autocomplete="off" spellcheck="false"></div>
+          <div class="base"><label for="b2">Binario (base 2)</label><input id="b2" inputmode="numeric" autocomplete="off" spellcheck="false"></div>
+          <div class="base"><label for="b8">Ottale (base 8)</label><input id="b8" inputmode="numeric" autocomplete="off" spellcheck="false"></div>
+          <div class="base"><label for="b16">Esadecimale (base 16)</label><input id="b16" autocomplete="off" spellcheck="false" autocapitalize="characters"></div>
+        </div>
+        <p class="small muted" style="margin:8px 0 0">Puoi anche scrivere in una delle caselle: le lampadine si sistemano da sole.</p>
+      </section>
+
+      <section class="card" aria-labelledby="t-div">
+        <h2 id="t-div">Come si fa a mano: le divisioni successive</h2>
+        <p class="small muted" style="margin-top:0">Il metodo per passare da decimale a un'altra base: dividi per la base, tieni il resto, ripeti col quoziente finché arrivi a 0. Poi leggi i resti <b>dal basso verso l'alto</b>.</p>
+        <div class="row"><span class="small muted">Dividi per:</span><div class="chips" id="divbase"></div></div>
+        <div id="divisioni"></div>
+      </section>
+
+      <section class="card" aria-labelledby="t-sign">
+        <h2 id="t-sign">Gli stessi 8 bit, altri significati</h2>
+        <p class="small muted" style="margin-top:0">Un byte (8 bit) da solo non «è» un numero: è il programma che decide come leggerlo. Qui sotto, gli 8 bit più a destra del banco letti in tre modi.</p>
+        <div class="mean" id="significati"></div>
+      </section>
+    </div>
+
+    <aside>
+      <section class="card" aria-labelledby="t-cos">
+        <h2 id="t-cos">Prima di cominciare</h2>
+        <p style="margin-top:0">Un <b>bit</b> è la più piccola informazione che un computer conserva: può valere solo 0 (spento) o 1 (acceso), come una lampadina. Mettendo più bit in fila si scrivono numeri più grandi.</p>
+        <p>Ogni posto ha un <b>peso</b>: partendo da destra vale 1, poi 2, 4, 8… ogni posto vale il doppio di quello alla sua destra. Il numero è la somma dei pesi delle lampadine accese. È la stessa idea del decimale, dove i posti valgono 1, 10, 100: lì però ogni posto vale <i>dieci</i> volte quello a destra.</p>
+      </section>
+      <section class="card" aria-labelledby="t-prove">
+        <h2 id="t-prove">Cose da provare</h2>
+        <p class="small muted" style="margin-top:0">Nessun punteggio, nessun controllo. Apri un suggerimento solo se ti serve.</p>
+        <div id="prove"></div>
+      </section>
+    </aside>
+  </div>
+</main>
+<p class="foot">Laboratorio Novaula · la pagina non salva e non invia niente: quello che fai resta su questo schermo.</p>
+<script src="bit.js"></script>
+</body>
+</html>

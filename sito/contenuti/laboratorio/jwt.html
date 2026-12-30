@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Dentro un token (JWT) · Laboratorio Novaula</title>
+<meta name="description" content="Costruisci un JWT, guardalo diviso in tre parti, firmalo con HS256 e prova a falsificarlo: il server controlla firma, algoritmo e scadenza. Niente viene salvato o inviato.">
+<link rel="stylesheet" href="laboratorio.css">
+<style>
+.ins{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media (max-width:640px){.ins{grid-template-columns:1fr}}
+.campo label{display:block;font-size:.86rem;color:var(--muted);margin-bottom:3px}
+.campo textarea,.campo input[type=text]{width:100%;border:2px solid var(--line);background:var(--paper);border-radius:12px;padding:8px 10px;font:600 .95rem/1.45 var(--mono);resize:vertical}
+.campo textarea{min-height:7.5em}
+.campo textarea:focus,.campo input:focus{border-color:var(--gold);outline:none}
+.campo textarea.bad,.campo input.bad{border-color:var(--coral)}
+.campo .st{min-height:1.4em;font-size:.86rem;margin-top:3px}
+.no{color:var(--coral);font-weight:700}
+.si{color:var(--ok);font-weight:700}
+@media (prefers-color-scheme:dark){.si{color:#6fd3a5}}
+.p-h{--c:#c2410c}.p-p{--c:#6d28d9}.p-s{--c:#0e7490}
+@media (prefers-color-scheme:dark){.p-h{--c:#ff9a6b}.p-p{--c:#c4a5ff}.p-s{--c:#5fd4e8}}
+.tok{font:700 .98rem/1.6 var(--mono);word-break:break-all;background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:6px 0}
+.tok span[class^="p-"]{color:var(--c)}
+.tok .dot{color:var(--ink);font-weight:800;padding:0 1px}
+.tok .vuota{color:var(--muted);font-style:italic;font-family:var(--body);font-weight:600}
+.parti{display:grid;gap:10px;margin-top:10px}
+.parte{border-left:6px solid var(--c);border-radius:10px;background:color-mix(in srgb,var(--c) 8%,var(--card));padding:8px 12px;min-width:0}
+.parte .k{font:700 .9rem var(--display);color:var(--c)}
+.parte .b64,.parte .dec{font:600 .86rem/1.5 var(--mono);word-break:break-all;margin-top:3px}
+.parte .dec{color:var(--ink)}
+.parte .w{font-size:.84rem;color:var(--muted);margin-top:3px}
+.passi{list-style:none;margin:10px 0 0;padding:0}
+.passi li{display:grid;grid-template-columns:30px minmax(0,1fr);gap:8px;align-items:start;padding:8px 0;border-top:1px dashed var(--line)}
+.passi li:first-child{border-top:0}
+.passi .ic{font:800 1.1rem var(--mono);text-align:center;border-radius:8px;padding:2px 0}
+.passi li.ok .ic{color:#fff;background:var(--ok)}
+.passi li.ko .ic{color:#fff;background:var(--coral)}
+.passi li.warn .ic{color:var(--on-ink);background:var(--gold)}
+.passi li.skip{opacity:.55}
+.passi li.skip .ic{background:var(--off);color:var(--off-ink)}
+.passi .tt{font-weight:700}
+.passi .dd{font-size:.9rem;color:var(--muted);word-break:break-word}
+.passi .dd .mono{color:var(--ink)}
+.verdetto{font-weight:700;margin:12px 0 0;padding:10px 14px;border-radius:10px;border-left:6px solid var(--ok);background:color-mix(in srgb,var(--ok) 12%,var(--card))}
+.verdetto.no{border-left-color:var(--coral);background:color-mix(in srgb,var(--coral) 13%,var(--card));color:inherit}
+.verdetto.att{border-left-color:var(--gold);background:color-mix(in srgb,var(--gold) 18%,var(--card))}
+.attacchi{border:1px dashed var(--coral);border-radius:12px;padding:10px 12px;margin-top:12px}
+.attacchi h3{margin-top:0}
+.ora{font:700 .95rem var(--mono);margin:4px 0 0}
+input[type=range]{width:100%;accent-color:var(--coral)}
+.aiuto{font-size:.86rem;color:var(--muted);margin:4px 0 0}
+.msg{min-height:1.4em;font-size:.92rem;margin:8px 0 0}
+pre.json{font:600 .88rem/1.5 var(--mono);background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:4px 0;white-space:pre-wrap;word-break:break-all}
+dl.conf{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 12px;margin:8px 0 0}
+dl.conf dt{font-weight:700}
+dl.conf dd{margin:0}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;max-width:100%}
+table.t{border-collapse:collapse;font-size:.9rem;margin:6px 0;min-width:100%}
+table.t th,table.t td{padding:5px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+table.t th{font-size:.8rem;color:var(--muted)}
+</style>
+</head>
+<body>
+<header class="lab-top">
+  <div class="bar"><a class="back" href="./" id="indietro">← Laboratorio</a><span class="tag">Laboratorio · Sicurezza</span></div>
+  <h1>Dentro un token (JWT)</h1>
+  <p>Costruisci un token, firmalo, poi prova a falsificarlo e guarda il server che lo controlla. Tutto succede in questa pagina: non esiste nessun server vero.</p>
+</header>
+<main>
+  <div class="lab-grid">
+    <div>
+      <section class="card" aria-labelledby="t-tok">
+        <h2 id="t-tok">1 · Il server crea il token</h2>
+        <p class="small muted" style="margin-top:0">Dopo il login il server scrive chi sei in due oggetti <b>JSON</b> (testo fatto di coppie <span class="mono">"nome": valore</span> tra graffe), li codifica e ci aggiunge una firma. Puoi cambiare tutto.</p>
+        <div class="ins">
+          <div class="campo">
+            <label for="testa">Intestazione (header): come è firmato</label>
+            <textarea id="testa" spellcheck="false" autocomplete="off" autocapitalize="off" rows="4"></textarea>
+            <div class="st" id="testa-st" aria-live="polite"></div>
+          </div>
+          <div class="campo">
+            <label for="dati">Dati (payload): le affermazioni, dette <i>claim</i></label>
+            <textarea id="dati" spellcheck="false" autocomplete="off" autocapitalize="off" rows="7"></textarea>
+            <div class="st" id="dati-st" aria-live="polite"></div>
+          </div>
+        </div>
+        <div class="campo" style="margin-top:6px">
+          <label for="segreto">Segreto del server (lo conosce solo il server, non esce mai)</label>
+          <input id="segreto" type="text" spellcheck="false" autocomplete="off" autocapitalize="off">
+          <div class="st muted" id="segreto-st"></div>
+        </div>
+        <h3>Il token che il server consegna al browser</h3>
+        <div class="tok" id="token" aria-live="polite"></div>
+        <p class="aiuto">Tre pezzi separati da punti: <span class="p-h" style="color:var(--c);font-weight:700">intestazione</span> · <span class="p-p" style="color:var(--c);font-weight:700">dati</span> · <span class="p-s" style="color:var(--c);font-weight:700">firma</span>. Ognuno è scritto in <b>base64url</b>, un modo di scrivere qualsiasi byte usando solo lettere, cifre, <span class="mono">-</span> e <span class="mono">_</span>, così il token viaggia senza problemi in un indirizzo o in un header HTTP.</p>
+        <div class="parti" id="parti"></div>
+        <div class="nota"><b>Codificato non vuol dire cifrato.</b> Il base64url è come scrivere in alfabeto Morse: chiunque conosca le regole torna al testo. Non serve nessuna chiave. La firma impedisce di <i>cambiare</i> i dati, non di <i>leggerli</i>: mai mettere password, voti o dati personali in un JWT.</div>
+      </section>
+
+      <section class="card" aria-labelledby="t-srv">
+        <h2 id="t-srv">2 · Il token torna: il server lo controlla</h2>
+        <p class="small muted" style="margin-top:0">A ogni richiesta il browser rimanda il token. Il server non si fida: prima controlla, poi legge. Qui sotto c'è il token che ha ricevuto; puoi modificarlo a mano o con le mosse dell'attaccante.</p>
+        <div class="row"><span class="small muted">Che server è:</span><div class="chips" id="modo"></div></div>
+        <div class="campo" style="margin-top:10px">
+          <label for="ricevuto">Token ricevuto dal server</label>
+          <textarea id="ricevuto" spellcheck="false" autocomplete="off" autocapitalize="off" rows="4"></textarea>
+          <div class="st muted" id="ricevuto-st" aria-live="polite"></div>
+        </div>
+        <div class="row" style="margin-top:4px"><button class="btn" type="button" id="riprendi">↺ Riprendi il token del creatore</button></div>
+
+        <div class="attacchi">
+          <h3>Mosse dell'attaccante (non conosce il segreto)</h3>
+          <div class="row">
+            <button class="btn" type="button" id="a-admin">Cambia «ruolo» in admin</button>
+            <button class="btn" type="button" id="a-none">Togli la firma: alg «none»</button>
+          </div>
+          <div class="campo" style="margin-top:10px">
+            <label for="a-seg">Segreto tirato a indovinare</label>
+            <div class="row" style="flex-wrap:nowrap"><input id="a-seg" type="text" spellcheck="false" autocomplete="off" autocapitalize="off" style="flex:1;min-width:0"><button class="btn" type="button" id="a-firma" style="white-space:nowrap">Rifirma</button></div>
+          </div>
+          <p class="msg" id="a-msg" aria-live="polite"></p>
+        </div>
+
+        <div class="campo" style="margin-top:12px">
+          <label for="tempo">Orologio del server: quanto tempo dopo l'emissione (iat)?</label>
+          <input id="tempo" type="range" min="-15" max="60" step="1" value="2">
+          <p class="ora" id="ora" aria-live="polite"></p>
+        </div>
+
+        <ol class="passi" id="passi" aria-live="polite"></ol>
+        <p class="verdetto" id="verdetto" aria-live="polite"></p>
+      </section>
+
+      <section class="card" aria-labelledby="t-dec">
+        <h2 id="t-dec">3 · Leggi un token senza segreto</h2>
+        <p class="small muted" style="margin-top:0">Incolla un token: ecco che cosa vede chiunque lo intercetti, senza conoscere nessun segreto. Usa token di esempio o di laboratorio: un token vero <b>vale come una password</b> finché non scade, anche se qui non esce dalla pagina.</p>
+        <div class="campo">
+          <label for="incolla">Token da leggere</label>
+          <textarea id="incolla" spellcheck="false" autocomplete="off" autocapitalize="off" rows="4"></textarea>
+        </div>
+        <div id="letto" aria-live="polite"></div>
+      </section>
+
+      <section class="card" aria-labelledby="t-oauth">
+        <h2 id="t-oauth">Sessione, token e OAuth, in parole semplici</h2>
+        <p style="margin-top:0">Dopo il login il sito deve riconoscerti a <b>ogni</b> richiesta, perché il protocollo HTTP non ricorda niente da una richiesta all'altra. Ci sono due strade.</p>
+        <dl class="conf">
+          <dt>Sessione</dt><dd>Il server ti dà un numero a caso (in un cookie) e tiene una tabella «numero → utente». Come il guardaroba: ricevi un gettone, il cappotto resta a loro. Per chiudere l'accesso basta cancellare la riga.</dd>
+          <dt>Token (JWT)</dt><dd>Il server ti consegna i dati stessi, firmati. Non deve tenere tabelle: gli basta il segreto per controllare la firma. Comodo quando molte API diverse devono riconoscerti. Però vale fino a <span class="mono">exp</span>: per questo si fa durare pochi minuti.</dd>
+          <dt>OAuth</dt><dd>Serve a un'altra cosa: permettere a un'app («Accedi con…») di usare <i>alcuni</i> tuoi dati di un altro servizio senza mai vedere la tua password. Tu dai il consenso sul sito del servizio, e l'app riceve un token a tempo valido solo per i permessi concessi (gli <i>scope</i>). Spesso quel token è proprio un JWT.</dd>
+        </dl>
+        <p class="small muted" style="margin:10px 0 0">Nessuna delle due strade è «più sicura» in assoluto: una sessione con cookie protetto resta la scelta più semplice per un sito classico. In ogni caso il token viaggia solo su HTTPS: chi lo ruba lo può usare al posto tuo.</p>
+      </section>
+    </div>
+
+    <aside>
+      <section class="card" aria-labelledby="t-cos">
+        <h2 id="t-cos">Prima di cominciare</h2>
+        <p style="margin-top:0">Un <b>JWT</b> (JSON Web Token, si legge «jot») è un biglietto che il server ti consegna dopo il login. C'è scritto chi sei e fino a quando vale; tu lo mostri a ogni richiesta.</p>
+        <p>Chiunque può scrivere un biglietto falso, quindi il server lo <b>firma</b>. La firma <b>HS256</b> è un'impronta (un hash SHA-256) calcolata sui dati <i>insieme</i> a un segreto che conosce solo il server: si chiama HMAC. Cambi una lettera dei dati e l'impronta cambia del tutto; senza il segreto non sai rifarla.</p>
+        <p>I numeri come <span class="mono">iat</span> (emesso il) e <span class="mono">exp</span> (scade il) contano i secondi passati dal 1° gennaio 1970: è il modo in cui i computer scrivono le date.</p>
+      </section>
+      <section class="card" aria-labelledby="t-prove">
+        <h2 id="t-prove">Cose da provare</h2>
+        <p class="small muted" style="margin-top:0">Nessun punteggio, nessun controllo. Apri un suggerimento solo se ti serve.</p>
+        <div id="prove"></div>
+      </section>
+    </aside>
+  </div>
+</main>
+<p class="foot">Laboratorio Novaula · la pagina non salva e non invia niente: quello che fai resta su questo schermo.</p>
+<script src="jwt.js"></script>
+</body>
+</html>
