@@ -5,11 +5,34 @@ Every change to the app gets a new version here, newest first, and the same numb
 Versions follow MAJOR.MINOR.PATCH: MAJOR when the way students or the teacher use the app changes,
 MINOR for new features, PATCH for fixes. Each entry names any SQL in `aggiornamenti/` it needs.
 
-## 3.24.1 (30 Dec 2026): privacy notice v7, online tests
+## 3.25.1 (30 Dec 2026): privacy notice v7, online tests
 - `privacy.html` v7 (Licensing wording, note 2026-12-30-3e-correzione-ai): the «Verifiche online» row now says open
   answers, with the anonymous code only, may get a first reading by an AI assistant (Claude, by Anthropic) that
   proposes a comment; the mark is always the teacher's, and anyone who prefers not can tell the teacher.
   New «Fornitori tecnici» row for Anthropic (Claude). No SQL.
+
+## 3.25.0 (30 Dec 2026): Materiali, four student-voice study guides (3E, 5F, 5G, 1D/1E)
+- Nero asked on 21 Dec for more free-study materials like the 5G Kotlin diary, one per class. Each is a fictional
+  student's notes on the Google searches, dead ends and fixes that led to a real result, with every concept explained
+  from basics. HTML + PDF, self-contained (inline screenshots, repo fonts), notebook look, light and dark, phone layout:
+  - 3E TPSI `sito/contenuti/sito-con-il-blocco-note.*`: «Il mio primo sito, solo con il Blocco note». A valid,
+    responsive HTML + CSS page from Windows Notepad alone: `index.html.txt`, ANSI mojibake vs UTF-8, a wrong CSS path
+    found with F12, Flexbox, `viewport` and a media query, the W3C validator.
+  - 5F GPOI `sito/contenuti/gita-con-il-foglio-di-calcolo.*`: «Ho pianificato la gita con un foglio di calcolo». WBS,
+    CPM forward and backward pass, slack, critical path, working-day dates with holidays and a Gantt chart by
+    conditional formatting in LibreOffice Calc (Italian function names and «;», `$` references, Err:522, `#N/D`),
+    checked against the Panificio Rossi example from the reticoli deck.
+  - 5G TPSI `sito/contenuti/prima-api-rest.*`: «La mia prima API REST, senza installare niente». PyPI's JSON API
+    from the address bar, the DevTools console (`fetch`, Promise, `await`, status codes, headers, CORS, query strings)
+    and a small page built in Codice dal vivo; why writing needs a token, without making one.
+  - 1D/1E Informatica `sito/contenuti/primo-gioco-python.*`: «Il mio primo gioco in Python: indovina il numero». Eleven
+    versions in Codice dal vivo: string vs number, `int()`, `random`, `while`, IndentationError, ValueError and
+    `isdigit()`, counting attempts, «vuoi rigiocare?».
+- Everything was really run: Chromium and the Nu validator (3E), LibreOffice Calc 24.2 in Italian (5F), curl and
+  Chromium against pypi.org (5G), Codice dal vivo's Pyodide 3.13 and local Python 3.13 (1D/1E). Outputs and error
+  messages are quoted verbatim.
+- Needs `materials` rows at release: classes `3g`, `5f`, `5g`, `1d`, `1e` (SQL in
+  `aggiornamenti/2026-12-21-materiali-diari.sql`). Cache `classe-v74`.
 
 ## 3.24.0 (21 Dec 2026): Laboratorio, tools to explore on your own
 - New **🧪 Laboratorio** shelf in every class's Biblioteca: interactive explorers for free study, opened in a new tab

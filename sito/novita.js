@@ -8,7 +8,7 @@
 
   // Dalla più nuova. nome e motto solo per le versioni che hanno un nome.
   var NOVITA = [
-    { v: "3.24.1", data: "30 dicembre 2026", punti: [
+    { v: "3.25.1", data: "30 dicembre 2026", punti: [
         "Informativa sulla privacy, versione 7: le risposte aperte delle verifiche online, solo con il codice e senza nomi, possono ricevere una prima lettura da un assistente IA che propone un commento. Il voto lo decide sempre il docente, e chi preferisce di no lo dice al docente."
       ] },
     { v: "3.18.0", data: "15 dicembre 2026", punti: [
