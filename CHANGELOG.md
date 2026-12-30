@@ -5,6 +5,12 @@ Every change to the app gets a new version here, newest first, and the same numb
 Versions follow MAJOR.MINOR.PATCH: MAJOR when the way students or the teacher use the app changes,
 MINOR for new features, PATCH for fixes. Each entry names any SQL in `aggiornamenti/` it needs.
 
+## 3.25.2 (30 Dec 2026): online tests, «Esporta per Risultati»
+- Area docente → Verifiche online: each test with hand-ins gets «⬇ Esporta per Risultati», a browser download of
+  one JSON file (codes only: key, hand-ins, hint log) to open in Risultati, the offline teacher app in
+  `strumenti/risultati/`, which scores the closed parts on the teacher's PC with a reason for every answer and lays
+  out the open answers next to their criteria. Nothing is uploaded anywhere (Licensing, note 2026-12-30). No SQL.
+
 ## 3.25.1 (30 Dec 2026): privacy notice v7, online tests
 - `privacy.html` v7 (Licensing wording, note 2026-12-30-3e-correzione-ai): the «Verifiche online» row now says open
   answers, with the anonymous code only, may get a first reading by an AI assistant (Claude, by Anthropic) that

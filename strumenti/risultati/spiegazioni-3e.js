@@ -1,7 +1,8 @@
 /* Perché è giusta: spiegazioni per lo studente della verifica online 3E (dicembre 2026), usate da verifica-online.js.
    Una per domanda a scelta (so) e per spazio di codice (web), nell'ordine di strumenti/verifiche-online/3e-dati.js.
    Non vanno mai nel sito: restano qui con le soluzioni. */
-module.exports = {
+(function (root) {
+  var S = {
   A: {
     so: [
       "Il kernel è il nucleo del sistema operativo: resta sempre in memoria ed è l'unica parte che comanda direttamente l'hardware. La finestra dei comandi è la shell, il desktop è l'interfaccia grafica.",
@@ -47,3 +48,6 @@ module.exports = {
     ]
   }
 };
+  if (typeof module !== "undefined" && module.exports) module.exports = S;
+  else (root.NovaulaSpiegazioni = root.NovaulaSpiegazioni || {})["3e"] = S;
+})(this);
