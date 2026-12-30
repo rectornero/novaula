@@ -18,8 +18,9 @@ which inlines `correzione.js`, `correggi-verifica.js` and the `spiegazioni-*.js`
 Only tests of the base type (like the 3E one) are scored for now; 5F/5G/1D/1E need their own adapter.
 
 ## Other files
-- `FORMATO.md`: the `novaula-correction/1` format (any classwork). Claude or any tool can write `*.ncr.json` files
-  and Risultati opens them; readings of open answers marked `auto: false` show «Bozza IA, da confermare».
+- `FORMATO.md`: the `novaula-correction/1` format (any classwork). Any tool can write `*.ncr.json` files and Risultati
+  opens them. No AI is used for corrections (Nero, 2026-12-30): closed parts are a fixed comparison with the key, and
+  every score can be changed by the teacher.
 - `verifica-online.js`: the same correction from the command line (`--export file.consegne.json --out f.ncr.json`).
 - Altro menu: export/import your edits (no names), print all sheets, remove a work, «Cancella tutto».
 Student data never goes in the repo or the shared project folder (Licensing, notes/2026-12-30-3e-correzione-ai.md).

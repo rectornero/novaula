@@ -36,7 +36,7 @@ if (!o.id || !OUT) { console.error("Uso: --export f.json | --classe 3e --verific
 const cl = String(o.id).split("-")[0];
 let W = null; try { W = require("./spiegazioni-" + cl + ".js"); } catch (e) {}
 o.C = C; o.spiegazioni = W; o.letture = arg("letture") ? read(arg("letture")) : {};
-o.classe = cl.toUpperCase(); o.materia = cl === "3e" ? "TPSI" : ""; o.generatore = "Claude (Novaula) · strumenti/risultati/verifica-online.js";
+o.classe = cl.toUpperCase(); o.materia = cl === "3e" ? "TPSI" : ""; o.generatore = "strumenti/risultati/verifica-online.js (confronto con la chiave)";
 const out = R.build(o);
 fs.writeFileSync(OUT, JSON.stringify(out, null, 1));
 console.log(`${out.submissions.length} consegne → ${OUT}`);
