@@ -36,7 +36,8 @@ create table if not exists studio_segnali (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
-alter table studio_classi add column if not exists acceso date;  -- R1: «Studio in classe» acceso dal docente per questo giorno
+alter table studio_classi add column if not exists acceso date;
+alter table studio_classi add column if not exists verifica text[] not null default '{}';  -- 3.27.0: lezioni (id degli argomenti) della prossima verifica, scelte dal docente  -- R1: «Studio in classe» acceso dal docente per questo giorno
 create index if not exists studio_segnali_classe on studio_segnali (class_id, updated_at desc);
 
 /* ---------- Traguardi con la chiave del quaderno (solo conteggi) ---------- */
@@ -127,6 +128,18 @@ begin
 end $$;
 create or replace function studio_acceso(cid text) returns boolean language sql stable security definer set search_path = public as $$
   select coalesce((select acceso = (now() at time zone 'Europe/Rome')::date from studio_classi where class_id = cid), false)
+$$;
+
+-- 3.27.0: il docente segna a mano le lezioni della prossima verifica; tutti le vedono (niente dati personali)
+create or replace function studio_segna_verifica(cid text, ids text[]) returns void language plpgsql security definer set search_path = public as $$
+begin
+  if not current_user_is_teacher() then raise exception 'Solo il docente'; end if;
+  if coalesce(array_length(ids, 1), 0) > 100 or exists (select 1 from unnest(ids) i where i !~ '^[A-Za-z0-9-]{1,64}$') then raise exception 'Elenco non valido'; end if;
+  insert into studio_classi (class_id, verifica) values (cid, coalesce(ids, '{}'))
+  on conflict (class_id) do update set verifica = excluded.verifica, updated_at = now();
+end $$;
+create or replace function studio_verifica(cid text) returns text[] language sql stable security definer set search_path = public as $$
+  select coalesce((select verifica from studio_classi where class_id = cid), '{}'::text[])
 $$;
 
 /* ---------- Traguardi: crea, trova con la chiave, salva, leggi ---------- */
@@ -231,10 +244,10 @@ end $$;
 
 revoke all on function studio_segnale(text, text, uuid, text, text, text, text, text), studio_tempi(text, int, int), studio_apri_docente(),
   studio_traguardi_crea(text, text, text, jsonb), studio_traguardi_trova(text, text, text), studio_traguardi_leggi(uuid, text),
-  studio_traguardi_salva(uuid, text, jsonb), studio_fine_anno(), studio_dati_ok(jsonb), studio_accendi(text, boolean), studio_acceso(text) from public;
+  studio_traguardi_salva(uuid, text, jsonb), studio_fine_anno(), studio_dati_ok(jsonb), studio_accendi(text, boolean), studio_acceso(text), studio_segna_verifica(text, text[]), studio_verifica(text) from public;
 grant execute on function studio_segnale(text, text, uuid, text, text, text, text, text), studio_traguardi_crea(text, text, text, jsonb),
-  studio_traguardi_trova(text, text, text), studio_traguardi_leggi(uuid, text), studio_traguardi_salva(uuid, text, jsonb), studio_acceso(text) to anon, authenticated;
-grant execute on function studio_tempi(text, int, int), studio_apri_docente(), studio_fine_anno(), studio_accendi(text, boolean) to authenticated;
+  studio_traguardi_trova(text, text, text), studio_traguardi_leggi(uuid, text), studio_traguardi_salva(uuid, text, jsonb), studio_acceso(text), studio_verifica(text) to anon, authenticated;
+grant execute on function studio_tempi(text, int, int), studio_apri_docente(), studio_fine_anno(), studio_accendi(text, boolean), studio_segna_verifica(text, text[]) to authenticated;
 -- Supabase dà EXECUTE ad anon per default: toglierlo esplicitamente dove non serve (C2)
-revoke execute on function studio_tempi(text, int, int), studio_apri_docente(), studio_fine_anno(), studio_dati_ok(jsonb), studio_pulizia(), studio_accendi(text, boolean) from anon;
+revoke execute on function studio_tempi(text, int, int), studio_apri_docente(), studio_fine_anno(), studio_dati_ok(jsonb), studio_pulizia(), studio_accendi(text, boolean), studio_segna_verifica(text, text[]) from anon;
 revoke execute on function studio_dati_ok(jsonb), studio_pulizia() from authenticated;

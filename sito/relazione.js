@@ -143,8 +143,36 @@
       d = nuovo(giorno, prima ? prima.progetto : "");
     }
     doc = d || nuovo(giorno, "");
+    if (integra()) await salva().catch(function () {});
     disegna();
   }
+  // 3.27.0: l'obiettivo del giorno riempie «Obiettivo di oggi» (se è vuoto) e la chiusura diventa la parte finale
+  function integra() {
+    var S = window.NovaulaStudio; if (!S || !doc || doc.giorno !== oggi()) return false;
+    var o = S.obiettivo(c.id, doc.giorno); if (!o) return false;
+    var cambiato = false;
+    var ob = doc.blocchi.filter(function (b) { return b.sez === "obiettivo" && b.t === "testo"; })[0];
+    if (ob && !parole(ob.p) && (o.studio || o.ricerca)) {
+      var r = [];
+      if (o.studio) r.push({ t: "Oggi studio " }, { t: o.studio.title, b: 1 }, { t: ". " });
+      if (o.ricerca) r.push({ t: "Ricerco: " }, { t: o.ricerca, b: 1 }, { t: "." });
+      ob.p = [{ k: "p", r: r }]; cambiato = true;
+    }
+    var gia = doc.blocchi.some(function (b) { return b.t === "titolo" && b.testo === "🏁 Chiusura"; });
+    if (o.chiuso && (o.capito || o.dubbi || o.studio || o.ricerca) && !gia) {
+      var p = [];
+      if (o.studio || o.ricerca) p.push({ k: "p", r: [{ t: "Obiettivo: ", b: 1 }, { t: o.fatto ? "raggiunto." : "non del tutto" + (o.ostacolo ? " (mi ha fermato: " + o.ostacolo + ")." : ".") }] });
+      if (o.capito) p.push({ k: "p", r: [{ t: "Ho capito: ", b: 1 }, { t: o.capito }] });
+      if (o.dubbi) p.push({ k: "p", r: [{ t: "Non mi è ancora chiaro: ", b: 1 }, { t: o.dubbi }] });
+      doc.blocchi.push({ id: bid(), t: "titolo", sez: null, testo: "🏁 Chiusura" }, { id: bid(), t: "testo", sez: null, p: p });
+      cambiato = true;
+    }
+    return cambiato;
+  }
+  document.addEventListener("studio:obiettivo", function () {
+    if (!area || !area.isConnected || !doc || doc.giorno !== oggi()) return;
+    leggiDom(); if (integra()) salva().then(disegna);
+  });
   function salvaPresto() {
     clearTimeout(salvaT);
     var st = area.querySelector(".rel-saved"); if (st) st.textContent = "…";

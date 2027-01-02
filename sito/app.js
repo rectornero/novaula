@@ -586,7 +586,7 @@
     var ol = h("ol", { class: "program", style: "--cc:" + classColor(c) });
     items.forEach(function (t, i) {
       var linked = (t.material_ids || []).map(function (id) { return byId[id]; }).filter(Boolean);
-      var li = h("li", { class: "topic" + (t.done === false ? " todo" : "") },
+      var li = h("li", { class: "topic" + (t.done === false ? " todo" : ""), "data-topic": t.id },
         h("span", { class: "dot", "aria-hidden": "true", text: String(i + 1) }),
         h("div", { class: "topic-body" },
           h("div", { class: "topic-head" },

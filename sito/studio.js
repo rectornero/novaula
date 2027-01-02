@@ -162,8 +162,8 @@
     window.addEventListener("scroll", mark, { passive: true });
     window.addEventListener("storage", function (e) { if (e.key === KS) disegna(); });
     timer = setInterval(controlla, 5000);
-    setInterval(fuoriOrario, 60000);
-    fuoriOrario();
+    setInterval(function () { fuoriOrario().then(forseChiusura); }, 60000);
+    fuoriOrario().then(forseChiusura);
     controlla();
   }
   function controlla() {
@@ -192,7 +192,7 @@
         : h("button", { type: "button", title: "Chiedi aiuto al prof: arriva il tuo codice", onclick: function () { scegli("aiuto"); } }, "✋", h("span", { class: "hide-s", text: " Aiuto" })),
       s.stato === "attivo" ? h("button", { type: "button", title: "Lavoro sul quaderno o fuori da Novaula (15 minuti senza domande)", onclick: function () { scegli("fuori"); } }, "📓", h("span", { class: "hide-s", text: " Fuori" })) : null,
       s.stato === "pausa" || s.stato === "fuori" ? h("button", { type: "button", onclick: function () { scegli("attivo"); }, text: "▶ Riprendo" }) : null,
-      h("button", { type: "button", class: "studio-pill-end", title: "Fine dello studio per oggi", onclick: function () { if (confirm("Finisci lo studio di oggi su questo dispositivo?")) termina(); }, text: "Fine" }));
+      h("button", { type: "button", class: "studio-pill-end", title: "Fine dello studio per oggi", onclick: function () { var o = obiettivo(s.cid); if (!(o && o.chiuso)) return chiusura(s.cid, termina); if (confirm("Finisci lo studio di oggi su questo dispositivo?")) termina(); }, text: "Fine" }));
     var chiede = s.stato === "chiedi" || s.stato === "assente";
     document.title = chiede ? "⏰ Ci sei? · " + s.codice : TITOLO_ORIG;
     if (!chiede) { if (ask) { ask.remove(); ask = null; } return; }
@@ -205,6 +205,7 @@
       h("h2", { id: "studio-ask-t", text: assente ? "Il prof sta passando a vedere" : "Ci sei?" }),
       h("p", { text: assente ? "Il tuo codice è arrivato sulla pagina del docente. Scegli cosa stai facendo e riparti da dove eri."
         : "Da qualche minuto non vediamo movimenti su Novaula. Dicci cosa stai facendo." }),
+      obiettivo(s.cid) && (obiettivo(s.cid).studio || obiettivo(s.cid).ricerca) ? h("p", { class: "studio-ask-goal" }, "🎯 Il tuo obiettivo: ", descriviObiettivo(obiettivo(s.cid))) : null,
       assente ? null : h("p", { class: "studio-ask-time" }, "Se nessuno risponde, tra ", h("b", { text: mmss(attesa) }), " il prof riceve un avviso con il codice " + s.codice + "."),
       h("div", { class: "studio-ask-btns" },
         h("button", { type: "button", class: "go", onclick: function () { scegli("attivo"); } }, "✅ Ci sono, riprendo"),
@@ -387,8 +388,11 @@
     var A = window.NovaulaAgenda && window.NovaulaAgenda._test, oggi = isoOggi();
     if (A && A.offDay(oggi, A.allEvents([]))) return false;
     var d = new Date(), wd = d.getDay() === 0 ? 7 : d.getDay(), t = d.getHours() * 60 + d.getMinutes();
-    return rows.some(function (r) { return r.class_id === cid && r.weekday === wd && hm(r.starts) - 5 <= t && t < hm(r.ends); });
+    var r0 = rows.filter(function (r) { return r.class_id === cid && r.weekday === wd && hm(r.starts) - 5 <= t && t < hm(r.ends); })[0];
+    fineOra[cid] = r0 ? hm(r0.ends) : null;
+    return !!r0;
   }
+  var fineOra = {};
   async function accesoOggi(cid) {
     try { var r = await rpc("studio_acceso", { cid: cid }); return r === true; }
     catch (e) { if (e.locale) { var m = local("studio-acceso-locale") || {}; return m[cid] === oggi(); } return false; }
@@ -405,6 +409,156 @@
   async function fuoriOrario() {
     var s = sessione(); if (!s || document.hidden) return;
     if (!(await inClasse(s.cid))) termina();
+  }
+
+  /* =====================================================================
+     3.27.0 (Nero, 2 gen): obiettivo del giorno, lezioni della prossima verifica, «Sono pronto?», chiusura
+     Tutto resta su questo dispositivo, tranne l'elenco delle lezioni segnate dal docente per la verifica.
+     ===================================================================== */
+  var KO = "studio-obiettivi", KP2 = "studio-pronto", KV = "studio-verifica-locale";
+  function obiettivi(cid) { var m = local(KO) || {}; return Array.isArray(m[cid]) ? m[cid] : []; }
+  function salvaObiettivi(cid, arr) { var m = local(KO) || {}; m[cid] = arr.slice(-12); local(KO, m); }
+  function obiettivo(cid, giorno) { return obiettivi(cid).filter(function (o) { return o.giorno === (giorno || oggi()); })[0] || null; }
+  function sospeso(cid) { var a = obiettivi(cid).filter(function (o) { return o.giorno < oggi(); }); var u = a[a.length - 1]; return u && !u.fatto ? u : null; }
+  function fissaObiettivo(cid, o) {
+    var arr = obiettivi(cid).filter(function (z) { return z.giorno !== oggi(); });
+    o = { giorno: oggi(), studio: o.studio || null, ricerca: String(o.ricerca || "").slice(0, 140), fatto: false };
+    arr.push(o); salvaObiettivi(cid, arr); return o;
+  }
+  function aggiornaObiettivo(cid, patch) {
+    var arr = obiettivi(cid), o = arr.filter(function (z) { return z.giorno === oggi(); })[0];
+    if (!o) { o = { giorno: oggi(), studio: null, ricerca: "", fatto: false }; arr.push(o); }
+    Object.assign(o, patch); salvaObiettivi(cid, arr);
+    try { document.dispatchEvent(new CustomEvent("studio:obiettivo", { detail: { cid: cid } })); } catch (e) {}
+    return o;
+  }
+  function pronto(cid) { var m = local(KP2) || {}; return m[cid] || {}; }
+  function segnaPronto(cid, tid, v) { var m = local(KP2) || {}; m[cid] = m[cid] || {}; if (v) m[cid][tid] = v; else delete m[cid][tid]; local(KP2, m); }
+  function idOk(t) { return /^[A-Za-z0-9-]{1,64}$/.test(t || ""); }
+  async function verifica(cid) {
+    try { var r = await rpc("studio_verifica", { cid: cid }); return (Array.isArray(r) ? r : []).filter(idOk); }
+    catch (e) { return ((local(KV) || {})[cid] || []).filter(idOk); }
+  }
+  async function segnaVerifica(cid, ids) {
+    ids = ids.filter(idOk).slice(0, 100);
+    if (client && modo !== "locale") {
+      var r = await client.rpc("studio_segna_verifica", { cid: cid, ids: ids });
+      if (!r.error) return;
+      if (!erroreLocale(r.error)) throw r.error;
+    }
+    var m = local(KV) || {}; m[cid] = ids; local(KV, m);
+  }
+
+  // Popup di chiusura: cosa ho capito, cosa non è chiaro, obiettivo raggiunto? Finisce nella relazione del giorno.
+  var chiusuraAperta = false;
+  function chiusura(cid, poi) {
+    if (chiusuraAperta) return; chiusuraAperta = true;
+    caricaCss();
+    var o = obiettivo(cid) || {}, fatto = !!o.fatto;
+    var capito = h("textarea", { rows: 3, maxlength: 600, placeholder: "Oggi ho capito che…", "aria-label": "Cosa ho capito oggi" });
+    var dubbi = h("textarea", { rows: 3, maxlength: 600, placeholder: "Non mi è ancora chiaro…", "aria-label": "Cosa non mi è ancora chiaro" });
+    var ost = h("input", { maxlength: 200, placeholder: "Cosa mi ha fermato (facoltativo)", "aria-label": "Cosa mi ha fermato" });
+    capito.value = o.capito || ""; dubbi.value = o.dubbi || ""; ost.value = o.ostacolo || "";
+    var si = h("button", { type: "button", class: fatto ? "go" : "", text: "✓ Obiettivo raggiunto" }), no = h("button", { type: "button", class: fatto ? "" : "go", text: "Non del tutto" });
+    function scelta(v) { fatto = v; si.className = v ? "go" : ""; no.className = v ? "" : "go"; ost.hidden = v; }
+    si.onclick = function () { scelta(true); }; no.onclick = function () { scelta(false); };
+    var ov = h("div", { class: "studio-ask studio-chiusura", role: "dialog", "aria-modal": "true", "aria-labelledby": "studio-chiusura-t" },
+      h("div", { class: "studio-ask-box" },
+        h("h2", { id: "studio-chiusura-t", text: "🏁 Prima di chiudere" }),
+        o.studio || o.ricerca ? h("p", { class: "small" }, h("b", { text: "Il tuo obiettivo: " }), descriviObiettivo(o)) : null,
+        o.studio || o.ricerca ? h("div", { class: "studio-chiusura-sn" }, si, no) : null,
+        ost,
+        h("label", { class: "studio-chiusura-l" }, h("span", { text: "Cosa ho capito" }), capito),
+        h("label", { class: "studio-chiusura-l" }, h("span", { text: "Cosa non mi è ancora chiaro" }), dubbi),
+        h("div", { class: "studio-ask-btns" },
+          h("button", { type: "button", class: "go", onclick: function () {
+            aggiornaObiettivo(cid, { fatto: fatto, capito: capito.value.trim().slice(0, 600), dubbi: dubbi.value.trim().slice(0, 600), ostacolo: fatto ? "" : ost.value.trim().slice(0, 200), chiuso: true });
+            ov.remove(); chiusuraAperta = false; if (poi) poi();
+          } }, "Aggiungi alla relazione"),
+          h("button", { type: "button", onclick: function () { aggiornaObiettivo(cid, { chiuso: true }); ov.remove(); chiusuraAperta = false; if (poi) poi(); } }, "Non ora")),
+        h("p", { class: "studio-ask-note", text: "Resta solo su questo dispositivo, nella relazione di oggi. Niente nomi." })));
+    scelta(fatto);
+    document.body.appendChild(ov);
+    setTimeout(function () { capito.focus(); }, 50);
+  }
+  function descriviObiettivo(o) {
+    return [o.studio ? "studio «" + o.studio.title + "»" : "", o.ricerca ? "ricerco «" + o.ricerca + "»" : ""].filter(Boolean).join(" · ");
+  }
+  // In aula, negli ultimi 5 minuti dell'ora, la chiusura si apre da sola (una volta al giorno)
+  function forseChiusura() {
+    var s = sessione(); if (!s || document.hidden) return;
+    var f = fineOra[s.cid]; if (f == null) return;
+    var d = new Date(), t = d.getHours() * 60 + d.getMinutes(), o = obiettivo(s.cid);
+    if (t >= f - 5 && t < f + 10 && !(o && o.chiuso)) chiusura(s.cid);
+  }
+
+  // Scheda «Obiettivo di oggi» (Lezioni): cosa studio + cosa ricerco; l'obiettivo lasciato a metà torna
+  function obiettivoCard(c, x, temi, verif) {
+    var card = h("section", { class: "studio-goal card" }), o = obiettivo(c.id), prev = sospeso(c.id), pr = pronto(c.id);
+    function ridisegna() { card.replaceWith(obiettivoCard(c, x, temi, verif)); }
+    card.appendChild(h("h3", { text: "🎯 Il mio obiettivo di oggi" }));
+    if (o && (o.studio || o.ricerca) && !card._cambia) {
+      card.appendChild(h("p", { class: "studio-goal-now" }, descriviObiettivo(o)));
+      card.appendChild(h("div", { class: "row" },
+        o.fatto ? h("span", { class: "studio-goal-ok", text: "✓ Raggiunto" }) : h("button", { type: "button", class: "btn", onclick: function () { aggiornaObiettivo(c.id, { fatto: true }); ridisegna(); } }, "✓ Fatto"),
+        h("button", { type: "button", class: "btn ghost", onclick: function () { aggiornaObiettivo(c.id, { studio: null, ricerca: "", fatto: false }); ridisegna(); } }, "Cambia"),
+        h("button", { type: "button", class: "btn ghost", onclick: function () { chiusura(c.id, ridisegna); } }, "🏁 Chiudi la giornata")));
+      return card;
+    }
+    if (prev && !(o && o.scartato === prev.giorno)) {
+      card.appendChild(h("div", { class: "studio-goal-prev" },
+        h("p", null, h("b", { text: "L'ultima volta volevi: " }), descriviObiettivo(prev), prev.ostacolo ? " (ti aveva fermato: " + prev.ostacolo + ")" : ""),
+        h("div", { class: "row" },
+          h("button", { type: "button", class: "btn primary", onclick: function () { fissaObiettivo(c.id, prev); ridisegna(); } }, "▶ Continuo da lì"),
+          h("button", { type: "button", class: "btn ghost", onclick: function () { aggiornaObiettivo(c.id, { scartato: prev.giorno }); ridisegna(); } }, "Scelgo altro"))));
+      return card;
+    }
+    // «non ancora» prima, poi le altre della verifica, poi il resto
+    var inV = temi.filter(function (t) { return verif.indexOf(t.id) >= 0; });
+    var nonAncora = inV.filter(function (t) { return pr[t.id] !== "si"; }), pronte = inV.filter(function (t) { return pr[t.id] === "si"; });
+    var altre = temi.filter(function (t) { return verif.indexOf(t.id) < 0; });
+    function gruppo(lab, arr) { return arr.length ? h("optgroup", { label: lab }, arr.map(function (t) { return h("option", { value: t.id, text: t.title }); })) : null; }
+    var sel = h("select", { name: "studio", "aria-label": "Cosa studio oggi" }, h("option", { value: "", text: "Scegli una lezione…" }),
+      gruppo("📝 Verifica · non ancora pronto", nonAncora), gruppo("📝 Verifica · già pronto", pronte), gruppo("Le altre lezioni", altre));
+    var ric = h("input", { name: "ricerca", maxlength: 140, placeholder: "Es. come si fa un menu a tendina in CSS", "aria-label": "Cosa ricerco oggi" });
+    var msg = h("p", { class: "small", role: "alert" });
+    var form = h("form", { class: "studio-goal-form" },
+      h("label", null, h("span", { text: "📘 Cosa studio oggi" }), sel),
+      h("label", null, h("span", { text: "🔎 Cosa ricerco oggi" }), ric),
+      h("button", { class: "btn primary", type: "submit", text: "Fisso l'obiettivo" }), msg);
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var t = temi.filter(function (z) { return z.id === sel.value; })[0];
+      if (!t && !ric.value.trim()) { msg.textContent = "Scegli almeno una lezione o scrivi cosa vuoi ricercare."; return; }
+      fissaObiettivo(c.id, { studio: t ? { id: t.id, title: t.title } : null, ricerca: ric.value.trim() });
+      ridisegna();
+    });
+    card.appendChild(h("p", { class: "small muted", text: "Una lezione da studiare e una cosa da cercare per il tuo progetto. A fine ora segni com'è andata: tutto resta su questo dispositivo." }));
+    card.appendChild(form);
+    return card;
+  }
+
+  // Lezioni della prossima verifica nella lista di sempre: segno del docente, «Sono pronto?» dello studente
+  function decoraVerifica(c, host, x, verif, prof) {
+    var pr = pronto(c.id);
+    [].forEach.call(host.querySelectorAll("li.topic[data-topic]"), function (li) {
+      var tid = li.getAttribute("data-topic"), on = verif.indexOf(tid) >= 0, head = li.querySelector(".topic-head");
+      if (!head) return;
+      if (on) head.appendChild(h("span", { class: "badge studio-vbadge", text: "📝 Prossima verifica" }));
+      if (prof) {
+        head.appendChild(h("button", { type: "button", class: "btn link studio-vtoggle", onclick: async function () {
+          var nuovo = on ? verif.filter(function (z) { return z !== tid; }) : verif.concat([tid]);
+          try { await segnaVerifica(c.id, nuovo); x.route(); } catch (e) { x.toast(x.errText(e)); }
+        } }, on ? "Togli dalla verifica" : "📝 Metti nella verifica"));
+      } else if (on) {
+        var v = pr[tid];
+        var body = li.querySelector(".topic-body");
+        body.appendChild(h("div", { class: "studio-pronto", role: "group", "aria-label": "Sono pronto?" },
+          h("span", { class: "small", text: "Sono pronto? " }),
+          h("button", { type: "button", class: "btn" + (v === "si" ? " on" : ""), "aria-pressed": v === "si" ? "true" : "false", onclick: function () { segnaPronto(c.id, tid, v === "si" ? null : "si"); x.route(); } }, "✓ Lo so spiegare"),
+          h("button", { type: "button", class: "btn" + (v === "no" ? " on" : ""), "aria-pressed": v === "no" ? "true" : "false", onclick: function () { segnaPronto(c.id, tid, v === "no" ? null : "no"); x.route(); } }, "Non ancora")));
+      }
+    });
   }
 
   // 3.26.0 (Nero, 2 gen): lo studio non è facoltativo. Chi apre una lezione di una classe senza aver iniziato
@@ -595,7 +749,18 @@
       }, true);
     }
     box.appendChild(host);
+    var goalSlot = h("div");
+    host.parentNode.insertBefore(goalSlot, host);
     if (x.programma) await x.programma(c, host);
+    var verif = await verifica(c.id);
+    var temi = [].map.call(host.querySelectorAll("li.topic[data-topic]"), function (li) { var t = li.querySelector(".topic-head h2"); return { id: li.getAttribute("data-topic"), title: t ? t.textContent : "" }; });
+    decoraVerifica(c, host, x, verif, prof);
+    if (verif.length && !prof) {
+      var pr = pronto(c.id), ok = verif.filter(function (t) { return pr[t] === "si"; }).length;
+      goalSlot.appendChild(h("p", { class: "studio-vsum" }, h("b", { text: "📝 Prossima verifica: " }), verif.length + (verif.length === 1 ? " lezione" : " lezioni") + " segnate dal prof · sai spiegarne " + ok + ". Lo vedi solo tu."));
+    }
+    if (!prof) goalSlot.appendChild(obiettivoCard(c, x, temi, verif));
+    else if (verif.length) goalSlot.appendChild(h("p", { class: "studio-vsum" }, h("b", { text: "📝 Prossima verifica: " }), verif.length + (verif.length === 1 ? " lezione segnata" : " lezioni segnate") + ". Tocca «Metti nella verifica» / «Togli» su ogni lezione."));
     var p = P(), sblocc = p.tro.filter(function (t) { return TRAGUARDI.some(function (x) { return x[0] === t; }); }).length;
     box.appendChild(h2("details", { class: "studio-medals card" },
       h2("summary", null, h2("b", { text: "🏅 I tuoi traguardi " }), h2("span", { class: "muted small", text: sblocc + " su " + TRAGUARDI.length })),
@@ -820,7 +985,7 @@
     sessione: sessione, avvia: avvia, termina: termina, segnale: segnale, scegli: scegli, attivita: attivita, mark: mark, guardia: guardia,
     traguardi: P, lezione: lezione, stato: stato, relazioneFatta: relazioneFatta, TRAGUARDI: TRAGUARDI, titoli: TITOLI,
     chiave: chiave, creaChiave: creaChiave, usaChiave: usaChiave, dimenticaChiave: dimenticaChiave,
-    deck: deck, board: board, sessioneCard: sessioneCard, inClasse: inClasse, aCasa: aCasa, docente: docente, docenteLink: docenteLink, caricaCss: caricaCss,
+    deck: deck, board: board, sessioneCard: sessioneCard, inClasse: inClasse, aCasa: aCasa, obiettivo: obiettivo, aggiornaObiettivo: aggiornaObiettivo, chiusura: chiusura, descriviObiettivo: descriviObiettivo, docente: docente, docenteLink: docenteLink, caricaCss: caricaCss,
     _unisci: unisci, _guadagnati: guadagnati
   };
   // Se c'è una sessione aperta, la guardia parte su ogni pagina che carica questo file
