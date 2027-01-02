@@ -39,13 +39,14 @@ MINOR for new features, PATCH for fixes. Each entry names any SQL in `aggiorname
 - Diari: the **relazione del giorno** editor comes first. It has formatted text (bold, italic, lists, inline code,
   https links), code blocks with CodeMirror highlighting, pasted or uploaded screenshots (WebP, 1600 px), four
   template sections with a completeness bar, lessons used today, PDF (no author, title = date) and an HTML download
-  for Classroom that can be reopened here. It stays on the device (IndexedDB) and is never sent anywhere. The class
+  for Classroom that can be reopened here, and a «🔎 Ricerca di oggi» section for web links (https only, title and note; Nero,
+  2 Jan 14:15) gathered from all days into «📎 Materiale extra». It stays on the device (IndexedDB) and is never sent anywhere. The class
   diary stays below as «aggiornamenti veloci», and its entries now render `code`, ``` blocks, *italic* and numbered lists.
 - SQL: `aggiornamenti/2027-01-02-studio.sql` (studio_classi, studio_segnali, studio_traguardi + RPCs, Realtime,
   teacher-only SELECT, end-of-day cleanup inside writes, `studio_fine_anno()`, and `studio_dati_ok()`, a shape check
   that lets saved traguardi hold only counts, bit strings, lesson slugs and traguardo ids, never free text). Until it
   runs, everything stays on the device. The relazione text boxes are taller (14 lines, 11 on phones, resizable).
-  Privacy v9 adds the «Studio in autonomia» row (Licensing wording). Cache `classe-v81`.
+  Privacy v9 adds the «Studio in autonomia» row (Licensing wording). Cache `classe-v82`.
 ## 3.25.5 (2 Jan 2027): «Attività» opens the slides, also on phones
 - In Programma, the «Attività» chip of a Nuovo percorso lesson now always opens the slides in the normal slide view,
   even on a phone held upright (it used to switch to the scroll-down reading page there). The reading page is still

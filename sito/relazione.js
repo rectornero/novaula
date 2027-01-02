@@ -201,6 +201,7 @@
     var corpo = h("div", { class: "rel-body" });
     doc.blocchi.forEach(function (b) { corpo.appendChild(bloccoEl(b)); });
     area.appendChild(corpo);
+    area.appendChild(ricercaEl());
     area.appendChild(usateEl());
     area.appendChild(h("div", { class: "row rel-actions" },
       h("button", { type: "button", class: "btn primary", onclick: function () { leggiDom(); salva().then(stampa); } }, "🖨️ Scarica PDF"),
@@ -317,6 +318,58 @@
       }),
       btn("⌫ Formato", "Togli il formato", function () { document.execCommand("removeFormat"); document.execCommand("unlink"); }));
   }
+  /* ---------- Ricerca di oggi (Nero, 2 gen): link trovati in rete, elencati come materiale extra ---------- */
+  function linkOk(u) { return typeof u === "string" && u.length <= 500 && /^https:\/\/[^\s<>"]+$/i.test(u); }
+  function dominio(u) { try { return new URL(u).hostname.replace(/^www\./, ""); } catch (e) { return ""; } }
+  function linkEl(l, togli) {
+    var h = x.h;
+    return h("li", { class: "rel-link" },
+      h("a", { href: l.u, target: "_blank", rel: "noopener noreferrer nofollow", text: l.t || dominio(l.u) }),
+      h("span", { class: "muted small", text: " · " + dominio(l.u) }),
+      l.n ? h("p", { class: "small", text: l.n }) : null,
+      togli ? h("button", { type: "button", class: "btn link", "aria-label": "Togli il link", onclick: togli }, "✕") : null);
+  }
+  function ricercaEl() {
+    var h = x.h; doc.link = doc.link || [];
+    var lista = h("ul", { class: "rel-links" }), msg = h("p", { class: "small", role: "alert" });
+    function paint() {
+      lista.replaceChildren.apply(lista, doc.link.length ? doc.link.map(function (l, i) { return linkEl(l, function () { doc.link.splice(i, 1); salva(); paint(); extra(); }); })
+        : [h("li", { class: "muted small", text: "Nessun link per ora." })]);
+    }
+    var form = h("form", { class: "rel-linkform" },
+      h("input", { name: "u", type: "url", required: true, maxlength: 500, placeholder: "https://…", "aria-label": "Indirizzo della pagina (https)" }),
+      h("input", { name: "t", maxlength: 120, placeholder: "Titolo (es. Guida a flexbox)", "aria-label": "Titolo del link" }),
+      h("input", { name: "n", maxlength: 200, placeholder: "Perché mi è servito (facoltativo)", "aria-label": "Nota sul link" }),
+      h("button", { class: "btn", type: "submit", text: "＋ Aggiungi" }));
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var u = form.u.value.trim();
+      if (!linkOk(u)) { msg.textContent = "Serve un indirizzo completo che inizia con https://"; return; }
+      if (doc.link.length >= 30) { msg.textContent = "Al massimo 30 link al giorno."; return; }
+      if (doc.link.some(function (l) { return l.u === u; })) { msg.textContent = "Questo link c'è già."; return; }
+      doc.link.push({ u: u, t: form.t.value.trim().slice(0, 120), n: form.n.value.trim().slice(0, 200) });
+      form.reset(); msg.textContent = ""; salva(); paint(); extra();
+    });
+    // Materiale extra: i link di tutte le ricerche di questa classe salvate su questo dispositivo
+    var tutto = h("details", { class: "rel-extra" });
+    function extra() {
+      tutte().then(function (all) {
+        var visti = {}, out = [];
+        all.filter(function (r) { return r.cid === c.id; }).sort(function (a, b) { return a.giorno < b.giorno ? 1 : -1; }).forEach(function (r) {
+          var ll = r.id === doc.id ? doc.link : (r.link || []);
+          ll.forEach(function (l) { if (linkOk(l.u) && !visti[l.u]) { visti[l.u] = 1; out.push(l); } });
+        });
+        tutto.replaceChildren(h("summary", null, h("b", { text: "📎 Materiale extra " }), h("span", { class: "muted small", text: out.length + (out.length === 1 ? " link" : " link") + " da tutte le tue ricerche" })),
+          out.length ? h("ul", { class: "rel-links" }, out.map(function (l) { return linkEl(l); })) : h("p", { class: "muted small", text: "I link che salvi ogni giorno si raccolgono qui." }));
+      }).catch(function () {});
+    }
+    paint(); extra();
+    return h("section", { class: "rel-ricerca" },
+      h("h3", { text: "🔎 Ricerca di oggi" }),
+      h("p", { class: "small muted", text: "Pagine, video e guide che hai trovato in rete per il tuo progetto. Restano nella relazione, su questo dispositivo." }),
+      form, msg, lista, tutto);
+  }
+
   function usateEl() {
     var h = x.h, box = h("section", { class: "rel-usate" },
       h("h3", { text: "🧭 Lezioni che ho usato oggi nel progetto" }),
@@ -353,6 +406,9 @@
       else if (b.t === "codice" && (b.src || "").trim()) root.appendChild(h("figure", { class: "rel-doc-code" }, b.cap ? h("figcaption", { text: b.cap }) : null, h("pre", null, h("code", { "data-lang": b.lang || "", text: b.src }))));
       else if (b.t === "img" && immagineOk(b.src)) root.appendChild(h("figure", { class: "rel-doc-img" }, h("img", { src: b.src, alt: b.cap || "Screenshot" }), b.cap ? h("figcaption", { text: b.cap }) : null));
     });
+    var ll = (doc.link || []).filter(function (l) { return linkOk(l.u); });
+    if (ll.length) root.appendChild(h("section", null, h("h2", { text: "🔎 Ricerca di oggi" }),
+      h("ul", null, ll.map(function (l) { return h("li", null, h("a", { href: l.u, rel: "noopener noreferrer nofollow", text: l.t || dominio(l.u) }), l.n ? " · " + l.n : ""); }))));
     var usate = lezioni.filter(function (l) { return (doc.usa || []).indexOf(l.slug) >= 0; });
     if (usate.length) root.appendChild(h("p", { class: "rel-doc-usate" }, h("b", { text: "Lezioni usate: " }), usate.map(function (l) { return l.title; }).join(" · ")));
     return root;
@@ -417,7 +473,8 @@
       else return null;
       return o;
     }).filter(Boolean);
-    return { id: c.id + ":" + g, cid: c.id, giorno: g, progetto: txt(d.progetto, 120), blocchi: bl, usa: (Array.isArray(d.usa) ? d.usa : []).filter(function (s) { return /^[a-z0-9-]{1,60}$/.test(s); }).slice(0, 50), v: 1 };
+    var link = (Array.isArray(d.link) ? d.link : []).filter(function (l) { return l && linkOk(l.u); }).slice(0, 30).map(function (l) { return { u: l.u, t: txt(l.t, 120), n: txt(l.n, 200) }; });
+    return { id: c.id + ":" + g, cid: c.id, giorno: g, progetto: txt(d.progetto, 120), blocchi: bl, link: link, usa: (Array.isArray(d.usa) ? d.usa : []).filter(function (s) { return /^[a-z0-9-]{1,60}$/.test(s); }).slice(0, 50), v: 1 };
   }
 
   window.NovaulaRelazione = { monta: monta, _serializza: serializza, _pulito: function (d, cls) { c = cls; return pulito(d); } };

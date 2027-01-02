@@ -12,7 +12,7 @@
         "Nuova scheda Lezioni, al posto di Orizzonte: dentro ci sono le lezioni della classe, come prima. Per aprirle scrivi il codice del tuo banco e tocca «Inizio a studiare». Ogni lezione ha tre traguardi da sbloccare (📘 Conoscenze, 🛠️ Abilità, 🧭 Competenze), insieme ai traguardi di percorso.",
         "Nelle lezioni con le tappe si legge al ritmo giusto: ogni tanto arrivano domande facili, con la spiegazione di ogni risposta. Negli esercizi segni «Fatto» quando hai controllato la soluzione.",
         "Se resti fermo qualche minuto Novaula ti chiede «Ci sei?». Se ti blocchi, tocca «✋ Aiuto»: il prof vede solo il codice del banco e passa da te. Gli avvisi durano un giorno e non servono per i voti.",
-        "Diari: arriva la relazione del giorno, con testo formattato, codice colorato e screenshot. Resta sul tuo dispositivo e si scarica in PDF o in HTML per Classroom.",
+        "Diari: arriva la relazione del giorno, con testo formattato, codice colorato e screenshot. Nella «Ricerca di oggi» salvi i link che trovi in rete: si raccolgono nel tuo «Materiale extra». Resta sul tuo dispositivo e si scarica in PDF o in HTML per Classroom.",
         "Le regole del gioco dell'imparare sono in un PDF, nella scheda Lezioni."
       ] },
     { v: "3.25.1", data: "30 dicembre 2026", punti: [
