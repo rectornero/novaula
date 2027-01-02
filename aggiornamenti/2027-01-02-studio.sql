@@ -119,6 +119,57 @@ begin
 end $$;
 
 /* ---------- Traguardi: crea, trova con la chiave, salva, leggi ---------- */
+-- C1 (Licensing): solo la forma dei traguardi, niente testo libero sotto una chiave tenuta per un anno
+create or replace function studio_dati_ok(d jsonb) returns boolean language plpgsql immutable set search_path = public as $$
+declare k text; x jsonb; e jsonb; f text;
+begin
+  if d is null or jsonb_typeof(d) <> 'object' then return false; end if;
+  for k in select jsonb_object_keys(d) loop
+    if k not in ('v', 'lez', 'rel', 'tro') then return false; end if;
+  end loop;
+  if d ? 'v' and jsonb_typeof(d->'v') <> 'number' then return false; end if;
+  if d ? 'lez' then
+    if jsonb_typeof(d->'lez') <> 'object' then return false; end if;
+    if (select count(*) from jsonb_object_keys(d->'lez')) > 400 then return false; end if;
+    for k, x in select * from jsonb_each(d->'lez') loop
+      if k !~ '^[a-z0-9-]{1,60}$' or jsonb_typeof(x) <> 'object' then return false; end if;
+      for f in select jsonb_object_keys(x) loop
+        if f not in ('n', 'v', 'ntp', 'tp', 'nes', 'es', 'fr') then return false; end if;
+        if f in ('n', 'ntp', 'nes', 'fr') and (jsonb_typeof(x->f) <> 'number' or (x->>f)::numeric not between 0 and 100000) then return false; end if;
+        if f in ('v', 'es') and (jsonb_typeof(x->f) <> 'string' or (x->>f) !~ '^[01]*$' or length(x->>f) > 400) then return false; end if;
+        if f = 'tp' then
+          if jsonb_typeof(x->'tp') <> 'array' or jsonb_array_length(x->'tp') > 100 then return false; end if;
+          for e in select * from jsonb_array_elements(x->'tp') loop
+            if jsonb_typeof(e) <> 'number' or e::text !~ '^[0-9]{1,4}$' then return false; end if;
+          end loop;
+        end if;
+      end loop;
+    end loop;
+  end if;
+  if d ? 'rel' then
+    x := d->'rel';
+    if jsonb_typeof(x) <> 'object' then return false; end if;
+    for f in select jsonb_object_keys(x) loop
+      if f not in ('gg', 'ult', 'cod', 'img', 'usa') then return false; end if;
+      if f in ('gg', 'cod', 'img') and (jsonb_typeof(x->f) <> 'number' or (x->>f)::numeric not between 0 and 1000) then return false; end if;
+      if f = 'ult' and (jsonb_typeof(x->f) <> 'string' or (x->>f) !~ '^(\d{4}-\d{2}-\d{2})?$') then return false; end if;
+      if f = 'usa' then
+        if jsonb_typeof(x->'usa') <> 'array' or jsonb_array_length(x->'usa') > 400 then return false; end if;
+        for e in select * from jsonb_array_elements(x->'usa') loop
+          if jsonb_typeof(e) <> 'string' or (e#>>'{}') !~ '^[a-z0-9-]{1,60}$' then return false; end if;
+        end loop;
+      end if;
+    end loop;
+  end if;
+  if d ? 'tro' then
+    if jsonb_typeof(d->'tro') <> 'array' or jsonb_array_length(d->'tro') > 1200 then return false; end if;
+    for e in select * from jsonb_array_elements(d->'tro') loop
+      if jsonb_typeof(e) <> 'string' or (e#>>'{}') !~ '^[a-z0-9:-]{1,64}$' then return false; end if;
+    end loop;
+  end if;
+  return true;
+end $$;
+
 create or replace function studio_traguardi_crea(cid text, parola text, chiave text, dati jsonb) returns uuid
 language plpgsql security definer set search_path = public, extensions as $$
 declare nid uuid; n int;
@@ -127,6 +178,7 @@ begin
   if char_length(oz_norm(chiave)) < 12 then raise exception 'Chiave troppo corta'; end if;
   select count(*) into n from studio_traguardi where class_id = cid and created_at > now() - interval '10 minutes';
   if n >= 40 then raise exception 'Troppe chiavi nuove in poco tempo: riprova tra qualche minuto.'; end if;
+  if dati is not null and not studio_dati_ok(dati) then raise exception 'Traguardi in un formato non valido'; end if;
   insert into studio_traguardi (class_id, chiave_hash, dati) values (cid, oz_hash(chiave), coalesce(dati, '{}'::jsonb)) returning id into nid;
   return nid;
 end $$;
@@ -153,6 +205,7 @@ declare r studio_traguardi;
 begin
   select * into r from studio_traguardi where id = tid;
   if r.id is null or not oz_check(chiave, r.chiave_hash) then raise exception 'Chiave dei traguardi non valida'; end if;
+  if not studio_dati_ok(dati) then raise exception 'Traguardi in un formato non valido'; end if;
   if r.updated_at > now() - interval '2 seconds' then return; end if;
   update studio_traguardi set dati = studio_traguardi_salva.dati, updated_at = now() where id = tid;
 end $$;
@@ -167,7 +220,7 @@ end $$;
 
 revoke all on function studio_segnale(text, text, uuid, text, text, text, text, text), studio_tempi(text, int, int), studio_apri_docente(),
   studio_traguardi_crea(text, text, text, jsonb), studio_traguardi_trova(text, text, text), studio_traguardi_leggi(uuid, text),
-  studio_traguardi_salva(uuid, text, jsonb), studio_fine_anno() from public;
+  studio_traguardi_salva(uuid, text, jsonb), studio_fine_anno(), studio_dati_ok(jsonb) from public;
 grant execute on function studio_segnale(text, text, uuid, text, text, text, text, text), studio_traguardi_crea(text, text, text, jsonb),
   studio_traguardi_trova(text, text, text), studio_traguardi_leggi(uuid, text), studio_traguardi_salva(uuid, text, jsonb) to anon, authenticated;
 grant execute on function studio_tempi(text, int, int), studio_apri_docente(), studio_fine_anno() to authenticated;
