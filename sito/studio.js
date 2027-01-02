@@ -189,9 +189,10 @@
       h("span", { class: "studio-pill-code", text: s.codice }),
       h("span", { class: "studio-pill-st", text: stati[s.stato] + resto }),
       s.stato === "aiuto" ? h("button", { type: "button", onclick: function () { scegli("attivo"); }, text: "✓ Risolto" })
-        : h("button", { type: "button", title: "Chiedi aiuto al prof: arriva il tuo codice", onclick: function () { scegli("aiuto"); } }, "✋", h("span", { class: "hide-s", text: " Aiuto" })),
+        : h("button", { type: "button", title: "Chiedi aiuto al prof: arriva il tuo codice", onclick: function () { chiediAiuto(); } }, "✋", h("span", { class: "hide-s", text: " Aiuto" })),
       s.stato === "attivo" ? h("button", { type: "button", title: "Lavoro sul quaderno o fuori da Novaula (15 minuti senza domande)", onclick: function () { scegli("fuori"); } }, "📓", h("span", { class: "hide-s", text: " Fuori" })) : null,
       s.stato === "pausa" || s.stato === "fuori" ? h("button", { type: "button", onclick: function () { scegli("attivo"); }, text: "▶ Riprendo" }) : null,
+      s.aiutoDa ? h("button", { type: "button", class: "studio-pill-grazie", title: "Ti ha aiutato? Dagli un punto", onclick: function () { grazie(s.aiutoDa); } }, "🤝 " + s.aiutoDa + " mi ha aiutato") : null,
       h("button", { type: "button", class: "studio-pill-end", title: "Fine dello studio per oggi", onclick: function () { var o = obiettivo(s.cid); if (!(o && o.chiuso)) return chiusura(s.cid, termina); if (confirm("Finisci lo studio di oggi su questo dispositivo?")) termina(); }, text: "Fine" }));
     var chiede = s.stato === "chiedi" || s.stato === "assente";
     document.title = chiede ? "⏰ Ci sei? · " + s.codice : TITOLO_ORIG;
@@ -210,7 +211,7 @@
       h("div", { class: "studio-ask-btns" },
         h("button", { type: "button", class: "go", onclick: function () { scegli("attivo"); } }, "✅ Ci sono, riprendo"),
         h("button", { type: "button", onclick: function () { scegli("fuori"); } }, "📓 Lavoro sul quaderno o fuori da Novaula"),
-        h("button", { type: "button", onclick: function () { scegli("aiuto"); } }, "✋ Sono bloccato: mi serve una mano"),
+        h("button", { type: "button", onclick: function () { scegli("attivo"); chiediAiuto(); } }, "✋ Sono bloccato: mi serve una mano"),
         h("button", { type: "button", onclick: function () { scegli("pausa"); } }, "☕ Pausa di 5 minuti")),
       h("p", { class: "studio-ask-note", text: "Niente nomi: il prof vede solo il codice del banco. Questi avvisi non servono per i voti né per il comportamento." })));
     var b = ask.querySelector("button.go"); if (b && document.activeElement && !ask.contains(document.activeElement)) b.focus();
@@ -475,8 +476,14 @@
             aggiornaObiettivo(cid, { fatto: fatto, capito: capito.value.trim().slice(0, 600), dubbi: dubbi.value.trim().slice(0, 600), ostacolo: fatto ? "" : ost.value.trim().slice(0, 200), chiuso: true });
             ov.remove(); chiusuraAperta = false; if (poi) poi();
           } }, "Aggiungi alla relazione"),
+          h("button", { type: "button", onclick: async function () {
+            aggiornaObiettivo(cid, { fatto: fatto, capito: capito.value.trim().slice(0, 600), dubbi: dubbi.value.trim().slice(0, 600), ostacolo: fatto ? "" : ost.value.trim().slice(0, 200), chiuso: true });
+            await carica("relazione.js", function () { return !!window.NovaulaRelazione; });
+            try { await window.NovaulaRelazione.scaricaOggi({ id: cid, name: cid.toUpperCase() }, { h: h, classParts: function (k) { return [String(k.name || k.id).split(" ")[0], ""]; }, toast: avviso }); } catch (e) { avviso("Non sono riuscito a scaricare il file: aprilo da Diari."); }
+            ov.remove(); chiusuraAperta = false; if (poi) poi();
+          } }, "💾 Aggiungi e salva il mio file"),
           h("button", { type: "button", onclick: function () { aggiornaObiettivo(cid, { chiuso: true }); ov.remove(); chiusuraAperta = false; if (poi) poi(); } }, "Non ora")),
-        h("p", { class: "studio-ask-note", text: "Resta solo su questo dispositivo, nella relazione di oggi. Niente nomi." })));
+        h("p", { class: "studio-ask-note", text: "Resta solo su questo dispositivo, nella relazione di oggi. Se domani cambi PC, salva il file e riaprilo da Diari con «📂 Apri il mio file». Niente nomi." })));
     scelta(fatto);
     document.body.appendChild(ov);
     setTimeout(function () { capito.focus(); }, 50);
@@ -559,6 +566,94 @@
           h("button", { type: "button", class: "btn" + (v === "no" ? " on" : ""), "aria-pressed": v === "no" ? "true" : "false", onclick: function () { segnaPronto(c.id, tid, v === "no" ? null : "no"); x.route(); } }, "Non ancora")));
       }
     });
+  }
+
+  /* ---------- Aiuto tra banchi e richieste al prof (Nero, 2 gen; Licensing W1-W7) ----------
+     Prima si scrive (solo qui) cosa si è provato e dove ci si blocca, poi si può chiamare un compagno che si è offerto
+     su quella lezione, e solo dopo il prof (in una coda silenziosa, al massimo una volta ogni 20 minuti). */
+  var PAUSA_PROF = 20 * 60000;
+  async function offriAiuto(slug) {
+    var s = sessione(); if (!s) return;
+    aggiorna({ aiuta: slug || null });
+    try { await rpc("studio_aiuto_offri", { cid: s.cid, parola: parola(s.cid), sid: s.sid, token: s.tok, lezione: slug || null }); }
+    catch (e) { if (e.locale) { var m = local(KL) || {}; if (m[s.sid]) { m[s.sid].aiuta = slug || null; local(KL, m); } } else throw e; }
+  }
+  async function aiutanti(cid, slug) {
+    try { var r = await rpc("studio_aiutanti", { cid: cid, parola: parola(cid), lezione: slug }); return (r || []).map(function (z) { return z.codice; }); }
+    catch (e) {
+      if (!e.locale) throw e;
+      var m = local(KL) || {}, me = sessione();
+      return Object.keys(m).map(function (k) { return m[k]; }).filter(function (r) { return r.class_id === cid && r.aiuta === slug && r.stato !== "fine" && (!me || r.sid !== me.sid); }).map(function (r) { return r.codice; });
+    }
+  }
+  async function grazie(cod) {
+    var s = sessione(); if (!s) return;
+    if (!confirm("Dai un punto a " + cod + " per l'aiuto? I punti valgono solo oggi e non sono voti.")) return;
+    try { await rpc("studio_grazie", { cid: s.cid, parola: parola(s.cid), sid: s.sid, token: s.tok, aiutante: cod }); }
+    catch (e) {
+      if (!e.locale) { avviso(e.message || String(e)); return; }
+      var m = local("studio-punti-locali") || {}; m[cod] = (m[cod] || 0) + 1; local("studio-punti-locali", m);
+    }
+    aggiorna({ aiutoDa: null }); disegna(); avviso("Grazie! Il punto è arrivato a " + cod + ".");
+  }
+  function avviso(t) { var d = h("div", { class: "studio-unlock", role: "status" }, h("b", { text: t })); document.body.appendChild(d); setTimeout(function () { d.remove(); }, 4000); }
+  function lezioniLette() {
+    var p = P();
+    return Object.keys(p.lez).filter(function (k) { var st = stato(k); return st.c || (st.n && st.letti >= Math.ceil(st.n * 0.8)); });
+  }
+  function chiediAiuto() {
+    var s = sessione(); if (!s) return;
+    caricaCss();
+    var ov = h("div", { class: "studio-ask studio-aiuto", role: "dialog", "aria-modal": "true", "aria-labelledby": "studio-aiuto-t" }), box = h("div", { class: "studio-ask-box" });
+    ov.appendChild(box);
+    function chiudi() { ov.remove(); }
+    var provato = h("textarea", { rows: 3, maxlength: 500, placeholder: "Ho provato a…", "aria-label": "Cosa ho provato" });
+    var blocco = h("textarea", { rows: 2, maxlength: 300, placeholder: "Mi blocco quando / non capisco…", "aria-label": "Dove mi blocco" });
+    provato.value = s.aiutoNota ? s.aiutoNota.provato || "" : ""; blocco.value = s.aiutoNota ? s.aiutoNota.blocco || "" : "";
+    var msg = h("p", { class: "studio-ask-note", role: "alert" });
+    rc(box,
+      h("h2", { id: "studio-aiuto-t", text: "✋ Prima proviamo così" }),
+      h("p", { class: "small", text: "Scrivilo in due righe: spesso, mentre lo scrivi, la soluzione arriva da sola. Resta solo su questo dispositivo." }),
+      h("label", { class: "studio-chiusura-l" }, h("span", { text: "Cosa ho provato" }), provato),
+      h("label", { class: "studio-chiusura-l" }, h("span", { text: "Dove mi blocco, esattamente" }), blocco),
+      msg,
+      h("div", { class: "studio-ask-btns" },
+        h("button", { type: "button", class: "go", onclick: function () {
+          if ((provato.value.trim() + blocco.value.trim()).length < 20) { msg.textContent = "Scrivi almeno una riga su cosa hai provato e dove ti blocchi."; return; }
+          aggiorna({ aiutoNota: { provato: provato.value.trim(), blocco: blocco.value.trim() } });
+          passo2();
+        } }, "Avanti"),
+        h("button", { type: "button", onclick: function () { aggiorna({ aiutoNota: { provato: provato.value.trim(), blocco: blocco.value.trim() } }); chiudi(); } }, "Ho risolto da solo")));
+    async function passo2() {
+      var s2 = sessione(), slug = s2.lezione, codici = [];
+      rc(box, h("h2", { id: "studio-aiuto-t", text: "🤝 Chiedi a un compagno" }), h("p", { class: "small", text: "Cerco chi si è offerto di aiutare…" }));
+      if (slug) { try { codici = (await aiutanti(s2.cid, slug)).filter(function (c) { return c !== s2.codice; }); } catch (e) {} }
+      var attesa = s2.profAt ? PAUSA_PROF - (Date.now() - s2.profAt) : 0;
+      rc(box,
+        h("h2", { id: "studio-aiuto-t", text: "🤝 Chiedi a un compagno" }),
+        slug ? h("p", { class: "small" }, "Sulla lezione ", h("b", { text: TITOLI[slug] || slug.replace(/-/g, " ") }), codici.length ? " si sono offerti:" : " per ora non si è offerto nessuno.")
+          : h("p", { class: "small", text: "Apri la lezione su cui ti blocchi: così vedi chi può aiutarti." }),
+        codici.length ? h("div", { class: "studio-aiuto-codici" }, codici.map(function (cod) {
+          return h("button", { type: "button", class: "studio-aiuto-cod", onclick: function () { aggiorna({ aiutoDa: cod }); disegna(); chiudi(); avviso("Vai da " + cod + " con quello che hai scritto. Poi tocca «🤝 " + cod + " mi ha aiutato»."); } }, cod);
+        })) : null,
+        h("div", { class: "studio-ask-btns" },
+          attesa > 0 ? h("p", { class: "small", text: "Al prof puoi chiedere di nuovo tra " + Math.ceil(attesa / 60000) + " min. Intanto prova con un compagno o rileggi la slide." })
+            : h("button", { type: "button", class: "go", onclick: function () { aggiorna({ profAt: Date.now() }); scegli("aiuto"); chiudi(); } }, "🙋 Chiedi al prof (entri in coda)"),
+          h("button", { type: "button", onclick: chiudi }, "Torno a provare")),
+        h("p", { class: "studio-ask-note", text: "Il prof vede solo il codice del banco, in una coda. Quando arriva, mostragli cosa hai scritto." }));
+    }
+    document.body.appendChild(ov);
+    setTimeout(function () { provato.focus(); }, 50);
+  }
+  function offriCard() {
+    var s = sessione(), lette = lezioniLette();
+    var sel = h("select", { "aria-label": "Lezione su cui puoi aiutare" }, h("option", { value: "", text: lette.length ? "No, per ora no" : "Finisci una lezione per poter aiutare" }),
+      lette.map(function (k) { return h("option", { value: k, text: TITOLI[k] || k.replace(/-/g, " ") }); }));
+    sel.value = s.aiuta || ""; sel.disabled = !lette.length;
+    sel.addEventListener("change", function () { offriAiuto(sel.value).catch(function (e) { avviso(e.message || String(e)); }); });
+    return h("div", { class: "studio-offri" },
+      h("label", null, h("span", { text: "🤝 Posso aiutare i compagni su" }), sel),
+      h("p", { class: "small muted", text: "Gli altri vedono solo il codice del tuo banco e la lezione. Chi aiuti può darti un punto: vale solo oggi, lo vede solo il prof e non è un voto." }));
   }
 
   // 3.26.0 (Nero, 2 gen): lo studio non è facoltativo. Chi apre una lezione di una classe senza aver iniziato
@@ -732,6 +827,7 @@
     var h2 = x.h;
     await ricarica();
     nuoviTraguardi(P()); // traguardi guadagnati altrove (altri PC, lezioni aperte prima) si sbloccano qui
+    try { (await x.api.materials(c.id)).forEach(function (m) { var k = /contenuti\/percorso\/([\w-]+)\.html/.exec(m.url || ""); if (k && !/-esercizi$/.test(k[1])) TITOLI[k[1]] = m.title; }); } catch (e) {}
     var prof = !!(x.api.isTeacher && x.api.isTeacher()), aula = await inClasse(c.id);
     if (!aula) await fuoriOrario();
     var s = sessione(), dentro = prof || !aula || !!(s && s.cid === c.id);
@@ -784,6 +880,7 @@
         h("div", null, h("h3", { text: "Sei in studio" }),
           h("p", { class: "small", text: "Il codice del tuo banco è " + s.codice + ". Se ti blocchi tocca «✋ Aiuto» in alto: il prof vede il codice e passa da te. Se lavori sul quaderno o su un altro programma, tocca «📓 Fuori»." }),
           s.server === "locale" ? h("p", { class: "small muted", text: "Anteprima: gli avvisi restano su questo dispositivo." }) : null,
+          offriCard(),
           h("div", { class: "row" },
             h("a", { class: "btn", href: "#/c/" + c.id + "/diari", onclick: function () { attivita("relazione"); } }, "📝 Relazione di oggi"),
             h("button", { type: "button", class: "btn ghost", onclick: function () { if (confirm("Finisci lo studio di oggi su questo dispositivo?")) { termina(); x.route(); } } }, "Fine")))));
@@ -852,13 +949,17 @@
     var grid = h("div", { class: "studio-desks" });
     var tempi = h("details", { class: "teacher studio-times" }, h("summary", { text: "Tempi della classe" }));
     var conta = h("section", { class: "studio-count", "aria-live": "polite" });
+    var coda = h("section", { class: "studio-coda card studio-riservato" }), punti = h("section", { class: "studio-punti card studio-riservato" }), turni = h("section", { class: "studio-turni card studio-riservato" });
     var acc = h("div", { class: "studio-acc" });
     app.appendChild(h("div", { class: "row studio-desk-tools" }, filtro, stato));
     app.appendChild(acc);
     app.appendChild(conta);
+    app.appendChild(h("div", { class: "studio-mon-row" }, coda, turni));
+    grid.classList.add("studio-riservato");
     app.appendChild(grid);
+    app.appendChild(punti);
     app.appendChild(tempi);
-    filtro.addEventListener("change", function () { paint(); tempiForm(); accendiForm(); });
+    filtro.addEventListener("change", function () { T.lista = []; T.i = 0; T.fine = 0; paint(); tempiForm(); accendiForm(); turniDisegna(); });
     // Fuori dall'orario della classe il codice non serve (Licensing R1): per uno studio in aula in un'altra ora, il docente lo accende per oggi
     async function accendiForm() {
       var cid = filtro.value;
@@ -894,9 +995,89 @@
       contaBanchi(cid);
       document.title = (allarmi.length ? "(" + allarmi.length + ") " : "") + "Studio in classe · Novaula";
       stato.textContent = (live === "db" ? "In tempo reale." : "Anteprima: banchi di questo dispositivo.") + " " + vis.length + " in studio, " + allarmi.length + " da guardare.";
-      allarmi.forEach(function (r) { var k = r.sid + r.stato + r.updated_at; if (!giaVisti[k]) { giaVisti[k] = 1; if (paint.pronto) suona(); } });
+      // Solo «Passa a vedere» suona; le richieste di aiuto stanno in una coda silenziosa
+      allarmi.forEach(function (r) { var k = r.sid + r.stato + r.updated_at; if (!giaVisti[k]) { giaVisti[k] = 1; if (paint.pronto && r.stato === "assente") suona(); } });
+      codaDisegna(vis); puntiDisegna(cid);
+      if (T.lista.length) { var nuovi = vis.map(function (r) { return r.codice; }).filter(function (c, i, a) { return a.indexOf(c) === i && T.lista.indexOf(c) < 0; }); if (nuovi.length) { T.lista = T.lista.concat(nuovi); turniDisegna(); } }
       paint.pronto = true;
     }
+    // Coda delle richieste al prof, in ordine di arrivo (nessun suono, nessun popup)
+    function codaDisegna(vis) {
+      var q = vis.filter(function (r) { return r.stato === "aiuto"; }).sort(function (a, b) { return new Date(a.updated_at) - new Date(b.updated_at); });
+      var now = Date.now();
+      rc(coda, h("h3", null, "🙋 In coda per il prof ", h("span", { class: "muted small", text: q.length ? q.length + "" : "" })),
+        q.length ? h("ol", { class: "studio-coda-l" }, q.map(function (r) {
+          return h("li", null, h("b", { text: r.codice }), h("span", { class: "muted small", text: " · da " + fmtMin(now - new Date(r.updated_at).getTime()).replace(/ fa$/, "") + (r.lezione ? " · " + (TITOLI[r.lezione] || r.lezione) : "") }),
+            h("button", { type: "button", class: "btn link", onclick: function () { visto(r); } }, "👀 Fatto"));
+        })) : h("p", { class: "small muted", text: "Nessuno in coda. Prima di chiamarti, gli studenti scrivono cosa hanno provato e possono chiedere a un compagno." }));
+    }
+    // Punti dell'aiuto tra banchi: solo oggi, solo qui, in ordine di codice (non è una classifica, non sono voti)
+    async function puntiDisegna(cid) {
+      var tot = {};
+      if (live === "db") {
+        var q = sb.from("studio_punti").select("class_id,codice").eq("giorno", oggi());
+        if (cid) q = q.eq("class_id", cid);
+        var r = await q; (r.data || []).forEach(function (z) { tot[z.codice] = (tot[z.codice] || 0) + 1; });
+      } else tot = local("studio-punti-locali") || {};
+      var cod = Object.keys(tot).sort();
+      rc(punti, h("h3", { text: "🤝 Aiuto tra banchi, oggi" }),
+        cod.length ? h("ul", { class: "studio-punti-l" }, cod.map(function (k) { return h("li", null, h("b", { text: k }), " " + tot[k] + (tot[k] === 1 ? " punto" : " punti")); }))
+          : h("p", { class: "small muted", text: "Ancora nessun punto. Li dà chi è stato aiutato (una volta l'ora per compagno)." }),
+        h("p", { class: "small muted", text: "Valgono solo per oggi e non sono voti. Si cancellano a fine giornata." }));
+    }
+
+    // Turni alla cattedra: minuti per studente, timer, chi tocca e chi viene dopo (solo su questo dispositivo)
+    var T = { lista: [], i: 0, min: parseInt(localStorage.getItem("studio-turni-min"), 10) || 4, fine: 0, tick: null };
+    function chiaveTurni(cid) { return "studio-turni-" + (cid || "tutte"); }
+    function caricaRimasti(cid) {
+      var r = local(chiaveTurni(cid));
+      if (!r) return [];
+      if (r.scade < Date.now()) { local(chiaveTurni(cid), null); return []; }
+      if (r.giorno !== oggi()) { local(chiaveTurni(cid), null); return (r.codici || []).slice(0, 60); } // W4: tornano una volta, alla lezione dopo
+      return [];
+    }
+    function salvaRimasti(cid) {
+      var rest = T.lista.slice(T.i + (T.fine ? 1 : 0));
+      if (rest.length) local(chiaveTurni(cid), { giorno: oggi(), scade: Date.now() + 14 * 86400000, codici: rest });
+      else local(chiaveTurni(cid), null);
+    }
+    function turniDisegna() {
+      var cid = filtro.value;
+      clearInterval(T.tick);
+      var dai = rows.filter(function (r) { return (!cid || r.class_id === cid) && r.stato !== "fine"; }).map(function (r) { return r.codice; });
+      if (!T.lista.length) T.lista = caricaRimasti(cid).concat(dai.filter(function (c, i, a) { return a.indexOf(c) === i; })).filter(function (c, i, a) { return a.indexOf(c) === i; });
+      var cur = T.lista[T.i], nxt = T.lista[T.i + 1];
+      var timer = h("p", { class: "studio-turni-timer" });
+      function aggiornaTimer() {
+        if (!T.fine) { timer.textContent = T.min + ":00"; return; }
+        var r = T.fine - Date.now();
+        timer.textContent = r > 0 ? mmss(r) : "Tempo!";
+        timer.classList.toggle("scaduto", r <= 0);
+        if (r <= 0 && !T.suonato) { T.suonato = true; suona(); }
+      }
+      var add = h("input", { maxlength: 8, placeholder: "PC07", "aria-label": "Aggiungi un codice", pattern: "[A-Za-z0-9\-]{1,8}" });
+      var min = h("input", { type: "number", min: 1, max: 30, value: T.min, "aria-label": "Minuti per studente" });
+      min.addEventListener("change", function () { T.min = Math.max(1, Math.min(30, parseInt(min.value, 10) || 4)); localStorage.setItem("studio-turni-min", String(T.min)); turniDisegna(); });
+      function vai(d) { T.i = Math.max(0, Math.min(T.lista.length, T.i + d)); T.fine = 0; T.suonato = false; salvaRimasti(cid); turniDisegna(); }
+      rc(turni,
+        h("h3", { text: "🪑 Turni alla cattedra" }),
+        h("div", { class: "row studio-turni-cfg" }, h("label", null, min, " min a testa")),
+        cur ? h("div", { class: "studio-turni-now" },
+          h("p", { class: "small muted", text: "Tocca a" }), h("p", { class: "studio-turni-code", text: cur }), timer,
+          h("div", { class: "row" },
+            T.fine ? h("button", { type: "button", class: "btn", onclick: function () { T.fine += 60000; T.suonato = false; aggiornaTimer(); } }, "+1 min")
+              : h("button", { type: "button", class: "btn primary", onclick: function () { T.fine = Date.now() + T.min * 60000; T.suonato = false; turniDisegna(); } }, "▶ Inizia"),
+            h("button", { type: "button", class: "btn", onclick: function () { vai(1); } }, T.fine ? "✓ Prossimo" : "Salta"))) : h("p", { class: "small muted", text: T.lista.length ? "Giro finito." : "Nessun banco in lista: arrivano da soli quando gli studenti iniziano, oppure aggiungili qui." }),
+        nxt ? h("p", { class: "small" }, "Dopo: ", h("b", { text: nxt }), T.lista.length - T.i - 2 > 0 ? " e altri " + (T.lista.length - T.i - 2) : "") : null,
+        h("form", { class: "row studio-turni-add", onsubmit: function (e) { e.preventDefault(); var v = add.value.trim().toUpperCase(); if (codiceOk(v) && T.lista.indexOf(v) < 0) { T.lista.push(v); salvaRimasti(cid); } turniDisegna(); } },
+          add, h("button", { type: "submit", class: "btn", text: "＋" }),
+          h("button", { type: "button", class: "btn ghost", onclick: function () { T.lista = []; T.i = 0; T.fine = 0; local(chiaveTurni(cid), null); T.vuota = true; turniDisegna(); } }, "Svuota")),
+        h("p", { class: "small muted", text: "Chi non arriva oggi resta in testa alla prossima lezione (solo su questo dispositivo, al massimo 14 giorni)." }));
+      if (T.vuota) { T.vuota = false; }
+      aggiornaTimer();
+      if (T.fine) T.tick = setInterval(aggiornaTimer, 1000);
+    }
+
     // Quanti banchi hanno iniziato oggi (anche chi ha già finito) e, se il prof scrive quanti sono in aula, quanti mancano.
     // Il numero dei presenti resta solo su questo dispositivo del docente.
     function contaBanchi(cid, forza) {
@@ -972,7 +1153,7 @@
     }
     var tick = setInterval(function () { if (!document.hidden) paint(); }, 30000); // solo per «N min fa»: nessuna lettura dal database
     document.addEventListener("visibilitychange", function () { if (!document.hidden && live === "locale") carica(); });
-    carica().then(function () { ascolta(); tempiForm(); accendiForm(); });
+    carica().then(function () { ascolta(); tempiForm(); accendiForm(); turniDisegna(); });
     return function stop() { clearInterval(tick); if (ch && sb.removeChannel) sb.removeChannel(ch); document.title = "Novaula"; };
   }
   // Riquadro in Area docente: link alla pagina
@@ -985,7 +1166,7 @@
     sessione: sessione, avvia: avvia, termina: termina, segnale: segnale, scegli: scegli, attivita: attivita, mark: mark, guardia: guardia,
     traguardi: P, lezione: lezione, stato: stato, relazioneFatta: relazioneFatta, TRAGUARDI: TRAGUARDI, titoli: TITOLI,
     chiave: chiave, creaChiave: creaChiave, usaChiave: usaChiave, dimenticaChiave: dimenticaChiave,
-    deck: deck, board: board, sessioneCard: sessioneCard, inClasse: inClasse, aCasa: aCasa, obiettivo: obiettivo, aggiornaObiettivo: aggiornaObiettivo, chiusura: chiusura, descriviObiettivo: descriviObiettivo, docente: docente, docenteLink: docenteLink, caricaCss: caricaCss,
+    deck: deck, board: board, sessioneCard: sessioneCard, inClasse: inClasse, aCasa: aCasa, obiettivo: obiettivo, aggiornaObiettivo: aggiornaObiettivo, chiusura: chiusura, descriviObiettivo: descriviObiettivo, chiediAiuto: chiediAiuto, docente: docente, docenteLink: docenteLink, caricaCss: caricaCss,
     _unisci: unisci, _guadagnati: guadagnati
   };
   // Se c'è una sessione aperta, la guardia parte su ogni pagina che carica questo file
