@@ -1,6 +1,5 @@
 -- Novaula · Studio in autonomia (3.26.0): segnali dai banchi e traguardi salvati con la chiave del quaderno.
--- NON ANCORA APPLICATO. Va eseguito solo dopo il via libera di Licensing (note 2027-01-02-studio-in-autonomia-pre-check.md,
--- condizioni S1-S9) e dopo il backup del database (Actions > Database backup > Run workflow).
+-- Licensing ha dato il via libera il 2 gennaio 2027 (audit 2027-01-02-pr99-studio.md); backup fatto lo stesso giorno prima di eseguirlo.
 -- Finché queste tabelle non esistono, Novaula tiene segnali e traguardi solo sul dispositivo (studio.js passa da solo
 -- al database quando trova le funzioni).
 --
@@ -224,3 +223,6 @@ revoke all on function studio_segnale(text, text, uuid, text, text, text, text, 
 grant execute on function studio_segnale(text, text, uuid, text, text, text, text, text), studio_traguardi_crea(text, text, text, jsonb),
   studio_traguardi_trova(text, text, text), studio_traguardi_leggi(uuid, text), studio_traguardi_salva(uuid, text, jsonb) to anon, authenticated;
 grant execute on function studio_tempi(text, int, int), studio_apri_docente(), studio_fine_anno() to authenticated;
+-- Supabase dà EXECUTE ad anon per default: toglierlo esplicitamente dove non serve (C2)
+revoke execute on function studio_tempi(text, int, int), studio_apri_docente(), studio_fine_anno(), studio_dati_ok(jsonb), studio_pulizia() from anon;
+revoke execute on function studio_dati_ok(jsonb), studio_pulizia() from authenticated;
