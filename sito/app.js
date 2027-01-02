@@ -4,7 +4,7 @@
   "use strict";
 
   // Versione dell'app: ogni modifica la aumenta e la descrive in CHANGELOG.md
-  var VERSION = "3.25.4";
+  var VERSION = "3.25.5";
   var CFG = window.PIATTAFORMA_CONFIG || {};
   var DEMO = !CFG.SUPABASE_URL || !CFG.SUPABASE_ANON_KEY;
   var app = document.getElementById("app");
@@ -57,6 +57,8 @@
   function openHref(url, classId, tab, m) {
     var da = encodeURIComponent("c/" + classId + "/" + tab);
     if (m && url && kindOf(m) === "PDF") return "pdf.html?f=" + encodeURIComponent(url) + "&t=" + encodeURIComponent(m.title) + "&da=" + da;
+    // Le lezioni del Nuovo percorso aperte da qui partono sempre come slide, anche sul telefono (?slide)
+    if (/^contenuti\/percorso\/[\w-]+\.html?$/.test(url || "")) return url + "?slide";
     if (!/^contenuti\/lezioni\/.*\.html?$/.test(url || "")) return url;
     return url + "?da=" + da;
   }

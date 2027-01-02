@@ -95,6 +95,7 @@
   // Lettura sul telefono
   var readKey = "novaula-lettura";
   function wantReader() {
+    if (/[?&]slide\b/.test(location.search)) return false; // aperta dalla piattaforma: sempre le slide (Aa per la pagina)
     var v = null; try { v = localStorage.getItem(readKey); } catch (e) {}
     if (v === "1") return true; if (v === "0") return false;
     return window.matchMedia("(max-width:700px) and (orientation:portrait)").matches;

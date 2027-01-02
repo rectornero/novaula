@@ -5,6 +5,12 @@ Every change to the app gets a new version here, newest first, and the same numb
 Versions follow MAJOR.MINOR.PATCH: MAJOR when the way students or the teacher use the app changes,
 MINOR for new features, PATCH for fixes. Each entry names any SQL in `aggiornamenti/` it needs.
 
+## 3.25.5 (2 Jan 2027): «Attività» opens the slides, also on phones
+- In Programma, the «Attività» chip of a Nuovo percorso lesson now always opens the slides in the normal slide view,
+  even on a phone held upright (it used to switch to the scroll-down reading page there). The reading page is still
+  one tap away with the Aa button, and the «Ripasso» phone icon still opens the phone version. Links shared outside
+  the app behave as before. Service worker cache `classe-v78`. No SQL.
+
 ## 3.25.4 (2 Jan 2027): money counter no longer covers the class tabs on phones
 - On a phone, the floating money counter («dock», bottom right) sat on top of the class section bar (Biblioteca and
   the tabs to its right). In class pages it now floats just above the bar, and the page gets extra bottom space so
