@@ -403,7 +403,7 @@
   }
   // Una sessione aperta si chiude da sola quando finisce l'ora (e il docente non ha acceso lo studio)
   async function fuoriOrario() {
-    var s = sessione(); if (!s) return;
+    var s = sessione(); if (!s || document.hidden) return;
     if (!(await inClasse(s.cid))) termina();
   }
 
