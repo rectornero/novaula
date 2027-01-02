@@ -4,7 +4,7 @@
   "use strict";
 
   // Versione dell'app: ogni modifica la aumenta e la descrive in CHANGELOG.md
-  var VERSION = "3.27.0";
+  var VERSION = "3.28.0";
   var CFG = window.PIATTAFORMA_CONFIG || {};
   var DEMO = !CFG.SUPABASE_URL || !CFG.SUPABASE_ANON_KEY;
   var app = document.getElementById("app");
@@ -941,6 +941,19 @@
     app.appendChild(h("h1", { text: "Area docente" }));
     if (api.isTeacher()) {
       api.cleanup();
+      // 3.28.0 (Nero, 2 gen): durante l'ora di una classe, Area docente si apre sul monitor dello studio di quella classe
+      // (una volta per ora: «← Area docente» resta qui)
+      if (window.NovaulaStudio && window.NovaulaStudio.classeInOra) {
+        var slotAuto = h("div");
+        app.appendChild(slotAuto);
+        window.NovaulaStudio.classeInOra(classes).then(function (r) {
+          if (!r || !/^#\/docente\/?$/.test(location.hash)) return;
+          var c = findClass(r.id), k = "studio-auto:" + r.id + ":" + new Date().toDateString() + ":" + r.fine;
+          var gia = false; try { gia = !!sessionStorage.getItem(k); sessionStorage.setItem(k, "1"); } catch (e) {}
+          if (!gia) { location.replace("#/docente/studio/" + r.id); return; }
+          slotAuto.appendChild(h("a", { class: "btn primary studio-ora-link", href: "#/docente/studio/" + r.id, text: "🧭 Ora in aula: " + (c ? classParts(c)[0] : r.id) + " · monitor, turni e richieste" }));
+        });
+      }
       nowBoard();
       app.appendChild(h("div", { class: "card" },
         h("p", { text: "Hai effettuato l'accesso come docente. Nelle pagine delle classi trovi i pannelli gialli per pubblicare materiali e moderare la chat. Consegne, voti e assenze restano su Google Classroom e sul registro elettronico: Novaula non conserva dati personali degli studenti." }),

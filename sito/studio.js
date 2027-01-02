@@ -394,6 +394,11 @@
     return !!r0;
   }
   var fineOra = {};
+  // 3.28.0: la classe che ha lezione adesso (orario + festività), per aprire il monitor giusto
+  async function classeInOra(classi) {
+    for (var i = 0; i < (classi || []).length; i++) { if (await oraDiLezione(classi[i].id)) return { id: classi[i].id, fine: fineOra[classi[i].id] }; }
+    return null;
+  }
   async function accesoOggi(cid) {
     try { var r = await rpc("studio_acceso", { cid: cid }); return r === true; }
     catch (e) { if (e.locale) { var m = local("studio-acceso-locale") || {}; return m[cid] === oggi(); } return false; }
@@ -662,6 +667,24 @@
     try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (/^sb-.*-auth-token$/.test(k) && localStorage.getItem(k)) return true; } } catch (e) {}
     return false;
   }
+  // 3.28.0 (Nero, 2 gen): «Continua» riporta alla slide o alla relazione dove eri rimasto (solo su questo dispositivo)
+  var KD = "studio-dove";
+  function ricorda(cid, d) {
+    if (!cid || !d || !/^(lezione|esercizi|relazione)$/.test(d.tipo)) return;
+    var m = local(KD) || {};
+    m[cid] = { giorno: oggi(), tipo: d.tipo, href: String(d.href || "").slice(0, 400), titolo: String(d.titolo || "").slice(0, 160), n: d.n || null, tot: d.tot || null, t: Date.now() };
+    Object.keys(m).forEach(function (k) { if (Date.now() - (m[k].t || 0) > 14 * 864e5) delete m[k]; });
+    local(KD, m);
+  }
+  function dove(cid) { var m = local(KD) || {}; var d = m[cid]; return d && /^(\/|#\/)/.test(d.href) ? d : null; }
+  function continuaBtn(cid) {
+    var d = dove(cid); if (!d) return null;
+    var ico = d.tipo === "relazione" ? "📝" : d.tipo === "esercizi" ? "✎" : "📘";
+    var dove2 = d.tipo === "relazione" ? "la relazione" : (d.titolo || "la lezione") + (d.n ? " · slide " + d.n + (d.tot ? "/" + d.tot : "") : "");
+    var quando = d.giorno === oggi() ? "" : " (dal " + d.giorno.slice(8) + "/" + d.giorno.slice(5, 7) + ")";
+    return h("a", { class: "btn primary studio-continua", href: d.href, onclick: function () { if (sessione()) attivita(d.tipo, null); } },
+      h("span", { "aria-hidden": "true", text: "▶ " }), h("b", { text: "Continua" }), h("span", { class: "studio-continua-dove", text: " " + ico + " " + dove2 + quando }));
+  }
   function classeDa() {
     var m = /(?:^|[?&])da=c(?:%2F|\/)([a-z0-9]+)/i.exec(location.search);
     if (m) return m[1];
@@ -703,6 +726,11 @@
     salvaP(p, true);
     caricaCss();
     if (sessione()) { guardia(); attivita(o.isEx ? "esercizi" : "lezione", slug); }
+    (function () { // «Continua»: dove sono rimasto (anche a casa, solo su questo dispositivo)
+      var tipo = o.isEx ? "esercizi" : "lezione";
+      function qui(i) { ricorda(classeDa(), { tipo: tipo, href: location.pathname + location.search + "#" + (i + 1), titolo: o.title, n: i + 1, tot: o.slides.length }); }
+      qui(o.current()); document.addEventListener("slide", function (e) { qui(e.detail.index); });
+    })();
     if (o.isEx) return esercizi(o, slug);
     if (!attiva) return;
 
@@ -831,6 +859,7 @@
     var prof = !!(x.api.isTeacher && x.api.isTeacher()), aula = await inClasse(c.id);
     if (!aula) await fuoriOrario();
     var s = sessione(), dentro = prof || !aula || !!(s && s.cid === c.id);
+    if (dentro && !prof) { var cb = continuaBtn(c.id); if (cb) box.insertBefore(h2("div", { class: "studio-continua-row" }, cb), box.firstChild); } // primo sotto le schede
     if (aula || prof) box.appendChild(sessioneCard(c, x));
     else box.appendChild(aCasa());
     var host = h2("div", { class: "studio-program" + (dentro ? "" : " studio-locked") });
@@ -959,7 +988,20 @@
     app.appendChild(grid);
     app.appendChild(punti);
     app.appendChild(tempi);
-    filtro.addEventListener("change", function () { T.lista = []; T.i = 0; T.fine = 0; paint(); tempiForm(); accendiForm(); turniDisegna(); });
+    // 3.28.0 (Nero, 2 gen): si apre sulla classe dell'ora (o quella nell'indirizzo), con le sue lezioni a un tocco
+    var lezLink = h("a", { class: "btn ghost studio-lez-link", hidden: true });
+    filtro.parentNode.appendChild(lezLink);
+    function lezAgg() {
+      var cid = filtro.value, c = (x.classes || []).filter(function (k) { return k.id === cid; })[0];
+      lezLink.hidden = !c; if (!c) return;
+      lezLink.href = "#/c/" + cid + "/lezioni"; lezLink.textContent = "📚 Lezioni di " + x.classParts(c)[0];
+      if (location.hash.split("/")[3] !== cid) history.replaceState(null, "", "#/docente/studio/" + cid);
+    }
+    var daUrl = (location.hash.split("/")[3] || "").toLowerCase();
+    if (daUrl && [].some.call(filtro.options, function (o) { return o.value === daUrl; })) filtro.value = daUrl;
+    else classeInOra(x.classes).then(function (r) { if (r && !filtro.value) { filtro.value = r.id; filtro.dispatchEvent(new Event("change")); } });
+    filtro.addEventListener("change", function () { T.lista = []; T.i = 0; T.fine = 0; paint(); tempiForm(); accendiForm(); turniDisegna(); lezAgg(); });
+    lezAgg();
     // Fuori dall'orario della classe il codice non serve (Licensing R1): per uno studio in aula in un'altra ora, il docente lo accende per oggi
     async function accendiForm() {
       var cid = filtro.value;
@@ -1166,7 +1208,7 @@
     sessione: sessione, avvia: avvia, termina: termina, segnale: segnale, scegli: scegli, attivita: attivita, mark: mark, guardia: guardia,
     traguardi: P, lezione: lezione, stato: stato, relazioneFatta: relazioneFatta, TRAGUARDI: TRAGUARDI, titoli: TITOLI,
     chiave: chiave, creaChiave: creaChiave, usaChiave: usaChiave, dimenticaChiave: dimenticaChiave,
-    deck: deck, board: board, sessioneCard: sessioneCard, inClasse: inClasse, aCasa: aCasa, obiettivo: obiettivo, aggiornaObiettivo: aggiornaObiettivo, chiusura: chiusura, descriviObiettivo: descriviObiettivo, chiediAiuto: chiediAiuto, docente: docente, docenteLink: docenteLink, caricaCss: caricaCss,
+    deck: deck, board: board, classeInOra: classeInOra, ricorda: ricorda, dove: dove, continuaBtn: continuaBtn, sessioneCard: sessioneCard, inClasse: inClasse, aCasa: aCasa, obiettivo: obiettivo, aggiornaObiettivo: aggiornaObiettivo, chiusura: chiusura, descriviObiettivo: descriviObiettivo, chiediAiuto: chiediAiuto, docente: docente, docenteLink: docenteLink, caricaCss: caricaCss,
     _unisci: unisci, _guadagnati: guadagnati
   };
   // Se c'è una sessione aperta, la guardia parte su ogni pagina che carica questo file

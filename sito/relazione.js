@@ -180,6 +180,7 @@
   }
   async function salva() {
     leggiDom();
+    if (window.NovaulaStudio && NovaulaStudio.ricorda && c) NovaulaStudio.ricorda(c.id, { tipo: "relazione", href: "#/c/" + c.id + "/diari", titolo: "Relazione del " + doc.giorno });
     try { await scrivi(doc); var st = area.querySelector(".rel-saved"); if (st) st.textContent = "Salvata su questo dispositivo ✓"; }
     catch (e) { x.toast("Non riesco a salvare: " + (e.message || e)); }
     avanzamento();
