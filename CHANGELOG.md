@@ -5,6 +5,11 @@ Every change to the app gets a new version here, newest first, and the same numb
 Versions follow MAJOR.MINOR.PATCH: MAJOR when the way students or the teacher use the app changes,
 MINOR for new features, PATCH for fixes. Each entry names any SQL in `aggiornamenti/` it needs.
 
+## 3.25.4 (2 Jan 2027): money counter no longer covers the class tabs on phones
+- On a phone, the floating money counter («dock», bottom right) sat on top of the class section bar (Biblioteca and
+  the tabs to its right). In class pages it now floats just above the bar, and the page gets extra bottom space so
+  the last card isn't hidden behind it. PC and LIM are unchanged. Service worker cache `classe-v77`. No SQL.
+
 ## 3.25.3 (30 Dec 2026): privacy notice v8, no AI in corrections
 - Nero decided (30 Dec, 12:00) that no AI is used for corrections. `privacy.html` v8 (Licensing wording): online-test
   answers are read and corrected only by the teacher, without AI tools; he downloads them, codes only, to his own
