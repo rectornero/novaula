@@ -8,6 +8,9 @@
 
   // Dalla più nuova. nome e motto solo per le versioni che hanno un nome.
   var NOVITA = [
+    { v: "3.28.1", data: "2 gennaio 2027", punti: [
+        "Le domande di controllo delle lezioni si vedono anche a casa: compaiono da sole dopo la slide giusta, oppure tocca «⛳ Domande» nella barra. A casa non bloccano la lezione."
+      ] },
     { v: "3.28.0", data: "2 gennaio 2027", punti: [
         "Un solo bottone «▶ Continua» in Lezioni: ti riporta alla slide o alla relazione dove eri rimasto (vale su questo dispositivo).",
         "Sul telefono il cielo in alto è più basso e c'è un solo «indietro»: il logo Novaula porta al Porto."
