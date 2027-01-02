@@ -420,8 +420,8 @@
     // 3.26.0: in cima la relazione del giorno (relazione.js, solo su questo dispositivo); sotto il diario della classe
     if (!aperto && window.NovaulaRelazione) {
       // Anche la relazione si scrive dentro lo studio: prima il codice del banco (il docente entra sempre)
-      var S = window.NovaulaStudio, ss = S && S.sessione();
-      if (S && !x.api.isTeacher() && !(ss && ss.cid === c.id)) {
+      var S = window.NovaulaStudio, ss = S && S.sessione(), aula = S && !x.api.isTeacher() ? await S.inClasse(c.id) : false;
+      if (S && aula && !(ss && ss.cid === c.id)) {
         box.appendChild(S.sessioneCard(c, x));
         box.appendChild(h("p", { class: "studio-lock-note" }, h("span", { "aria-hidden": "true", text: "🔒 " }), "La relazione di oggi si apre dopo «Inizio a studiare»."));
       } else window.NovaulaRelazione.monta(box, c, x);

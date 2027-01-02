@@ -162,6 +162,8 @@
     window.addEventListener("scroll", mark, { passive: true });
     window.addEventListener("storage", function (e) { if (e.key === KS) disegna(); });
     timer = setInterval(controlla, 5000);
+    setInterval(fuoriOrario, 60000);
+    fuoriOrario();
     controlla();
   }
   function controlla() {
@@ -367,6 +369,44 @@
   /* =====================================================================
      LEZIONI ed ESERCIZI: ritmo di lettura, tappe, esercizi fatti (chiamato da percorso.js)
      ===================================================================== */
+  /* ---------- Solo in aula (Licensing R1/R2): il codice serve durante l'ora di lezione della classe
+     (orario.js, con festività e vacanze di agenda.js) o quando il docente accende «Studio in classe» oggi.
+     A casa e fuori orario le lezioni si aprono libere, non parte nessuna sessione e non si manda niente. */
+  function carica(src, pronto) {
+    if (pronto()) return Promise.resolve();
+    return new Promise(function (res) { var s = document.createElement("script"); s.src = BASE + src; s.onload = s.onerror = function () { res(); }; document.head.appendChild(s); });
+  }
+  function hm(t) { var p = String(t).split(":"); return +p[0] * 60 + +p[1]; }
+  function isoOggi() { var d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
+  var inClasseCache = {};
+  async function oraDiLezione(cid) {
+    await carica("orario.js", function () { return !!window.NovaulaOrarioData; });
+    await carica("agenda.js", function () { return !!window.NovaulaAgenda; });
+    var rows = [];
+    try { rows = window.NovaulaOrarioData ? await window.NovaulaOrarioData.load(client) : []; } catch (e) {}
+    var A = window.NovaulaAgenda && window.NovaulaAgenda._test, oggi = isoOggi();
+    if (A && A.offDay(oggi, A.allEvents([]))) return false;
+    var d = new Date(), wd = d.getDay() === 0 ? 7 : d.getDay(), t = d.getHours() * 60 + d.getMinutes();
+    return rows.some(function (r) { return r.class_id === cid && r.weekday === wd && hm(r.starts) - 5 <= t && t < hm(r.ends); });
+  }
+  async function accesoOggi(cid) {
+    try { var r = await rpc("studio_acceso", { cid: cid }); return r === true; }
+    catch (e) { if (e.locale) { var m = local("studio-acceso-locale") || {}; return m[cid] === oggi(); } return false; }
+  }
+  async function inClasse(cid) {
+    if (!cid) return false;
+    var k = inClasseCache[cid];
+    if (k && Date.now() - k.t < 60000) return k.v;
+    var v = (await oraDiLezione(cid)) || (await accesoOggi(cid));
+    inClasseCache[cid] = { t: Date.now(), v: v };
+    return v;
+  }
+  // Una sessione aperta si chiude da sola quando finisce l'ora (e il docente non ha acceso lo studio)
+  async function fuoriOrario() {
+    var s = sessione(); if (!s) return;
+    if (!(await inClasse(s.cid))) termina();
+  }
+
   // 3.26.0 (Nero, 2 gen): lo studio non è facoltativo. Chi apre una lezione di una classe senza aver iniziato
   // scrive prima il codice del banco. Il docente (account collegato) entra sempre.
   function profQui() {
@@ -401,9 +441,9 @@
   }
   function deck(o) {
     // o: { slides, slug, title, isEx, lessonSlug, current(), go(i), setGate(fn), reader() }
-    if (!sessione() && !profQui()) {
+    if (!o._ok && !sessione() && !profQui()) {
       var cidA = classeDa();
-      if (cidA) return chiediAvvio(cidA, function () { deck(o); });
+      if (cidA) { inClasse(cidA).then(function (si) { o._ok = true; if (si) chiediAvvio(cidA, function () { deck(o); }); else deck(o); }); return; }
     }
     var attiva = !!sessione() || /[?&]studio\b/.test(location.search);
     var slug = o.isEx ? o.lessonSlug : o.slug;
@@ -538,8 +578,11 @@
     var h2 = x.h;
     await ricarica();
     nuoviTraguardi(P()); // traguardi guadagnati altrove (altri PC, lezioni aperte prima) si sbloccano qui
-    var s = sessione(), prof = !!(x.api.isTeacher && x.api.isTeacher()), dentro = prof || !!(s && s.cid === c.id);
-    box.appendChild(sessioneCard(c, x));
+    var prof = !!(x.api.isTeacher && x.api.isTeacher()), aula = await inClasse(c.id);
+    if (!aula) await fuoriOrario();
+    var s = sessione(), dentro = prof || !aula || !!(s && s.cid === c.id);
+    if (aula || prof) box.appendChild(sessioneCard(c, x));
+    else box.appendChild(aCasa());
     var host = h2("div", { class: "studio-program" + (dentro ? "" : " studio-locked") });
     if (!dentro) {
       host.appendChild(h2("p", { class: "studio-lock-note" }, h2("span", { "aria-hidden": "true", text: "🔒 " }), "Le lezioni si aprono dopo «Inizio a studiare»: scrivi prima il codice del banco qui sopra."));
@@ -564,6 +607,10 @@
     box.appendChild(chiaveCard(c, x));
   }
 
+  function aCasa() {
+    return h("p", { class: "studio-casa" }, h("span", { "aria-hidden": "true", text: "🏠 " }), h("b", { text: "A casa non serve il codice. " }),
+      "Le lezioni si aprono libere e al prof non arriva niente. Il codice del banco serve solo in aula, durante l'ora di lezione.");
+  }
   function sessioneCard(c, x) {
     var s = sessione(), card = h("section", { class: "studio-session card" });
     if (s && s.cid === c.id) {
@@ -640,11 +687,27 @@
     var grid = h("div", { class: "studio-desks" });
     var tempi = h("details", { class: "teacher studio-times" }, h("summary", { text: "Tempi della classe" }));
     var conta = h("section", { class: "studio-count", "aria-live": "polite" });
+    var acc = h("div", { class: "studio-acc" });
     app.appendChild(h("div", { class: "row studio-desk-tools" }, filtro, stato));
+    app.appendChild(acc);
     app.appendChild(conta);
     app.appendChild(grid);
     app.appendChild(tempi);
-    filtro.addEventListener("change", function () { paint(); tempiForm(); });
+    filtro.addEventListener("change", function () { paint(); tempiForm(); accendiForm(); });
+    // Fuori dall'orario della classe il codice non serve (Licensing R1): per uno studio in aula in un'altra ora, il docente lo accende per oggi
+    async function accendiForm() {
+      var cid = filtro.value;
+      if (!cid) { rc(acc, h("p", { class: "small muted", text: "Il codice del banco serve solo durante l'ora di lezione della classe. Scegli una classe per accendere lo studio in un'altra ora di oggi." })); return; }
+      var on = false;
+      if (live === "db") { var r = await sb.rpc("studio_acceso", { cid: cid }); on = r.data === true; }
+      else { on = (local("studio-acceso-locale") || {})[cid] === oggi(); }
+      rc(acc, h("p", { class: "small" }, on ? "🟢 Studio in classe acceso per oggi: anche fuori orario i ragazzi di questa classe scrivono il codice. " : "Fuori orario, per questa classe il codice non serve. ",
+        h("button", { type: "button", class: "btn", onclick: async function () {
+          if (live === "db") { var r2 = await sb.rpc("studio_accendi", { cid: cid, acceso: !on }); if (r2.error) return x.toast(x.errText(r2.error)); }
+          else { var m = local("studio-acceso-locale") || {}; if (on) delete m[cid]; else m[cid] = oggi(); local("studio-acceso-locale", m); }
+          accendiForm();
+        } }, on ? "Spegni" : "Accendi lo studio per oggi")));
+    }
 
     function paint() {
       var now = Date.now(), cid = filtro.value;
@@ -744,7 +807,7 @@
     }
     var tick = setInterval(function () { if (!document.hidden) paint(); }, 30000); // solo per «N min fa»: nessuna lettura dal database
     document.addEventListener("visibilitychange", function () { if (!document.hidden && live === "locale") carica(); });
-    carica().then(function () { ascolta(); tempiForm(); });
+    carica().then(function () { ascolta(); tempiForm(); accendiForm(); });
     return function stop() { clearInterval(tick); if (ch && sb.removeChannel) sb.removeChannel(ch); document.title = "Novaula"; };
   }
   // Riquadro in Area docente: link alla pagina
@@ -757,7 +820,7 @@
     sessione: sessione, avvia: avvia, termina: termina, segnale: segnale, scegli: scegli, attivita: attivita, mark: mark, guardia: guardia,
     traguardi: P, lezione: lezione, stato: stato, relazioneFatta: relazioneFatta, TRAGUARDI: TRAGUARDI, titoli: TITOLI,
     chiave: chiave, creaChiave: creaChiave, usaChiave: usaChiave, dimenticaChiave: dimenticaChiave,
-    deck: deck, board: board, sessioneCard: sessioneCard, docente: docente, docenteLink: docenteLink, caricaCss: caricaCss,
+    deck: deck, board: board, sessioneCard: sessioneCard, inClasse: inClasse, aCasa: aCasa, docente: docente, docenteLink: docenteLink, caricaCss: caricaCss,
     _unisci: unisci, _guadagnati: guadagnati
   };
   // Se c'è una sessione aperta, la guardia parte su ogni pagina che carica questo file

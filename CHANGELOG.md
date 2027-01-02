@@ -11,8 +11,12 @@ MINOR for new features, PATCH for fixes. Each entry names any SQL in `aggiorname
   before (same marine look, «La tua settimana» on top), so there is one lesson list: the Biblioteca shelf «Lezioni» is
   gone. After Nero's review of the first sample (2 Jan 14:04: "replicated lezioni", "the external progress bar is
   useless", "the optional study start makes it hard to say if everyone clicked") the outer progress bars and mission
-  list were dropped and **starting the study session is required**: lessons (in Lezioni and when a deck is opened
-  directly) and the relazione open only after the student types the desk/PC code. Teachers signed in are never asked.
+  list were dropped and **starting the study session is required in class**: during that class's lesson hours
+  (timetable in `orario.js`, holidays from `agenda.js`) or when the teacher switches on «Studio in classe» for today,
+  lessons (in Lezioni and when a deck is opened directly for a known class) and the relazione open only after the
+  student types the desk/PC code. At home and outside lesson hours everything opens freely, no session starts and
+  nothing is sent («A casa non serve il codice»); a session still open when the hour ends closes itself (Licensing
+  R1/R2). Teachers signed in are never asked.
   Traguardi (12 path traguardi plus three per lesson: 📘 tappe passed, 🛠️ exercises done, 🧭 lesson used in the
   relazione) sit in a folded card under the list, with unlock toasts. The old Orizzonte rules are now a PDF,
   `contenuti/orizzonti/il-gioco-dell-imparare.pdf`, linked from Lezioni together with «Il mio orizzonte», Codice dal
@@ -27,7 +31,8 @@ MINOR for new features, PATCH for fixes. Each entry names any SQL in `aggiorname
   pausa (5 min)*. If nobody answers within 3 more minutes, a single `assente` is sent with the desk code, and the code
   shows in large type on the screen. «✋ Aiuto» reaches the teacher at once. Area docente → **🧭 Studio in classe**
   shows the desks live (Realtime, no polling) with «Ci sono passato», a beep, per-class times, and how many desks have
-  started today (with «In aula oggi», a number kept only on the teacher's device, it says how many are missing). Rows are same-day
+  started today (with «In aula oggi», a number kept only on the teacher's device, it says how many are missing), and
+  a switch to turn the study on for a class for the rest of today outside its lesson hours (`studio_accendi`). Rows are same-day
   only, the latest state per session.
 - Traguardi can follow the student across PCs with a notebook key (three words + number, bcrypt, counts only; Nero's
   pick, 2 Jan). The teacher never sees them. Without the key they stay on the device.

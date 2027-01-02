@@ -36,6 +36,7 @@ create table if not exists studio_segnali (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+alter table studio_classi add column if not exists acceso date;  -- R1: «Studio in classe» acceso dal docente per questo giorno
 create index if not exists studio_segnali_classe on studio_segnali (class_id, updated_at desc);
 
 /* ---------- Traguardi con la chiave del quaderno (solo conteggi) ---------- */
@@ -116,6 +117,17 @@ begin
   if not current_user_is_teacher() then raise exception 'Solo il docente'; end if;
   perform studio_pulizia();
 end $$;
+
+-- R1 (Licensing): fuori dall'orario il codice serve solo se il docente accende lo studio per oggi
+create or replace function studio_accendi(cid text, acceso boolean) returns void language plpgsql security definer set search_path = public as $$
+begin
+  if not current_user_is_teacher() then raise exception 'Solo il docente'; end if;
+  insert into studio_classi (class_id, acceso) values (cid, case when studio_accendi.acceso then (now() at time zone 'Europe/Rome')::date end)
+  on conflict (class_id) do update set acceso = excluded.acceso, updated_at = now();
+end $$;
+create or replace function studio_acceso(cid text) returns boolean language sql stable security definer set search_path = public as $$
+  select coalesce((select acceso = (now() at time zone 'Europe/Rome')::date from studio_classi where class_id = cid), false)
+$$;
 
 /* ---------- Traguardi: crea, trova con la chiave, salva, leggi ---------- */
 -- C1 (Licensing): solo la forma dei traguardi, niente testo libero sotto una chiave tenuta per un anno
@@ -219,10 +231,10 @@ end $$;
 
 revoke all on function studio_segnale(text, text, uuid, text, text, text, text, text), studio_tempi(text, int, int), studio_apri_docente(),
   studio_traguardi_crea(text, text, text, jsonb), studio_traguardi_trova(text, text, text), studio_traguardi_leggi(uuid, text),
-  studio_traguardi_salva(uuid, text, jsonb), studio_fine_anno(), studio_dati_ok(jsonb) from public;
+  studio_traguardi_salva(uuid, text, jsonb), studio_fine_anno(), studio_dati_ok(jsonb), studio_accendi(text, boolean), studio_acceso(text) from public;
 grant execute on function studio_segnale(text, text, uuid, text, text, text, text, text), studio_traguardi_crea(text, text, text, jsonb),
-  studio_traguardi_trova(text, text, text), studio_traguardi_leggi(uuid, text), studio_traguardi_salva(uuid, text, jsonb) to anon, authenticated;
-grant execute on function studio_tempi(text, int, int), studio_apri_docente(), studio_fine_anno() to authenticated;
+  studio_traguardi_trova(text, text, text), studio_traguardi_leggi(uuid, text), studio_traguardi_salva(uuid, text, jsonb), studio_acceso(text) to anon, authenticated;
+grant execute on function studio_tempi(text, int, int), studio_apri_docente(), studio_fine_anno(), studio_accendi(text, boolean) to authenticated;
 -- Supabase dà EXECUTE ad anon per default: toglierlo esplicitamente dove non serve (C2)
-revoke execute on function studio_tempi(text, int, int), studio_apri_docente(), studio_fine_anno(), studio_dati_ok(jsonb), studio_pulizia() from anon;
+revoke execute on function studio_tempi(text, int, int), studio_apri_docente(), studio_fine_anno(), studio_dati_ok(jsonb), studio_pulizia(), studio_accendi(text, boolean) from anon;
 revoke execute on function studio_dati_ok(jsonb), studio_pulizia() from authenticated;
