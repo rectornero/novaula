@@ -4,7 +4,7 @@
   "use strict";
 
   // Versione dell'app: ogni modifica la aumenta e la descrive in CHANGELOG.md
-  var VERSION = "3.26.0";
+  var VERSION = "3.27.0";
   var CFG = window.PIATTAFORMA_CONFIG || {};
   var DEMO = !CFG.SUPABASE_URL || !CFG.SUPABASE_ANON_KEY;
   var app = document.getElementById("app");
@@ -586,7 +586,7 @@
     var ol = h("ol", { class: "program", style: "--cc:" + classColor(c) });
     items.forEach(function (t, i) {
       var linked = (t.material_ids || []).map(function (id) { return byId[id]; }).filter(Boolean);
-      var li = h("li", { class: "topic" + (t.done === false ? " todo" : "") },
+      var li = h("li", { class: "topic" + (t.done === false ? " todo" : ""), "data-topic": t.id },
         h("span", { class: "dot", "aria-hidden": "true", text: String(i + 1) }),
         h("div", { class: "topic-body" },
           h("div", { class: "topic-head" },

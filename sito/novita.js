@@ -8,6 +8,11 @@
 
   // Dalla più nuova. nome e motto solo per le versioni che hanno un nome.
   var NOVITA = [
+    { v: "3.27.0", data: "2 gennaio 2027", punti: [
+        "Obiettivo del giorno: scegli cosa studi e cosa ricerchi. Se l'ultima volta non l'hai finito, riparti da lì. A fine ora tre righe di chiusura finiscono nella relazione, e puoi salvare il file per continuarla su un altro PC.",
+        "Il prof segna le lezioni della prossima verifica: per ognuna dici se la sai spiegare o non ancora.",
+        "Aiuto tra banchi: se hai finito una lezione puoi offrirti di aiutare. Chi chiede aiuto scrive prima cosa ha provato, poi può chiamare un compagno e solo dopo il prof. Chi aiuta riceve punti che valgono solo per il giorno e non sono voti."
+      ] },
     { v: "3.26.0", data: "2 gennaio 2027", punti: [
         "Nuova scheda Lezioni, al posto di Orizzonte: dentro ci sono le lezioni della classe, come prima. Per aprirle scrivi il codice del tuo banco e tocca «Inizio a studiare». Ogni lezione ha tre traguardi da sbloccare (📘 Conoscenze, 🛠️ Abilità, 🧭 Competenze), insieme ai traguardi di percorso.",
         "Nelle lezioni con le tappe si legge al ritmo giusto: ogni tanto arrivano domande facili, con la spiegazione di ogni risposta. Negli esercizi segni «Fatto» quando hai controllato la soluzione.",

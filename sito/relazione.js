@@ -143,8 +143,36 @@
       d = nuovo(giorno, prima ? prima.progetto : "");
     }
     doc = d || nuovo(giorno, "");
+    if (integra()) await salva().catch(function () {});
     disegna();
   }
+  // 3.27.0: l'obiettivo del giorno riempie «Obiettivo di oggi» (se è vuoto) e la chiusura diventa la parte finale
+  function integra() {
+    var S = window.NovaulaStudio; if (!S || !doc || doc.giorno !== oggi()) return false;
+    var o = S.obiettivo(c.id, doc.giorno); if (!o) return false;
+    var cambiato = false;
+    var ob = doc.blocchi.filter(function (b) { return b.sez === "obiettivo" && b.t === "testo"; })[0];
+    if (ob && !parole(ob.p) && (o.studio || o.ricerca)) {
+      var r = [];
+      if (o.studio) r.push({ t: "Oggi studio " }, { t: o.studio.title, b: 1 }, { t: ". " });
+      if (o.ricerca) r.push({ t: "Ricerco: " }, { t: o.ricerca, b: 1 }, { t: "." });
+      ob.p = [{ k: "p", r: r }]; cambiato = true;
+    }
+    var gia = doc.blocchi.some(function (b) { return b.t === "titolo" && b.testo === "🏁 Chiusura"; });
+    if (o.chiuso && (o.capito || o.dubbi || o.studio || o.ricerca) && !gia) {
+      var p = [];
+      if (o.studio || o.ricerca) p.push({ k: "p", r: [{ t: "Obiettivo: ", b: 1 }, { t: o.fatto ? "raggiunto." : "non del tutto" + (o.ostacolo ? " (mi ha fermato: " + o.ostacolo + ")." : ".") }] });
+      if (o.capito) p.push({ k: "p", r: [{ t: "Ho capito: ", b: 1 }, { t: o.capito }] });
+      if (o.dubbi) p.push({ k: "p", r: [{ t: "Non mi è ancora chiaro: ", b: 1 }, { t: o.dubbi }] });
+      doc.blocchi.push({ id: bid(), t: "titolo", sez: null, testo: "🏁 Chiusura" }, { id: bid(), t: "testo", sez: null, p: p });
+      cambiato = true;
+    }
+    return cambiato;
+  }
+  document.addEventListener("studio:obiettivo", function () {
+    if (!area || !area.isConnected || !doc || doc.giorno !== oggi()) return;
+    leggiDom(); if (integra()) salva().then(disegna);
+  });
   function salvaPresto() {
     clearTimeout(salvaT);
     var st = area.querySelector(".rel-saved"); if (st) st.textContent = "…";
@@ -193,7 +221,7 @@
     area.appendChild(h("header", { class: "rel-head" },
       h("div", null, h("p", { class: "oz-eyebrow", text: "📝 La relazione del giorno" }),
         h("h2", { text: oggiE ? "Oggi, " + bello(doc.giorno).replace(/^\w+ /, "") : bello(doc.giorno) })),
-      h("div", { class: "row rel-days" }, giorniSelect(), h("button", { type: "button", class: "btn ghost", onclick: importa }, "📂 Apri un file"))));
+      h("div", { class: "row rel-days" }, giorniSelect(), h("button", { type: "button", class: "btn ghost", title: "Continua una relazione scaricata su un altro PC", onclick: importa }, "📂 Apri il mio file"))));
     area.appendChild(h("label", { class: "rel-project-l" }, h("span", { text: "Il mio progetto" }),
       h("input", { class: "rel-project", maxlength: 120, value: doc.progetto || "", placeholder: "Es. Un sito per la squadra di pallavolo", oninput: salvaPresto })));
     area.appendChild(h("div", { class: "rel-progress" }));
@@ -477,5 +505,18 @@
     return { id: c.id + ":" + g, cid: c.id, giorno: g, progetto: txt(d.progetto, 120), blocchi: bl, link: link, usa: (Array.isArray(d.usa) ? d.usa : []).filter(function (s) { return /^[a-z0-9-]{1,60}$/.test(s); }).slice(0, 50), v: 1 };
   }
 
-  window.NovaulaRelazione = { monta: monta, _serializza: serializza, _pulito: function (d, cls) { c = cls; return pulito(d); } };
+  // 3.27.0: «Salva il mio file» dalla chiusura, anche fuori da Diari: integra obiettivo e chiusura, poi scarica l'HTML
+  async function scaricaOggi(classe, aiuti) {
+    var montata = area && area.isConnected && c && c.id === classe.id;
+    if (!montata) { c = classe; x = x || aiuti; }
+    var d = null;
+    try { d = await leggi(classe.id + ":" + oggi()); } catch (e) {}
+    if (montata) leggiDom();
+    doc = montata ? doc : (d || nuovo(oggi(), ""));
+    integra();
+    if (montata) await salva().catch(function () {}); else await scrivi(doc).catch(function () {});
+    scaricaHtml();
+    if (montata) disegna();
+  }
+  window.NovaulaRelazione = { monta: monta, scaricaOggi: scaricaOggi, _serializza: serializza, _pulito: function (d, cls) { c = cls; return pulito(d); } };
 })();

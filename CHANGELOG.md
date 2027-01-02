@@ -5,6 +5,26 @@ Every change to the app gets a new version here, newest first, and the same numb
 Versions follow MAJOR.MINOR.PATCH: MAJOR when the way students or the teacher use the app changes,
 MINOR for new features, PATCH for fixes. Each entry names any SQL in `aggiornamenti/` it needs.
 
+## 3.27.0 (2 Jan 2027): daily goal, test lessons, help between desks, cattedra turns
+- Nero (2 Jan 14:18-14:22), Licensing pre-check W1-W7. **Lessons for the next test**: the teacher marks topics in
+  Lezioni («📝 Metti nella verifica»); students see «📝 Prossima verifica» and answer «Sono pronto?» (Lo so spiegare /
+  Non ancora, only on their device). **Daily goal** (device-only): what I study (a lesson, «non ancora» first) and what
+  I research; an unfinished goal comes back next time (continue or change); «Ci sei?» shows it. **Closing popup** in the
+  last 5 minutes of the lesson hour or at «Fine»: goal reached?, what I understood, what is still unclear; it becomes a
+  «🏁 Chiusura» part of the relazione, and «💾 Aggiungi e salva il mio file» downloads the relazione to reopen it on
+  another PC with «📂 Apri il mio file».
+- **Help between desks**: a student who finished a lesson can offer help on it (others see only the desk code and the
+  lesson); «✋ Aiuto» first asks what was tried and where exactly the block is (device-only), then shows helper desks,
+  and only then «Chiedi al prof», at most once every 20 minutes (checked on the server). The helped student gives the
+  helper a point (once an hour per pair, three a day); Docente sees today's points per desk code, in code order, «non
+  sono voti», deleted with the day. Requests to the teacher sit in a silent queue (only «Passa a vedere» beeps).
+- **Turni alla cattedra** on Docente → Studio in classe: minutes per student, timer, who is on and who is next, skip,
+  +1 min, «Svuota»; desks not reached come first at the next lesson (teacher's device only, 14 days at most). Queue,
+  desks, points and turns hide on the LIM/fullscreen (W3). Privacy v10.
+- SQL (same file, still to run): `studio_classi.verifica`, `studio_segna_verifica`/`studio_verifica`,
+  `studio_segnali.aiuta`/`aiuto_at`, `studio_punti`, `studio_sale`, `studio_letture`, `studio_aiuto_offri`,
+  `studio_aiutanti`, `studio_grazie`. Cache `classe-v83`.
+
 ## 3.26.0 (2 Jan 2027): Studio in autonomia, Lezioni tab, relazione del giorno
 - Nero's ask (2 Jan): track independent study while he guides one or two students at a time. **Lezioni** replaces the
   Orizzonte tab (old `#/c/<id>/orizzonte` and `#/c/<id>/programma` links open it) and shows the class programme as
