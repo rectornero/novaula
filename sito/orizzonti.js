@@ -419,7 +419,12 @@
     var h = x.h;
     // 3.26.0: in cima la relazione del giorno (relazione.js, solo su questo dispositivo); sotto il diario della classe
     if (!aperto && window.NovaulaRelazione) {
-      window.NovaulaRelazione.monta(box, c, x);
+      // Anche la relazione si scrive dentro lo studio: prima il codice del banco (il docente entra sempre)
+      var S = window.NovaulaStudio, ss = S && S.sessione();
+      if (S && !x.api.isTeacher() && !(ss && ss.cid === c.id)) {
+        box.appendChild(S.sessioneCard(c, x));
+        box.appendChild(h("p", { class: "studio-lock-note" }, h("span", { "aria-hidden": "true", text: "🔒 " }), "La relazione di oggi si apre dopo «Inizio a studiare»."));
+      } else window.NovaulaRelazione.monta(box, c, x);
       box.appendChild(h("div", { class: "oz-h-row" }, h("h2", { class: "oz-h", text: "📓 Il diario della classe: aggiornamenti veloci" })));
       box.appendChild(h("p", { class: "muted small", text: "Per dire in una riga a che punto sei: cosa hai provato, scoperto, costruito. Lo legge tutta la classe, senza nomi. La relazione completa resta qui sopra, sul tuo dispositivo." }));
       var giu = h("div"); box.appendChild(giu); box = giu;
@@ -605,7 +610,6 @@
     // Scaffali: ciò che c'era resta com'era, ora aperto a chi vuole esplorare
     var libro = x.libro(c.id);
     box.appendChild(h("div", { class: "oz-shelves" },
-      h("a", { class: "oz-shelf card", href: "#/c/" + c.id + "/programma" }, h("span", { class: "oz-ico", "aria-hidden": "true", text: "🗺️" }), h("h3", { text: "Lezioni" }), h("p", { text: "Tutte le lezioni in ordine, con slide, attività e ripasso. Un sentiero già tracciato, se ti serve." })),
       libro ? h("a", { class: "oz-shelf card", href: "contenuti/libri/" + libro[0] + ".pdf", download: libro[0] + ".pdf" }, h("span", { class: "oz-ico", "aria-hidden": "true", text: "📘" }), h("h3", { text: "Il libro della classe" }), h("p", { text: "«" + libro[1] + "», testo, esercizi e soluzioni (PDF, circa " + libro[2] + " MB)." })) : null,
       h("a", { class: "oz-shelf card", href: "#/c/" + c.id + "/materiali" }, h("span", { class: "oz-ico", "aria-hidden": "true", text: "🗂️" }), h("h3", { text: "Materiali" }), h("p", { text: mats.length + " tra slide, PDF, attività e link." })),
       h("a", { class: "oz-shelf card", href: "#/c/" + c.id + "/verifiche" }, h("span", { class: "oz-ico", "aria-hidden": "true", text: "📝" }), h("h3", { text: "Verifiche e prove" }), h("p", { text: "Le verifiche di prima, per allenarti o come una delle prove che puoi scegliere." })),

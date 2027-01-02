@@ -9,7 +9,7 @@
   // Dalla più nuova. nome e motto solo per le versioni che hanno un nome.
   var NOVITA = [
     { v: "3.26.0", data: "2 gennaio 2027", punti: [
-        "Nuova scheda Lezioni, al posto di Orizzonte: scrivi il codice del tuo banco e studi da solo. Ogni lezione ha tre traguardi da sbloccare (📘 Conoscenze, 🛠️ Abilità, 🧭 Competenze), con le barre dei progressi e i traguardi di percorso.",
+        "Nuova scheda Lezioni, al posto di Orizzonte: dentro ci sono le lezioni della classe, come prima. Per aprirle scrivi il codice del tuo banco e tocca «Inizio a studiare». Ogni lezione ha tre traguardi da sbloccare (📘 Conoscenze, 🛠️ Abilità, 🧭 Competenze), insieme ai traguardi di percorso.",
         "Nelle lezioni con le tappe si legge al ritmo giusto: ogni tanto arrivano domande facili, con la spiegazione di ogni risposta. Negli esercizi segni «Fatto» quando hai controllato la soluzione.",
         "Se resti fermo qualche minuto Novaula ti chiede «Ci sei?». Se ti blocchi, tocca «✋ Aiuto»: il prof vede solo il codice del banco e passa da te. Gli avvisi durano un giorno e non servono per i voti.",
         "Diari: arriva la relazione del giorno, con testo formattato, codice colorato e screenshot. Resta sul tuo dispositivo e si scarica in PDF o in HTML per Classroom.",

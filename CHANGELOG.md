@@ -7,10 +7,14 @@ MINOR for new features, PATCH for fixes. Each entry names any SQL in `aggiorname
 
 ## 3.26.0 (2 Jan 2027): Studio in autonomia, Lezioni tab, relazione del giorno
 - Nero's ask (2 Jan): track independent study while he guides one or two students at a time. **Lezioni** replaces the
-  Orizzonte tab (old `#/c/<id>/orizzonte` links open it). It holds a study session with the desk/PC code (no names),
-  three traguardi per lesson (📘 Conoscenze = tappe passed, 🛠️ Abilità = exercises marked done, 🧭 Competenze = the
-  lesson used in the student's project with code or a screenshot in the relazione), progress bars, 12 path traguardi
-  with unlock toasts, and the class lessons as missions with filters. The old Orizzonte rules are now a PDF,
+  Orizzonte tab (old `#/c/<id>/orizzonte` and `#/c/<id>/programma` links open it) and shows the class programme as
+  before (same marine look, «La tua settimana» on top), so there is one lesson list: the Biblioteca shelf «Lezioni» is
+  gone. After Nero's review of the first sample (2 Jan 14:04: "replicated lezioni", "the external progress bar is
+  useless", "the optional study start makes it hard to say if everyone clicked") the outer progress bars and mission
+  list were dropped and **starting the study session is required**: lessons (in Lezioni and when a deck is opened
+  directly) and the relazione open only after the student types the desk/PC code. Teachers signed in are never asked.
+  Traguardi (12 path traguardi plus three per lesson: 📘 tappe passed, 🛠️ exercises done, 🧭 lesson used in the
+  relazione) sit in a folded card under the list, with unlock toasts. The old Orizzonte rules are now a PDF,
   `contenuti/orizzonti/il-gioco-dell-imparare.pdf`, linked from Lezioni together with «Il mio orizzonte», Codice dal
   vivo and Cerchi di idee. New `sito/studio.js` + `studio.css`.
 - Decks (`contenuti/percorso/percorso.js`, only during a study session or with `?studio`): each slide needs a minimum
@@ -22,7 +26,8 @@ MINOR for new features, PATCH for fixes. Each entry names any SQL in `aggiorname
   After 5 minutes without input, «Ci sei?» asks the student to pick *riprendo / quaderno o fuori (15 min) / bloccato /
   pausa (5 min)*. If nobody answers within 3 more minutes, a single `assente` is sent with the desk code, and the code
   shows in large type on the screen. «✋ Aiuto» reaches the teacher at once. Area docente → **🧭 Studio in classe**
-  shows the desks live (Realtime, no polling) with «Ci sono passato», a beep, and per-class times. Rows are same-day
+  shows the desks live (Realtime, no polling) with «Ci sono passato», a beep, per-class times, and how many desks have
+  started today (with «In aula oggi», a number kept only on the teacher's device, it says how many are missing). Rows are same-day
   only, the latest state per session.
 - Traguardi can follow the student across PCs with a notebook key (three words + number, bcrypt, counts only; Nero's
   pick, 2 Jan). The teacher never sees them. Without the key they stay on the device.
@@ -35,7 +40,7 @@ MINOR for new features, PATCH for fixes. Each entry names any SQL in `aggiorname
   teacher-only SELECT, end-of-day cleanup inside writes, `studio_fine_anno()`, and `studio_dati_ok()`, a shape check
   that lets saved traguardi hold only counts, bit strings, lesson slugs and traguardo ids, never free text). Until it
   runs, everything stays on the device. The relazione text boxes are taller (14 lines, 11 on phones, resizable).
-  Privacy v9 adds the «Studio in autonomia» row (Licensing wording). Cache `classe-v80`.
+  Privacy v9 adds the «Studio in autonomia» row (Licensing wording). Cache `classe-v81`.
 ## 3.25.5 (2 Jan 2027): «Attività» opens the slides, also on phones
 - In Programma, the «Attività» chip of a Nuovo percorso lesson now always opens the slides in the normal slide view,
   even on a phone held upright (it used to switch to the scroll-down reading page there). The reading page is still
