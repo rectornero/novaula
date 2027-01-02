@@ -4,7 +4,7 @@
   "use strict";
 
   // Versione dell'app: ogni modifica la aumenta e la descrive in CHANGELOG.md
-  var VERSION = "3.25.5";
+  var VERSION = "3.26.0";
   var CFG = window.PIATTAFORMA_CONFIG || {};
   var DEMO = !CFG.SUPABASE_URL || !CFG.SUPABASE_ANON_KEY;
   var app = document.getElementById("app");
@@ -88,6 +88,7 @@
     programma: "M9 6h11 M9 12h11 M9 18h11 M4.5 6h.01 M4.5 12h.01 M4.5 18h.01",
     verifiche: "M6 3h9l3 3v15H6z M9 9h6 M9 13l2 2 4-4",
     domande: "M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5v.7 M12 17h.01 M4 5h16v11H9l-5 4z",
+    lezioni: "M12 6.5C10 5 7 4.5 4 5v13c3-.5 6 0 8 1.5 M12 6.5c2-1.5 5-2 8-1.5v13c-3-.5-6 0-8 1.5 M12 6.5v13",
     orizzonte: "M3 17h18 M6 17a6 6 0 0 1 12 0 M12 4v3 M4.9 8.9l2.1 2.1 M19.1 8.9l-2.1 2.1 M5 21h14",
     diari: "M6 3h11a1 1 0 0 1 1 1v17H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z M5 18a2 2 0 0 1 2-2h11 M9 8h6 M9 11h4",
     biblioteca: "M4 4h4v16H4z M9 4h4v16H9z M14.5 5.5l3.8-1 3.2 14.5-3.8 1z",
@@ -333,6 +334,7 @@
   }
 
   var api = DEMO ? demoApi() : supabaseApi();
+  if (window.NovaulaStudio && api.client) window.NovaulaStudio.usa(api.client);
   var classes = [];
   var stopChat = null;
   var stopAvvisi = null;
@@ -380,7 +382,7 @@
     ));
     var passes = h("div", { class: "passes" }, classes.map(function (c, i) {
       var p = classParts(c);
-      return h("a", { class: "pass", style: "--cc:" + classColor(c), href: "#/c/" + c.id + "/" + (OZ && OZ.on(c.id) ? "orizzonte" : "programma"), "data-class": c.id },
+      return h("a", { class: "pass", style: "--cc:" + classColor(c), href: "#/c/" + c.id + "/" + (OZ && OZ.on(c.id) ? "lezioni" : "programma"), "data-class": c.id },
         h("span", { class: "pass-stub" },
           h("span", { class: "pass-label", text: "Classe" }),
           h("span", { class: "code", text: p[0] })),
@@ -414,8 +416,9 @@
     // Metodo Orizzonti (orizzonti.js): schede Orizzonte, Diari, Biblioteca; quelle di sempre restano dentro la Biblioteca
     var oz = OZ && OZ.on(id);
     tab = (tab || "").split("?")[0];
-    var known = ["programma", "materiali", "verifiche", "chat", "domande", "aiuto"].concat(oz ? ["orizzonte", "diari", "biblioteca"] : []);
-    tab = known.indexOf(tab) >= 0 ? tab : oz ? "orizzonte" : "programma";
+    if (tab === "orizzonte") tab = "lezioni"; // 3.26.0: Lezioni ha preso il posto di Orizzonte (vecchi link)
+    var known = ["programma", "materiali", "verifiche", "chat", "domande", "aiuto"].concat(oz ? ["lezioni", "diari", "biblioteca"] : []);
+    tab = known.indexOf(tab) >= 0 ? tab : oz ? "lezioni" : "programma";
     setPage(c.name);
     store("last-class", id);
     var p = classParts(c);
@@ -444,7 +447,7 @@
     if (tab === "programma" && window.NovaulaAgenda) window.NovaulaAgenda.student(app, Object.assign(agCtx(), { teacher: api.isTeacher() }), c);
     var box = h("section", { class: "list" });
     app.appendChild(box);
-    if (oz && ["orizzonte", "diari", "biblioteca"].indexOf(tab) >= 0) OZ.show(tab, c, box, ozCtx(c), sub);
+    if (oz && ["lezioni", "diari", "biblioteca"].indexOf(tab) >= 0) OZ.show(tab, c, box, ozCtx(c), sub);
     else if (tab === "materiali") materialsTab(c, box);
     else if (tab === "programma") programTab(c, box);
     else if (tab === "verifiche") testsTab(c, box);
@@ -923,6 +926,11 @@
       window.NovaulaRiunioni.page(app, rnCtx());
       return;
     }
+    if (api.isTeacher() && /^#\/docente\/studio/.test(location.hash) && window.NovaulaStudio) {
+      setPage("Studio in classe");
+      stopChat = window.NovaulaStudio.docente(app, { h: h, sb: api.client, materials: api.materials, classes: classes, classParts: classParts, toast: toast, errText: errText });
+      return;
+    }
     if (api.isTeacher() && /^#\/docente\/orario/.test(location.hash) && window.NovaulaOrarioPage) {
       setPage("Orario");
       stopChat = window.NovaulaOrarioPage(app, { h: h, sb: api.client, findClass: findClass, classParts: classParts, classColor: classColor }, location.hash.split("/")[3]);
@@ -938,6 +946,7 @@
         h("p", { text: "Hai effettuato l'accesso come docente. Nelle pagine delle classi trovi i pannelli gialli per pubblicare materiali e moderare la chat. Consegne, voti e assenze restano su Google Classroom e sul registro elettronico: Novaula non conserva dati personali degli studenti." }),
         h("div", { class: "row" },
           h("a", { class: "btn primary", href: "#/", text: "Vai alle classi" }),
+          window.NovaulaStudio ? h("a", { class: "btn", href: "#/docente/studio", text: "🧭 Studio in classe" }) : null,
           window.NovaulaAgenda && api.client ? h("a", { class: "btn", href: "#/docente/agenda", text: "🗓️ Agenda e calendario" }) : null,
           window.NovaulaOrarioPage ? h("a", { class: "btn", href: "#/docente/orario", text: "📅 Orario completo" }) : null,
           window.NovaulaRiunioni && api.client ? h("a", { class: "btn", href: "#/docente/riunioni", text: "🎥 Riunioni" }) : null,

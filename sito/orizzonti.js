@@ -302,12 +302,15 @@
     return x.api.isTeacher() && (r.segnalato || r.segnalata) ? x.h("span", { class: "oz-tag warn", text: "Segnalato" }) : null;
   }
 
-  /* ---------- Testo semplice delle pagine: # titolo, - elenco, **grassetto**, link https ---------- */
+  /* ---------- Testo semplice di pagine e diari: # titolo, - elenco, 1. elenco, **grassetto**, *corsivo*, `codice`,
+     blocchi ``` di codice, link https. Tutto con textContent: niente HTML di chi scrive. ---------- */
   function inline(t) {
-    var h = x.h, out = [], re = /(\*\*[^*]+\*\*|https:\/\/[^\s)]+)/g, last = 0, m;
+    var h = x.h, out = [], re = /(\*\*[^*]+\*\*|`[^`]+`|\*[^*\s][^*]*\*|https:\/\/[^\s)]+)/g, last = 0, m;
     while ((m = re.exec(t))) {
       if (m.index > last) out.push(document.createTextNode(t.slice(last, m.index)));
       if (m[0].slice(0, 2) === "**") out.push(h("strong", { text: m[0].slice(2, -2) }));
+      else if (m[0][0] === "`") out.push(h("code", { text: m[0].slice(1, -1) }));
+      else if (m[0][0] === "*") out.push(h("em", { text: m[0].slice(1, -1) }));
       else out.push(h("a", { href: m[0], target: "_blank", rel: "noopener nofollow ugc", text: m[0].replace(/^https:\/\/(www\.)?/, "").slice(0, 60) }));
       last = re.lastIndex;
     }
@@ -315,11 +318,17 @@
     return out;
   }
   function render(testo) {
-    var h = x.h, root = h("div", { class: "oz-page-text" }), ul = null;
+    var h = x.h, root = h("div", { class: "oz-page-text" }), ul = null, ol = null, code = null;
     String(testo || "").split(/\n/).forEach(function (line) {
+      if (/^\s*```/.test(line)) {
+        if (code) { code = null; return; }
+        ul = ol = null; code = h("code", { "data-lang": line.replace(/^\s*```/, "").trim().slice(0, 20) }); root.appendChild(h("pre", { class: "oz-code" }, code)); return;
+      }
+      if (code) { code.appendChild(document.createTextNode((code.textContent ? "\n" : "") + line)); return; }
       var l = line.trim();
-      if (/^[-*]\s+/.test(l)) { if (!ul) { ul = h("ul"); root.appendChild(ul); } ul.appendChild(h("li", null, inline(l.replace(/^[-*]\s+/, "")))); return; }
-      ul = null;
+      if (/^[-*]\s+/.test(l)) { ol = null; if (!ul) { ul = h("ul"); root.appendChild(ul); } ul.appendChild(h("li", null, inline(l.replace(/^[-*]\s+/, "")))); return; }
+      if (/^\d+[.)]\s+/.test(l)) { ul = null; if (!ol) { ol = h("ol"); root.appendChild(ol); } ol.appendChild(h("li", null, inline(l.replace(/^\d+[.)]\s+/, "")))); return; }
+      ul = ol = null;
       if (!l) return;
       if (/^#\s+/.test(l)) root.appendChild(h("h3", { text: l.replace(/^#+\s+/, "") }));
       else root.appendChild(h("p", null, inline(l)));
@@ -328,63 +337,32 @@
   }
 
   /* =====================================================================
-     Scheda ORIZZONTE: il gioco in parole semplici + pagina da stampare
+     Scheda LEZIONI (3.26.0, al posto di Orizzonte): studio in autonomia, missioni, traguardi (studio.js).
+     Le regole del gioco che stavano qui sono nel PDF contenuti/orizzonti/il-gioco-dell-imparare.pdf.
      ===================================================================== */
-  function orizzonteTab(c, box) {
-    var h = x.h, code = x.classParts(c)[0], prima = /^1/.test(code);
-    box.appendChild(h("section", { class: "oz-hero" },
-      h("p", { class: "oz-eyebrow", text: "Il gioco dell'imparare · " + code }),
-      h("h2", { class: "oz-motto", text: "Più basso il voto, più grande il tuo mondo." }),
-      h("p", { class: "oz-lede", text: "Qui nessuno fa lezione dalla cattedra. Ognuno sceglie il proprio orizzonte, cioè quello che vuole scoprire, e ci va con un progetto tutto suo. Il prof è una guida che esplora insieme a voi." })));
-
-    box.appendChild(h("section", { class: "oz-moments", "aria-label": "Come si gioca" },
-      [["🧭", "Scegli il tuo orizzonte", "Una cosa che ti incuriosisce davvero. Può arrivare da un'idea tua, da una lezione della Biblioteca o da un cerchio di idee."],
-       ["📓", "Tieni il diario", "Scrivi cosa provi, scopri, costruisci, lasci perdere. Senza nome: solo tu sai qual è il tuo.", "diari"],
-       ["💡", "Cerchi di idee", "La LIM forma gruppi a caso. Ognuno mette il suo progetto accanto a quello degli altri: idee, fonti, aiuto. Poi il cerchio si scioglie."],
-       ["🎤", "Turni di insegnamento", "Hai scoperto qualcosa? Prendi la classe e spiegalo, per tutto il tempo che ti serve."],
-       ["📚", "La Biblioteca", "Lezioni, libro e verifiche di sempre, più le pagine che scrivete voi. Aperta a tutti.", "biblioteca"],
-       ["✅", "La prova", "Quando ti senti pronto, dimostri il tuo obiettivo nel modo che scegli tu."]
-      ].map(function (m) {
-        var inner = [h("span", { class: "oz-ico", "aria-hidden": "true", text: m[0] }), h("h3", { text: m[1] }), h("p", { text: m[2] })];
-        return m[3] ? h("a", { class: "oz-moment", href: "#/c/" + c.id + "/" + m[3] }, inner) : h("div", { class: "oz-moment" }, inner);
-      })));
-
-    // Strumenti per esplorare da soli: il Codice dal vivo (codice/index.html), tutto nel browser, niente account
-    box.appendChild(h("a", { class: "oz-tool", href: "codice/?classe=" + c.id },
-      h("span", { class: "oz-ico", "aria-hidden": "true", text: "💻" }),
-      h("span", null, h("b", { text: "Codice dal vivo" }),
-        h("span", { text: "Scrivi e prova programmi in Python, C e HTML, CSS e JavaScript, direttamente qui. Niente da installare, niente account: il codice resta sul tuo dispositivo." })),
-      h("span", { class: "oz-tool-go", "aria-hidden": "true", text: "→" })));
-
+  function lezioniTab(c, box) {
+    var h = x.h;
+    if (window.NovaulaStudio) window.NovaulaStudio.board(c, box, x).then(function () { box.appendChild(strumenti(c)); if (x.api.isTeacher()) box.appendChild(parolaDocente(c)); });
+    else { box.appendChild(strumenti(c)); if (x.api.isTeacher()) box.appendChild(parolaDocente(c)); }
+  }
+  function strumenti(c) {
+    var h = x.h;
     var limBtn = window.NovaulaLimOpen ? h("button", { type: "button", class: "btn", onclick: function () {
       window.NovaulaLimOpen(c.id, "cerchi", { h: h, findClass: x.findClass, classParts: x.classParts, classColor: x.classColor, classIds: function () { return [c.id]; } });
     } }, h("span", { "aria-hidden": "true", text: "💡 " }), "Cerchi di idee sulla LIM") : null;
-
-    box.appendChild(h("section", { class: "oz-goal card" },
-      h("div", null,
-        h("h3", { text: "Il voto è il tuo obiettivo" }),
-        h("ul", { class: "oz-rules" },
-          h("li", null, h("b", { text: "Scegli" }), " il voto a cui punti e decidi tu cosa vuol dire 10 per te: il 10 è l'asticella che ci mettiamo da soli."),
-          h("li", null, h("b", { text: "Dimostra" }), " come preferisci: qualcosa che costruisci, un turno di insegnamento, una demo, una verifica online."),
-          h("li", null, h("b", { text: "Mai bloccato:" }), " puoi spostare l'obiettivo quando vuoi. Alzarlo chiede una prova nuova; sceglierne uno più basso allarga l'orizzonte che hai davanti."),
-          h("li", null, h("b", { text: "Il 6 è un eroe che vuole viaggiare." }), " Sceglierlo è coraggio: è lo strumento per sfidare i tuoi limiti, con più mondo ancora da esplorare davanti a te."),
-          prima ? h("li", null, h("b", { text: "In prima" }), " il voto non pesa ancora sul credito scolastico: è il momento migliore per esplorare lontano.") : null),
-        h("p", { class: "muted small", text: "Obiettivo e prove stanno sul tuo quaderno, non su Novaula. Il voto finale lo scrive il prof sul registro." }),
-        prima ? null : h("p", { class: "small" }, h("b", { text: "Scegli a occhi aperti. " }), "Ogni voto conta anche per il credito scolastico: ecco la tabella vera, perché il viaggio lo scegli tu."),
-        creditoTab(c, false)),
+    return h("div", null, h("a", { class: "oz-tool", href: "codice/?classe=" + c.id },
+        h("span", { class: "oz-ico", "aria-hidden": "true", text: "💻" }),
+        h("span", null, h("b", { text: "Codice dal vivo" }),
+          h("span", { text: "Scrivi e prova programmi in Python, C e HTML, CSS e JavaScript, direttamente qui. Niente da installare, niente account." })),
+        h("span", { class: "oz-tool-go", "aria-hidden": "true", text: "→" })),
+      h("section", { class: "oz-goal card" },
+      h("h3", { text: "🧰 Regole del gioco e strumenti" }),
       h("div", { class: "row oz-actions" },
-        h("button", { type: "button", class: "btn primary", onclick: function () { stampa(c); } }, h("span", { "aria-hidden": "true", text: "🖨️ " }), "Stampa «Il mio orizzonte»"),
-        limBtn)));
-
-    if (x.api.isTeacher()) box.appendChild(parolaDocente(c));
-
-    box.appendChild(h("section", { class: "oz-stuck card" },
-      h("h3", { text: "Se ti blocchi" }),
-      h("ol", null,
-        h("li", null, "Scrivi nel diario cosa ti ha fermato (🧱) e scegli un passo più piccolo. È un'informazione utile anche agli altri."),
-        h("li", null, "Se succede ancora, un compagno che ci è già passato cammina con te per un po'."),
-        h("li", null, "Se dura, parli con il prof del tuo orizzonte: cosa ti incuriosisce fuori da scuola? Da lì nasce un progetto davvero tuo.")),
-      h("p", { class: "muted small", text: "Fiducia, amicizia, sostegno: ogni orizzonte è tuo, ma lo sfidiamo insieme." })));
+        h("a", { class: "btn", href: "pdf.html?f=" + encodeURIComponent("contenuti/orizzonti/il-gioco-dell-imparare.pdf") + "&t=" + encodeURIComponent("Il gioco dell'imparare") + "&da=" + encodeURIComponent("c/" + c.id + "/lezioni") },
+          h("span", { "aria-hidden": "true", text: "📄 " }), "Il gioco dell'imparare (PDF)"),
+        h("button", { type: "button", class: "btn", onclick: function () { stampa(c); } }, h("span", { "aria-hidden": "true", text: "🖨️ " }), "Stampa «Il mio orizzonte»"),
+        limBtn),
+      h("p", { class: "muted small", text: "Obiettivo e prove stanno sul tuo quaderno, non su Novaula. Il voto finale lo scrive il prof sul registro." })));
   }
 
   // Docente: sceglie la parola della classe (la dice in classe; nel database resta solo il suo hash)
@@ -439,6 +417,13 @@
      ===================================================================== */
   async function diariTab(c, box, aperto) {
     var h = x.h;
+    // 3.26.0: in cima la relazione del giorno (relazione.js, solo su questo dispositivo); sotto il diario della classe
+    if (!aperto && window.NovaulaRelazione) {
+      window.NovaulaRelazione.monta(box, c, x);
+      box.appendChild(h("div", { class: "oz-h-row" }, h("h2", { class: "oz-h", text: "📓 Il diario della classe: aggiornamenti veloci" })));
+      box.appendChild(h("p", { class: "muted small", text: "Per dire in una riga a che punto sei: cosa hai provato, scoperto, costruito. Lo legge tutta la classe, senza nomi. La relazione completa resta qui sopra, sul tuo dispositivo." }));
+      var giu = h("div"); box.appendChild(giu); box = giu;
+    }
     box.appendChild(h("p", { class: "empty", text: "Caricamento…" }));
     await detect().catch(function () {});
     if (!dentro(c.id)) { box.textContent = ""; return cancello(c, box); }
@@ -553,7 +538,7 @@
 
   function vocePerDiario(c, d, chiave) {
     var h = x.h, msg = h("div"), tipo = "trovato";
-    var area = h("textarea", { name: "testo", required: true, maxlength: 2000, rows: 3, placeholder: TIPI[tipo][2] });
+    var area = h("textarea", { name: "testo", required: true, maxlength: 2000, rows: 4, spellcheck: "true", placeholder: TIPI[tipo][2] });
     var tipi = h("div", { class: "oz-types", role: "radiogroup", "aria-label": "Tipo di voce" }, Object.keys(TIPI).map(function (k) {
       return h("button", { type: "button", role: "radio", "aria-checked": String(k === tipo), "data-tipo": k, onclick: function () {
         tipo = k; area.placeholder = TIPI[k][2];
@@ -561,7 +546,9 @@
       } }, h("span", { "aria-hidden": "true", text: TIPI[k][0] + " " }), TIPI[k][1]);
     }));
     var form = h("form", { class: "stack oz-form oz-write card" },
-      h("h3", { text: "Scrivi nel diario" }), tipi, area,
+      h("h3", { text: "Aggiornamento veloce" }), tipi, area,
+      h("p", { class: "small muted" }, "Puoi usare ", h("code", { text: "**grassetto**" }), ", ", h("code", { text: "`codice`" }), ", elenchi con ", h("code", { text: "-" }),
+        " e blocchi di codice tra due righe ", h("code", { text: "```" }), ". Per screenshot e relazioni lunghe c'è la relazione del giorno, in cima a Diari."),
       h("label", null, "Link (facoltativo)", h("input", { name: "link", type: "url", maxlength: 500, placeholder: "https://…" })),
       h("p", { class: "no-names small", text: "Senza nomi, voti o dati personali. Lo legge tutta la classe." }), regole(),
       h("div", { class: "row" }, h("button", { class: "btn primary", type: "submit", text: "Aggiungi" })), msg);
@@ -707,15 +694,16 @@
       h("h2", { class: "oz-motto", text: "Più basso il voto, più grande il tuo mondo." }),
       h("p", { class: "oz-lede", text: "Niente lezioni dalla cattedra: ognuno sceglie il proprio orizzonte, tiene il diario del suo progetto e scrive la Biblioteca della classe." }),
       h("div", { class: "row oz-banner-go" }, cls.map(function (c) {
-        return h("a", { class: "btn oz-banner-btn", href: "#/c/" + c.id + "/orizzonte" }, "🧭 " + a.classParts(c)[0] + " · entra →");
+        return h("a", { class: "btn oz-banner-btn", href: "#/c/" + c.id + "/lezioni" }, "🧭 " + a.classParts(c)[0] + " · entra →");
       })));
   }
 
   window.NovaulaOrizzonti = {
     banner: banner,
     on: on,
-    tabs: [["orizzonte", "Orizzonte"], ["diari", "Diari"], ["biblioteca", "Biblioteca"], ["aiuto", "Aiuto"], ["chat", "Chat"]],
+    tabs: [["lezioni", "Lezioni"], ["diari", "Diari"], ["biblioteca", "Biblioteca"], ["aiuto", "Aiuto"], ["chat", "Chat"]],
     // le schede di sempre restano raggiungibili dalla Biblioteca
+    parola: parola, salvaParola: salvaParola,
     shelfOf: function (tab) { return ["programma", "materiali", "verifiche"].indexOf(tab) >= 0 ? "biblioteca" : tab === "domande" ? "chat" : tab; },
     show: function (tab, c, box, aiuti, sub) {
       x = aiuti;
@@ -723,7 +711,7 @@
       box.classList.add("oz");
       if (tab === "diari") return diariTab(c, box, sub);
       if (tab === "biblioteca") return bibliotecaTab(c, box, sub);
-      return orizzonteTab(c, box);
+      return lezioniTab(c, box);
     }
   };
 })();
