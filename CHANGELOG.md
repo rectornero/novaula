@@ -5,7 +5,13 @@ Every change to the app gets a new version here, newest first, and the same numb
 Versions follow MAJOR.MINOR.PATCH: MAJOR when the way students or the teacher use the app changes,
 MINOR for new features, PATCH for fixes. Each entry names any SQL in `aggiornamenti/` it needs.
 
-## 3.28.1 (2 Jan 2027): Continua accepts only same-site addresses
+## 3.28.1 (2 Jan 2027): check questions visible at home and for the teacher
+- Nero (2 Jan 14:48, "Where do I see questions?"): the tappe (check questions) of a deck loaded only inside a
+  class-hour study session, so at home and for the teacher they never showed. Now they always load. Without a session
+  they don't block the next slide: each tappa opens once by itself when you move past its slide (or reach the last
+  one), and a «⛳ Domande» button in the deck bar opens the next unanswered one at any time. Inside a session nothing
+  changes (they still gate). Answers stay on the device, as before (progress marks only).
+- Phones: the deck bar scrolls sideways instead of running off the screen (the PDF link was cut off).
 - Licensing nit on 3.28.0: the stored «Continua» address must start with a single `/` or with `#/`, so a `//host`
   value can never point off-site.
 

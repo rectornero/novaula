@@ -732,7 +732,8 @@
       qui(o.current()); document.addEventListener("slide", function (e) { qui(e.detail.index); });
     })();
     if (o.isEx) return esercizi(o, slug);
-    if (!attiva) return;
+    // 3.28.1 (Nero, 2 gen: «Where do I see questions?»): le tappe si vedono sempre, anche a casa e per il prof.
+    // Senza una sessione in aula non bloccano il passo avanti: si aprono passando oltre la slide e con «⛳ Domande».
 
     // Parole per slide → tempo minimo (circa 4 parole al secondo, tra 6 e 50 secondi)
     var minimo = o.slides.map(function (s) {
@@ -746,11 +747,21 @@
     function accumula() { if (document.hidden) { dal = Date.now(); return; } tempo[cur] = (tempo[cur] || 0) + (Date.now() - dal); dal = Date.now(); if (tempo[cur] >= minimo[cur]) segna(cur); }
     setInterval(accumula, 1000);
     document.addEventListener("visibilitychange", function () { dal = Date.now(); });
-    document.addEventListener("slide", function (e) { accumula(); cur = e.detail.index; dal = Date.now(); barra(); if (o.reader()) controllaTappe(cur); });
+    document.addEventListener("slide", function (e) {
+      var prima = cur; accumula(); cur = e.detail.index; dal = Date.now(); barra();
+      if (bloccaOra()) { if (o.reader()) controllaTappe(cur); }
+      else { var t = o.reader() ? prossimaBloccata(0, cur) : (cur === prima + 1 ? tappaDopo(prima) : null) || (cur === o.slides.length - 1 ? tappaDopo(cur) : null); if (t && !offerte[t.dopo]) { offerte[t.dopo] = 1; apriTappa(t); } }
+    });
+    var offerte = {}; // senza sessione: ogni tappa si propone da sola una volta sola
+    function bloccaOra() { return !!sessione() || /[?&]studio\b/.test(location.search); }
 
     // Barra dei progressi della lezione, sopra la barra del visualizzatore
     var pb = h("div", { class: "studio-deckbar" }), bar = document.querySelector(".viewer .bar");
-    if (bar) bar.parentNode.insertBefore(pb, bar);
+    if (bar && attiva) bar.parentNode.insertBefore(pb, bar);
+    var domBtn = h("button", { type: "button", class: "studio-dom-btn", hidden: true, title: "Le domande di controllo della lezione", onclick: function () {
+      var l = lez(P(), slug), t = tappe.filter(function (z) { return l.tp.indexOf(z.dopo) < 0; })[0] || tappe[0]; if (t) apriTappa(t);
+    } }, "⛳ ", h("span", { class: "hide-s", text: "Domande" }));
+    if (bar) { var rdB = bar.querySelector(".rd"); if (rdB) bar.insertBefore(domBtn, rdB); else bar.appendChild(domBtn); }
     function barra() {
       var st = stato(slug);
       rc(pb, 
@@ -781,6 +792,7 @@
       if (!d || !d.tappe) return;
       tappe = d.tappe.filter(function (t) { return t.dopo >= 1 && t.dopo <= o.slides.length; });
       var q = P(), l = lez(q, slug); l.ntp = tappe.length; salvaP(q, true); barra();
+      domBtn.hidden = !tappe.length;
       if (d.obiettivi) local("studio-obiettivi-" + slug, d.obiettivi);
     }).catch(function () {});
 
