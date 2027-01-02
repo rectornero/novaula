@@ -324,6 +324,8 @@ begin
   delete from studio_traguardi where true;
   delete from studio_segnali where true;
   delete from studio_punti where true;
+  delete from studio_sale where true;
+  delete from studio_letture where true;
 end $$;
 
 revoke all on function studio_segnale(text, text, uuid, text, text, text, text, text), studio_tempi(text, int, int), studio_apri_docente(),

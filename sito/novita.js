@@ -8,6 +8,10 @@
 
   // Dalla più nuova. nome e motto solo per le versioni che hanno un nome.
   var NOVITA = [
+    { v: "3.28.0", data: "2 gennaio 2027", punti: [
+        "Un solo bottone «▶ Continua» in Lezioni: ti riporta alla slide o alla relazione dove eri rimasto (vale su questo dispositivo).",
+        "Sul telefono il cielo in alto è più basso e c'è un solo «indietro»: il logo Novaula porta al Porto."
+      ] },
     { v: "3.27.0", data: "2 gennaio 2027", punti: [
         "Obiettivo del giorno: scegli cosa studi e cosa ricerchi. Se l'ultima volta non l'hai finito, riparti da lì. A fine ora tre righe di chiusura finiscono nella relazione, e puoi salvare il file per continuarla su un altro PC.",
         "Il prof segna le lezioni della prossima verifica: per ognuna dici se la sai spiegare o non ancora.",

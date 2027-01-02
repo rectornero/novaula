@@ -5,6 +5,19 @@ Every change to the app gets a new version here, newest first, and the same numb
 Versions follow MAJOR.MINOR.PATCH: MAJOR when the way students or the teacher use the app changes,
 MINOR for new features, PATCH for fixes. Each entry names any SQL in `aggiornamenti/` it needs.
 
+## 3.28.0 (2 Jan 2027): Continue button, Docente opens on the class in lesson, shorter phone header
+- Nero (2 Jan 14:26). **«▶ Continua»**: one button at the top of Lezioni that goes back to the last slide (normal
+  view, same slide number) or to the relazione, per class, on this device only (localStorage `studio-dove`, kept 14
+  days, no content, nothing sent).
+- **Docente during lesson hours**: opening Area docente in a class's lesson hour (timetable + holidays) jumps once per
+  lesson to «Studio in classe» for that class (`#/docente/studio/<class>`), where the count, help queue, cattedra
+  turns, desks and points share one screen; «← Area docente» stays there and shows a «🧭 Ora in aula» shortcut.
+  The monitor has «📚 Lezioni di <class>» so the class's lessons stay one tap away.
+- **Phones**: shorter sky header, and the «← Porto» pill is hidden (the Novaula logo already goes home).
+- Fix: the «A casa non serve il codice» note had pale text on a light card.
+- SQL: no new objects; `aggiornamenti/2027-01-02-studio.sql` (still not run) now also clears `studio_sale` and
+  `studio_letture` in `studio_fine_anno` (Licensing nit on 3.27.0).
+
 ## 3.27.0 (2 Jan 2027): daily goal, test lessons, help between desks, cattedra turns
 - Nero (2 Jan 14:18-14:22), Licensing pre-check W1-W7. **Lessons for the next test**: the teacher marks topics in
   Lezioni («📝 Metti nella verifica»); students see «📝 Prossima verifica» and answer «Sono pronto?» (Lo so spiegare /
