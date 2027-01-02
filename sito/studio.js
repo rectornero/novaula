@@ -676,7 +676,7 @@
     Object.keys(m).forEach(function (k) { if (Date.now() - (m[k].t || 0) > 14 * 864e5) delete m[k]; });
     local(KD, m);
   }
-  function dove(cid) { var m = local(KD) || {}; var d = m[cid]; return d && /^(\/|#\/)/.test(d.href) ? d : null; }
+  function dove(cid) { var m = local(KD) || {}; var d = m[cid]; return d && /^(\/(?!\/)|#\/)/.test(d.href) ? d : null; }
   function continuaBtn(cid) {
     var d = dove(cid); if (!d) return null;
     var ico = d.tipo === "relazione" ? "📝" : d.tipo === "esercizi" ? "✎" : "📘";

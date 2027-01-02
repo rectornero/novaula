@@ -5,6 +5,10 @@ Every change to the app gets a new version here, newest first, and the same numb
 Versions follow MAJOR.MINOR.PATCH: MAJOR when the way students or the teacher use the app changes,
 MINOR for new features, PATCH for fixes. Each entry names any SQL in `aggiornamenti/` it needs.
 
+## 3.28.1 (2 Jan 2027): Continua accepts only same-site addresses
+- Licensing nit on 3.28.0: the stored «Continua» address must start with a single `/` or with `#/`, so a `//host`
+  value can never point off-site.
+
 ## 3.28.0 (2 Jan 2027): Continue button, Docente opens on the class in lesson, shorter phone header
 - Nero (2 Jan 14:26). **«▶ Continua»**: one button at the top of Lezioni that goes back to the last slide (normal
   view, same slide number) or to the relazione, per class, on this device only (localStorage `studio-dove`, kept 14
