@@ -154,6 +154,8 @@
     slides.forEach(function (s) { s.style.transform = "translate(-50%,-50%) scale(" + k + ")"; });
   }
   function show(i) {
+    // Studio in autonomia (../../studio.js): ritmo di lettura e tappe possono fermare il passo avanti
+    if (gate && i > cur && !gate(cur, Math.min(i, slides.length - 1))) return;
     cur = Math.min(Math.max(i, 0), slides.length - 1);
     if (reader) { slides[cur].scrollIntoView({ behavior: "smooth" }); }
     else slides.forEach(function (s, j) { s.classList.toggle("on", j === cur); });
@@ -174,7 +176,9 @@
   }, { passive: true });
   // Consegna: solo sulle slide con data-consegna (gli esercizi al computer); data-consegna="no" la toglie
   function canHandIn(s) { var d = s.getAttribute("data-consegna"); return d === "no" ? false : d !== null || s.classList.contains("lab"); }
-  window.NovaulaDeck = { current: function () { return cur; }, go: function (i) { show(i); }, bar: bar, canHandIn: canHandIn, mark: function () { return mark; } };
+  var gate = null;
+  window.NovaulaDeck = { current: function () { return cur; }, go: function (i) { show(i); }, bar: bar, canHandIn: canHandIn, mark: function () { return mark; },
+    setGate: function (fn) { gate = fn; } };
   function close() {
     var d = document, m = /[?&]da=([^&#]+)/.exec(location.search);
     var back = "../../" + (m ? "#/" + decodeURIComponent(m[1]).replace(/[^a-z0-9/]/gi, "") : "");
@@ -228,6 +232,17 @@
   });
   window.addEventListener("resize", fit);
   fit(); show(cur);
+  // Studio in autonomia: progressi, tappe (domande/<slug>.json), «Fatto» sugli esercizi, «Ci sei?»
+  var st = document.createElement("script");
+  st.src = "../../studio.js";
+  st.onload = function () {
+    if (!window.NovaulaStudio) return;
+    var nome = location.pathname.split("/").pop().replace(/\.html?$/, "");
+    window.NovaulaStudio.deck({ slides: slides, slug: nome, title: title, isEx: isEx, lessonSlug: (lessonFile || "").replace(/\.html?$/, ""),
+      current: function () { return cur; }, go: function (i) { gate && i > cur ? (function () { var g = gate; gate = null; show(i); gate = g; })() : show(i); },
+      setGate: function (fn) { gate = fn; }, reader: function () { return reader; } });
+  };
+  document.head.appendChild(st);
   if (wantReader()) setReader(true, false);
   if (!fromHash && mark !== null && mark !== cur) {
     toast("🔖 Segnalibro alla slide " + (mark + 1), [

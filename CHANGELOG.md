@@ -5,6 +5,35 @@ Every change to the app gets a new version here, newest first, and the same numb
 Versions follow MAJOR.MINOR.PATCH: MAJOR when the way students or the teacher use the app changes,
 MINOR for new features, PATCH for fixes. Each entry names any SQL in `aggiornamenti/` it needs.
 
+## 3.26.0 (2 Jan 2027): Studio in autonomia, Lezioni tab, relazione del giorno
+- Nero's ask (2 Jan): track independent study while he guides one or two students at a time. **Lezioni** replaces the
+  Orizzonte tab (old `#/c/<id>/orizzonte` links open it). It holds a study session with the desk/PC code (no names),
+  three traguardi per lesson (📘 Conoscenze = tappe passed, 🛠️ Abilità = exercises marked done, 🧭 Competenze = the
+  lesson used in the student's project with code or a screenshot in the relazione), progress bars, 12 path traguardi
+  with unlock toasts, and the class lessons as missions with filters. The old Orizzonte rules are now a PDF,
+  `contenuti/orizzonti/il-gioco-dell-imparare.pdf`, linked from Lezioni together with «Il mio orizzonte», Codice dal
+  vivo and Cerchi di idee. New `sito/studio.js` + `studio.css`.
+- Decks (`contenuti/percorso/percorso.js`, only during a study session or with `?studio`): each slide needs a minimum
+  reading time from its word count before «next», and **tappe** (easy multiple-choice questions, shuffled, with an
+  explanation for every answer and «rileggi la slide N») gate the following part. The questions live in
+  `contenuti/percorso/domande/<slug>.json`, listed in `domande/indice.json`. Sample: 1D/1E «I sistemi di numerazione»
+  (5 tappe, 14 questions). Exercise sheets get «☐ L'ho fatto e ho controllato» on each exercise.
+- Inactivity (Licensing pre-check S1-S9, notes/2027-01-02-studio-in-autonomia-pre-check.md): measured only on the device.
+  After 5 minutes without input, «Ci sei?» asks the student to pick *riprendo / quaderno o fuori (15 min) / bloccato /
+  pausa (5 min)*. If nobody answers within 3 more minutes, a single `assente` is sent with the desk code, and the code
+  shows in large type on the screen. «✋ Aiuto» reaches the teacher at once. Area docente → **🧭 Studio in classe**
+  shows the desks live (Realtime, no polling) with «Ci sono passato», a beep, and per-class times. Rows are same-day
+  only, the latest state per session.
+- Traguardi can follow the student across PCs with a notebook key (three words + number, bcrypt, counts only; Nero's
+  pick, 2 Jan). The teacher never sees them. Without the key they stay on the device.
+- Diari: the **relazione del giorno** editor comes first. It has formatted text (bold, italic, lists, inline code,
+  https links), code blocks with CodeMirror highlighting, pasted or uploaded screenshots (WebP, 1600 px), four
+  template sections with a completeness bar, lessons used today, PDF (no author, title = date) and an HTML download
+  for Classroom that can be reopened here. It stays on the device (IndexedDB) and is never sent anywhere. The class
+  diary stays below as «aggiornamenti veloci», and its entries now render `code`, ``` blocks, *italic* and numbered lists.
+- SQL: `aggiornamenti/2027-01-02-studio.sql` (studio_classi, studio_segnali, studio_traguardi + RPCs, Realtime,
+  teacher-only SELECT, end-of-day cleanup inside writes, `studio_fine_anno()`). Until it runs, everything stays on the
+  device. Cache `classe-v79`.
 ## 3.25.5 (2 Jan 2027): «Attività» opens the slides, also on phones
 - In Programma, the «Attività» chip of a Nuovo percorso lesson now always opens the slides in the normal slide view,
   even on a phone held upright (it used to switch to the scroll-down reading page there). The reading page is still

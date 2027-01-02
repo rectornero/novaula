@@ -8,6 +8,13 @@
 
   // Dalla più nuova. nome e motto solo per le versioni che hanno un nome.
   var NOVITA = [
+    { v: "3.26.0", data: "2 gennaio 2027", punti: [
+        "Nuova scheda Lezioni, al posto di Orizzonte: scrivi il codice del tuo banco e studi da solo. Ogni lezione ha tre traguardi da sbloccare (📘 Conoscenze, 🛠️ Abilità, 🧭 Competenze), con le barre dei progressi e i traguardi di percorso.",
+        "Nelle lezioni con le tappe si legge al ritmo giusto: ogni tanto arrivano domande facili, con la spiegazione di ogni risposta. Negli esercizi segni «Fatto» quando hai controllato la soluzione.",
+        "Se resti fermo qualche minuto Novaula ti chiede «Ci sei?». Se ti blocchi, tocca «✋ Aiuto»: il prof vede solo il codice del banco e passa da te. Gli avvisi durano un giorno e non servono per i voti.",
+        "Diari: arriva la relazione del giorno, con testo formattato, codice colorato e screenshot. Resta sul tuo dispositivo e si scarica in PDF o in HTML per Classroom.",
+        "Le regole del gioco dell'imparare sono in un PDF, nella scheda Lezioni."
+      ] },
     { v: "3.25.1", data: "30 dicembre 2026", punti: [
         "Informativa sulla privacy, versione 7: le risposte aperte delle verifiche online, solo con il codice e senza nomi, possono ricevere una prima lettura da un assistente IA che propone un commento. Il voto lo decide sempre il docente, e chi preferisce di no lo dice al docente."
       ] },

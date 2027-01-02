@@ -1,0 +1,773 @@
+/* Novaula · Studio in autonomia (3.26.0).
+   Lo studente apre una sessione con il codice del suo banco o PC (niente nomi) e studia da solo: lezioni a ritmo giusto
+   con le tappe (domande di controllo), esercizi, relazione del giorno. Tre tipi di traguardi per lezione:
+   📘 Conoscenze (tappe superate), 🛠️ Abilità (esercizi fatti), 🧭 Competenze (la lezione usata nel proprio progetto,
+   con codice o screenshot nella relazione). I traguardi sono un gioco per orientarsi: non sono voti e non certificano nulla.
+
+   Inattività (Licensing S1): si misura SOLO qui sul dispositivo. Dopo t1 minuti senza input compare «Ci sei?» e lo
+   studente sceglie cosa sta facendo. Se nessuno risponde per altri t2 minuti parte UN segnale «assente» con il codice
+   del banco: il docente lo vede nella sua pagina e passa a controllare. Al server arrivano solo gli stati scelti dallo
+   studente (attivo, fuori, pausa, aiuto, fine) più quell'unico «assente». Niente tasti, schede o minuti contati.
+   Segnali: funzione studio_segnale (parola della classe). Traguardi: solo conteggi, con la chiave del quaderno
+   (studio_traguardi_*); senza chiave restano sul dispositivo. Finché le funzioni non esistono tutto resta qui.
+
+   Usato da: index.html (app), contenuti/percorso/percorso.js (lezioni ed esercizi), relazione.js.
+   window.NovaulaStudio: sessione, avvia, termina, segnale, mark, traguardi, lezione, deck, board, docente, ... */
+(function () {
+  "use strict";
+  var BASE = (function () { var s = document.currentScript; return s && s.src ? s.src.replace(/[^\/]*(\?.*)?$/, "") : ""; })();
+  var TITOLO_ORIG = document.title;
+
+  /* ---------- Aiuti ---------- */
+  function local(key, val) {
+    try { if (val === undefined) return JSON.parse(localStorage.getItem(key) || "null"); if (val === null) localStorage.removeItem(key); else localStorage.setItem(key, JSON.stringify(val)); } catch (e) { return null; }
+  }
+  function h(tag, attrs) {
+    var el = document.createElement(tag);
+    if (attrs) for (var k in attrs) {
+      var v = attrs[k];
+      if (v == null || v === false) continue;
+      if (k === "text") el.textContent = v;
+      else if (k === "class") el.className = v;
+      else if (k.slice(0, 2) === "on") el.addEventListener(k.slice(2), v);
+      else el.setAttribute(k, v === true ? "" : v);
+    }
+    for (var i = 2; i < arguments.length; i++) {
+      var c = arguments[i];
+      if (c == null || c === false) continue;
+      if (Array.isArray(c)) c.forEach(function (x) { if (x) el.appendChild(typeof x === "string" ? document.createTextNode(x) : x); });
+      else el.appendChild(typeof c === "string" ? document.createTextNode(c) : c);
+    }
+    return el;
+  }
+  function rc(el) { el.replaceChildren.apply(el, [].slice.call(arguments, 1).filter(function (k) { return k != null && k !== false; })); }
+  function uid() { return crypto.randomUUID ? crypto.randomUUID() : "10000000-1000-4000-8000-100000000000".replace(/[018]/g, function (c) { return (c ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> c / 4).toString(16); }); }
+  function tokenNuovo() { var a = new Uint8Array(18); crypto.getRandomValues(a); return Array.prototype.map.call(a, function (b) { return ("0" + b.toString(16)).slice(-2); }).join(""); }
+  function oggi() { var d = new Date(); return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
+  function pulisci(k) { return String(k || "").toLowerCase().replace(/[^a-z0-9]/g, ""); }
+  function codiceOk(c) { return /^[A-Za-z0-9-]{1,8}$/.test(c || ""); }
+  function slugOk(s) { return /^[a-z0-9-]{1,60}$/.test(s || ""); }
+  function mmss(ms) { var s = Math.max(0, Math.ceil(ms / 1000)); return Math.floor(s / 60) + ":" + ("0" + s % 60).slice(-2); }
+  function fmtMin(ms) { var m = Math.round(ms / 60000); return m < 1 ? "ora" : m === 1 ? "1 min fa" : m + " min fa"; }
+  var PAROLE = ("faro vela onda rotta stella nube vento isola porto ancora bussola mappa alba luna sole cielo mare scoglio " +
+    "gabbiano delfino corallo nave remo timone vetta valle fiume bosco quercia volpe falco airone cometa pianeta orbita " +
+    "galassia lampo tuono neve brezza duna oasi sentiero ponte torre lanterna aquilone conchiglia balena polena prua poppa").split(" ");
+  function chiaveNuova() {
+    var a = new Uint32Array(4); crypto.getRandomValues(a);
+    return [PAROLE[a[0] % PAROLE.length], PAROLE[a[1] % PAROLE.length], PAROLE[a[2] % PAROLE.length], String(100 + a[3] % 900)].join("-");
+  }
+  // Parola della classe: la stessa del metodo Orizzonti (orizzonti.js la salva in «orizzonti-parole»)
+  function parola(cid) { return (local("orizzonti-parole") || {})[cid] || ""; }
+
+  /* ---------- Server: funzioni Supabase via REST, oppure solo dispositivo ---------- */
+  var client = null, modo = null; // "db" | "locale"
+  function caricaConfig() {
+    if (window.PIATTAFORMA_CONFIG) return Promise.resolve();
+    return new Promise(function (res) { var s = document.createElement("script"); s.src = BASE + "config.js"; s.onload = s.onerror = function () { res(); }; document.head.appendChild(s); });
+  }
+  function erroreLocale(e) { return e && (e.locale || e.code === "PGRST202" || e.code === "42883" || e.code === "42P01" || /could not find the function|does not exist/i.test(e.message || "")); }
+  async function rpc(fn, args) {
+    if (modo === "locale") { var l = new Error("locale"); l.locale = true; throw l; }
+    var res;
+    if (client) {
+      var r = await client.rpc(fn, args);
+      if (r.error) { if (erroreLocale(r.error)) { modo = "locale"; r.error.locale = true; } throw r.error; }
+      res = r.data;
+    } else {
+      await caricaConfig();
+      var c = window.PIATTAFORMA_CONFIG || {};
+      if (!c.SUPABASE_URL || !c.SUPABASE_ANON_KEY) { modo = "locale"; var e0 = new Error("locale"); e0.locale = true; throw e0; }
+      var resp = await fetch(c.SUPABASE_URL + "/rest/v1/rpc/" + fn, { method: "POST", headers: { apikey: c.SUPABASE_ANON_KEY, Authorization: "Bearer " + c.SUPABASE_ANON_KEY, "Content-Type": "application/json" }, body: JSON.stringify(args) });
+      var t = await resp.text(), j = null;
+      try { j = t ? JSON.parse(t) : null; } catch (x) {}
+      if (!resp.ok) { var e = new Error((j && j.message) || "Errore " + resp.status); e.code = j && j.code; if (resp.status === 404 || erroreLocale(e)) { modo = "locale"; e.locale = true; } throw e; }
+      res = j;
+    }
+    modo = "db";
+    return res;
+  }
+
+  /* =====================================================================
+     SESSIONE e SEGNALI
+     ===================================================================== */
+  var KS = "studio-sessione", KA = "studio-attivo", KL = "studio-segnali-locali";
+  function sessione() {
+    var s = local(KS);
+    if (s && s.giorno !== oggi()) { local(KS, null); return null; }
+    return s;
+  }
+  function aggiorna(patch) { var s = sessione(); if (!s) return null; Object.assign(s, patch); local(KS, s); return s; }
+  function mark() { try { var t = Date.now(); if (t - (mark.t || 0) > 4000) { mark.t = t; localStorage.setItem(KA, String(t)); } } catch (e) {} }
+  function ultimo() { var s = sessione(); return Math.max(parseInt(localStorage.getItem(KA), 10) || 0, s ? s.inizio : 0); }
+
+  // Manda lo stato al docente (solo se è cambiato rispetto all'ultimo inviato)
+  async function segnale(stato, forza) {
+    var s = sessione(); if (!s) return;
+    if (!forza && s.inviato === stato && s.invAtt === (s.attivita || null) && s.invLez === (s.lezione || null)) return;
+    aggiorna({ inviato: stato, invAtt: s.attivita || null, invLez: s.lezione || null });
+    var args = { cid: s.cid, parola: parola(s.cid), sid: s.sid, token: s.tok, codice: s.codice, stato: stato, attivita: s.attivita || null, lezione: s.lezione || null };
+    try {
+      var t = await rpc("studio_segnale", args);
+      if (t && t.t_ci_sei) aggiorna({ t1: t.t_ci_sei, t2: t.t_assente });
+      aggiorna({ server: "db" });
+    } catch (e) {
+      if (e.locale) { // anteprima: il «server» è questo browser, così la pagina del docente si prova anche qui
+        var m = local(KL) || {};
+        m[s.sid] = { sid: s.sid, class_id: s.cid, codice: s.codice.toUpperCase(), stato: stato, attivita: args.attivita, lezione: args.lezione, updated_at: new Date().toISOString() };
+        local(KL, m);
+        aggiorna({ server: "locale" });
+      } else if (!/Troppo veloce/.test(e.message || "")) {
+        aggiorna({ inviato: null, errore: e.message || String(e) });
+      }
+    }
+  }
+  function avvia(cid, codice, attivita, lezione) {
+    codice = String(codice || "").trim().toUpperCase();
+    if (!codiceOk(codice)) throw new Error("Il codice del banco è fatto di 1–8 lettere, cifre o trattini. Per esempio PC07 o B12.");
+    var s = { sid: uid(), tok: tokenNuovo(), cid: cid, codice: codice, giorno: oggi(), inizio: Date.now(), stato: "attivo", t1: 5, t2: 3, attivita: attivita || null, lezione: lezione || null };
+    local(KS, s); localStorage.setItem(KA, String(Date.now()));
+    segnale("attivo", true);
+    guardia();
+    return s;
+  }
+  function termina() {
+    var s = sessione(); if (!s) return;
+    segnale("fine", true);
+    local(KS, null);
+    disegna();
+  }
+  // Cosa sta facendo lo studente (solo da un elenco fisso, S4): si aggiorna quando apre una lezione o la relazione
+  function attivita(tipo, lezione) {
+    var s = sessione(); if (!s) return;
+    if (["lezione", "esercizi", "relazione", "altro"].indexOf(tipo) < 0) tipo = "altro";
+    if (!slugOk(lezione)) lezione = null;
+    aggiorna({ attivita: tipo, lezione: lezione });
+    if (s.stato === "attivo" || s.stato === "assente") { aggiorna({ stato: "attivo" }); segnale("attivo"); }
+  }
+  function scegli(stato) {
+    var s = sessione(); if (!s) return;
+    var now = Date.now();
+    if (stato === "attivo") { aggiorna({ stato: "attivo", quiete: 0 }); localStorage.setItem(KA, String(now)); segnale("attivo"); }
+    else if (stato === "fuori") { aggiorna({ stato: "fuori", quiete: now + 15 * 60000 }); segnale("fuori"); }
+    else if (stato === "pausa") { aggiorna({ stato: "pausa", quiete: now + 5 * 60000 }); segnale("pausa"); }
+    else if (stato === "aiuto") { aggiorna({ stato: "aiuto", quiete: 0 }); localStorage.setItem(KA, String(now)); segnale("aiuto", true); }
+    disegna();
+  }
+
+  /* ---------- Guardia dell'inattività: tutto sul dispositivo ---------- */
+  var timer = null;
+  function guardia() {
+    if (timer) return;
+    ["pointerdown", "keydown", "wheel", "touchstart", "input"].forEach(function (ev) { document.addEventListener(ev, function (e) { if (!e.target.closest || !e.target.closest(".studio-ask")) mark(); }, { passive: true, capture: true }); });
+    window.addEventListener("scroll", mark, { passive: true });
+    window.addEventListener("storage", function (e) { if (e.key === KS) disegna(); });
+    timer = setInterval(controlla, 5000);
+    controlla();
+  }
+  function controlla() {
+    var s = sessione();
+    if (!s) return disegna();
+    var now = Date.now(), t1 = (s.t1 || 5) * 60000, t2 = (s.t2 || 3) * 60000;
+    if ((s.stato === "fuori" || s.stato === "pausa") && now >= (s.quiete || 0)) s = aggiorna({ stato: "chiedi", chiesto: now });
+    else if (s.stato === "attivo" && now - ultimo() > t1) s = aggiorna({ stato: "chiedi", chiesto: now });
+    else if (s.stato === "chiedi" && now - (s.chiesto || now) > t2) { s = aggiorna({ stato: "assente" }); segnale("assente"); }
+    disegna();
+  }
+
+  /* ---------- Interfaccia: pastiglia in alto e «Ci sei?» ---------- */
+  var pill = null, ask = null;
+  function disegna() {
+    var s = sessione();
+    if (!s) { if (pill) pill.remove(); if (ask) ask.remove(); pill = ask = null; document.title = TITOLO_ORIG; return; }
+    if (!pill) { pill = h("div", { class: "studio-pill", role: "status" }); document.body.appendChild(pill); }
+    var stati = { attivo: "in studio", fuori: "al quaderno / fuori", pausa: "in pausa", aiuto: "aspetta il prof", chiedi: "Ci sei?", assente: "il prof passa a vedere" };
+    var resto = s.quiete && (s.stato === "fuori" || s.stato === "pausa") ? " · " + mmss(s.quiete - Date.now()) : "";
+    pill.className = "studio-pill st-" + s.stato;
+    rc(pill, 
+      h("span", { class: "studio-pill-code", text: s.codice }),
+      h("span", { class: "studio-pill-st", text: stati[s.stato] + resto }),
+      s.stato === "aiuto" ? h("button", { type: "button", onclick: function () { scegli("attivo"); }, text: "✓ Risolto" })
+        : h("button", { type: "button", title: "Chiedi aiuto al prof: arriva il tuo codice", onclick: function () { scegli("aiuto"); } }, "✋", h("span", { class: "hide-s", text: " Aiuto" })),
+      s.stato === "attivo" ? h("button", { type: "button", title: "Lavoro sul quaderno o fuori da Novaula (15 minuti senza domande)", onclick: function () { scegli("fuori"); } }, "📓", h("span", { class: "hide-s", text: " Fuori" })) : null,
+      s.stato === "pausa" || s.stato === "fuori" ? h("button", { type: "button", onclick: function () { scegli("attivo"); }, text: "▶ Riprendo" }) : null,
+      h("button", { type: "button", class: "studio-pill-end", title: "Fine dello studio per oggi", onclick: function () { if (confirm("Finisci lo studio di oggi su questo dispositivo?")) termina(); }, text: "Fine" }));
+    var chiede = s.stato === "chiedi" || s.stato === "assente";
+    document.title = chiede ? "⏰ Ci sei? · " + s.codice : TITOLO_ORIG;
+    if (!chiede) { if (ask) { ask.remove(); ask = null; } return; }
+    if (!ask) { ask = h("div", { class: "studio-ask", role: "alertdialog", "aria-modal": "true", "aria-labelledby": "studio-ask-t" }); document.body.appendChild(ask); }
+    var assente = s.stato === "assente";
+    var attesa = (s.t2 || 3) * 60000 - (Date.now() - (s.chiesto || Date.now()));
+    ask.className = "studio-ask" + (assente ? " assente" : "");
+    rc(ask, h("div", { class: "studio-ask-box" },
+      h("p", { class: "studio-ask-code", text: s.codice }),
+      h("h2", { id: "studio-ask-t", text: assente ? "Il prof sta passando a vedere" : "Ci sei?" }),
+      h("p", { text: assente ? "Il tuo codice è arrivato sulla pagina del docente. Scegli cosa stai facendo e riparti da dove eri."
+        : "Da qualche minuto non vediamo movimenti su Novaula. Dicci cosa stai facendo." }),
+      assente ? null : h("p", { class: "studio-ask-time" }, "Se nessuno risponde, tra ", h("b", { text: mmss(attesa) }), " il prof riceve un avviso con il codice " + s.codice + "."),
+      h("div", { class: "studio-ask-btns" },
+        h("button", { type: "button", class: "go", onclick: function () { scegli("attivo"); } }, "✅ Ci sono, riprendo"),
+        h("button", { type: "button", onclick: function () { scegli("fuori"); } }, "📓 Lavoro sul quaderno o fuori da Novaula"),
+        h("button", { type: "button", onclick: function () { scegli("aiuto"); } }, "✋ Sono bloccato: mi serve una mano"),
+        h("button", { type: "button", onclick: function () { scegli("pausa"); } }, "☕ Pausa di 5 minuti")),
+      h("p", { class: "studio-ask-note", text: "Niente nomi: il prof vede solo il codice del banco. Questi avvisi non servono per i voti né per il comportamento." })));
+    var b = ask.querySelector("button.go"); if (b && document.activeElement && !ask.contains(document.activeElement)) b.focus();
+  }
+
+  /* =====================================================================
+     TRAGUARDI: progressi delle lezioni, tappe, esercizi, relazione
+     ===================================================================== */
+  var KP = "studio-traguardi", KK = "studio-chiave";
+  // Forma (solo conteggi e segni, niente risposte né testi): { v:1, lez: { slug: { n, v: "0101…", ntp, tp: [dopo…], nes, es: "01…", fr } },
+  //   rel: { gg: giorni con relazione, ult: "aaaa-mm-gg", cod: giorni con codice, img: giorni con screenshot, usa: [slug…] }, tro: [id…] }
+  function P() { var p = local(KP); if (!p || p.v !== 1) p = { v: 1, lez: {}, rel: { gg: 0, ult: "", cod: 0, img: 0, usa: [] }, tro: [] }; p.rel = p.rel || { gg: 0, ult: "", cod: 0, img: 0, usa: [] }; p.tro = p.tro || []; return p; }
+  function salvaP(p, quiet) { local(KP, p); if (!quiet) { nuoviTraguardi(p); sincronizza(); } document.dispatchEvent(new CustomEvent("studio-traguardi")); }
+  function lezione(slug) { var p = P(); return p.lez[slug] || null; }
+  function lez(p, slug) { return p.lez[slug] = p.lez[slug] || { n: 0, v: "", ntp: 0, tp: [], nes: 0, es: "", fr: 0 }; }
+  function bit(s, i, on) { s = s || ""; while (s.length <= i) s += "0"; return s.slice(0, i) + (on ? "1" : "0") + s.slice(i + 1); }
+  function conta(s) { return (String(s || "").match(/1/g) || []).length; }
+  function stato(slug, L) {
+    L = L || lezione(slug) || { n: 0, v: "", ntp: 0, tp: [], nes: 0, es: "" };
+    var letti = conta(L.v), p = P();
+    return {
+      letti: letti, n: L.n, tappe: (L.tp || []).length, ntp: L.ntp || 0, es: conta(L.es), nes: L.nes || 0,
+      c: L.ntp > 0 && (L.tp || []).length >= L.ntp && L.n > 0 && letti >= Math.ceil(L.n * 0.8),
+      a: L.nes > 0 && conta(L.es) >= Math.ceil(L.nes * 2 / 3),
+      k: p.rel.usa.indexOf(slug) >= 0
+    };
+  }
+  // Traguardi di percorso (oltre ai tre di ogni lezione)
+  var TRAGUARDI = [
+    ["primo-passo", "🥾", "Primo passo", "Supera la tua prima tappa"],
+    ["passo-giusto", "🐢", "Passo giusto", "Finisci una lezione senza mai correre"],
+    ["dieci-tappe", "⛳", "Dieci tappe", "Supera 10 tappe"],
+    ["tre-conoscenze", "📚", "Tre conoscenze", "Completa le tappe di 3 lezioni"],
+    ["dieci-conoscenze", "🏛️", "Dieci conoscenze", "Completa le tappe di 10 lezioni"],
+    ["prima-abilita", "🛠️", "Mani in pasta", "Fai gli esercizi di una lezione"],
+    ["cinque-abilita", "🧰", "Cassetta degli attrezzi", "Fai gli esercizi di 5 lezioni"],
+    ["prima-competenza", "🧭", "Rotta tua", "Usa una lezione nel tuo progetto, con la prova nella relazione"],
+    ["prima-relazione", "📝", "Diario di bordo", "Scrivi la tua prima relazione del giorno"],
+    ["cinque-giorni", "🗓️", "Cinque giorni di rotta", "Relazione in 5 giorni diversi"],
+    ["codice", "💻", "Codice in vista", "Metti del codice in una relazione"],
+    ["foto", "📸", "Occhio di bordo", "Metti uno screenshot in una relazione"]
+  ];
+  function guadagnati(p) {
+    var tot = { tappe: 0, c: 0, a: 0, k: p.rel.usa.length, giusto: false };
+    Object.keys(p.lez).forEach(function (slug) {
+      var L = p.lez[slug], st = stato(slug, L);
+      tot.tappe += (L.tp || []).length;
+      if (st.c) { tot.c++; if (!L.fr) tot.giusto = true; }
+      if (st.a) tot.a++;
+    });
+    var ok = {
+      "primo-passo": tot.tappe >= 1, "passo-giusto": tot.giusto, "dieci-tappe": tot.tappe >= 10,
+      "tre-conoscenze": tot.c >= 3, "dieci-conoscenze": tot.c >= 10, "prima-abilita": tot.a >= 1, "cinque-abilita": tot.a >= 5,
+      "prima-competenza": tot.k >= 1, "prima-relazione": p.rel.gg >= 1, "cinque-giorni": p.rel.gg >= 5, "codice": p.rel.cod >= 1, "foto": p.rel.img >= 1
+    };
+    var ids = TRAGUARDI.filter(function (t) { return ok[t[0]]; }).map(function (t) { return t[0]; });
+    Object.keys(p.lez).forEach(function (slug) { var st = stato(slug, p.lez[slug]); if (st.c) ids.push("c:" + slug); if (st.a) ids.push("a:" + slug); if (st.k) ids.push("k:" + slug); });
+    return ids;
+  }
+  function nuoviTraguardi(p) {
+    var ids = guadagnati(p), nuovi = ids.filter(function (i) { return p.tro.indexOf(i) < 0; });
+    if (!nuovi.length) return;
+    p.tro = p.tro.concat(nuovi); local(KP, p);
+    nuovi.forEach(function (id, i) { setTimeout(function () { sblocco(id); }, i * 1600); });
+  }
+  var TITOLI = {}; // slug → titolo (lo riempiono le pagine che li conoscono)
+  function nomeTraguardo(id) {
+    var t = TRAGUARDI.filter(function (x) { return x[0] === id; })[0];
+    if (t) return [t[1], t[2], t[3]];
+    var k = id.slice(0, 1), slug = id.slice(2), tit = TITOLI[slug] || slug.replace(/^[a-z0-9]+-/, "").replace(/-/g, " ");
+    return k === "c" ? ["📘", "Conoscenza", tit] : k === "a" ? ["🛠️", "Abilità", tit] : ["🧭", "Competenza", tit];
+  }
+  function sblocco(id) {
+    var n = nomeTraguardo(id);
+    var t = h("div", { class: "studio-unlock", role: "status" },
+      h("span", { class: "studio-unlock-ico", "aria-hidden": "true", text: n[0] }),
+      h("span", null, h("small", { text: "Traguardo sbloccato" }), h("b", { text: n[1] }), h("span", { text: n[2] })));
+    document.body.appendChild(t);
+    setTimeout(function () { t.classList.add("via"); }, 3800);
+    setTimeout(function () { t.remove(); }, 4500);
+  }
+
+  /* ---------- Chiave del quaderno: i traguardi seguono lo studente su ogni PC ---------- */
+  function chiave() { return local(KK); }
+  function unisci(a, b) { // unione: nessun progresso si perde passando da un PC all'altro
+    var r = P(); r.lez = {}; r.tro = [];
+    [a, b].forEach(function (p) {
+      if (!p || !p.lez) return;
+      Object.keys(p.lez).forEach(function (s) {
+        var x = p.lez[s], y = r.lez[s] = r.lez[s] || { n: 0, v: "", ntp: 0, tp: [], nes: 0, es: "", fr: 0 };
+        y.n = Math.max(y.n, x.n || 0); y.ntp = Math.max(y.ntp, x.ntp || 0); y.nes = Math.max(y.nes, x.nes || 0); y.fr = Math.max(y.fr, x.fr || 0);
+        var v = "", e = "", i;
+        for (i = 0; i < Math.max(y.v.length, (x.v || "").length); i++) v += (y.v[i] === "1" || (x.v || "")[i] === "1") ? "1" : "0";
+        for (i = 0; i < Math.max(y.es.length, (x.es || "").length); i++) e += (y.es[i] === "1" || (x.es || "")[i] === "1") ? "1" : "0";
+        y.v = v; y.es = e;
+        (x.tp || []).forEach(function (t) { if (y.tp.indexOf(t) < 0) y.tp.push(t); });
+      });
+      var q = p.rel || {};
+      r.rel.gg = Math.max(r.rel.gg, q.gg || 0); r.rel.cod = Math.max(r.rel.cod, q.cod || 0); r.rel.img = Math.max(r.rel.img, q.img || 0);
+      if ((q.ult || "") > r.rel.ult) r.rel.ult = q.ult;
+      (q.usa || []).forEach(function (s) { if (r.rel.usa.indexOf(s) < 0) r.rel.usa.push(s); });
+      (p.tro || []).forEach(function (t) { if (r.tro.indexOf(t) < 0) r.tro.push(t); });
+    });
+    return r;
+  }
+  var syncT = null;
+  function sincronizza(subito) {
+    var k = chiave(); if (!k || !k.id) return;
+    clearTimeout(syncT);
+    syncT = setTimeout(async function () {
+      try { await rpc("studio_traguardi_salva", { tid: k.id, chiave: k.chiave, dati: P() }); local(KK, Object.assign(k, { ok: Date.now(), err: null })); }
+      catch (e) { if (!e.locale) local(KK, Object.assign(k, { err: e.message || String(e) })); }
+    }, subito ? 50 : 12000);
+  }
+  window.addEventListener("pagehide", function () { if (syncT) sincronizza(true); });
+  async function creaChiave(cid) {
+    var k = chiaveNuova(), id = null;
+    try { id = await rpc("studio_traguardi_crea", { cid: cid, parola: parola(cid), chiave: k, dati: P() }); }
+    catch (e) { if (!e.locale) throw e; }
+    local(KK, { cid: cid, chiave: k, id: id, ok: id ? Date.now() : null });
+    return k;
+  }
+  async function usaChiave(cid, k) {
+    k = String(k || "").trim().toLowerCase();
+    if (pulisci(k).length < 12) throw new Error("La chiave è fatta di tre parole e un numero, per esempio vela-faro-luna-123.");
+    var id = await rpc("studio_traguardi_trova", { cid: cid, parola: parola(cid), chiave: k });
+    var dati = await rpc("studio_traguardi_leggi", { tid: id, chiave: k });
+    var p = unisci(P(), dati); local(KP, p);
+    local(KK, { cid: cid, chiave: k, id: id, ok: Date.now() });
+    sincronizza(true);
+    return p;
+  }
+  async function ricarica() { // all'apertura della pagina Lezioni: prende i progressi fatti su altri PC
+    var k = chiave(); if (!k || !k.id) return;
+    try { var dati = await rpc("studio_traguardi_leggi", { tid: k.id, chiave: k.chiave }); local(KP, unisci(P(), dati)); }
+    catch (e) { if (!e.locale) local(KK, Object.assign(k, { err: e.message || String(e) })); }
+  }
+  function dimenticaChiave() { local(KK, null); }
+  function azzeraDispositivo() { local(KK, null); local(KP, null); }
+
+  /* ---------- Relazione: la chiama relazione.js quando lo studente salva la relazione del giorno ---------- */
+  function relazioneFatta(info) { // info: { giorno, codice: bool, foto: bool, usa: [slug] } (niente testi)
+    var p = P(), r = p.rel, g = info.giorno || oggi();
+    var visti = local("studio-rel-giorni") || {}; // giorno → {c, f}: su questo dispositivo, per non contare due volte
+    var v = visti[g] || {};
+    if (!v.s) { r.gg++; v.s = 1; }
+    if (info.codice && !v.c) { r.cod++; v.c = 1; }
+    if (info.foto && !v.f) { r.img++; v.f = 1; }
+    visti[g] = v;
+    var tieni = Object.keys(visti).sort().slice(-40), nv = {}; tieni.forEach(function (d) { nv[d] = visti[d]; }); local("studio-rel-giorni", nv);
+    if (g > r.ult) r.ult = g;
+    // Competenza: la lezione è usata nel progetto e la relazione di quel giorno ha una prova (codice o screenshot)
+    if (info.codice || info.foto) (info.usa || []).forEach(function (s) { if (slugOk(s) && r.usa.indexOf(s) < 0) r.usa.push(s); });
+    salvaP(p);
+  }
+
+  /* =====================================================================
+     LEZIONI ed ESERCIZI: ritmo di lettura, tappe, esercizi fatti (chiamato da percorso.js)
+     ===================================================================== */
+  function deck(o) {
+    // o: { slides, slug, title, isEx, lessonSlug, current(), go(i), setGate(fn), reader() }
+    var attiva = !!sessione() || /[?&]studio\b/.test(location.search);
+    var slug = o.isEx ? o.lessonSlug : o.slug;
+    if (!slugOk(slug)) return;
+    TITOLI[slug] = o.title;
+    var p = P(), L = lez(p, slug);
+    if (!o.isEx) L.n = o.slides.length; else L.nes = Math.max(0, o.slides.length - 1);
+    salvaP(p, true);
+    caricaCss();
+    if (sessione()) { guardia(); attivita(o.isEx ? "esercizi" : "lezione", slug); }
+    if (o.isEx) return esercizi(o, slug);
+    if (!attiva) return;
+
+    // Parole per slide → tempo minimo (circa 4 parole al secondo, tra 6 e 50 secondi)
+    var minimo = o.slides.map(function (s) {
+      var c = s.cloneNode(true); [].forEach.call(c.querySelectorAll(".notes,.foot,.es-link,.fine-esercizi,script,style"), function (e) { e.remove(); });
+      var w = (c.textContent || "").trim().split(/\s+/).filter(Boolean).length;
+      return Math.min(50, Math.max(6, Math.round(w / 4))) * 1000;
+    });
+    var tappe = [], cur = o.current(), dal = Date.now(), tempo = {};
+    function visto(i) { return (lezione(slug) || {}).v && lezione(slug).v[i] === "1"; }
+    function segna(i) { var q = P(), l = lez(q, slug); if (l.v[i] === "1") return; l.v = bit(l.v, i, true); salvaP(q); barra(); }
+    function accumula() { if (document.hidden) { dal = Date.now(); return; } tempo[cur] = (tempo[cur] || 0) + (Date.now() - dal); dal = Date.now(); if (tempo[cur] >= minimo[cur]) segna(cur); }
+    setInterval(accumula, 1000);
+    document.addEventListener("visibilitychange", function () { dal = Date.now(); });
+    document.addEventListener("slide", function (e) { accumula(); cur = e.detail.index; dal = Date.now(); barra(); if (o.reader()) controllaTappe(cur); });
+
+    // Barra dei progressi della lezione, sopra la barra del visualizzatore
+    var pb = h("div", { class: "studio-deckbar" }), bar = document.querySelector(".viewer .bar");
+    if (bar) bar.parentNode.insertBefore(pb, bar);
+    function barra() {
+      var st = stato(slug);
+      rc(pb, 
+        h("span", { class: "studio-deckbar-lab", text: "📘 " + st.letti + "/" + st.n + " slide lette" + (st.ntp ? " · ⛳ " + st.tappe + "/" + st.ntp + " tappe" : "") }),
+        h("span", { class: "studio-meter", "aria-hidden": "true" }, h("i", { style: "width:" + Math.round(st.letti / Math.max(1, st.n) * 100) + "%" })),
+        st.c ? h("span", { class: "studio-deckbar-ok", text: "Traguardo 📘 raggiunto" }) : null);
+    }
+    barra();
+
+    function tappaDopo(i) { return tappe.filter(function (t) { return t.dopo - 1 === i && lez(P(), slug).tp.indexOf(t.dopo) < 0; })[0]; }
+    function prossimaBloccata(da, a) { return tappe.filter(function (t) { return t.dopo - 1 >= da && t.dopo - 1 < a && (lezione(slug).tp || []).indexOf(t.dopo) < 0; })[0]; }
+    o.setGate(function (da, a) {
+      if (!sessione() && !/[?&]studio\b/.test(location.search)) return true;
+      if (a <= da) return true;
+      var t = prossimaBloccata(da, a);
+      if (t) { if (da !== t.dopo - 1) o.go(t.dopo - 1); apriTappa(t); return false; }
+      if (a === da + 1 && !visto(da)) {
+        accumula();
+        var resta = minimo[da] - (tempo[da] || 0);
+        if (resta > 1500) { avvisoRitmo(resta); var q = P(), l = lez(q, slug); l.fr = (l.fr || 0) + 1; salvaP(q, true); return false; }
+      }
+      return true;
+    });
+    function controllaTappe(i) { var t = prossimaBloccata(0, i); if (t) apriTappa(t); }
+
+    // Le tappe: domande in contenuti/percorso/domande/<slug>.json
+    fetch("domande/" + slug + ".json", { cache: "no-cache" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
+      if (!d || !d.tappe) return;
+      tappe = d.tappe.filter(function (t) { return t.dopo >= 1 && t.dopo <= o.slides.length; });
+      var q = P(), l = lez(q, slug); l.ntp = tappe.length; salvaP(q, true); barra();
+      if (d.obiettivi) local("studio-obiettivi-" + slug, d.obiettivi);
+    }).catch(function () {});
+
+    var avvisoT = null;
+    function avvisoRitmo(ms) {
+      var old = document.querySelector(".studio-ritmo"); if (old) old.remove();
+      var t = h("div", { class: "studio-ritmo", role: "status" }, "🐢 Con calma: questa slide merita ancora ", h("b", { text: Math.ceil(ms / 1000) + " secondi" }), " di lettura.");
+      document.body.appendChild(t); clearTimeout(avvisoT); avvisoT = setTimeout(function () { t.remove(); }, 2600);
+    }
+    function mescola(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), x = a[i]; a[i] = a[j]; a[j] = x; } return a; }
+    function apriTappa(t) {
+      if (document.querySelector(".studio-tappa")) return;
+      var n = tappe.indexOf(t) + 1, qi = 0;
+      var box = h("div", { class: "studio-tappa-box" }), wrap = h("div", { class: "studio-tappa", role: "dialog", "aria-modal": "true", "aria-label": "Tappa " + n }, box);
+      document.body.appendChild(wrap);
+      function chiudi() { wrap.remove(); }
+      function domanda() {
+        var d = t.domande[qi], scelte = mescola(d.a.map(function (txt, i) { return { t: txt, ok: i === d.ok }; }));
+        var fb = h("div", { class: "studio-fb", "aria-live": "polite" });
+        rc(box, 
+          h("p", { class: "studio-tappa-k", text: "⛳ Tappa " + n + " di " + tappe.length + " · " + t.titolo }),
+          h("div", { class: "studio-dots", "aria-hidden": "true" }, t.domande.map(function (_, i) { return h("i", { class: i < qi ? "ok" : i === qi ? "on" : "" }); })),
+          h("h3", { text: d.q }),
+          h("div", { class: "studio-scelte" }, scelte.map(function (s) {
+            return h("button", { type: "button", onclick: function (e) {
+              [].forEach.call(box.querySelectorAll(".studio-scelte button"), function (b) { b.disabled = true; });
+              e.currentTarget.classList.add(s.ok ? "giusta" : "sbagliata");
+              if (s.ok) rc(fb, h("p", { class: "ok" }, h("b", { text: "Giusto. " }), d.perche),
+                h("button", { type: "button", class: "go", onclick: function () { qi++; if (qi < t.domande.length) domanda(); else fatta(); } }, qi + 1 < t.domande.length ? "Avanti →" : "Chiudi la tappa ✓"));
+              else rc(fb, h("p", { class: "no" }, h("b", { text: "Non ancora. " }), d.perche),
+                h("div", { class: "row" },
+                  d.slide ? h("button", { type: "button", onclick: function () { chiudi(); o.go(d.slide - 1); } }, "↩ Rileggi la slide " + d.slide) : null,
+                  h("button", { type: "button", class: "go", onclick: domanda }, "Riprova")));
+              var f = fb.querySelector("button.go"); if (f) f.focus();
+            } }, s.t);
+          })), fb,
+          h("button", { type: "button", class: "studio-tappa-x", onclick: chiudi, "aria-label": "Chiudi e rileggi" }, "✕"));
+      }
+      function fatta() {
+        var q = P(), l = lez(q, slug); if (l.tp.indexOf(t.dopo) < 0) l.tp.push(t.dopo); salvaP(q); barra();
+        rc(box, h("div", { class: "studio-tappa-fine" },
+          h("p", { class: "big", "aria-hidden": "true", text: "⛳" }), h("h3", { text: "Tappa " + n + " superata" }),
+          h("p", { text: l.tp.length >= tappe.length ? "Hai superato tutte le tappe di questa lezione." : "Ne mancano " + (tappe.length - l.tp.length) + "." }),
+          h("button", { type: "button", class: "go", onclick: function () { chiudi(); if (t.dopo < o.slides.length) o.go(t.dopo); } }, t.dopo < o.slides.length ? "Continua la lezione →" : "Fine ✓")));
+        box.querySelector("button.go").focus();
+      }
+      domanda();
+    }
+  }
+  // Scheda esercizi: «✓ Fatto» su ogni esercizio (lo studente lo segna dopo aver controllato la soluzione)
+  function esercizi(o, slug) {
+    o.slides.forEach(function (s, i) {
+      if (i === 0) return;
+      var b = h("button", { type: "button", class: "studio-fatto" });
+      function paint() { var on = ((lezione(slug) || {}).es || "")[i - 1] === "1"; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on ? "true" : "false"); b.textContent = on ? "✓ Fatto" : "☐ L'ho fatto e ho controllato"; }
+      b.addEventListener("click", function (e) { e.stopPropagation(); var q = P(), l = lez(q, slug), on = (l.es || "")[i - 1] === "1"; l.es = bit(l.es, i - 1, !on); salvaP(q); paint(); });
+      paint(); s.appendChild(b);
+    });
+  }
+
+  function caricaCss() {
+    if (document.querySelector("link[data-studio]")) return;
+    var l = document.createElement("link"); l.rel = "stylesheet"; l.href = BASE + "studio.css"; l.setAttribute("data-studio", ""); document.head.appendChild(l);
+  }
+
+  /* =====================================================================
+     PAGINA «LEZIONI» (app.js → orizzonti.js): missioni, barre, traguardi
+     ===================================================================== */
+  async function board(c, box, x) {
+    var h2 = x.h;
+    box.appendChild(h2("p", { class: "empty", text: "Caricamento…" }));
+    await ricarica();
+    var items = [], topics = [], conDomande = [];
+    try { items = await x.api.materials(c.id); } catch (e) {}
+    try { topics = await x.api.topics(c.id); } catch (e) {}
+    try { var r = await fetch("contenuti/percorso/domande/indice.json", { cache: "no-cache" }); if (r.ok) conDomande = await r.json(); } catch (e) {}
+    var lezioni = items.filter(function (m) { return /^contenuti\/percorso\/[\w-]+\.html$/.test((m.url || "").split("?")[0]) && !/-esercizi\.html$/.test(m.url); })
+      .map(function (m) { var s = m.url.split("?")[0].split("/").pop().replace(/\.html$/, ""); TITOLI[s] = m.title; return { slug: s, title: m.title, url: m.url, topic: m.topic_id }; });
+    // In ordine di programma
+    var pos = {}; topics.forEach(function (t, i) { pos[t.id] = i; });
+    lezioni.sort(function (a, b) { return (pos[a.topic] != null ? pos[a.topic] : 999) - (pos[b.topic] != null ? pos[b.topic] : 999) || (a.title < b.title ? -1 : 1); });
+    var visti = {}; lezioni = lezioni.filter(function (l) { if (visti[l.slug]) return false; visti[l.slug] = 1; return true; });
+    box.textContent = "";
+    nuoviTraguardi(P()); // traguardi guadagnati altrove (altri PC, lezioni aperte prima) si sbloccano qui
+    var p = P(), s = sessione();
+    var tot = { c: 0, a: 0, k: 0 }, nQ = 0;
+    lezioni.forEach(function (l) { var st = stato(l.slug); if (st.c) tot.c++; if (st.a) tot.a++; if (st.k) tot.k++; if (conDomande.indexOf(l.slug) >= 0) nQ++; });
+    var N = lezioni.length || 1;
+
+    // 1. Sessione di studio
+    box.appendChild(sessioneCard(c, x));
+
+    // 2. I tre percorsi dei traguardi
+    function riga(ico, nome, n, spiega) {
+      return h2("div", { class: "studio-track" },
+        h2("span", { class: "studio-track-ico", "aria-hidden": "true", text: ico }),
+        h2("div", null, h2("p", null, h2("b", { text: nome }), h2("span", { class: "muted", text: " · " + n + " su " + lezioni.length })),
+          h2("span", { class: "studio-meter big" }, h2("i", { style: "width:" + Math.round(n / N * 100) + "%" })),
+          h2("p", { class: "small muted", text: spiega })));
+    }
+    var sblocc = p.tro.filter(function (t) { return TRAGUARDI.some(function (x) { return x[0] === t; }); }).length;
+    box.appendChild(h2("section", { class: "studio-hero card" },
+      h2("p", { class: "oz-eyebrow", text: "Lezioni · la tua rotta" }),
+      h2("h2", { text: "Ogni lezione ha tre traguardi" }),
+      riga("📘", "Conoscenze", tot.c, "Leggi la lezione al ritmo giusto e supera le sue tappe: domande facili, con la spiegazione di ogni risposta."),
+      riga("🛠️", "Abilità", tot.a, "Fai gli esercizi della lezione e controlla le soluzioni: segna «Fatto» su ognuno."),
+      riga("🧭", "Competenze", tot.k, "Usa quello che hai imparato nel tuo progetto e mettine la prova (codice o screenshot) nella relazione del giorno."),
+      h2("p", { class: "small muted", text: "I traguardi sono il tuo gioco per orientarti: non sono voti, non vanno sul registro e non certificano nulla. Il prof non vede i tuoi traguardi." })));
+
+    // 3. Medagliere
+    box.appendChild(h2("section", { class: "studio-medals card" },
+      h2("h3", null, "🏅 Traguardi di percorso ", h2("span", { class: "muted small", text: sblocc + " su " + TRAGUARDI.length })),
+      h2("ul", { class: "studio-medal-list" }, TRAGUARDI.map(function (t) {
+        var on = p.tro.indexOf(t[0]) >= 0;
+        return h2("li", { class: on ? "on" : "", title: t[3] }, h2("span", { class: "m-ico", "aria-hidden": "true", text: on ? t[1] : "🔒" }), h2("b", { text: t[2] }), h2("small", { text: t[3] }));
+      }))));
+
+    // 4. Le lezioni come missioni
+    var filtro = local("studio-filtro") || "tutte";
+    var lista = h2("div", { class: "studio-missions" });
+    function disegnaLista() {
+      lista.textContent = "";
+      var mostra = lezioni.filter(function (l) { var st = stato(l.slug); return filtro === "tutte" || (filtro === "corso" && (st.letti > 0 || st.es > 0) && !(st.c && st.a && st.k)) || (filtro === "tappe" && conDomande.indexOf(l.slug) >= 0); });
+      if (!mostra.length) lista.appendChild(h2("p", { class: "empty", text: filtro === "corso" ? "Nessuna lezione iniziata: scegline una qui sotto." : "Nessuna lezione qui per ora." }));
+      mostra.forEach(function (l) {
+        var st = stato(l.slug), q = conDomande.indexOf(l.slug) >= 0, ob = local("studio-obiettivi-" + l.slug) || {};
+        var href = l.url.split("?")[0] + "?slide&da=" + encodeURIComponent("c/" + c.id + "/lezioni"); // sempre le slide, anche sul telefono (come «Attività», 3.25.5)
+        var exHref = href.replace(/\.html/, "-esercizi.html");
+        var perc = Math.round(st.letti / Math.max(1, st.n || 1) * 100);
+        lista.appendChild(h2("article", { class: "studio-mission" + (st.c && st.a && st.k ? " done" : "") },
+          h2("div", { class: "studio-mission-main" },
+            h2("h4", null, h2("a", { href: href, onclick: function () { attivita("lezione", l.slug); } , text: l.title })),
+            h2("span", { class: "studio-meter" }, h2("i", { style: "width:" + (st.n ? perc : 0) + "%" })),
+            h2("p", { class: "small muted", text: (st.n ? st.letti + "/" + st.n + " slide lette" : "Non ancora aperta") + (q ? " · ⛳ " + st.tappe + "/" + (st.ntp || "?") + " tappe" : " · tappe in arrivo") + (st.nes ? " · ✎ " + st.es + "/" + st.nes + " esercizi" : "") })),
+          h2("div", { class: "studio-badges" },
+            badge("📘", "Conoscenza", st.c, ob.conoscenza || (q ? "Supera tutte le tappe" : "Arriva con le tappe di questa lezione")),
+            badge("🛠️", "Abilità", st.a, ob.abilita || "Fai almeno 2 esercizi su 3"),
+            badge("🧭", "Competenza", st.k, ob.competenza || "Usala nel tuo progetto, con la prova nella relazione")),
+          h2("div", { class: "studio-mission-go" },
+            h2("a", { class: "btn primary", href: href, onclick: function () { attivita("lezione", l.slug); } }, st.letti ? "Continua" : "Inizia"),
+            h2("a", { class: "btn", href: exHref, onclick: function () { attivita("esercizi", l.slug); } }, "✎ Esercizi"))));
+      });
+    }
+    function badge(ico, nome, on, spiega) { return h2("span", { class: "studio-badge" + (on ? " on" : ""), title: nome + ": " + spiega }, h2("span", { "aria-hidden": "true", text: on ? ico : "🔒" }), h2("small", { text: nome })); }
+    var filtri = [["tutte", "Tutte"], ["corso", "In corso"], ["tappe", "Con le tappe"]];
+    box.appendChild(h2("section", { class: "studio-list card" },
+      h2("div", { class: "studio-list-head" }, h2("h3", { text: "🗺️ Le lezioni della classe" }),
+        h2("div", { class: "studio-filtri", role: "tablist" }, filtri.map(function (f) {
+          return h2("button", { type: "button", role: "tab", "aria-selected": filtro === f[0] ? "true" : "false", onclick: function (e) {
+            filtro = f[0]; local("studio-filtro", filtro);
+            [].forEach.call(e.currentTarget.parentNode.children, function (b) { b.setAttribute("aria-selected", b === e.currentTarget ? "true" : "false"); });
+            disegnaLista();
+          }, text: f[1] });
+        }))),
+      nQ < lezioni.length ? h2("p", { class: "small muted", text: "Le tappe ci sono per ora in " + nQ + " lezion" + (nQ === 1 ? "e" : "i") + "; arrivano presto anche nelle altre. Puoi già leggere e fare gli esercizi." }) : null,
+      lista));
+    disegnaLista();
+
+    // 5. Chiave del quaderno
+    box.appendChild(chiaveCard(c, x));
+  }
+
+  function sessioneCard(c, x) {
+    var s = sessione(), card = h("section", { class: "studio-session card" });
+    if (s && s.cid === c.id) {
+      card.appendChild(h("div", { class: "studio-session-on" },
+        h("p", { class: "studio-big-code", text: s.codice }),
+        h("div", null, h("h3", { text: "Sei in studio" }),
+          h("p", { class: "small", text: "Il codice del tuo banco è " + s.codice + ". Se ti blocchi tocca «✋ Aiuto» in alto: il prof vede il codice e passa da te. Se lavori sul quaderno o su un altro programma, tocca «📓 Fuori»." }),
+          s.server === "locale" ? h("p", { class: "small muted", text: "Anteprima: gli avvisi restano su questo dispositivo." }) : null,
+          h("div", { class: "row" },
+            h("a", { class: "btn", href: "#/c/" + c.id + "/diari", onclick: function () { attivita("relazione"); } }, "📝 Relazione di oggi"),
+            h("button", { type: "button", class: "btn ghost", onclick: function () { if (confirm("Finisci lo studio di oggi su questo dispositivo?")) { termina(); x.route(); } } }, "Fine")))));
+      return card;
+    }
+    var entra = !!parola(c.id) || (x.api.isTeacher && x.api.isTeacher());
+    var msg = h("div");
+    var form = h("form", { class: "studio-start" },
+      h("label", null, h("span", { text: "Il codice del tuo banco o PC" }),
+        h("input", { name: "cod", required: true, maxlength: 8, pattern: "[A-Za-z0-9\\-]{1,8}", placeholder: "Es. PC07", autocomplete: "off", autocapitalize: "characters" })),
+      h("button", { class: "btn primary", type: "submit", text: "▶ Inizio a studiare" }));
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      try { avvia(c.id, form.cod.value); x.route(); }
+      catch (err) { rc(msg, x.notice("err", err.message)); }
+    });
+    card.appendChild(h("h3", { text: "🧭 Studio in autonomia" }));
+    card.appendChild(h("p", { text: "Scrivi il codice che trovi sul tuo banco o sul PC (niente nomi). Se resti fermo per qualche minuto Novaula ti chiede «Ci sei?». Se non rispondi, il prof vede il codice e passa a vedere. Se ti serve una mano, lo chiami da qui." }));
+    if (!entra) card.appendChild(h("p", { class: "small" }, "Prima serve la parola della classe: la trovi nella scheda ", h("a", { href: "#/c/" + c.id + "/diari", text: "Diari" }), ". Intanto puoi studiare: gli avvisi restano su questo dispositivo."));
+    card.appendChild(form); card.appendChild(msg);
+    card.appendChild(h("p", { class: "small muted", text: "Gli avvisi durano solo oggi e non servono per i voti o per il comportamento." }));
+    return card;
+  }
+
+  function chiaveCard(c, x) {
+    var k = chiave(), msg = h("div"), card = h("section", { class: "studio-key card" });
+    card.appendChild(h("h3", { text: "🔑 La chiave dei traguardi" }));
+    if (k && k.cid === c.id) {
+      card.appendChild(h("p", null, "I tuoi traguardi sono salvati con la chiave ", h("code", { class: "studio-key-code", text: k.chiave }), ". Scrivila sul quaderno: con lei li ritrovi su ogni PC."));
+      if (!k.id) card.appendChild(h("p", { class: "small muted", text: "Anteprima: per ora la chiave vale solo su questo dispositivo." }));
+      if (k.err) card.appendChild(x.notice("err", "Ultimo salvataggio non riuscito: " + k.err));
+      card.appendChild(h("div", { class: "row" },
+        h("button", { type: "button", class: "btn ghost", onclick: function () { if (confirm("Togliere i traguardi da questo PC? Restano salvati con la chiave: li ritrovi scrivendola di nuovo.")) { azzeraDispositivo(); x.route(); } } }, "Esci da questo PC")));
+      card.appendChild(h("p", { class: "small muted", text: "Se perdi la chiave, i traguardi salvati con lei non si recuperano: nessuno sa quale è tua. Ogni anno, a fine agosto, si cancellano." }));
+      return card;
+    }
+    card.appendChild(h("p", { text: "Su un PC condiviso i traguardi si perderebbero. Con la chiave (tre parole e un numero, da scrivere sul quaderno) ti seguono ovunque. È anonima: il prof non vede i traguardi di nessuno." }));
+    var form = h("form", { class: "row studio-keyform" },
+      h("input", { name: "k", placeholder: "Ho già una chiave: vela-faro-luna-123", autocomplete: "off", "aria-label": "La tua chiave" }),
+      h("button", { class: "btn", type: "submit", text: "Usa la mia chiave" }));
+    form.addEventListener("submit", async function (e) {
+      e.preventDefault();
+      try { await usaChiave(c.id, form.k.value); x.route(); }
+      catch (err) { rc(msg, x.notice("err", err.locale ? "Le chiavi funzionano quando la scuola le ha attivate: per ora i traguardi restano su questo dispositivo." : err.message)); }
+    });
+    card.appendChild(h("div", { class: "row" }, h("button", { type: "button", class: "btn primary", onclick: async function () {
+      try { var nk = await creaChiave(c.id); rc(msg, x.notice("ok", "La tua chiave è " + nk + ". Scrivila subito sul quaderno.")); setTimeout(x.route, 2500); }
+      catch (err) { rc(msg, x.notice("err", err.message)); }
+    } }, "✨ Crea la mia chiave")));
+    card.appendChild(form); card.appendChild(msg);
+    return card;
+  }
+
+  /* =====================================================================
+     DOCENTE: i banchi in tempo reale (solo i codici, solo oggi)
+     ===================================================================== */
+  var NOMI_STATO = { aiuto: ["✋", "Chiede aiuto"], assente: ["🚶", "Passa a vedere"], fuori: ["📓", "Al quaderno / fuori"], pausa: ["☕", "In pausa"], attivo: ["🟢", "Studia"], visto: ["👀", "Visto"], fine: ["🏁", "Ha finito"] };
+  var ORDINE = { aiuto: 0, assente: 1, pausa: 2, fuori: 3, attivo: 4, visto: 5, fine: 6 };
+  function docente(app, x) {
+    var sb = x.sb, rows = [], live = "locale", ch = null, beep = null, giaVisti = {};
+    app.appendChild(h("a", { class: "back", href: "#/docente", text: "← Area docente" }));
+    app.appendChild(h("h1", { text: "🧭 Studio in classe" }));
+    app.appendChild(h("p", { class: "muted", text: "I banchi in studio autonomo, solo per codice. Un banco diventa «Passa a vedere» quando lo studente non risponde a «Ci sei?». Tutto si cancella a fine giornata e non serve per voti o comportamento." }));
+    var filtro = h("select", { "aria-label": "Classe" }, h("option", { value: "", text: "Tutte le classi" }), (x.classes || []).map(function (c) { return h("option", { value: c.id, text: x.classParts(c)[0] }); }));
+    var stato = h("p", { class: "small muted" });
+    var grid = h("div", { class: "studio-desks" });
+    var tempi = h("details", { class: "teacher studio-times" }, h("summary", { text: "Tempi della classe" }));
+    app.appendChild(h("div", { class: "row studio-desk-tools" }, filtro, stato));
+    app.appendChild(grid);
+    app.appendChild(tempi);
+    filtro.addEventListener("change", function () { paint(); tempiForm(); });
+
+    function paint() {
+      var now = Date.now(), cid = filtro.value;
+      var vis = rows.filter(function (r) { return (!cid || r.class_id === cid) && r.stato !== "fine"; })
+        .sort(function (a, b) { return (ORDINE[a.stato] - ORDINE[b.stato]) || (a.codice < b.codice ? -1 : 1); });
+      grid.textContent = "";
+      if (!vis.length) grid.appendChild(h("p", { class: "empty", text: "Nessun banco in studio in questo momento." }));
+      vis.forEach(function (r) {
+        var n = NOMI_STATO[r.stato] || ["", r.stato], cls = (x.classes || []).filter(function (c) { return c.id === r.class_id; })[0];
+        var cosa = r.attivita === "relazione" ? "📝 Relazione" : r.lezione ? (r.attivita === "esercizi" ? "✎ " : "📘 ") + (TITOLI[r.lezione] || r.lezione.replace(/^[a-z0-9]+-/, "").replace(/-/g, " ")) : "";
+        grid.appendChild(h("article", { class: "studio-desk st-" + r.stato },
+          h("p", { class: "studio-desk-code", text: r.codice }),
+          h("p", { class: "studio-desk-st" }, h("span", { "aria-hidden": "true", text: n[0] + " " }), n[1]),
+          cosa ? h("p", { class: "small", text: cosa }) : null,
+          h("p", { class: "small muted", text: (cls ? x.classParts(cls)[0] + " · " : "") + fmtMin(now - new Date(r.updated_at).getTime()) }),
+          r.stato === "aiuto" || r.stato === "assente" ? h("button", { type: "button", class: "btn", onclick: function () { visto(r); } }, "👀 Ci sono passato") : null));
+      });
+      var allarmi = vis.filter(function (r) { return r.stato === "aiuto" || r.stato === "assente"; });
+      document.title = (allarmi.length ? "(" + allarmi.length + ") " : "") + "Studio in classe · Novaula";
+      stato.textContent = (live === "db" ? "In tempo reale." : "Anteprima: banchi di questo dispositivo.") + " " + vis.length + " in studio, " + allarmi.length + " da guardare.";
+      allarmi.forEach(function (r) { var k = r.sid + r.stato + r.updated_at; if (!giaVisti[k]) { giaVisti[k] = 1; if (paint.pronto) suona(); } });
+      paint.pronto = true;
+    }
+    function suona() {
+      try { beep = beep || new (window.AudioContext || window.webkitAudioContext)(); var o = beep.createOscillator(), g = beep.createGain(); o.frequency.value = 880; g.gain.value = 0.08; o.connect(g); g.connect(beep.destination); o.start(); o.stop(beep.currentTime + 0.18); } catch (e) {}
+      if (navigator.vibrate) navigator.vibrate(200);
+    }
+    async function visto(r) {
+      if (live === "db") { var res = await sb.from("studio_segnali").update({ stato: "visto", updated_at: new Date().toISOString() }).eq("sid", r.sid); if (res.error) return x.toast(x.errText(res.error)); }
+      else { var m = local(KL) || {}; if (m[r.sid]) { m[r.sid].stato = "visto"; local(KL, m); } }
+      r.stato = "visto"; paint();
+    }
+    var titoliFatti = {};
+    async function titoli() { // titoli delle lezioni dai materiali delle classi che hanno banchi in studio
+      if (!x.materials) return;
+      var cls = rows.map(function (r) { return r.class_id; }).filter(function (c, i, a) { return a.indexOf(c) === i && !titoliFatti[c]; });
+      for (var i = 0; i < cls.length; i++) {
+        titoliFatti[cls[i]] = 1;
+        try { (await x.materials(cls[i])).forEach(function (m) { var k = /contenuti\/percorso\/([\w-]+)\.html/.exec(m.url || ""); if (k && !/-esercizi$/.test(k[1])) TITOLI[k[1]] = m.title; }); } catch (e) {}
+      }
+    }
+    async function carica() {
+      if (sb) {
+        var res = await sb.from("studio_segnali").select("sid,class_id,codice,stato,attivita,lezione,updated_at");
+        if (!res.error) { live = "db"; rows = res.data || []; try { await sb.rpc("studio_apri_docente"); } catch (e) {} await titoli(); paint(); return; }
+      }
+      live = "locale";
+      var m = local(KL) || {}, inizio = new Date(); inizio.setHours(0, 0, 0, 0);
+      rows = Object.keys(m).map(function (k) { return m[k]; }).filter(function (r) { return new Date(r.updated_at) >= inizio; });
+      await titoli(); paint();
+    }
+    function ascolta() {
+      if (live === "db" && sb.channel) {
+        ch = sb.channel("studio-docente").on("postgres_changes", { event: "*", schema: "public", table: "studio_segnali" }, function (ev) {
+          var r = ev.new && ev.new.sid ? ev.new : null, old = ev.old && ev.old.sid;
+          rows = rows.filter(function (x) { return x.sid !== (r ? r.sid : old); });
+          if (r) rows.push(r);
+          titoli().then(paint);
+        }).subscribe();
+      } else window.addEventListener("storage", function (e) { if (e.key === KL) carica(); });
+    }
+    async function tempiForm() {
+      var cid = filtro.value;
+      rc(tempi, h("summary", { text: "Tempi della classe" }));
+      if (!cid) { tempi.appendChild(h("p", { class: "small muted", text: "Scegli una classe per cambiare i tempi. Di solito: «Ci sei?» dopo 5 minuti senza input, avviso dopo altri 3." })); return; }
+      var t = { t_ci_sei: 5, t_assente: 3 };
+      if (live === "db") { var r = await sb.from("studio_classi").select("*").eq("class_id", cid).maybeSingle(); if (r.data) t = r.data; }
+      var f = h("form", { class: "row" },
+        h("label", null, "«Ci sei?» dopo ", h("input", { type: "number", name: "a", min: 2, max: 30, value: t.t_ci_sei, style: "width:4.5em" }), " min"),
+        h("label", null, "avviso dopo altri ", h("input", { type: "number", name: "b", min: 1, max: 15, value: t.t_assente, style: "width:4.5em" }), " min"),
+        h("button", { class: "btn", type: "submit", text: "Salva" }));
+      f.addEventListener("submit", async function (e) {
+        e.preventDefault();
+        if (live !== "db") return x.toast("Anteprima: i tempi si salvano quando la funzione è attiva nel database.");
+        var r = await sb.rpc("studio_tempi", { cid: cid, ci_sei: +f.a.value, assente: +f.b.value });
+        x.toast(r.error ? x.errText(r.error) : "Salvato: vale dal prossimo segnale di ogni banco.");
+      });
+      tempi.appendChild(f);
+      tempi.appendChild(h("p", { class: "small muted", text: "Ogni banco riceve i tempi nuovi al suo prossimo segnale." }));
+    }
+    var tick = setInterval(function () { if (!document.hidden) paint(); }, 30000); // solo per «N min fa»: nessuna lettura dal database
+    document.addEventListener("visibilitychange", function () { if (!document.hidden && live === "locale") carica(); });
+    carica().then(function () { ascolta(); tempiForm(); });
+    return function stop() { clearInterval(tick); if (ch && sb.removeChannel) sb.removeChannel(ch); document.title = "Novaula"; };
+  }
+  // Riquadro in Area docente: link alla pagina
+  function docenteLink(x) {
+    return h("a", { class: "btn", href: "#/docente/studio" }, "🧭 Studio in classe");
+  }
+
+  window.NovaulaStudio = {
+    usa: function (sb) { client = sb; },
+    sessione: sessione, avvia: avvia, termina: termina, segnale: segnale, scegli: scegli, attivita: attivita, mark: mark, guardia: guardia,
+    traguardi: P, lezione: lezione, stato: stato, relazioneFatta: relazioneFatta, TRAGUARDI: TRAGUARDI, titoli: TITOLI,
+    chiave: chiave, creaChiave: creaChiave, usaChiave: usaChiave, dimenticaChiave: dimenticaChiave,
+    deck: deck, board: board, sessioneCard: sessioneCard, docente: docente, docenteLink: docenteLink, caricaCss: caricaCss,
+    _unisci: unisci, _guadagnati: guadagnati
+  };
+  // Se c'è una sessione aperta, la guardia parte su ogni pagina che carica questo file
+  function avvio() { if (sessione()) { caricaCss(); guardia(); } }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", avvio); else avvio();
+})();
