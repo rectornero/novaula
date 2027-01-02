@@ -36,6 +36,7 @@ const RULES = [
   { id: "phone", re: /^contenuti\/telefono\/[\w-]+\.(html|css|js)$/, what: "phone versions of the Nuovo percorso lessons, rewritten by Claude from the decks; same sources and credits as the decks" },
   { id: "game-engine", re: /^giochi\/[\w-]+\/index\.(js|wasm\.gz|audio\.worklet\.js|audio\.position\.worklet\.js)$/, what: "Godot 4.5.1 web export template, MIT (unmodified; wasm gzipped)", needs: ["giochi/netmasters-1/godot.LICENSE.md"] },
   { id: "games", re: /^giochi\/[\w-]+\/(index\.html|index\.pck|index\.icon\.png|index\.apple-touch-icon\.png)$/, what: "course games written by Claude (story, puzzles, code, synth audio, icon); pck embeds OFL fonts and DejaVu Sans Mono", needs: ["giochi/netmasters-1/OFL.txt", "giochi/netmasters-1/dejavu.LICENSE.md"] },
+  { id: "studio", re: /^contenuti\/orizzonti\/il-gioco-dell-imparare\.pdf$|^contenuti\/percorso\/domande\/[\w-]+\.json$/, what: "Studio in autonomia (3.26.0), written by Claude: the Orizzonte rules as a PDF (own text, repo OFL fonts) and the tappe questions (own text, facts from our own decks). Licensing pre-check 2027-01-02" },
   { id: "lab", re: /^contenuti\/laboratorio\/[\w-]+\.(html|css|js)$/, what: "Laboratorio: self-study explorers written by Claude (own code and text, repo OFL fonts, no network, nothing stored)" },
   { id: "materials", re: /^contenuti\/[\w-]+\.(pdf|html)$/, what: "class materials (see register)" },
 ];
