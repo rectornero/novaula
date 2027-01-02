@@ -162,6 +162,8 @@
     window.addEventListener("scroll", mark, { passive: true });
     window.addEventListener("storage", function (e) { if (e.key === KS) disegna(); });
     timer = setInterval(controlla, 5000);
+    setInterval(fuoriOrario, 60000);
+    fuoriOrario();
     controlla();
   }
   function controlla() {
@@ -367,8 +369,82 @@
   /* =====================================================================
      LEZIONI ed ESERCIZI: ritmo di lettura, tappe, esercizi fatti (chiamato da percorso.js)
      ===================================================================== */
+  /* ---------- Solo in aula (Licensing R1/R2): il codice serve durante l'ora di lezione della classe
+     (orario.js, con festività e vacanze di agenda.js) o quando il docente accende «Studio in classe» oggi.
+     A casa e fuori orario le lezioni si aprono libere, non parte nessuna sessione e non si manda niente. */
+  function carica(src, pronto) {
+    if (pronto()) return Promise.resolve();
+    return new Promise(function (res) { var s = document.createElement("script"); s.src = BASE + src; s.onload = s.onerror = function () { res(); }; document.head.appendChild(s); });
+  }
+  function hm(t) { var p = String(t).split(":"); return +p[0] * 60 + +p[1]; }
+  function isoOggi() { var d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
+  var inClasseCache = {};
+  async function oraDiLezione(cid) {
+    await carica("orario.js", function () { return !!window.NovaulaOrarioData; });
+    await carica("agenda.js", function () { return !!window.NovaulaAgenda; });
+    var rows = [];
+    try { rows = window.NovaulaOrarioData ? await window.NovaulaOrarioData.load(client) : []; } catch (e) {}
+    var A = window.NovaulaAgenda && window.NovaulaAgenda._test, oggi = isoOggi();
+    if (A && A.offDay(oggi, A.allEvents([]))) return false;
+    var d = new Date(), wd = d.getDay() === 0 ? 7 : d.getDay(), t = d.getHours() * 60 + d.getMinutes();
+    return rows.some(function (r) { return r.class_id === cid && r.weekday === wd && hm(r.starts) - 5 <= t && t < hm(r.ends); });
+  }
+  async function accesoOggi(cid) {
+    try { var r = await rpc("studio_acceso", { cid: cid }); return r === true; }
+    catch (e) { if (e.locale) { var m = local("studio-acceso-locale") || {}; return m[cid] === oggi(); } return false; }
+  }
+  async function inClasse(cid) {
+    if (!cid) return false;
+    var k = inClasseCache[cid];
+    if (k && Date.now() - k.t < 60000) return k.v;
+    var v = (await oraDiLezione(cid)) || (await accesoOggi(cid));
+    inClasseCache[cid] = { t: Date.now(), v: v };
+    return v;
+  }
+  // Una sessione aperta si chiude da sola quando finisce l'ora (e il docente non ha acceso lo studio)
+  async function fuoriOrario() {
+    var s = sessione(); if (!s || document.hidden) return;
+    if (!(await inClasse(s.cid))) termina();
+  }
+
+  // 3.26.0 (Nero, 2 gen): lo studio non è facoltativo. Chi apre una lezione di una classe senza aver iniziato
+  // scrive prima il codice del banco. Il docente (account collegato) entra sempre.
+  function profQui() {
+    try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (/^sb-.*-auth-token$/.test(k) && localStorage.getItem(k)) return true; } } catch (e) {}
+    return false;
+  }
+  function classeDa() {
+    var m = /(?:^|[?&])da=c(?:%2F|\/)([a-z0-9]+)/i.exec(location.search);
+    if (m) return m[1];
+    try { return localStorage.getItem("last-class") || null; } catch (e) { return null; }
+  }
+  function chiediAvvio(cid, poi) {
+    caricaCss();
+    var msg = h("p", { class: "studio-ask-note", role: "alert" });
+    var inp = h("input", { name: "cod", required: true, maxlength: 8, pattern: "[A-Za-z0-9\\-]{1,8}", placeholder: "Es. PC07", autocomplete: "off", autocapitalize: "characters", "aria-label": "Il codice del tuo banco o PC", class: "studio-ask-input" });
+    var form = h("form", { class: "studio-ask-btns" }, inp, h("button", { type: "submit", class: "go", text: "▶ Inizio a studiare" }));
+    var ov = h("div", { class: "studio-ask studio-avvio", role: "dialog", "aria-modal": "true", "aria-labelledby": "studio-avvio-t" },
+      h("div", { class: "studio-ask-box" },
+        h("h2", { id: "studio-avvio-t", text: "🧭 Prima di iniziare" }),
+        h("p", { text: "Scrivi il codice che trovi sul tuo banco o sul PC (niente nomi). Poi la lezione si apre." }),
+        form, msg,
+        h("p", { class: "studio-ask-note", text: "Se resti fermo per qualche minuto Novaula ti chiede «Ci sei?». Gli avvisi durano solo oggi e non servono per i voti né per il comportamento." })));
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      try { avvia(cid, inp.value); ov.remove(); poi(); }
+      catch (err) { msg.textContent = err.message; }
+    });
+    function ferma(e) { if (document.body.contains(ov) && !ov.contains(e.target)) { e.stopPropagation(); e.preventDefault(); } else if (!document.body.contains(ov)) document.removeEventListener("keydown", ferma, true); }
+    document.addEventListener("keydown", ferma, true);
+    document.body.appendChild(ov);
+    setTimeout(function () { inp.focus(); }, 50);
+  }
   function deck(o) {
     // o: { slides, slug, title, isEx, lessonSlug, current(), go(i), setGate(fn), reader() }
+    if (!o._ok && !sessione() && !profQui()) {
+      var cidA = classeDa();
+      if (cidA) { inClasse(cidA).then(function (si) { o._ok = true; if (si) chiediAvvio(cidA, function () { deck(o); }); else deck(o); }); return; }
+    }
     var attiva = !!sessione() || /[?&]studio\b/.test(location.search);
     var slug = o.isEx ? o.lessonSlug : o.slug;
     if (!slugOk(slug)) return;
@@ -497,99 +573,44 @@
      PAGINA «LEZIONI» (app.js → orizzonti.js): missioni, barre, traguardi
      ===================================================================== */
   async function board(c, box, x) {
+    // 3.26.0 (Nero, 2 gen): la lista delle lezioni resta quella di sempre (Programma, aspetto marino);
+    // qui si aggiungono solo l'avvio obbligatorio dello studio, i traguardi e la chiave.
     var h2 = x.h;
-    box.appendChild(h2("p", { class: "empty", text: "Caricamento…" }));
     await ricarica();
-    var items = [], topics = [], conDomande = [];
-    try { items = await x.api.materials(c.id); } catch (e) {}
-    try { topics = await x.api.topics(c.id); } catch (e) {}
-    try { var r = await fetch("contenuti/percorso/domande/indice.json", { cache: "no-cache" }); if (r.ok) conDomande = await r.json(); } catch (e) {}
-    var lezioni = items.filter(function (m) { return /^contenuti\/percorso\/[\w-]+\.html$/.test((m.url || "").split("?")[0]) && !/-esercizi\.html$/.test(m.url); })
-      .map(function (m) { var s = m.url.split("?")[0].split("/").pop().replace(/\.html$/, ""); TITOLI[s] = m.title; return { slug: s, title: m.title, url: m.url, topic: m.topic_id }; });
-    // In ordine di programma
-    var pos = {}; topics.forEach(function (t, i) { pos[t.id] = i; });
-    lezioni.sort(function (a, b) { return (pos[a.topic] != null ? pos[a.topic] : 999) - (pos[b.topic] != null ? pos[b.topic] : 999) || (a.title < b.title ? -1 : 1); });
-    var visti = {}; lezioni = lezioni.filter(function (l) { if (visti[l.slug]) return false; visti[l.slug] = 1; return true; });
-    box.textContent = "";
     nuoviTraguardi(P()); // traguardi guadagnati altrove (altri PC, lezioni aperte prima) si sbloccano qui
-    var p = P(), s = sessione();
-    var tot = { c: 0, a: 0, k: 0 }, nQ = 0;
-    lezioni.forEach(function (l) { var st = stato(l.slug); if (st.c) tot.c++; if (st.a) tot.a++; if (st.k) tot.k++; if (conDomande.indexOf(l.slug) >= 0) nQ++; });
-    var N = lezioni.length || 1;
-
-    // 1. Sessione di studio
-    box.appendChild(sessioneCard(c, x));
-
-    // 2. I tre percorsi dei traguardi
-    function riga(ico, nome, n, spiega) {
-      return h2("div", { class: "studio-track" },
-        h2("span", { class: "studio-track-ico", "aria-hidden": "true", text: ico }),
-        h2("div", null, h2("p", null, h2("b", { text: nome }), h2("span", { class: "muted", text: " · " + n + " su " + lezioni.length })),
-          h2("span", { class: "studio-meter big" }, h2("i", { style: "width:" + Math.round(n / N * 100) + "%" })),
-          h2("p", { class: "small muted", text: spiega })));
+    var prof = !!(x.api.isTeacher && x.api.isTeacher()), aula = await inClasse(c.id);
+    if (!aula) await fuoriOrario();
+    var s = sessione(), dentro = prof || !aula || !!(s && s.cid === c.id);
+    if (aula || prof) box.appendChild(sessioneCard(c, x));
+    else box.appendChild(aCasa());
+    var host = h2("div", { class: "studio-program" + (dentro ? "" : " studio-locked") });
+    if (!dentro) {
+      host.appendChild(h2("p", { class: "studio-lock-note" }, h2("span", { "aria-hidden": "true", text: "🔒 " }), "Le lezioni si aprono dopo «Inizio a studiare»: scrivi prima il codice del banco qui sopra."));
+      host.addEventListener("click", function (e) {
+        var a = e.target.closest && e.target.closest("a"); if (!a) return;
+        e.preventDefault(); e.stopPropagation();
+        var inp = box.querySelector(".studio-start input");
+        if (inp) { inp.scrollIntoView({ block: "center", behavior: "smooth" }); setTimeout(function () { inp.focus(); }, 300); }
+        x.toast("Prima scrivi il codice del banco e tocca «Inizio a studiare».");
+      }, true);
     }
-    var sblocc = p.tro.filter(function (t) { return TRAGUARDI.some(function (x) { return x[0] === t; }); }).length;
-    box.appendChild(h2("section", { class: "studio-hero card" },
-      h2("p", { class: "oz-eyebrow", text: "Lezioni · la tua rotta" }),
-      h2("h2", { text: "Ogni lezione ha tre traguardi" }),
-      riga("📘", "Conoscenze", tot.c, "Leggi la lezione al ritmo giusto e supera le sue tappe: domande facili, con la spiegazione di ogni risposta."),
-      riga("🛠️", "Abilità", tot.a, "Fai gli esercizi della lezione e controlla le soluzioni: segna «Fatto» su ognuno."),
-      riga("🧭", "Competenze", tot.k, "Usa quello che hai imparato nel tuo progetto e mettine la prova (codice o screenshot) nella relazione del giorno."),
-      h2("p", { class: "small muted", text: "I traguardi sono il tuo gioco per orientarti: non sono voti, non vanno sul registro e non certificano nulla. Il prof non vede i tuoi traguardi." })));
-
-    // 3. Medagliere
-    box.appendChild(h2("section", { class: "studio-medals card" },
-      h2("h3", null, "🏅 Traguardi di percorso ", h2("span", { class: "muted small", text: sblocc + " su " + TRAGUARDI.length })),
+    box.appendChild(host);
+    if (x.programma) await x.programma(c, host);
+    var p = P(), sblocc = p.tro.filter(function (t) { return TRAGUARDI.some(function (x) { return x[0] === t; }); }).length;
+    box.appendChild(h2("details", { class: "studio-medals card" },
+      h2("summary", null, h2("b", { text: "🏅 I tuoi traguardi " }), h2("span", { class: "muted small", text: sblocc + " su " + TRAGUARDI.length })),
       h2("ul", { class: "studio-medal-list" }, TRAGUARDI.map(function (t) {
         var on = p.tro.indexOf(t[0]) >= 0;
         return h2("li", { class: on ? "on" : "", title: t[3] }, h2("span", { class: "m-ico", "aria-hidden": "true", text: on ? t[1] : "🔒" }), h2("b", { text: t[2] }), h2("small", { text: t[3] }));
-      }))));
-
-    // 4. Le lezioni come missioni
-    var filtro = local("studio-filtro") || "tutte";
-    var lista = h2("div", { class: "studio-missions" });
-    function disegnaLista() {
-      lista.textContent = "";
-      var mostra = lezioni.filter(function (l) { var st = stato(l.slug); return filtro === "tutte" || (filtro === "corso" && (st.letti > 0 || st.es > 0) && !(st.c && st.a && st.k)) || (filtro === "tappe" && conDomande.indexOf(l.slug) >= 0); });
-      if (!mostra.length) lista.appendChild(h2("p", { class: "empty", text: filtro === "corso" ? "Nessuna lezione iniziata: scegline una qui sotto." : "Nessuna lezione qui per ora." }));
-      mostra.forEach(function (l) {
-        var st = stato(l.slug), q = conDomande.indexOf(l.slug) >= 0, ob = local("studio-obiettivi-" + l.slug) || {};
-        var href = l.url.split("?")[0] + "?slide&da=" + encodeURIComponent("c/" + c.id + "/lezioni"); // sempre le slide, anche sul telefono (come «Attività», 3.25.5)
-        var exHref = href.replace(/\.html/, "-esercizi.html");
-        var perc = Math.round(st.letti / Math.max(1, st.n || 1) * 100);
-        lista.appendChild(h2("article", { class: "studio-mission" + (st.c && st.a && st.k ? " done" : "") },
-          h2("div", { class: "studio-mission-main" },
-            h2("h4", null, h2("a", { href: href, onclick: function () { attivita("lezione", l.slug); } , text: l.title })),
-            h2("span", { class: "studio-meter" }, h2("i", { style: "width:" + (st.n ? perc : 0) + "%" })),
-            h2("p", { class: "small muted", text: (st.n ? st.letti + "/" + st.n + " slide lette" : "Non ancora aperta") + (q ? " · ⛳ " + st.tappe + "/" + (st.ntp || "?") + " tappe" : " · tappe in arrivo") + (st.nes ? " · ✎ " + st.es + "/" + st.nes + " esercizi" : "") })),
-          h2("div", { class: "studio-badges" },
-            badge("📘", "Conoscenza", st.c, ob.conoscenza || (q ? "Supera tutte le tappe" : "Arriva con le tappe di questa lezione")),
-            badge("🛠️", "Abilità", st.a, ob.abilita || "Fai almeno 2 esercizi su 3"),
-            badge("🧭", "Competenza", st.k, ob.competenza || "Usala nel tuo progetto, con la prova nella relazione")),
-          h2("div", { class: "studio-mission-go" },
-            h2("a", { class: "btn primary", href: href, onclick: function () { attivita("lezione", l.slug); } }, st.letti ? "Continua" : "Inizia"),
-            h2("a", { class: "btn", href: exHref, onclick: function () { attivita("esercizi", l.slug); } }, "✎ Esercizi"))));
-      });
-    }
-    function badge(ico, nome, on, spiega) { return h2("span", { class: "studio-badge" + (on ? " on" : ""), title: nome + ": " + spiega }, h2("span", { "aria-hidden": "true", text: on ? ico : "🔒" }), h2("small", { text: nome })); }
-    var filtri = [["tutte", "Tutte"], ["corso", "In corso"], ["tappe", "Con le tappe"]];
-    box.appendChild(h2("section", { class: "studio-list card" },
-      h2("div", { class: "studio-list-head" }, h2("h3", { text: "🗺️ Le lezioni della classe" }),
-        h2("div", { class: "studio-filtri", role: "tablist" }, filtri.map(function (f) {
-          return h2("button", { type: "button", role: "tab", "aria-selected": filtro === f[0] ? "true" : "false", onclick: function (e) {
-            filtro = f[0]; local("studio-filtro", filtro);
-            [].forEach.call(e.currentTarget.parentNode.children, function (b) { b.setAttribute("aria-selected", b === e.currentTarget ? "true" : "false"); });
-            disegnaLista();
-          }, text: f[1] });
-        }))),
-      nQ < lezioni.length ? h2("p", { class: "small muted", text: "Le tappe ci sono per ora in " + nQ + " lezion" + (nQ === 1 ? "e" : "i") + "; arrivano presto anche nelle altre. Puoi già leggere e fare gli esercizi." }) : null,
-      lista));
-    disegnaLista();
-
-    // 5. Chiave del quaderno
+      })),
+      h2("p", { class: "small muted", text: "I traguardi sono il tuo gioco per orientarti: non sono voti, non vanno sul registro e non certificano nulla. Il prof non vede i tuoi traguardi." })));
     box.appendChild(chiaveCard(c, x));
   }
 
+  function aCasa() {
+    return h("p", { class: "studio-casa" }, h("span", { "aria-hidden": "true", text: "🏠 " }), h("b", { text: "A casa non serve il codice. " }),
+      "Le lezioni si aprono libere e al prof non arriva niente. Il codice del banco serve solo in aula, durante l'ora di lezione.");
+  }
   function sessioneCard(c, x) {
     var s = sessione(), card = h("section", { class: "studio-session card" });
     if (s && s.cid === c.id) {
@@ -665,10 +686,28 @@
     var stato = h("p", { class: "small muted" });
     var grid = h("div", { class: "studio-desks" });
     var tempi = h("details", { class: "teacher studio-times" }, h("summary", { text: "Tempi della classe" }));
+    var conta = h("section", { class: "studio-count", "aria-live": "polite" });
+    var acc = h("div", { class: "studio-acc" });
     app.appendChild(h("div", { class: "row studio-desk-tools" }, filtro, stato));
+    app.appendChild(acc);
+    app.appendChild(conta);
     app.appendChild(grid);
     app.appendChild(tempi);
-    filtro.addEventListener("change", function () { paint(); tempiForm(); });
+    filtro.addEventListener("change", function () { paint(); tempiForm(); accendiForm(); });
+    // Fuori dall'orario della classe il codice non serve (Licensing R1): per uno studio in aula in un'altra ora, il docente lo accende per oggi
+    async function accendiForm() {
+      var cid = filtro.value;
+      if (!cid) { rc(acc, h("p", { class: "small muted", text: "Il codice del banco serve solo durante l'ora di lezione della classe. Scegli una classe per accendere lo studio in un'altra ora di oggi." })); return; }
+      var on = false;
+      if (live === "db") { var r = await sb.rpc("studio_acceso", { cid: cid }); on = r.data === true; }
+      else { on = (local("studio-acceso-locale") || {})[cid] === oggi(); }
+      rc(acc, h("p", { class: "small" }, on ? "🟢 Studio in classe acceso per oggi: anche fuori orario i ragazzi di questa classe scrivono il codice. " : "Fuori orario, per questa classe il codice non serve. ",
+        h("button", { type: "button", class: "btn", onclick: async function () {
+          if (live === "db") { var r2 = await sb.rpc("studio_accendi", { cid: cid, acceso: !on }); if (r2.error) return x.toast(x.errText(r2.error)); }
+          else { var m = local("studio-acceso-locale") || {}; if (on) delete m[cid]; else m[cid] = oggi(); local("studio-acceso-locale", m); }
+          accendiForm();
+        } }, on ? "Spegni" : "Accendi lo studio per oggi")));
+    }
 
     function paint() {
       var now = Date.now(), cid = filtro.value;
@@ -687,10 +726,27 @@
           r.stato === "aiuto" || r.stato === "assente" ? h("button", { type: "button", class: "btn", onclick: function () { visto(r); } }, "👀 Ci sono passato") : null));
       });
       var allarmi = vis.filter(function (r) { return r.stato === "aiuto" || r.stato === "assente"; });
+      contaBanchi(cid);
       document.title = (allarmi.length ? "(" + allarmi.length + ") " : "") + "Studio in classe · Novaula";
       stato.textContent = (live === "db" ? "In tempo reale." : "Anteprima: banchi di questo dispositivo.") + " " + vis.length + " in studio, " + allarmi.length + " da guardare.";
       allarmi.forEach(function (r) { var k = r.sid + r.stato + r.updated_at; if (!giaVisti[k]) { giaVisti[k] = 1; if (paint.pronto) suona(); } });
       paint.pronto = true;
+    }
+    // Quanti banchi hanno iniziato oggi (anche chi ha già finito) e, se il prof scrive quanti sono in aula, quanti mancano.
+    // Il numero dei presenti resta solo su questo dispositivo del docente.
+    function contaBanchi(cid, forza) {
+      if (!forza && conta.contains(document.activeElement)) return;
+      var tutti = rows.filter(function (r) { return !cid || r.class_id === cid; });
+      var per = {}; tutti.forEach(function (r) { per[r.stato] = (per[r.stato] || 0) + 1; });
+      var kp = "studio-presenti-" + (cid || "tutte"), pres = parseInt(localStorage.getItem(kp), 10) || 0;
+      var inp = h("input", { type: "number", min: 0, max: 60, value: pres || "", placeholder: "—", "aria-label": "Studenti in aula" });
+      inp.addEventListener("change", function () { var v = Math.max(0, Math.min(60, parseInt(inp.value, 10) || 0)); try { v ? localStorage.setItem(kp, String(v)) : localStorage.removeItem(kp); } catch (e) {} contaBanchi(cid, true); });
+      var manca = pres ? pres - tutti.length : null;
+      rc(conta,
+        h("p", { class: "studio-count-big" }, String(tutti.length), h("small", { text: pres ? " su " + pres + " hanno iniziato" : tutti.length === 1 ? " banco ha iniziato" : " banchi hanno iniziato" })),
+        manca == null ? null : manca > 0 ? h("p", { class: "studio-count-miss", text: "Mancano " + manca + ": fai un giro tra i banchi." }) : h("p", { class: "studio-count-ok", text: "Ci sono tutti." }),
+        h("label", null, "In aula oggi", inp),
+        h("ul", { class: "studio-count-st" }, ["attivo", "aiuto", "assente", "fuori", "pausa", "visto", "fine"].filter(function (k) { return per[k]; }).map(function (k) { return h("li", { text: NOMI_STATO[k][0] + " " + per[k] + " " + NOMI_STATO[k][1].toLowerCase() }); })));
     }
     function suona() {
       try { beep = beep || new (window.AudioContext || window.webkitAudioContext)(); var o = beep.createOscillator(), g = beep.createGain(); o.frequency.value = 880; g.gain.value = 0.08; o.connect(g); g.connect(beep.destination); o.start(); o.stop(beep.currentTime + 0.18); } catch (e) {}
@@ -751,7 +807,7 @@
     }
     var tick = setInterval(function () { if (!document.hidden) paint(); }, 30000); // solo per «N min fa»: nessuna lettura dal database
     document.addEventListener("visibilitychange", function () { if (!document.hidden && live === "locale") carica(); });
-    carica().then(function () { ascolta(); tempiForm(); });
+    carica().then(function () { ascolta(); tempiForm(); accendiForm(); });
     return function stop() { clearInterval(tick); if (ch && sb.removeChannel) sb.removeChannel(ch); document.title = "Novaula"; };
   }
   // Riquadro in Area docente: link alla pagina
@@ -764,7 +820,7 @@
     sessione: sessione, avvia: avvia, termina: termina, segnale: segnale, scegli: scegli, attivita: attivita, mark: mark, guardia: guardia,
     traguardi: P, lezione: lezione, stato: stato, relazioneFatta: relazioneFatta, TRAGUARDI: TRAGUARDI, titoli: TITOLI,
     chiave: chiave, creaChiave: creaChiave, usaChiave: usaChiave, dimenticaChiave: dimenticaChiave,
-    deck: deck, board: board, sessioneCard: sessioneCard, docente: docente, docenteLink: docenteLink, caricaCss: caricaCss,
+    deck: deck, board: board, sessioneCard: sessioneCard, inClasse: inClasse, aCasa: aCasa, docente: docente, docenteLink: docenteLink, caricaCss: caricaCss,
     _unisci: unisci, _guadagnati: guadagnati
   };
   // Se c'è una sessione aperta, la guardia parte su ogni pagina che carica questo file

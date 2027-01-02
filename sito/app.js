@@ -416,7 +416,7 @@
     // Metodo Orizzonti (orizzonti.js): schede Orizzonte, Diari, Biblioteca; quelle di sempre restano dentro la Biblioteca
     var oz = OZ && OZ.on(id);
     tab = (tab || "").split("?")[0];
-    if (tab === "orizzonte") tab = "lezioni"; // 3.26.0: Lezioni ha preso il posto di Orizzonte (vecchi link)
+    if (tab === "orizzonte" || (oz && tab === "programma")) tab = "lezioni"; // 3.26.0: una sola lista di lezioni, in Lezioni: Lezioni ha preso il posto di Orizzonte (vecchi link)
     var known = ["programma", "materiali", "verifiche", "chat", "domande", "aiuto"].concat(oz ? ["lezioni", "diari", "biblioteca"] : []);
     tab = known.indexOf(tab) >= 0 ? tab : oz ? "lezioni" : "programma";
     setPage(c.name);
@@ -444,7 +444,7 @@
     })));
     if (oz && curTab === "biblioteca" && tab !== "biblioteca") app.appendChild(h("a", { class: "back oz-shelf-back", href: "#/c/" + id + "/biblioteca", text: "← Biblioteca" }));
     // «La tua settimana» in cima al programma: prossima lezione, date della scuola, Classroom e suggerimenti
-    if (tab === "programma" && window.NovaulaAgenda) window.NovaulaAgenda.student(app, Object.assign(agCtx(), { teacher: api.isTeacher() }), c);
+    if ((tab === "programma" || tab === "lezioni") && window.NovaulaAgenda) window.NovaulaAgenda.student(app, Object.assign(agCtx(), { teacher: api.isTeacher() }), c);
     var box = h("section", { class: "list" });
     app.appendChild(box);
     if (oz && ["lezioni", "diari", "biblioteca"].indexOf(tab) >= 0) OZ.show(tab, c, box, ozCtx(c), sub);
@@ -460,7 +460,7 @@
   function ozCtx(c) {
     return { h: h, api: api, toast: toast, errText: errText, notice: notice, confirmBtn: confirmBtn, fmtDate: fmtDate, fmtTime: fmtTime,
       route: route, findClass: findClass, classParts: classParts, classColor: classColor, cc: classColor(c),
-      openHref: openHref, kindOf: kindOf, libro: function (cid) { return LIBRI[cid] || null; } };
+      openHref: openHref, kindOf: kindOf, programma: programTab, libro: function (cid) { return LIBRI[cid] || null; } };
   }
 
   /* Materiali */
